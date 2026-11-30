@@ -39,6 +39,9 @@ export const konami = {
 
         // Platformer HUD, Overlays, Alerts & Action Particles
         platformer: {
+            infiniteRunName: "Infinite Run",
+            untitledLevel: "Untitled level",
+            levelNumber: "Level {n}",
             infiniteTitle: "Infinite | Stage {stage} ({distance}m)",
             levelTitle: "Lvl {current}/{total}: {name}",
             controlsHint: "[A/D] Move  |  [SPACE/W] Jump/Wall-Jump  |  [R] Restart",
@@ -77,6 +80,7 @@ export const konami = {
             clickButtonPrompt: "Click a button above to continue"
         },
         editor: {
+            levelNumber: "Level {n}",
             title: "Konami Level Editor",
             confirmClearObstacles: "Clear all obstacles in this level?",
             confirmDeleteLevel: "Delete {name}?",
@@ -171,6 +175,9 @@ export const konami = {
 
         // Platformer HUD, Overlays, Alerts & Action Particles in Kannada
         platformer: {
+            infiniteRunName: "ಕೊನೆಯಿಲ್ಲದ ಓಟ",
+            untitledLevel: "ಹೆಸರಿಲ್ಲದ ಹಂತ",
+            levelNumber: "ಹಂತ {n}",
             infiniteTitle: "ಅನಂತ | ಹಂತ {stage} ({distance}ಮೀ)",
             levelTitle: "ಹಂತ {current}/{total}: {name}",
             controlsHint: "[A/D] ಚಲಿಸಿ  |  [SPACE/W] ಜಿಗಿಯಿರಿ  |  [R] ಮರುಪ್ರಾರಂಭ",
@@ -209,7 +216,8 @@ export const konami = {
             clickButtonPrompt: "ಮುಂದುವರಿಯಲು ಮೇಲಿನ ಬಟನ್ ಕ್ಲಿಕ್ ಮಾಡಿ"
         },
         editor: {
-            title: "ಕೊನಮಿ ಹಂತ ತಿದ್ದುಕ",
+            levelNumber: "ಹಂತ {n}",
+            title: "ಕೊನಮಿ ಹಂತ ಸಂಪಾದಕ",
             confirmClearObstacles: "ಈ ಹಂತದಲ್ಲಿರುವ ಎಲ್ಲಾ ಅಡೆತಡೆಗಳನ್ನು ತೆರವುಗೊಳಿಸಬೇಕೇ?",
             confirmDeleteLevel: "{name} ಅನ್ನು ಅಳಿಸಬೇಕೇ?",
             addNewLevelTitle: "ಹೊಸ ಸ್ವಂತ ಹಂತವನ್ನು ಸೇರಿಸಿ",
@@ -224,21 +232,21 @@ export const konami = {
             saveLevel: "ಹಂತ ಉಳಿಸಿ",
             deleteLevel: "ಹಂತ ಅಳಿಸಿ",
             loadingLevels: "ಹಂತಗಳನ್ನು ತುಂಬಿಸಲಾಗುತ್ತಿದೆ...",
-            spawnPoint: "ತೊಡಗುವ ಚುಕ್ಕೆ",
+            spawnPoint: "ಆರಂಬದ ಜಾಗ",
             groundBlock: "ಗಟ್ಟಿ ಇಟ್ಟಿಗೆ",
             coin: "ನಾಣ್ಯ",
             enemy: "ಹಗೆ",
             finishFlag: "ಕೊನೆಯ ಬಾವುಟ",
-            eraser: "ಅಳಿಸುಗ",
+            eraser: "ಅಳಿಸುವ ಸಾದನ",
             selectGroup: "ಆಯ್ಕೆ ಮತ್ತು ಸರಿಸಿ",
-            selectGroupTitle: "ಬಿಡಿಗಳನ್ನು ಗುಂಪು ಮಾಡಲು ಒತ್ತಿ ಎಳೆಯಿರಿ, ನಂತರ ಸರಿಸಲು ಎಳೆಯಿರಿ",
-            groupSelectedCount: "{w}×{h} ಬಿಡಿಗಳನ್ನು ಗುಂಪು ಮಾಡಲಾಗಿದೆ",
+            selectGroupTitle: "ಅಂಶಗಳನ್ನು ಗುಂಪು ಮಾಡಲು ಒತ್ತಿ ಎಳೆಯಿರಿ, ನಂತರ ಸರಿಸಲು ಎಳೆಯಿರಿ",
+            groupSelectedCount: "{w}×{h} ಅಂಶಗಳನ್ನು ಗುಂಪು ಮಾಡಲಾಗಿದೆ",
             clearSelection: "ಆಯ್ಕೆ ತೆರವುಗೊಳಿಸಿ",
             bulkActions: "ಒಟ್ಟಿಗೆ ತಿದ್ದುವಿಕೆ",
             fillGroup: "ತುಂಬಿಸಿ",
             fillSelectionTitle: "ಆಯ್ಕೆಮಾಡಿದ ಜಾಗವನ್ನು ಇಟ್ಟಿಗೆಗಳಿಂದ ತುಂಬಿಸಿ",
             clearGroup: "ತೆರವುಗೊಳಿಸಿ",
-            clearSelectionTitle: "ಆಯ್ಕೆಮಾಡಿದ ಜಾಗದಲ್ಲಿನ ಬಿಡಿಗಳನ್ನು ಅಳಿಸಿ",
+            clearSelectionTitle: "ಆಯ್ಕೆಮಾಡಿದ ಜಾಗದಲ್ಲಿನ ಅಂಶಗಳನ್ನು ಅಳಿಸಿ",
             groupMoveHint: "ಸರಿಸಲು ಎಳೆಯಿರಿ • ಬಾಣದ ಗುಂಡಿಗಳು ಸರಿಸುತ್ತವೆ",
             nudgeGroup: "ಗುಂಪನ್ನು ಸರಿಸಿ",
             nudgeLeft: "ಎಡಕ್ಕೆ ಸರಿಸಿ (ಎಡ ಬಾಣ)",
@@ -247,12 +255,12 @@ export const konami = {
             nudgeRight: "ಬಲಕ್ಕೆ ಸರಿಸಿ (ಬಲ ಬಾಣ)",
             deselect: "ಆಯ್ಕೆ ರದ್ದು",
             deselectGroup: "ಗುಂಪಿನ ಆಯ್ಕೆ ರದ್ದುಮಾಡಿ (Esc)",
-            failedLoadLevels: "ಪೂರೈಕೆಯಿಂದ ಹಂತಗಳನ್ನು ತುಂಬಿಸಲು ಆಗಲಿಲ್ಲ",
+            failedLoadLevels: "ಪರಿಚಾರಕದಿಂದ ಹಂತಗಳನ್ನು ತುಂಬಿಸಲು ಆಗಲಿಲ್ಲ",
             allDeletedInfiniteActive: "ಎಲ್ಲಾ ಸ್ವಂತ ಹಂತಗಳನ್ನು ಅಳಿಸಲಾಗಿದೆ (ಕೊನೆಯಿಲ್ಲದ ಬಗೆ ಬಳಕೆಯಲ್ಲಿದೆ)",
             levelDeletedToast: "{name} ಅಳಿಸಲಾಗಿದೆ",
             failedSaveDeletion: "ಅಳಿಸುವಿಕೆಯನ್ನು ಉಳಿಸಲು ಆಗಲಿಲ್ಲ",
             networkErrorDeleting: "ಹಂತವನ್ನು ಅಳಿಸುವಾಗ ಸಂಪರ್ಕದಲ್ಲಿ ತಪ್ಪಾಯಿತು",
-            levelSavedDisk: "{name} ಅನ್ನು ತಟ್ಟೆಯಲ್ಲಿ ಇಲ್ಲೇ ಉಳಿಸಲಾಗಿದೆ (MongoDB ಸಿಗುತ್ತಿಲ್ಲ)",
+            levelSavedDisk: "{name} ಅನ್ನು ಈ ಗಣಕದಲ್ಲೇ ಉಳಿಸಲಾಗಿದೆ (MongoDB ಸಿಗುತ್ತಿಲ್ಲ)",
             levelSavedSuccess: "{name} ಉಳಿಸಲಾಗಿದೆ!",
             failedSave: "ಉಳಿಸಲು ಆಗಲಿಲ್ಲ: {error}",
             networkErrorSaving: "ಹಂತವನ್ನು ಉಳಿಸುವಾಗ ಸಂಪರ್ಕದಲ್ಲಿ ತಪ್ಪಾಯಿತು",
@@ -260,7 +268,7 @@ export const konami = {
             deleteLevelTitle: "ಅಳಿಸಿ: {name}",
             saveLevelTitle: "ಉಳಿಸಿ: {name}",
             noLevelSelected: "ಯಾವುದೇ ಹಂತ ಆಯ್ಕೆಯಾಗಿಲ್ಲ",
-            cellTooltip: "ಸಾಲು {row}, ಕಂಬಸಾಲು {col}: {type}"
+            cellTooltip: "ಸಾಲು {row}, ಲಂಬಸಾಲು {col}: {type}"
         }
     }
 };

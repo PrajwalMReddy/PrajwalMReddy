@@ -8,7 +8,7 @@ const DEFAULT_POST = {
     title: '',
     description: '',
     date: '',
-    language: 'en',
+    language: '',
     visibility: 'public',
     source: 'local',
     type: 'article',
@@ -25,7 +25,7 @@ const CmsBlog = ({
     saving,
     initialSection = 'posts',
 }) => {
-    const { t, formatNumber } = useContent();
+    const { t, language, formatNumber } = useContent();
     const posts = Array.isArray(data) ? data : [];
     const quotes = Array.isArray(quotesData) ? quotesData : [];
 
@@ -87,6 +87,7 @@ const CmsBlog = ({
 
         setEditingPost({
             ...DEFAULT_POST,
+            language,
             date: formattedDate,
             customDataString: '',
         });
@@ -237,7 +238,7 @@ const CmsBlog = ({
 
         setIsEditorOpen(false);
         setEditingPost(null);
-        await onSave(updatedPosts, `Saved blog post "${postMetadata.title}"`);
+        await onSave(updatedPosts, t('admin.cmsToast.postSaved', { title: postMetadata.title }));
     };
 
     const handleDelete = async (index) => {
@@ -246,7 +247,7 @@ const CmsBlog = ({
         if (!window.confirm(t('admin.ui.cmsBlog.areYouSureYouWantTo', { p0: postDesc }))) return;
 
         const updated = posts.filter((_, idx) => idx !== index);
-        await onSave(updated, `Deleted post "${post.title}"`);
+        await onSave(updated, t('admin.cmsToast.deleted', { name: post.title }));
     };
 
     const handleMoveOrder = async (index, direction) => {
@@ -258,7 +259,7 @@ const CmsBlog = ({
         updated[index] = updated[targetIndex];
         updated[targetIndex] = temp;
 
-        await onSave(updated, 'Blog posts reordered');
+        await onSave(updated, t('admin.cmsToast.reordered'));
     };
 
     const handleToggleVisibility = async (index) => {
@@ -275,7 +276,7 @@ const CmsBlog = ({
             }
             return p;
         });
-        await onSave(updated, `Updated visibility to ${newVis} for "${post.title || post.slug}"`);
+        await onSave(updated, t('admin.researchAdmin.updatedVisibility', { title: post.title || post.slug, visibility: t(newVis === 'unlisted' ? 'admin.filters.unlisted' : 'admin.filters.public') }));
     };
 
     return (
@@ -670,7 +671,7 @@ const CmsBlog = ({
                                                     ...(isNextExt ? { component: '' } : {}),
                                                 });
                                                 if (nextSource === 'local' && !markdownContent.trim()) {
-                                                    setMarkdownContent(`# ${editingPost.title || 'New Post'}\n\nWrite your blog post content here...\n`);
+                                                    setMarkdownContent(editingPost.title ? `# ${editingPost.title}\n\n` : '');
                                                 }
                                             }}
                                         >

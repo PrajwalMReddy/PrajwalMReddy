@@ -1,4 +1,5 @@
-import { formatDate as formatDateGlobal } from './ContentContext';
+import { formatDate as formatDateGlobal, getActiveLanguage } from './ContentContext';
+import { tStatic } from '../locales';
 
 const API_BASE = '/api/budget';
 
@@ -22,7 +23,7 @@ async function request(url, options = {}) {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(data.error || `Request failed (${res.status})`);
+        throw new Error(tStatic('admin.errors.requestFailed'));
     }
     return data;
 }
@@ -93,7 +94,7 @@ export const getTodayInputDate = () => {
 export const formatCurrency = (value) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value ?? 0);
 
-export const formatDate = (dateStr, lang = 'en') => {
+export const formatDate = (dateStr, lang = getActiveLanguage()) => {
     return formatDateGlobal(dateStr, lang, { month: 'short' });
 };
 
@@ -154,8 +155,8 @@ export const getCurrentAyanaNumber = (startDateStr) => {
     return Math.max(1, Math.floor(monthsDiff / 6) + 1);
 };
 
-export const formatAyanaLabel = (startDateStr, ayanaNumber, lang = 'en', formatNum = (v) => v) => {
-    const prefix = lang === 'kn' ? 'ಆಯನ' : 'Ayana';
+export const formatAyanaLabel = (startDateStr, ayanaNumber, lang = getActiveLanguage(), formatNum = (v) => v) => {
+    const prefix = tStatic('admin.budgetSection.planner.ayana', lang);
     const effectiveStart = startDateStr || AYANA_START_DATE;
     const { start, end } = getAyanaRange(effectiveStart, ayanaNumber);
     const startStr = formatDateGlobal(start, lang, { month: 'short', day: false });
@@ -163,6 +164,6 @@ export const formatAyanaLabel = (startDateStr, ayanaNumber, lang = 'en', formatN
     return `${prefix} ${formatNum(ayanaNumber)} (${startStr} \u2013 ${endStr})`;
 };
 
-export const formatMonthLabel = (monthStr, lang = 'en', formatNum = (v) => v) => {
+export const formatMonthLabel = (monthStr, lang = getActiveLanguage(), formatNum = (v) => v) => {
     return formatDateGlobal(monthStr, lang, { month: 'long', day: false });
 };

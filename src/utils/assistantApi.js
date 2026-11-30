@@ -3,6 +3,8 @@
  * Communicates with /api/assistant/* endpoints using session cookies.
  */
 
+import { tStatic } from '../locales';
+
 const API_BASE = '/api/assistant';
 
 async function request(url, options = {}) {
@@ -18,7 +20,7 @@ async function request(url, options = {}) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-        throw new Error(data.message || data.error || `Request failed (${res.status})`);
+        throw new Error(tStatic('admin.errors.requestFailed'));
     }
     return data;
 }
@@ -73,7 +75,7 @@ export const assistantApi = {
         });
         if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            throw new Error(data.error || `Backup download failed (${res.status})`);
+            throw new Error(tStatic('admin.errors.requestFailed'));
         }
         const blob = await res.blob();
         let filename = 'personal-dashboard-backup.json';

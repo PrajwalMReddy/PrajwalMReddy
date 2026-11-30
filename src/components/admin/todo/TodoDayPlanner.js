@@ -318,7 +318,7 @@ const TodoDayPlanner = ({
 
                 timedList.push({
                     id: `cal-${evt.id || String(Math.random())}`,
-                    title: evt.subject || evt.title || evt.summary || 'Calendar Event',
+                    title: evt.subject || evt.title || evt.summary || t('admin.ui.todoDayPlanner.untitledEvent'),
                     startMin,
                     durationMin: Math.max(5, durationMins),
                     isCalendarEvent: true,
@@ -428,7 +428,7 @@ const TodoDayPlanner = ({
         if (dragOverMin !== null) {
             return {
                 id: '__drag_over_ghost__',
-                title: 'Drop Task',
+                title: t('admin.ui.todoDayPlanner.dropHere'),
                 startMin: dragOverMin,
                 durationMin: 60,
                 isGhost: true,
@@ -605,7 +605,7 @@ const TodoDayPlanner = ({
 
         const newBlock = {
             id: `blk-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`,
-            title: matchedTodo.title || 'Task',
+            title: matchedTodo.title || t('admin.ui.todoDayPlanner.untitledTask'),
             startMin: snappedMin,
             durationMin: duration,
             todoId: matchedTodo.id,
@@ -850,7 +850,7 @@ const TodoDayPlanner = ({
                                         onClick={() => {
                                             const synthetic = {
                                                 id: `allday-${idx}`,
-                                                title: evt.subject || 'All-Day Event',
+                                                title: evt.subject || t('admin.ui.todoDayPlanner.untitledEvent'),
                                                 startMin: 0,
                                                 durationMin: 1440,
                                                 isCalendarEvent: true,

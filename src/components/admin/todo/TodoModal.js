@@ -192,7 +192,7 @@ const TodoModal = ({ todo, isOpen, onClose, onSave, isRecurringColumn = false })
                                     <div className="admin-todo-modal-field">
                                         <label>{t('admin.todoSection.modal.repeatOnWeekdays')}</label>
                                         <div className="admin-todo-day-picker">
-                                            {RECURRENCE_DAYS.map(([value, label]) => {
+                                            {RECURRENCE_DAYS.map((value) => {
                                                 const selected = (draft.recurrenceDays || []).includes(value);
                                                 return (
                                                     <label key={value} className={`admin-todo-day-option ${selected ? 'selected' : ''}`}>
@@ -206,7 +206,7 @@ const TodoModal = ({ todo, isOpen, onClose, onSave, isRecurringColumn = false })
                                                                      : [...(draft.recurrenceDays || []), value],
                                                              })}
                                                          />
-                                                        <span>{t(`admin.todoSection.modal.weekdays.${value}`, label)}</span>
+                                                        <span>{t(`admin.todoSection.modal.weekdays.${value}`)}</span>
                                                     </label>
                                                 );
                                             })}

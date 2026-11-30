@@ -49,7 +49,7 @@ const CmsSectionsModal = ({
         }
 
         if (sections.some((s) => s.id === id)) {
-            setError((t('admin.messages.sectionIdExists') || 'A section with ID "{id}" already exists').replace('{id}', id));
+            setError(t('admin.messages.sectionIdExists').replace('{id}', id));
             return;
         }
 
@@ -68,21 +68,21 @@ const CmsSectionsModal = ({
         ];
 
         const sectionDisplayName = getLocalized(newSection.title, id);
-        await onSaveSections(updated, (t('admin.messages.addedSection') || 'Added section "{title}"').replace('{title}', sectionDisplayName));
+        await onSaveSections(updated, t('admin.messages.addedSection').replace('{title}', sectionDisplayName));
         setNewSection({ id: '', title: { en: '', kn: '' } });
     };
 
     const handleDeleteSection = async (sectionId) => {
         const count = items.filter((item) => item.section === sectionId).length;
         if (count > 0) {
-            alert((t('admin.messages.cannotDeleteSectionWithItems') || 'Cannot delete this section because {count} {itemLabel} are currently assigned to it.').replace('{count}', formatNumber(count)).replace('{itemLabel}', itemLabel));
+            alert(t('admin.messages.cannotDeleteSectionWithItems').replace('{count}', formatNumber(count)).replace('{itemLabel}', itemLabel));
             return;
         }
 
         if (!window.confirm(`${t('admin.messages.confirmDelete')} (${sectionId})`)) return;
 
         const updated = sections.filter((s) => s.id !== sectionId);
-        await onSaveSections(updated, (t('admin.messages.deletedSection') || 'Deleted section "{id}"').replace('{id}', sectionId));
+        await onSaveSections(updated, t('admin.messages.deletedSection').replace('{id}', sectionId));
     };
 
     return (
@@ -127,7 +127,7 @@ const CmsSectionsModal = ({
                                             className="cms-btn cms-btn-sm cms-btn-danger"
                                             onClick={() => handleDeleteSection(s.id)}
                                             disabled={count > 0}
-                                            title={count > 0 ? (t('admin.messages.cannotDeleteWhileItemsInSection') || 'Cannot delete while {itemLabel} are in this section').replace('{itemLabel}', itemLabel) : t('admin.actions.delete')}
+                                            title={count > 0 ? t('admin.messages.cannotDeleteWhileItemsInSection').replace('{itemLabel}', itemLabel) : t('admin.actions.delete')}
                                         >
                                             {t('admin.actions.delete')}
                                         </button>

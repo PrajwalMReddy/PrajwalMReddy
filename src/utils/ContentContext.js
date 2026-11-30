@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { translations, SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE, tStatic, reportMissingTranslation } from '../locales';
+import { translations, SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE, tStatic, reportMissingTranslation, getActiveLanguage } from '../locales';
 
 const ContentContext = createContext();
 
@@ -7,7 +7,7 @@ export const NUMERAL_SYSTEMS = {
     kn: ['೦', '೧', '೨', '೩', '೪', '೫', '೬', '೭', '೮', '೯'],
 };
 
-export const formatNumber = (value, lang = DEFAULT_LANGUAGE) => {
+export const formatNumber = (value, lang = getActiveLanguage()) => {
     if (value === null || value === undefined) return '';
     const str = String(value);
     const digits = NUMERAL_SYSTEMS[lang];
@@ -28,7 +28,7 @@ export const MONTH_REGISTRY = {
     },
 };
 
-export const formatDate = (val, lang = DEFAULT_LANGUAGE, options = {}) => {
+export const formatDate = (val, lang = getActiveLanguage(), options = {}) => {
     if (!val) return '';
     let d;
     if (val instanceof Date) {
@@ -59,7 +59,7 @@ export const formatDate = (val, lang = DEFAULT_LANGUAGE, options = {}) => {
     const includeDay = options?.day !== false;
     const includeYear = options?.year !== false;
 
-    const langMonths = MONTH_REGISTRY[lang] || MONTH_REGISTRY[DEFAULT_LANGUAGE] || MONTH_REGISTRY.en;
+    const langMonths = MONTH_REGISTRY[lang] || MONTH_REGISTRY[getActiveLanguage()];
     const monthName = isLong ? langMonths.long[monthIdx] : langMonths.short[monthIdx];
     const dayStr = formatNumber(day, lang);
     const yearStr = formatNumber(year, lang);
@@ -86,7 +86,7 @@ export const MERIDIEM_REGISTRY = {
  * meridiem and numerals). Pass `timeZone` to show the time in that zone, and
  * `minutes: false` for hour-only labels such as "9 AM".
  */
-export const formatTime = (val, lang = DEFAULT_LANGUAGE, options = {}) => {
+export const formatTime = (val, lang = getActiveLanguage(), options = {}) => {
     if (val === null || val === undefined || val === '') return '';
     let hour;
     let minute;
@@ -111,7 +111,7 @@ export const formatTime = (val, lang = DEFAULT_LANGUAGE, options = {}) => {
         }
     }
 
-    const meridiems = MERIDIEM_REGISTRY[lang] || MERIDIEM_REGISTRY[DEFAULT_LANGUAGE];
+    const meridiems = MERIDIEM_REGISTRY[lang] || MERIDIEM_REGISTRY[getActiveLanguage()];
     const meridiem = hour >= 12 ? meridiems.pm : meridiems.am;
     const h12 = hour % 12 || 12;
     const clock = options.minutes === false ? `${h12}` : `${h12}:${String(minute).padStart(2, '0')}`;
@@ -276,88 +276,8 @@ export const ContentProvider = ({ children }) => {
         });
     };
 
-    // Pre-localized collections resolved for active language
-    const defaultHome = {
-        title: { en: "Hello World!", kn: "ನಮಸ್ಕಾರ!" },
-        intro: { en: "I'm [ˈprɐ.dʒʋəl ˈrɛ.ɖːi]", kn: "ನಾನು ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ" },
-        subtitle: { en: "a student, programmer, and builder.", kn: "ಕಲಿಗ, ಹಮ್ಮುಗ, ಮತ್ತು ಕಟ್ಟುಗ." },
-        description: {
-            en: "I am a college student at Cornell University, studying a double major in Linguistics and Computer Science, with a specialization in Economics. I am also passionate about Urban Planning, often developing applications that focus on issues in these areas. My other non-academic interests include world building and conlanging.",
-            kn: "ನಾನು ಕೊರ್ನೆಲ ಮೇಲ್ಕಲಿಮನೆಯಲ್ಲಿ ಕಲಿಗರಾಗಿದ್ದೇನೆ. ನುಡಿಯರಿಮೆ, ಎಣಿಯರಿಮೆ, ಮತ್ತು ಸೊಮ್ಮರಿಮೆಯನ್ನು ಓದುತ್ತಿದ್ದೇನೆ. ಅಶ್ಟೇ ಅಲ್ಲ, ನಗರ ಹಮ್ಮುಗೆಯ ಮೇಲೆ ತುಂಬಾ ಇಶ್ಟಪಡುತೇನೆ. ನನ್ನ ಇತರ ಆಸಕ್ತಿಗಳಲ್ಲಿ ಪ್ರಪಂಚ ಕಟ್ಟುವಿಕೆ ಮತ್ತು ನುಡಿ ಕಟ್ಟುವಿಕೆ ಎರಡು."
-        },
-        skillsTitle: { en: "My Programming Skills", kn: "ನನ್ನ ಹಮ್ಮುಗಾರಿಕೆಯ ಕಲಿಕೆಗಳು" },
-        skills: [
-            { id: "python", name: { en: "Python", kn: "ಪಾಯ್ತನ್" } },
-            { id: "javaKotlin", name: { en: "Java and Kotlin", kn: "ಜಾವ ಮತ್ತು ಕಾಟ್ಲಿನ್" } },
-            { id: "cpp", name: { en: "C and C++", kn: "ಸಿ ಮತ್ತು ಸಿ++" } },
-            { id: "dartFlutter", name: { en: "Dart + Flutter", kn: "ಡಾರ್ಟ್ + ಪ್ಲಟರ್" } },
-            { id: "php", name: { en: "PHP", kn: "ಪಿ.ಏಚ್.ಪಿ." } },
-            { id: "sql", name: { en: "SQL + MySQL", kn: "ಸೀಕ್ವಲ್ + ಮಯ್ಸೀಕ್ವಲ್" } },
-            { id: "web", name: { en: "HTML + CSS + JavaScript", kn: "ಏಚ್.ಟಿ.ಎಮ್.ಎಲ್. + ಸಿ.ಎಸ್.ಎಸ್. + ಜಾವಸ್ಕ್ರಿಪ್ಟ್" } },
-            { id: "rust", name: { en: "Rust", kn: "ರಸ್ಟ್" } },
-            { id: "arduino", name: { en: "Arduino", kn: "ಆರ್ಡ್ವೀನೊ" } }
-        ]
-    };
-
-    const defaultAbout = {
-        heading: { en: "About Me", kn: "ನನ್ನ ಬಗ್ಗೆ" },
-        homeHeading: { en: "Contact Me", kn: "ನನ್ನನ್ನು ಸಂಪರ್ಕಿಸಿ" },
-        intro: { en: "", kn: "" },
-        subheading: { en: "Find Me Here", kn: "ನಾನು ಇಲ್ಲಿ ಸಿಗಬಹುದು" },
-        notice: {
-            en: "Feel free to reach out with any questions, thoughts, or just to say hello!",
-            kn: "ಯಾವುದೇ ಪ್ರಶ್ನೆಗಳು, ಅನಿಸಿಕೆಗಳು, ಅಥವಾ ವಂದನೆಗಳು ಹೇಳಲು ನನ್ನನ್ನು ಸಂಪರ್ಕಿಸಲು ಹಿಂಜರಿಯಬೇಡಿ!"
-        },
-        links: [
-            {
-                id: "email",
-                label: { en: "Email: ", kn: "ಮಿನ್ನಂಚೆ: " },
-                text: { en: "prajwalmsreddy AT gmail DOT com", kn: "gmail ಚುಕ್ಕೆ com ಅಲ್ಲಿ prajwalmsreddy" },
-                url: "mailto:prajwalmsreddy@gmail.com",
-                isLink: false,
-                isInternal: false,
-                showOnHome: true,
-            },
-            {
-                id: "github",
-                label: { en: "GitHub: ", kn: "ಗಿಟ್‌ಹಬ್: " },
-                text: { en: "github.com/PrajwalMReddy", kn: "github.com/PrajwalMReddy" },
-                url: "https://github.com/PrajwalMReddy",
-                isLink: true,
-                isInternal: false,
-                showOnHome: true,
-            },
-            {
-                id: "linkedin",
-                label: { en: "LinkedIn: ", kn: "ಲಿಂಕ್ಡ್ಇನ್: " },
-                text: { en: "linkedin.com/in/prajwalmreddy", kn: "linkedin.com/in/prajwalmreddy" },
-                url: "https://www.linkedin.com/in/prajwalmreddy",
-                isLink: true,
-                isInternal: false,
-                showOnHome: true,
-            },
-            {
-                id: "calendar",
-                label: { en: "Calendar: ", kn: "ಹೊತ್ತುಪಟ್ಟಿ: " },
-                text: { en: "book a short meeting with me...", kn: "ನನ್ನೊಂದಿಗೆ ಸಣ್ಣ ಸಭೆಯನ್ನು ಸೇರಿಸಲು..." },
-                url: "https://calendly.com/pmr93-cornell",
-                isLink: true,
-                isInternal: false,
-                showOnHome: false,
-            },
-            {
-                id: "blog",
-                label: { en: "Blog: ", kn: "ಮಿಂಬರಹ: " },
-                text: { en: "read some of my thoughts here...", kn: "ನನ್ನ ಕೆಲವು ಯೋಚನೆಗಳನ್ನು ಇಲ್ಲಿ ಓದಿ..." },
-                url: "/blog",
-                isLink: true,
-                isInternal: true,
-                showOnHome: false,
-            }
-        ]
-    };
-
-    const activeHome = rawContent.home && (rawContent.home.title || rawContent.home.skills) ? rawContent.home : defaultHome;
+    // Pre-localized collections resolved for active language (content comes only from the CMS)
+    const activeHome = rawContent.home || {};
     const homeContent = {
         title: resolveLocalizedField(activeHome.title, language),
         intro: resolveLocalizedField(activeHome.intro, language),
@@ -370,7 +290,7 @@ export const ContentProvider = ({ children }) => {
         })),
     };
 
-    const activeAbout = rawContent.about && (rawContent.about.heading || rawContent.about.links) ? rawContent.about : defaultAbout;
+    const activeAbout = rawContent.about || {};
     const aboutContent = {
         heading: resolveLocalizedField(activeAbout.heading, language),
         homeHeading: resolveLocalizedField(activeAbout.homeHeading, language),
@@ -393,14 +313,10 @@ export const ContentProvider = ({ children }) => {
         return keyPath.split('.').reduce((obj, k) => (obj && obj[k] !== undefined ? obj[k] : undefined), langDict);
     };
 
-    // UI Translation helper with multi-tier fallback and token interpolation
-    const t = (key, fallback, params) => {
-        let actualFallback = fallback;
-        let actualParams = params;
-        if (typeof fallback === 'object' && fallback !== null && params === undefined) {
-            actualParams = fallback;
-            actualFallback = undefined;
-        }
+    // UI translation helper with token interpolation. There are no default strings:
+    // the second argument is only ever a params object, and a missing key renders as the key.
+    const t = (key, params) => {
+        const actualParams = params && typeof params === 'object' && !Array.isArray(params) ? params : undefined;
 
         const interpolate = (val) => {
             if (typeof val !== 'string' || !actualParams || typeof actualParams !== 'object') {
@@ -414,17 +330,20 @@ export const ContentProvider = ({ children }) => {
             return res;
         };
 
-        // Dynamic overrides for CMS home & about keys if called via t()
-        if (key === 'homeTitle') return interpolate(homeContent.title || actualFallback || key);
-        if (key === 'homeIntro') return interpolate(homeContent.intro || actualFallback || key);
-        if (key === 'homeSubtitle') return interpolate(homeContent.subtitle || actualFallback || key);
-        if (key === 'homeDescription') return interpolate(homeContent.description || actualFallback || key);
-        if (key === 'skillsTitle') return interpolate(homeContent.skillsTitle || actualFallback || key);
-        if (key === 'contactHeading') return interpolate(aboutContent.heading || actualFallback || key);
-        if (key === 'contactHeadingHome') return interpolate(aboutContent.homeHeading || actualFallback || key);
-        if (key === 'contactIntro') return interpolate(aboutContent.intro || actualFallback || '');
-        if (key === 'contactSubheading') return interpolate(aboutContent.subheading || actualFallback || key);
-        if (key === 'contactNotice') return interpolate(aboutContent.notice || actualFallback || key);
+        // CMS home & about content overrides the matching locale keys when it is filled in
+        const cmsOverrides = {
+            homeTitle: homeContent.title,
+            homeIntro: homeContent.intro,
+            homeSubtitle: homeContent.subtitle,
+            homeDescription: homeContent.description,
+            skillsTitle: homeContent.skillsTitle,
+            contactHeading: aboutContent.heading,
+            contactHeadingHome: aboutContent.homeHeading,
+            contactIntro: aboutContent.intro,
+            contactSubheading: aboutContent.subheading,
+            contactNotice: aboutContent.notice,
+        };
+        if (cmsOverrides[key]) return interpolate(cmsOverrides[key]);
 
         const translatedValue = getNestedTranslation(language, key);
 
@@ -513,7 +432,7 @@ export const ContentProvider = ({ children }) => {
         if (key === 'projectSections') return projectSections;
         if (key === 'experienceCards') return experiences;
         if (key === 'experienceSections') return experienceSections;
-        const val = t(key, fallback);
+        const val = t(key);
         return Array.isArray(val) ? val : fallback;
     };
 

@@ -1,11 +1,15 @@
 # Kannada style for this site
 
 Kannada strings follow the style of the public pages (`home.js`, `about.js`, `sideNav.js`, `settings.js`).
+English and Kannada are co-official: every string exists in both languages, and code never falls back to
+hardcoded text in either language (a missing key shows the key, never English).
 
 ## Rules
 
-1. **No English loanwords.** Use a Kannada word, or coin one the way the site already does (ಮಿಂ- for "electronic", -ಅರಿಮೆ for "-ology", ಹಮ್ಮು for "program/plan"). Proper names and formats stay as they are: MongoDB, JSON, RSS, GPS, ಗಿಟ್‌ಹಬ್, ರಿಯಾಕ್ಟ್, ಮಾರ್ಕ್‌ಡೌನ್.
-2. **Use as few Sanskrit words as you can.** Prefer native words (ತಲೆಬರಹ over ಶೀರ್ಷಿಕೆ, ಕೆಲಸ over ಕಾರ್ಯ, ಹೊತ್ತು over ಸಮಯ).
+1. **No English loanwords.** Proper names and formats stay as they are: MongoDB, JSON, RSS, GPS, ಗಿಟ್‌ಹಬ್, ರಿಯಾಕ್ಟ್, ಮಾರ್ಕ್‌ಡೌನ್.
+2. **Don't coin words.** Use words already in use. Prefer a native word when it is common (ಕೆಲಸ, ಹೊತ್ತು, ತಲೆಬರಹ);
+   when the native word is niche or not otherwise used, the established Sanskrit-derived term is fine
+   (ಸಂಕೇತ, ದತ್ತಸಂಚಯ, ಆದ್ಯತೆ, ಪರಿಚಾರಕ). The site's own words (ಮಿಂಬರಹ, ಮಿಂಪುಟ, ಹೊತ್ತುಪಟ್ಟಿ, ಏ.ಸಂ.ಸ್ತ., ಹಮ್ಮುಗ) are always fine.
 3. **No aspirated letters** in Sanskrit-derived words: ಅನುಬವ, ಸಂಶೋದನೆ, ಅರ್ತ, ಇಶ್ಟ, ಮುಕ್ಯ, ಕಾಲಿ. ಷ is written ಶ.
    Exceptions are words the public site writes with aspirates: ಲೇಖನ, ಅಥವಾ, ಸಭೆ.
 4. **Use Kannada numerals** in running text (೧, ೨೦೨೬). Keyboard shortcuts and example values stay as they are.
@@ -16,10 +20,11 @@ Kannada strings follow the style of the public pages (`home.js`, `about.js`, `si
 |---|---|
 | admin | ಆಡಳಿತ |
 | blog / post | ಮಿಂಬರಹ |
-| website / site | ಮಿಂದಾಣ |
+| website / site | ಜಾಲತಾಣ |
 | webpage | ಮಿಂಪುಟ |
 | email | ಮಿನ್ನಂಚೆ |
-| browser | ಮಿಂನೋಡುಕ |
+| browser | ಜಾಲವೀಕ್ಶಕ |
+| server | ಪರಿಚಾರಕ |
 | URL | ಏ.ಸಂ.ಸ್ತ. |
 | link | ಕೊಂಡಿ |
 | calendar | ಹೊತ್ತುಪಟ್ಟಿ |
@@ -30,14 +35,15 @@ Kannada strings follow the style of the public pages (`home.js`, `about.js`, `si
 | research | ಸಂಶೋದನೆ |
 | skills | ಕಲಿಕೆಗಳು |
 | programming / programmer | ಹಮ್ಮುಗಾರಿಕೆ / ಹಮ್ಮುಗ |
-| code | ಹಮ್ಮುಬರಹ |
-| programming language | ಹಮ್ಮುನುಡಿ |
+| code | ಸಂಕೇತ |
+| programming language | ಹಮ್ಮುಗಾರಿಕೆಯ ನುಡಿ |
+| software | ತಂತ್ರಾಂಶ |
 | language | ನುಡಿ |
 | English | ಆಂಗ್ಲ |
 | change | ಮಾರ್ಪಾಡು / ಮಾರ್ಪಾಡಿಸಿ |
-| edit / editor | ತಿದ್ದಿ / ತಿದ್ದುಕ |
+| edit / editor | ತಿದ್ದಿ / ಸಂಪಾದಕ |
 | loading | ತುಂಬುತ್ತಿದೆ / ತುಂಬಿಸಲಾಗುತ್ತಿದೆ |
-| refresh | ಮರುತುಂಬಿಸಿ |
+| refresh | ತಾಜಾಗೊಳಿಸಿ |
 | click | ಒತ್ತಿ |
 | error | ತಪ್ಪು |
 | failed to X | X ಆಗಲಿಲ್ಲ |
@@ -46,27 +52,30 @@ Kannada strings follow the style of the public pages (`home.js`, `about.js`, `si
 | optional | ಬೇಕಿದ್ದರೆ |
 | valid / invalid | ಸರಿಯಾದ / ತಪ್ಪಾದ |
 | verify / test | ಒರೆಹಚ್ಚಿ |
-| title | ತಲೆಬರಹ |
+| title / subtitle | ತಲೆಬರಹ / ಉಪಶೀರ್ಶಿಕೆ |
 | section | ಬಾಗ |
 | category | ಬಗೆ |
-| status | ನೆಲೆ |
-| priority | ಮುನ್ನೆಲೆ |
-| task / to-do | ಕೆಲಸ / ಕೆಲಸಗಳು |
-| event | ಏರ್ಪಾಡು |
+| item | ಅಂಶ |
+| status | ಸ್ತಿತಿ |
+| priority | ಆದ್ಯತೆ |
+| task / subtask / to-do | ಕೆಲಸ / ಸಣ್ಣ ಕೆಲಸ / ಕೆಲಸಗಳು |
+| event | ಕಾರ್ಯಕ್ರಮ |
 | time | ಹೊತ್ತು |
 | duration | ಕಾಲ |
+| timeline | ಕಾಲರೇಕೆ |
 | recurring | ಮರುಕಳಿಸುವ |
 | plan / planner | ಹಮ್ಮುಗೆ |
 | budget | ಮುಂಗಡಪತ್ರ |
 | expense / income | ಕರ್ಚು / ವರಮಾನ |
+| statistics | ಅಂಕಿಅಂಶಗಳು |
 | networking | ನಂಟುಗಳು |
 | follow-up | ಮರುಸಂಪರ್ಕ |
+| interaction history | ಹಿಂದಿನ ಮಾತುಕತೆಗಳು |
 | CMS / content | ಒಳವಿಶಯ |
 | settings | ಅಳವಡಿಕೆಗಳು |
-| data / database | ಮಾಹಿತಿ / ಮಾಹಿತಿಕೋಶ |
-| collection | ಕೂಡಿಕೆ |
-| storage | ಕೂಡಿಡುವಿಕೆ |
-| backup | ಕಾಪುಪ್ರತಿ |
+| data / database | ಮಾಹಿತಿ / ದತ್ತಸಂಚಯ |
+| collection / storage | ಸಂಗ್ರಹ / ಸಂಗ್ರಹಣೆ |
+| backup | ಉಳಿಸಿಟ್ಟ ಪ್ರತಿ |
 | restore | ಮರಳಿ ತನ್ನಿ |
 | export | ಹೊರತೆಗೆಯಿರಿ |
 | download / upload | ಇಳಿಸಿಕೊಳ್ಳಿ / ಏರಿಸಿ |
@@ -77,16 +86,18 @@ Kannada strings follow the style of the public pages (`home.js`, `about.js`, `si
 | badge | ಬಿಲ್ಲೆ |
 | widget / block | ತುಣುಕು |
 | component | ಬಿಡಿಬಾಗ |
-| slug | ಕೊಂಡಿಹೆಸರು |
+| slug | ಕೊಂಡಿಯ ಹೆಸರು |
 | ID | ಗುರುತು |
 | dashboard | ಹಲಗೆ |
 | pin / unpin | ಸಿಕ್ಕಿಸಿ / ಬಿಡಿಸಿ |
-| archive | ಮೂಲೆಗಿಡಿ |
+| archive / unarchive | ಪಕ್ಕಕ್ಕಿಡಿ / ಮರಳಿ ತನ್ನಿ |
 | menu | ಪಟ್ಟಿ |
-| table / column / row | ಪಟ್ಟಿಕೆ / ಕಂಬಸಾಲು / ಅಡ್ಡಸಾಲು |
-| password | ಗುಟ್ಟುಪದ |
+| table / column / row | ಕೋಶ್ಟಕ / ಲಂಬಸಾಲು / ಅಡ್ಡಸಾಲು |
+| checklist | ಪರಿಶೀಲನಾ ಪಟ್ಟಿ |
+| password | ಗುಪ್ತಪದ |
 | sign in / sign out | ಒಳಬನ್ನಿ / ಹೊರಬನ್ನಿ |
-| temperature | ಬಿಸುಪು |
-| sunrise / sunset | ನೇಸರು ಮೂಡುವುದು / ನೇಸರು ಮುಳುಗುವುದು |
-| idea | ಹೊಳಹು |
-| summary | ತಿರುಳು |
+| temperature | ತಾಪಮಾನ |
+| sunrise / sunset | ಸೂರ್ಯೋದಯ / ಸೂರ್ಯಾಸ್ತ |
+| forecast | ಮುನ್ಸೂಚನೆ |
+| idea | ಯೋಚನೆ |
+| summary | ಸಾರಾಂಶ |

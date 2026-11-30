@@ -5,6 +5,7 @@ import {
     addDoubleJumpParticles,
     extendInfiniteWorld,
     gameState,
+    getPlatformerText,
     GRID_ROWS,
     initInfiniteMode,
     loadLevel,
@@ -604,7 +605,7 @@ function updatePhysics() {
             sound.playMilestone();
             if (gameState.currentLevelIdx < gameState.levels.length - 1) {
                 const nextIdx = gameState.currentLevelIdx + 1;
-                const nextName = gameState.levels[nextIdx]?.name || `Level ${nextIdx + 1}`;
+                const nextName = gameState.levels[nextIdx]?.name || getPlatformerText('levelNumber', { n: nextIdx + 1 });
                 loadLevel(nextIdx, canvasRef ? canvasRef.height : 640);
                 triggerAlert(ALERT_ACTIONS.LEVEL_CLEARED, {
                     levelNum: nextIdx,
@@ -733,7 +734,7 @@ export async function startPlatformer(canvas, options = 'Coming Soon') {
     syncCoinsWithCode();
 
     if (typeof options === 'object' && options !== null) {
-        setPlatformerLocale(options.language || options.lang || 'en', options.t || null);
+        setPlatformerLocale(options.language || options.lang, options.t || null);
         displayTextRef = options.displayText || '';
     } else if (typeof options === 'string') {
         displayTextRef = options;

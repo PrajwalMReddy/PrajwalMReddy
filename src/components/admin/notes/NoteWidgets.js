@@ -4,6 +4,7 @@ import {
     BLOCK_TYPES,
     CALLOUT_VARIANTS,
     CODE_LANGUAGES,
+    getStatusKey,
     getCurrentMonthValue,
     getHabitCalendarDays,
     getLinkHref,
@@ -289,14 +290,14 @@ export const NoteBlock = ({
 }) => {
     const { t, formatNumber } = useContent();
     const type = BLOCK_TYPES[block.type] || BLOCK_TYPES.text;
-    const blockPlaceholder = t(`admin.notesSection.placeholders.${block.type}`, type.placeholder);
+    const blockPlaceholder = t(`admin.notesSection.placeholders.${block.type}`);
     const position = block.position || {
         col: (index % 3) * 4 + 1,
         row: Math.floor(index / 3) * 6 + 1,
     };
     const statusKey =
         block.type === 'status'
-            ? (block.status || 'In progress').toLowerCase().replace(/\s+/g, '-')
+            ? getStatusKey(block.status)
             : '';
 
     const handleLinkPreviewClick = (event, url) => {
@@ -751,7 +752,7 @@ export const NoteBlock = ({
                     </div>
                     <div className="admin-note-habit-weekdays" aria-hidden="true">
                         {['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((dayKey) => (
-                            <span key={dayKey}>{t(`admin.todoSection.modal.weekdays.${dayKey}`, dayKey)}</span>
+                            <span key={dayKey}>{t(`admin.todoSection.modal.weekdays.${dayKey}`)}</span>
                         ))}
                     </div>
                     <div className="admin-note-habit-calendar" aria-label={t('admin.ui.noteWidgets.habitCalendar')}>
@@ -1163,7 +1164,7 @@ export const NoteBlock = ({
                         onMouseUp={readOnly ? undefined : saveTextSelection}
                         onInput={readOnly ? undefined : (event) => updateBlock?.(block.id, { text: event.currentTarget.innerHTML })}
                         role="textbox"
-                        aria-label={t(`admin.notesSection.blockTypes.${block.type}`, type.label)}
+                        aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
                         data-placeholder={readOnly ? '' : blockPlaceholder}
                     />
                 </div>
@@ -1172,7 +1173,7 @@ export const NoteBlock = ({
                     <textarea
                         value={block.text}
                         placeholder={blockPlaceholder}
-                        aria-label={t(`admin.notesSection.blockTypes.${block.type}`, type.label)}
+                        aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
                         onChange={(event) => updateBlock(block.id, { text: fitTextareaValue(event) })}
                     />
                     <div className={`admin-note-quote-author${block.author ? ' has-author' : ''}`}>
@@ -1234,7 +1235,7 @@ export const NoteBlock = ({
                                 {block.url && !imageErrors[block.id] ? (
                                     <img
                                         src={block.url}
-                                        alt={block.alt || 'Note image'}
+                                        alt={block.alt || t('admin.notesSection.blockTypes.image')}
                                         referrerPolicy="no-referrer"
                                         onLoad={() =>
                                             setImageErrors((current) => ({
@@ -1273,9 +1274,9 @@ export const NoteBlock = ({
                                 aria-label={t('admin.ui.noteWidgets.codeLanguage')}
                                 onChange={(event) => updateBlock?.(block.id, { language: event.target.value })}
                             >
-                                {CODE_LANGUAGES.map((option) => (
-                                    <option key={option.value} value={option.value}>
-                                        {option.label}
+                                {CODE_LANGUAGES.map((value) => (
+                                    <option key={value} value={value}>
+                                        {t(`admin.notesSection.codeLanguages.${value}`)}
                                     </option>
                                 ))}
                             </select>
@@ -1293,7 +1294,7 @@ export const NoteBlock = ({
                             <textarea
                                 value={block.text}
                                 placeholder={blockPlaceholder}
-                                aria-label={t(`admin.notesSection.blockTypes.${block.type}`, type.label)}
+                                aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
                                 spellCheck="false"
                                 onChange={(event) => updateBlock?.(block.id, { text: event.target.value })}
                                 onScroll={(event) => {
@@ -1411,7 +1412,7 @@ export const NoteBlock = ({
                             >
                                 {Object.entries(CALLOUT_VARIANTS).map(([variantKey, variantConfig]) => (
                                     <option key={variantKey} value={variantKey}>
-                                        {t(`admin.notesSection.calloutTypes.${variantKey}`, variantConfig.label)}
+                                        {t(`admin.notesSection.calloutTypes.${variantKey}`)}
                                     </option>
                                 ))}
                             </select>
@@ -1427,7 +1428,7 @@ export const NoteBlock = ({
                             <textarea
                                 value={block.text || ''}
                                 placeholder={blockPlaceholder}
-                                aria-label={t(`admin.notesSection.blockTypes.${block.type}`, type.label)}
+                                aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
                                 onChange={(event) => updateBlock?.(block.id, { text: fitTextareaValue(event) })}
                             />
                         )}
@@ -1445,7 +1446,7 @@ export const NoteBlock = ({
                             value={block.text || block.label || ''}
                             onChange={(event) => updateBlock?.(block.id, { text: fitTextareaValue(event) })}
                             placeholder={blockPlaceholder}
-                            aria-label={t(`admin.notesSection.blockTypes.${block.type}`, type.label)}
+                            aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
                             rows={1}
                         />
                     )}
@@ -1481,7 +1482,7 @@ export const NoteBlock = ({
                         value={block.text}
                         onChange={(event) => updateBlock?.(block.id, { text: fitTextareaValue(event) })}
                         placeholder={blockPlaceholder}
-                        aria-label={t(`admin.notesSection.blockTypes.${block.type}`, type.label)}
+                        aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
                         rows={block.type === 'text' ? 3 : 1}
                     />
                 )

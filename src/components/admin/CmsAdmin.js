@@ -12,13 +12,13 @@ import { useContent } from '../../utils/ContentContext';
 import '../../cms.css';
 
 const TABS = [
-    { id: 'home', labelKey: 'admin.tabs.home', defaultLabel: 'Home' },
-    { id: 'about', labelKey: 'admin.tabs.about', defaultLabel: 'About' },
-    { id: 'projects', labelKey: 'admin.tabs.projects', defaultLabel: 'Projects' },
-    { id: 'experiences', labelKey: 'admin.tabs.experiences', defaultLabel: 'Experiences' },
-    { id: 'blog', labelKey: 'admin.tabs.blog', defaultLabel: 'Blog' },
-    { id: 'research', labelKey: 'admin.tabs.research', defaultLabel: 'Research' },
-    { id: 'photography', labelKey: 'admin.tabs.photography', defaultLabel: 'Photography' },
+    { id: 'home', labelKey: 'admin.tabs.home' },
+    { id: 'about', labelKey: 'admin.tabs.about' },
+    { id: 'projects', labelKey: 'admin.tabs.projects' },
+    { id: 'experiences', labelKey: 'admin.tabs.experiences' },
+    { id: 'blog', labelKey: 'admin.tabs.blog' },
+    { id: 'research', labelKey: 'admin.tabs.research' },
+    { id: 'photography', labelKey: 'admin.tabs.photography' },
 ];
 
 const VALID_TAB_IDS = TABS.map((t) => t.id);
@@ -134,7 +134,7 @@ const CmsAdmin = () => {
 
             const result = await res.json();
             if (!res.ok) {
-                throw new Error(result.error || 'Failed to save content');
+                throw new Error(t('admin.messages.saveFailed'));
             }
 
             setContentData((prev) => ({
@@ -145,10 +145,10 @@ const CmsAdmin = () => {
             // Notify live application context to refresh local metadata
             window.dispatchEvent(new Event('cms-content-updated'));
 
-            showToast(successMessage || 'Changes saved successfully', 'success');
+            showToast(successMessage || t('admin.messages.saveSuccess'), 'success');
         } catch (err) {
-            console.error((t('logs.cmsSaveError') || '').replace('{type}', targetType), err);
-            setError(err.message || 'Failed to save changes');
+            console.error(t('logs.cmsSaveError').replace('{type}', targetType), err);
+            setError(t('admin.messages.saveFailed'));
             showToast(t('admin.ui.cmsAdmin.saveFailed', { p0: err.message }), 'error');
             throw err;
         } finally {
@@ -201,7 +201,7 @@ const CmsAdmin = () => {
                             className={activeTab === tab.id ? 'active' : ''}
                             onClick={() => handleTabClick(tab.id)}
                         >
-                            <span>{t(tab.labelKey, tab.defaultLabel)}</span>
+                            <span>{t(tab.labelKey)}</span>
                             {badge !== null && (
                                 <span className="admin-tab-badge">
                                     {formatNumber(badge)}

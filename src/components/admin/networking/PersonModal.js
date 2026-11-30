@@ -18,7 +18,7 @@ function getTodayString() {
 }
 
 const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
-    const { t } = useContent();
+    const { t, formatDate } = useContent();
 
     const [draft, setDraft] = useState({
         name: '',
@@ -153,13 +153,13 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
             });
             const newDoc = await res.json();
             if (!res.ok) {
-                throw new Error(newDoc.error || 'Failed to add interaction');
+                throw new Error(t('admin.errors.saveFailed'));
             }
             setInteractions((prev) => [newDoc, ...prev]);
             setInteractionText('');
             setInteractionDate(getTodayString());
         } catch (err) {
-            setError(err.message || 'Failed to add interaction');
+            setError(err.message || t('admin.errors.saveFailed'));
         } finally {
             setAddingInteraction(false);
         }
@@ -213,7 +213,7 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
                 nextFollowUpAt: isFollowUpConfigured ? (followUpDueVal || followUpScheduledVal || null) : null,
                 followUpDueDate: isFollowUpConfigured ? followUpDueVal : null,
                 followUpScheduledDate: isFollowUpConfigured ? followUpScheduledVal : null,
-                followUpNotes: isFollowUpConfigured ? (followUpTitleVal || `Follow up with ${trimmedName}`) : '',
+                followUpNotes: isFollowUpConfigured ? (followUpTitleVal || t('admin.networkingSection.followUpWith', { name: trimmedName })) : '',
                 followUpStatus: isFollowUpConfigured ? (person.followUpStatus && person.followUpStatus !== 'none' ? person.followUpStatus : 'pending') : 'none',
                 syncTodo: Boolean(draft.syncTodo && isFollowUpConfigured),
             };
@@ -221,7 +221,7 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
             await onSave(person.id, payload);
             onClose();
         } catch (err) {
-            setError(err.message || 'Failed to update contact');
+            setError(err.message || t('admin.errors.saveFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -421,7 +421,7 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
                             <div className="admin-networking-interactions-list">
                                 {loadingInteractions ? (
                                     <p className="admin-networking-interactions-empty">
-                                        {t('admin.networkingSection.loadingContacts')}
+                                        {t('admin.networkingSection.loadingHistory')}
                                     </p>
                                 ) : interactions.length === 0 ? (
                                     <p className="admin-networking-interactions-empty">
@@ -431,7 +431,7 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
                                     interactions.map((item) => (
                                         <div key={item.id} className="admin-networking-interaction-item">
                                             <span className="admin-networking-interaction-date-badge">
-                                                {item.date || t('admin.ui.personModal.noDate')}
+                                                {item.date ? formatDate(item.date) : t('admin.ui.personModal.noDate')}
                                             </span>
                                             <span className="admin-networking-interaction-summary" title={item.summary}>
                                                 {item.summary}

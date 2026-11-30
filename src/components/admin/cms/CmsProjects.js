@@ -81,7 +81,7 @@ const CmsProjects = ({ data, onSave, saving }) => {
             }
             return p;
         });
-        await onSave({ sections, projects: updated }, 'Project featured status updated');
+        await onSave({ sections, projects: updated }, t('admin.cmsToast.featuredUpdated'));
     };
 
     const handleMoveOrder = async (index, direction) => {
@@ -93,16 +93,16 @@ const CmsProjects = ({ data, onSave, saving }) => {
         updated[index] = updated[targetIndex];
         updated[targetIndex] = temp;
 
-        await onSave({ sections, projects: updated }, 'Projects reordered');
+        await onSave({ sections, projects: updated }, t('admin.cmsToast.reordered'));
     };
 
     const handleDelete = async (index) => {
         const project = projects[index];
-        const title = getLocalized(project.title, 'this project');
+        const title = getLocalized(project.title, '');
         if (!window.confirm(`${t('admin.messages.confirmDelete')} (${title})`)) return;
 
         const updated = projects.filter((_, idx) => idx !== index);
-        await onSave({ sections, projects: updated }, `Deleted "${title}"`);
+        await onSave({ sections, projects: updated }, t('admin.cmsToast.deleted', { name: title }));
     };
 
     const handleOpenAddModal = () => {
@@ -129,7 +129,7 @@ const CmsProjects = ({ data, onSave, saving }) => {
     const handleSaveProjectModal = async (e) => {
         e.preventDefault();
         if (!editingProject.title?.en?.trim() && !editingProject.title?.kn?.trim()) {
-            alert(language === 'kn' ? 'ಯೋಜನೆಯ ಹೆಸರನ್ನು ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡದಲ್ಲಿ ನಮೂದಿಸಿ.' : 'A project title in English or Kannada is required');
+            alert(t('admin.cmsToast.projectTitleRequired'));
             return;
         }
 
@@ -155,7 +155,7 @@ const CmsProjects = ({ data, onSave, saving }) => {
 
         setIsEditModalOpen(false);
         setEditingProject(null);
-        await onSave({ sections, projects: updated }, 'Project saved successfully');
+        await onSave({ sections, projects: updated }, t('admin.cmsToast.saved'));
     };
 
     const handleSaveSections = async (updatedSections, message) => {
@@ -251,7 +251,7 @@ const CmsProjects = ({ data, onSave, saving }) => {
                                     {displayImage ? (
                                         <img
                                             src={displayImage}
-                                            alt={project.title?.en || 'Project'}
+                                            alt={getLocalized(project.title, '')}
                                             className="cms-item-thumb"
                                             onError={(e) => {
                                                 e.target.style.display = 'none';
@@ -297,7 +297,7 @@ const CmsProjects = ({ data, onSave, saving }) => {
                                         type="button"
                                         className={`cms-star-btn ${project.featured ? 'active' : ''}`}
                                         onClick={(e) => handleToggleFeatured(originalIndex, e)}
-                                        title={project.featured ? 'Featured on Home (click to unfeature)' : 'Feature on Home'}
+                                        title={project.featured ? t('admin.cmsToast.unfeatureHint') : t('admin.cmsToast.featureHint')}
                                     >
                                         ★ {project.featured ? t('admin.actions.featured') : t('admin.actions.feature')}
                                     </button>

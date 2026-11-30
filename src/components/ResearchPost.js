@@ -16,7 +16,7 @@ class ResearchErrorBoundary extends React.Component {
     }
     render() {
         if (this.state.hasError) {
-            const errorLabel = this.props.t ? this.props.t('failedToLoadResearchComponent') : 'Failed to load custom research component:';
+            const errorLabel = this.props.t('failedToLoadResearchComponent');
             return (
                 <div className="blog-post-error">
                     <p>{errorLabel} <code>{this.props.componentName}</code></p>
@@ -47,7 +47,7 @@ const ResearchPost = () => {
                 setLoading(true);
                 const post = await getResearchPostBySlug(slug);
                 setPostData(post);
-                const baseTitle = t('pageTitles.research') || 'Research';
+                const baseTitle = t('pageTitles.research');
                 document.title = `${post.title} | ${baseTitle}`;
             } catch (e) {
                 console.error(t('logs.researchArticleError'), e);

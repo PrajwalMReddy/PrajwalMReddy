@@ -1,4 +1,4 @@
-import { formatDate } from '../../../utils/ContentContext';
+import { formatDate, getActiveLanguage } from '../../../utils/ContentContext';
 
 export const TODO_API = '/api/todo';
 
@@ -117,17 +117,17 @@ export const getMasterDueState = (todo) => {
     return 'upcoming';
 };
 
-export const getMasterTaskDateLabel = (todo, lang = 'en', t = (k, f) => f) => {
+export const getMasterTaskDateLabel = (todo, lang, t) => {
     if (!todo) return '';
     const recurrenceLabel = formatRecurrence(todo, t);
 
     let untilDateLabel = '';
     if (todo.recurrenceUntil) {
         const formattedDate = formatDate(todo.recurrenceUntil, lang, { month: 'short' });
-        const untilTemplate = t ? t('admin.todoSection.untilDate') : 'Until {date}';
+        const untilTemplate = t('admin.todoSection.untilDate');
         untilDateLabel = untilTemplate.replace('{date}', formattedDate);
     } else {
-        untilDateLabel = t ? t('admin.todoSection.ongoing') : 'Ongoing';
+        untilDateLabel = t('admin.todoSection.ongoing');
     }
 
     if (untilDateLabel && recurrenceLabel) {
@@ -152,7 +152,7 @@ export const getDueState = (todo) => {
     return 'upcoming';
 };
 
-export const getDueDateLabel = (todo, lang = 'en', t = (k, f) => f) => {
+export const getDueDateLabel = (todo, lang = getActiveLanguage(), t) => {
     if (isMasterTask(todo)) {
         return getMasterTaskDateLabel(todo, lang, t);
     }
@@ -176,35 +176,22 @@ export const getNextNDaysRange = (days = 3) => {
 
 export const getNextThreeDaysRange = () => getNextNDaysRange(3);
 
-export const PRIORITY_LABEL = {
-    high: 'High',
-    medium: 'Medium',
-    low: 'Low',
-};
+// Day names live in admin.todoSection.modal.weekdays.<day>
+export const RECURRENCE_DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-export const RECURRENCE_DAYS = [
-    ['sun', 'Sun'],
-    ['mon', 'Mon'],
-    ['tue', 'Tue'],
-    ['wed', 'Wed'],
-    ['thu', 'Thu'],
-    ['fri', 'Fri'],
-    ['sat', 'Sat'],
-];
-
-export const formatRecurrence = (todo, t = (k, f) => f) => {
+export const formatRecurrence = (todo, t) => {
     if (!todo.recurrence || todo.recurrence === 'none') return '';
     if (todo.recurrence === 'weekly') {
         const days = RECURRENCE_DAYS
-            .filter(([value]) => (todo.recurrenceDays || []).includes(value))
-            .map(([value, label]) => (t ? t(`admin.todoSection.modal.weekdays.${value}`, label) : label));
-        const weeklyLabel = t ? t('admin.todoSection.modal.recurrenceOptions.weekly') : 'Weekly';
+            .filter((value) => (todo.recurrenceDays || []).includes(value))
+            .map((value) => t(`admin.todoSection.modal.weekdays.${value}`));
+        const weeklyLabel = t('admin.todoSection.modal.recurrenceOptions.weekly');
         return days.length > 0 ? `${weeklyLabel}: ${days.join(', ')}` : weeklyLabel;
     }
     if (todo.recurrence === 'daily') {
-        return t ? t('admin.todoSection.modal.recurrenceOptions.daily') : 'Every day';
+        return t('admin.todoSection.modal.recurrenceOptions.daily');
     }
-    return t ? t('admin.todoSection.modal.recurrenceOptions.monthly') : 'Every month';
+    return t('admin.todoSection.modal.recurrenceOptions.monthly');
 };
 
 export const COLLAPSED_COLUMNS_KEY = 'admin_todo_collapsed_columns';

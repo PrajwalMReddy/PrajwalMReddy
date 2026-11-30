@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { tStatic } from '../locales';
 
 const AuthContext = createContext();
 
@@ -13,9 +14,7 @@ async function parseJsonResponse(res) {
         return JSON.parse(text);
     } catch {
         throw new Error(
-            res.ok
-                ? 'Server returned an unexpected response.'
-                : `Server error (${res.status}). Please try again.`
+            res.ok ? tStatic('admin.errors.unexpectedResponse') : tStatic('admin.errors.requestFailed')
         );
     }
 }
@@ -49,7 +48,7 @@ export const AuthProvider = ({ children }) => {
         });
         const data = await parseJsonResponse(res);
         if (!res.ok) {
-            throw new Error(data.error || 'Login failed');
+            throw new Error(res.status === 401 ? tStatic('admin.errors.wrongPassword') : tStatic('admin.errors.loginFailed'));
         }
         setAuthenticated(true);
         return data;

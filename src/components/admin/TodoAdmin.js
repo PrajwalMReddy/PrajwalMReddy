@@ -150,7 +150,7 @@ const TodoAdmin = () => {
             const res = await fetch(TODO_API, { credentials: 'include' });
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.error || 'Failed to load todos');
+                throw new Error(t('admin.errors.loadFailed'));
             }
             setTodos(Array.isArray(data) ? data : []);
         } catch (err) {
@@ -474,7 +474,7 @@ const TodoAdmin = () => {
         });
         const data = await res.json();
         if (!res.ok) {
-            throw new Error(data.error || 'Failed to update todo');
+            throw new Error(t('admin.errors.saveFailed'));
         }
         return data;
     };
@@ -530,7 +530,7 @@ const TodoAdmin = () => {
             });
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.error || 'Failed to create todo');
+                throw new Error(t('admin.errors.saveFailed'));
             }
 
             setTodos((currentTodos) => [...currentTodos, data]);
@@ -637,7 +637,7 @@ const TodoAdmin = () => {
             });
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.error || 'Failed to delete todo');
+                throw new Error(t('admin.errors.deleteFailed'));
             }
             if (isRecurringColumn) {
                 const tomorrow = new Date();

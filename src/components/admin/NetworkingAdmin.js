@@ -170,6 +170,39 @@ const NetworkingAdmin = () => {
 
     // Person Modal state (Edit Person & Follow-up)
     const [selectedPersonForModal, setSelectedPersonForModal] = useState(null);
+
+    // Interaction history shown inline on contact cards, loaded on first expand
+    const [expandedHistoryIds, setExpandedHistoryIds] = useState(() => new Set());
+    const [historyByPerson, setHistoryByPerson] = useState({});
+
+    const loadHistory = useCallback(async (personId) => {
+        setHistoryByPerson((prev) => ({ ...prev, [personId]: { loading: true, items: prev[personId]?.items || [] } }));
+        try {
+            const res = await fetch(`/api/networking/interactions?personId=${encodeURIComponent(personId)}`, {
+                credentials: 'include',
+            });
+            if (!res.ok) throw new Error(t('admin.errors.loadFailed'));
+            const data = await res.json();
+            setHistoryByPerson((prev) => ({ ...prev, [personId]: { loading: false, items: Array.isArray(data) ? data : [] } }));
+        } catch (err) {
+            setHistoryByPerson((prev) => ({ ...prev, [personId]: { loading: false, items: [], error: true } }));
+        }
+    }, [t]);
+
+    const toggleHistory = (personId) => {
+        setExpandedHistoryIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(personId)) {
+                next.delete(personId);
+            } else {
+                next.add(personId);
+                if (!historyByPerson[personId] || historyByPerson[personId].error) {
+                    loadHistory(personId);
+                }
+            }
+            return next;
+        });
+    };
     const formRef = useRef(null);
 
     const loadPeople = useCallback(async () => {
@@ -180,13 +213,13 @@ const NetworkingAdmin = () => {
             });
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.error || t('admin.networkingSection.loadingContacts'));
+                throw new Error(t('admin.errors.loadFailed'));
             }
 
             const rawPeople = Array.isArray(data.people) ? data.people : [];
             setPeople(rawPeople);
         } catch (err) {
-            setError(err.message || t('admin.networkingSection.loadingContacts'));
+            setError(err.message || t('admin.errors.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -361,7 +394,7 @@ const NetworkingAdmin = () => {
 
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.error || 'Failed to save contact');
+                throw new Error(t('admin.errors.saveFailed'));
             }
 
             // Reset form
@@ -374,7 +407,7 @@ const NetworkingAdmin = () => {
             });
             await loadPeople();
         } catch (err) {
-            setFormError(err.message || 'Failed to save contact');
+            setFormError(err.message || t('admin.errors.saveFailed'));
         } finally {
             setSubmitting(false);
         }
@@ -402,13 +435,13 @@ const NetworkingAdmin = () => {
 
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.error || 'Failed to update contact');
+                throw new Error(t('admin.errors.saveFailed'));
             }
 
             setSelectedPersonForModal(null);
             await loadPeople();
         } catch (err) {
-            alert(err.message || 'Failed to update contact');
+            alert(err.message || t('admin.errors.saveFailed'));
         }
     };
 
@@ -425,13 +458,13 @@ const NetworkingAdmin = () => {
 
             const data = await res.json();
             if (!res.ok) {
-                throw new Error(data.error || 'Failed to delete contact');
+                throw new Error(t('admin.errors.deleteFailed'));
             }
 
             setSelectedPersonForModal(null);
             await loadPeople();
         } catch (err) {
-            alert(err.message || 'Failed to delete contact');
+            alert(err.message || t('admin.errors.deleteFailed'));
         }
     };
 
@@ -714,6 +747,11 @@ const NetworkingAdmin = () => {
                         {searchFilteredPeople.map((person) => {
                             const whereMet = person.whereMet || person.howMet;
                             const followUpInfo = getFollowUpDisplay(person, t, formatDate);
+                            const isHistoryOpen = expandedHistoryIds.has(person.id);
+                            const history = historyByPerson[person.id];
+                            const historyToggleTitle = isHistoryOpen
+                                ? t('admin.networkingSection.hideHistory')
+                                : t('admin.networkingSection.showHistory');
 
                             return (
                                 <div
@@ -723,7 +761,20 @@ const NetworkingAdmin = () => {
                                     {/* Top: Name, LinkedIn & Met on the same line */}
                                     <div className="admin-networking-card-top">
                                         <div className="admin-networking-card-header-info">
-                                            <h4 className="admin-networking-card-name">
+                                            <h4
+                                                className="admin-networking-card-name is-expandable"
+                                                role="button"
+                                                tabIndex={0}
+                                                aria-expanded={isHistoryOpen}
+                                                title={historyToggleTitle}
+                                                onClick={() => toggleHistory(person.id)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        toggleHistory(person.id);
+                                                    }
+                                                }}
+                                            >
                                                 {person.name}
                                             </h4>
 
@@ -798,6 +849,38 @@ const NetworkingAdmin = () => {
                                         {person.notes || <span className="admin-networking-notes-empty">{t('admin.networkingSection.noNotesEmpty')}</span>}
                                     </div>
 
+                                    {/* Interaction history, readable without opening the edit modal */}
+                                    {isHistoryOpen && (
+                                        <div className="admin-networking-card-history">
+                                            <div className="admin-networking-card-history-title">
+                                                {t('admin.networkingSection.interactionHistoryTitle')}
+                                            </div>
+                                            {!history || history.loading ? (
+                                                <p className="admin-networking-interactions-empty">{t('admin.networkingSection.loadingHistory')}</p>
+                                            ) : history.error ? (
+                                                <p className="admin-networking-interactions-empty">{t('admin.errors.loadFailed')}</p>
+                                            ) : history.items.length === 0 ? (
+                                                <p className="admin-networking-interactions-empty">{t('admin.networkingSection.noInteractions')}</p>
+                                            ) : (
+                                                <ul className="admin-networking-card-history-list">
+                                                    {history.items.map((item) => (
+                                                        <li key={item.id} className="admin-networking-card-history-item">
+                                                            <span className="admin-networking-interaction-date-badge">
+                                                                {item.date ? formatDate(item.date) : t('admin.ui.personModal.noDate')}
+                                                            </span>
+                                                            <span className="admin-networking-card-history-text">
+                                                                {item.summary}
+                                                                {item.notes && (
+                                                                    <span className="admin-networking-card-history-notes">{item.notes}</span>
+                                                                )}
+                                                            </span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            )}
+                                        </div>
+                                    )}
+
                                     {/* Bottom: Tags on left, Edit & Delete on right */}
                                     <div className="admin-networking-card-footer">
                                         <div className="admin-networking-card-tags">
@@ -812,7 +895,7 @@ const NetworkingAdmin = () => {
                                                             e.stopPropagation();
                                                             toggleTag(tagStr.toLowerCase());
                                                         }}
-                                                        title={isTagSelected ? `Active tag filter: ${tagStr}` : `Filter by tag: ${tagStr}`}
+                                                        title={isTagSelected ? t('admin.networkingSection.activeTagFilter', { tag: tagStr }) : t('admin.networkingSection.filterByTag', { tag: tagStr })}
                                                     >
                                                         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                                                             <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
@@ -825,6 +908,20 @@ const NetworkingAdmin = () => {
                                         </div>
 
                                         <div className="admin-networking-card-actions">
+                                            <button
+                                                type="button"
+                                                className={`admin-networking-card-btn admin-networking-card-btn-history${isHistoryOpen ? ' is-open' : ''}`}
+                                                onClick={() => toggleHistory(person.id)}
+                                                aria-expanded={isHistoryOpen}
+                                                title={historyToggleTitle}
+                                            >
+                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                    <circle cx="12" cy="12" r="10" />
+                                                    <polyline points="12 6 12 12 16 14" />
+                                                </svg>
+                                                <span>{t('admin.networkingSection.historyBtn')}</span>
+                                            </button>
+
                                             <button
                                                 type="button"
                                                 className="admin-networking-card-btn admin-networking-card-btn-edit"
@@ -864,8 +961,18 @@ const NetworkingAdmin = () => {
                 person={selectedPersonForModal}
                 isOpen={Boolean(selectedPersonForModal)}
                 onClose={() => {
+                    const closedId = selectedPersonForModal?.id;
                     setSelectedPersonForModal(null);
                     loadPeople();
+                    if (closedId && expandedHistoryIds.has(closedId)) {
+                        loadHistory(closedId);
+                    } else if (closedId) {
+                        setHistoryByPerson((prev) => {
+                            const next = { ...prev };
+                            delete next[closedId];
+                            return next;
+                        });
+                    }
                 }}
                 onSave={handleSavePersonModal}
                 onDelete={handleDeletePerson}

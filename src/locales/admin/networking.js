@@ -77,7 +77,7 @@ export const adminNetworking = {
             whereMet: 'ಎಲ್ಲಿ ಬೇಟಿಯಾದಿರಿ',
             whereMetPlaceholder: 'ಉದಾ. ಹಮ್ಮುಗಾರಿಕೆ ಕೂಟ, ಗೆಳೆಯರ ಮೂಲಕ',
             tags: commonFields.kn.tags,
-            tagsPlaceholder: 'ಉದಾ. ಹಳೆಯ ಕಲಿಗ, ಕಟ್ಟರಿವು, ದಾರಿತೋರುಗ',
+            tagsPlaceholder: 'ಉದಾ. ಹಳೆಯ ಕಲಿಗ, ಕೃತಕ ಬುದ್ದಿಮತ್ತೆ, ಮಾರ್ಗದರ್ಶಕ',
             addTagPlaceholder: 'ಹಣೆಪಟ್ಟಿ ಸೇರಿಸಿ (Enter ಒತ್ತಿ)',
             addTagBtn: '+ ಸೇರಿಸಿ',
             optional: commonStatus.kn.optional,

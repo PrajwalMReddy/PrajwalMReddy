@@ -115,6 +115,10 @@ const NotesAdmin = () => {
         }, 2200);
     }, []);
 
+    const describeHistory = (description) => (
+        typeof description === 'string' ? t(description) : t(description.key, description.params)
+    );
+
     const recordHistory = useCallback((beforeDraft, afterDraft, description, noteId = selectedIdRef.current, noteTitle = draftRef.current.title) => {
         if (!beforeDraft || !afterDraft) return;
         if (JSON.stringify(beforeDraft) === JSON.stringify(afterDraft)) return;
@@ -147,7 +151,7 @@ const NotesAdmin = () => {
                 recordHistory(
                     typingBeforeDraftRef.current,
                     draftRef.current,
-                    'Edit text',
+                    'admin.notesSection.history.editText',
                     selectedIdRef.current,
                     draftRef.current.title
                 );
@@ -163,7 +167,7 @@ const NotesAdmin = () => {
                 recordHistory(
                     titleBeforeDraftRef.current,
                     draftRef.current,
-                    'Change title',
+                    'admin.notesSection.history.changeTitle',
                     selectedIdRef.current,
                     draftRef.current.title
                 );
@@ -179,7 +183,7 @@ const NotesAdmin = () => {
                 recordHistory(
                     arrowMoveBeforeDraftRef.current,
                     draftRef.current,
-                    'Move widget',
+                    'admin.notesSection.history.moveWidget',
                     selectedIdRef.current,
                     draftRef.current.title
                 );
@@ -209,7 +213,7 @@ const NotesAdmin = () => {
             if (entry.noteId) {
                 draftsCacheRef.current[entry.noteId] = entry.beforeDraft;
             }
-            showToast(`${t('admin.notesSection.undone')}: ${entry.description}`);
+            showToast(`${t('admin.notesSection.undone')}: ${describeHistory(entry.description)}`);
         } else {
             if (selectedIdRef.current) {
                 draftsCacheRef.current[selectedIdRef.current] = draftRef.current;
@@ -231,7 +235,7 @@ const NotesAdmin = () => {
             }
 
             const title = entry.noteTitle || t('admin.notesSection.untitledNote');
-            showToast(`${t('admin.notesSection.undone')} (${title}): ${entry.description}`);
+            showToast(`${t('admin.notesSection.undone')} (${title}): ${describeHistory(entry.description)}`);
         }
     }, [flushPendingHistory, notes, navigate, t, showToast]);
 
@@ -256,7 +260,7 @@ const NotesAdmin = () => {
             if (entry.noteId) {
                 draftsCacheRef.current[entry.noteId] = entry.afterDraft;
             }
-            showToast(`${t('admin.notesSection.redone')}: ${entry.description}`);
+            showToast(`${t('admin.notesSection.redone')}: ${describeHistory(entry.description)}`);
         } else {
             if (selectedIdRef.current) {
                 draftsCacheRef.current[selectedIdRef.current] = draftRef.current;
@@ -278,7 +282,7 @@ const NotesAdmin = () => {
             }
 
             const title = entry.noteTitle || t('admin.notesSection.untitledNote');
-            showToast(`${t('admin.notesSection.redone')} (${title}): ${entry.description}`);
+            showToast(`${t('admin.notesSection.redone')} (${title}): ${describeHistory(entry.description)}`);
         }
     }, [flushPendingHistory, notes, navigate, t, showToast]);
 
@@ -307,13 +311,13 @@ const NotesAdmin = () => {
         const nextDraft = { ...current, blocks: nextBlocks };
 
         const count = blocksToCut.length;
-        const desc = `Cut ${count} widget${count > 1 ? 's' : ''}`;
+        const desc = { key: 'admin.notesSection.history.cutWidgets', params: { count: formatNumber(count) } };
         recordHistory(current, nextDraft, desc, selectedIdRef.current, current.title);
 
         setDraft(nextDraft);
         setGroupedBlockIds(new Set());
-        showToast(desc);
-    }, [groupedBlockIds, recordHistory, showToast]);
+        showToast(describeHistory(desc));
+    }, [groupedBlockIds, recordHistory, showToast, t, formatNumber]);
 
     const handleCopy = useCallback(async () => {
         if (groupedBlockIds.size === 0) return;
@@ -474,13 +478,13 @@ const NotesAdmin = () => {
         };
 
         const count = clonedBlocks.length;
-        const desc = `Paste ${count} widget${count > 1 ? 's' : ''}`;
+        const desc = { key: 'admin.notesSection.history.pasteWidgets', params: { count: formatNumber(count) } };
         recordHistory(current, nextDraft, desc, selectedIdRef.current, current.title);
 
         setDraft(nextDraft);
         setGroupedBlockIds(new Set(newBlockIds));
-        showToast(desc);
-    }, [recordHistory, showToast, t]);
+        showToast(describeHistory(desc));
+    }, [recordHistory, showToast, t, formatNumber]);
 
     const handleDeleteSelectedBlocks = useCallback(() => {
         if (groupedBlockIds.size === 0) return;
@@ -492,13 +496,13 @@ const NotesAdmin = () => {
         const nextDraft = { ...current, blocks: nextBlocks };
 
         const count = blocksToDelete.length;
-        const desc = `Delete ${count} widget${count > 1 ? 's' : ''}`;
+        const desc = { key: 'admin.notesSection.history.deleteWidgets', params: { count: formatNumber(count) } };
         recordHistory(current, nextDraft, desc, selectedIdRef.current, current.title);
 
         setDraft(nextDraft);
         setGroupedBlockIds(new Set());
-        showToast(desc);
-    }, [groupedBlockIds, recordHistory, showToast]);
+        showToast(describeHistory(desc));
+    }, [groupedBlockIds, recordHistory, showToast, t, formatNumber]);
 
     const handleTitleChange = useCallback((event) => {
         const newTitle = event.target.value;
@@ -514,7 +518,7 @@ const NotesAdmin = () => {
                 recordHistory(
                     titleBeforeDraftRef.current,
                     draftRef.current,
-                    'Change title',
+                    'admin.notesSection.history.changeTitle',
                     selectedIdRef.current,
                     draftRef.current.title
                 );
@@ -698,7 +702,7 @@ const NotesAdmin = () => {
             },
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(data.error || 'Request failed');
+        if (!response.ok) throw new Error(t('admin.errors.requestFailed'));
         return data;
     }, []);
 
@@ -1200,7 +1204,7 @@ const NotesAdmin = () => {
                     recordHistory(
                         typingBeforeDraftRef.current,
                         draftRef.current,
-                        'Edit text',
+                        'admin.notesSection.history.editText',
                         selectedIdRef.current,
                         draftRef.current.title
                     );
@@ -1210,7 +1214,7 @@ const NotesAdmin = () => {
             }, 600);
         } else {
             flushPendingHistory();
-            recordHistory(current, nextDraft, 'Update widget', selectedIdRef.current, current.title);
+            recordHistory(current, nextDraft, 'admin.notesSection.history.updateWidget', selectedIdRef.current, current.title);
         }
 
         setDraft(nextDraft);
@@ -1303,7 +1307,7 @@ const NotesAdmin = () => {
                 ...current.blocks.slice(index),
             ],
         };
-        recordHistory(current, nextDraft, `Add ${BLOCK_TYPES[type]?.label || type}`);
+        recordHistory(current, nextDraft, { key: 'admin.notesSection.history.addWidget', params: { name: t(`admin.notesSection.blockTypes.${type}`) } });
         setDraft(nextDraft);
     };
 
@@ -1314,8 +1318,9 @@ const NotesAdmin = () => {
             ...current,
             blocks: current.blocks.filter((block) => block.id !== blockId),
         };
-        const label = blockToRemove ? (BLOCK_TYPES[blockToRemove.type]?.label || 'widget') : 'widget';
-        recordHistory(current, nextDraft, `Remove ${label}`);
+        recordHistory(current, nextDraft, blockToRemove
+            ? { key: 'admin.notesSection.history.removeWidget', params: { name: t(`admin.notesSection.blockTypes.${blockToRemove.type}`) } }
+            : 'admin.notesSection.history.removeWidgetGeneric');
         setDraft(nextDraft);
         setGroupedBlockIds((prev) => {
             if (prev.has(blockId)) {
@@ -1440,7 +1445,7 @@ const NotesAdmin = () => {
 
     const finishBlockResize = (event) => {
         if (draftBeforeResizeRef.current && JSON.stringify(draftBeforeResizeRef.current) !== JSON.stringify(draftRef.current)) {
-            recordHistory(draftBeforeResizeRef.current, draftRef.current, 'Resize widget');
+            recordHistory(draftBeforeResizeRef.current, draftRef.current, 'admin.notesSection.history.resizeWidget');
         }
         draftBeforeResizeRef.current = null;
 
@@ -1541,7 +1546,7 @@ const NotesAdmin = () => {
             }
 
             if (draftBeforeDragRef.current && JSON.stringify(draftBeforeDragRef.current) !== JSON.stringify(nextDraft)) {
-                recordHistory(draftBeforeDragRef.current, nextDraft, 'Move widget');
+                recordHistory(draftBeforeDragRef.current, nextDraft, 'admin.notesSection.history.moveWidget');
             }
             draftBeforeDragRef.current = null;
             setDraft(nextDraft);
@@ -1960,7 +1965,7 @@ const NotesAdmin = () => {
                             recordHistory(
                                 arrowMoveBeforeDraftRef.current,
                                 draftRef.current,
-                                'Move widget',
+                                'admin.notesSection.history.moveWidget',
                                 selectedIdRef.current,
                                 draftRef.current.title
                             );
@@ -2020,7 +2025,7 @@ const NotesAdmin = () => {
         const nextRows = Math.min(MAX_GRID_ROWS, currentRows + count);
         if (nextRows !== curr.canvasRows) {
             const nextDraft = { ...curr, canvasRows: nextRows };
-            recordHistory(curr, nextDraft, `Add ${count} rows`);
+            recordHistory(curr, nextDraft, { key: 'admin.notesSection.history.addRows', params: { count: formatNumber(count) } });
             setDraft(nextDraft);
         }
     }, [recordHistory]);
@@ -2040,7 +2045,7 @@ const NotesAdmin = () => {
         const nextRows = Math.max(minRows, currentRows - count);
         if (nextRows !== curr.canvasRows) {
             const nextDraft = { ...curr, canvasRows: nextRows };
-            recordHistory(curr, nextDraft, 'Delete rows');
+            recordHistory(curr, nextDraft, 'admin.notesSection.history.deleteRows');
             setDraft(nextDraft);
         }
     }, [recordHistory]);
@@ -2055,7 +2060,7 @@ const NotesAdmin = () => {
         const targetRows = Math.max(MIN_GRID_ROWS, lowest);
         if (targetRows !== curr.canvasRows) {
             const nextDraft = { ...curr, canvasRows: targetRows };
-            recordHistory(curr, nextDraft, 'Trim empty rows');
+            recordHistory(curr, nextDraft, 'admin.notesSection.history.trimRows');
             setDraft(nextDraft);
         }
     }, [recordHistory]);
@@ -2579,7 +2584,7 @@ const NotesAdmin = () => {
                                                                     BLOCK_TYPES[blockType]?.icon
                                                                 )}
                                                             </b>
-                                                            {t(`admin.notesSection.blockTypes.${blockType}`, BLOCK_TYPES[blockType].label)}
+                                                            {t(`admin.notesSection.blockTypes.${blockType}`)}
                                                         </button>
                                                     ))}
                                                 </div>
@@ -2629,7 +2634,7 @@ const NotesAdmin = () => {
                                                                     BLOCK_TYPES[blockType]?.icon
                                                                 )}
                                                             </b>
-                                                            {t(`admin.notesSection.blockTypes.${blockType}`, BLOCK_TYPES[blockType].label)}
+                                                            {t(`admin.notesSection.blockTypes.${blockType}`)}
                                                         </button>
                                                     ))}
                                                 </div>
@@ -2642,7 +2647,7 @@ const NotesAdmin = () => {
                                                 {TEXT_STYLES.map((style) => (
                                                     <button
                                                         type="button"
-                                                        key={style.label}
+                                                        key={style.command}
                                                         onMouseDown={(event) => {
                                                             event.preventDefault();
                                                             saveTextSelection();
@@ -2650,13 +2655,13 @@ const NotesAdmin = () => {
                                                         onClick={() => applyTextStyle(style)}
                                                         disabled={!isTextActive}
                                                     >
-                                                        {t(`admin.notesSection.textStyles.${style.command}`, style.label)}
+                                                        {t(`admin.notesSection.textStyles.${style.command}`)}
                                                     </button>
                                                 ))}
                                                 {TEXT_LIST_STYLES.map((style) => (
                                                     <button
                                                         type="button"
-                                                        key={style.label}
+                                                        key={style.command}
                                                         onMouseDown={(event) => {
                                                             event.preventDefault();
                                                             saveTextSelection();
@@ -2664,7 +2669,7 @@ const NotesAdmin = () => {
                                                         onClick={() => applyTextStyle(style)}
                                                         disabled={!isTextActive}
                                                     >
-                                                        {t(`admin.notesSection.textStyles.${style.command}`, style.label)}
+                                                        {t(`admin.notesSection.textStyles.${style.command}`)}
                                                     </button>
                                                 ))}
                                                 <div
@@ -2688,11 +2693,8 @@ const NotesAdmin = () => {
                                                     <button
                                                         type="button"
                                                         className="admin-note-font-size-icon"
-                                                        aria-label={t('admin.ui.notesAdmin.textSize', { p0: TEXT_SIZE_OPTIONS[textSizeLevel].tag === 'p' ? t('admin.ui.notesAdmin.bodyText') : TEXT_SIZE_OPTIONS[textSizeLevel].label })}
-                                                        title={
-                                                            TEXT_SIZE_OPTIONS[textSizeLevel]
-                                                                .label
-                                                        }
+                                                        aria-label={t('admin.ui.notesAdmin.textSize', { p0: t(`admin.notesSection.textSizes.${TEXT_SIZE_OPTIONS[textSizeLevel].tag}`) })}
+                                                        title={t(`admin.notesSection.textSizes.${TEXT_SIZE_OPTIONS[textSizeLevel].tag}`)}
                                                         onMouseDown={(event) => {
                                                             event.preventDefault();
                                                             saveTextSelection();
@@ -2707,10 +2709,7 @@ const NotesAdmin = () => {
                                                         }
                                                         disabled={!isTextActive}
                                                     >
-                                                        {textSizeLevel === 0
-                                                            ? 'T'
-                                                            : TEXT_SIZE_OPTIONS[textSizeLevel]
-                                                                .label}
+                                                        {t(`admin.notesSection.textSizesShort.${TEXT_SIZE_OPTIONS[textSizeLevel].tag}`)}
                                                     </button>
                                                     <button
                                                         type="button"

@@ -31,7 +31,7 @@ function normalizeQuote(q, idx) {
 }
 
 const CmsQuotes = ({ data = [], onSave, saving }) => {
-    const { t, formatNumber } = useContent();
+    const { t, language, formatNumber } = useContent();
     const rawQuotes = Array.isArray(data) ? data : [];
 
     const quotes = useMemo(() => {
@@ -73,7 +73,7 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
             id: `quote-${Date.now()}`,
             text: '',
             author: '',
-            language: filterLang !== 'all' ? filterLang : 'en',
+            language: filterLang !== 'all' ? filterLang : language,
         });
         setFormError('');
         setIsModalOpen(true);
@@ -98,7 +98,7 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
             return;
         }
         const updated = quotes.filter((_, i) => i !== index);
-        await onSave(updated, 'Quote deleted successfully');
+        await onSave(updated, t('admin.cmsToast.quoteDeleted'));
     };
 
     const handleMove = async (index, direction) => {
@@ -108,7 +108,7 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
         const updated = [...quotes];
         const [moved] = updated.splice(index, 1);
         updated.splice(targetIndex, 0, moved);
-        await onSave(updated, 'Quotes reordered');
+        await onSave(updated, t('admin.cmsToast.reordered'));
     };
 
     const handleSaveModal = async (e) => {
@@ -135,7 +135,7 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
         setIsModalOpen(false);
         await onSave(
             updated,
-            editingIndex !== null ? 'Quote updated successfully' : 'Quote added successfully'
+            editingIndex !== null ? t('admin.cmsToast.quoteUpdated') : t('admin.cmsToast.quoteAdded')
         );
     };
 

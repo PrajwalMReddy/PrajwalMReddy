@@ -93,7 +93,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                 setSelectedPlanId(sorted[0].id);
             }
         } catch (err) {
-            setError(err.message || 'Failed to load budget plans.');
+            setError(err.message || t('admin.errors.loadFailed'));
         } finally {
             setLoading(false);
         }
@@ -570,8 +570,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
             }
         } catch (err) {
             setError(
-                err.message ||
-                'Failed to save budget plan.'
+                err.message || t('admin.errors.saveFailed')
             );
         } finally {
             setSaving(false);
@@ -608,8 +607,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
             }
         } catch (err) {
             setError(
-                err.message ||
-                'Failed to delete budget plan.'
+                err.message || t('admin.errors.deleteFailed')
             );
         }
     };

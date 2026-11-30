@@ -82,7 +82,7 @@ const CmsExperiences = ({ data, onSave, saving }) => {
             }
             return item;
         });
-        await onSave({ sections, experiences: updated }, 'Experience featured status updated');
+        await onSave({ sections, experiences: updated }, t('admin.cmsToast.featuredUpdated'));
     };
 
     const handleMoveOrder = async (index, direction) => {
@@ -94,7 +94,7 @@ const CmsExperiences = ({ data, onSave, saving }) => {
         updated[index] = updated[targetIndex];
         updated[targetIndex] = temp;
 
-        await onSave({ sections, experiences: updated }, 'Experiences reordered');
+        await onSave({ sections, experiences: updated }, t('admin.cmsToast.reordered'));
     };
 
     const handleDelete = async (index) => {
@@ -103,7 +103,7 @@ const CmsExperiences = ({ data, onSave, saving }) => {
         if (!window.confirm(`${t('admin.messages.confirmDelete')} (${title})`)) return;
 
         const updated = experiences.filter((_, idx) => idx !== index);
-        await onSave({ sections, experiences: updated }, `Deleted "${title}"`);
+        await onSave({ sections, experiences: updated }, t('admin.cmsToast.deleted', { name: title }));
     };
 
     const handleOpenAddModal = () => {
@@ -135,7 +135,7 @@ const CmsExperiences = ({ data, onSave, saving }) => {
         const hasTitle = Boolean(editingExperience.title?.en?.trim() || editingExperience.title?.kn?.trim());
         const hasCompany = Boolean(editingExperience.company?.en?.trim() || editingExperience.company?.kn?.trim());
         if (!hasTitle && !hasCompany) {
-            alert(language === 'kn' ? 'ಶೀರ್ಷಿಕೆ ಅಥವಾ ಸಂಸ್ಥೆಯ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'A title or company in English or Kannada is required');
+            alert(t('admin.cmsToast.experienceTitleRequired'));
             return;
         }
 
@@ -169,7 +169,7 @@ const CmsExperiences = ({ data, onSave, saving }) => {
 
         setIsEditModalOpen(false);
         setEditingExperience(null);
-        await onSave({ sections, experiences: updated }, 'Experience saved successfully');
+        await onSave({ sections, experiences: updated }, t('admin.cmsToast.saved'));
     };
 
     const handleSaveSections = async (updatedSections, message) => {
@@ -305,7 +305,7 @@ const CmsExperiences = ({ data, onSave, saving }) => {
                                         type="button"
                                         className={`cms-star-btn ${item.featured ? 'active' : ''}`}
                                         onClick={(e) => handleToggleFeatured(originalIndex, e)}
-                                        title={item.featured ? 'Featured on Home (click to unfeature)' : 'Feature on Home'}
+                                        title={item.featured ? t('admin.cmsToast.unfeatureHint') : t('admin.cmsToast.featureHint')}
                                     >
                                         ★ {item.featured ? t('admin.actions.featured') : t('admin.actions.feature')}
                                     </button>

@@ -1,5 +1,6 @@
 import { generateProceduralChunk } from './procedural.js';
 import { konami } from '../locales/konami.js';
+import { getActiveLanguage } from '../locales';
 
 // Custom levels platformer model
 export const GRID_ROWS = 16;
@@ -7,7 +8,7 @@ export let TILE_SIZE = 40;
 
 export const KANNADA_DIGITS = ['೦', '೧', '೨', '೩', '೪', '೫', '೬', '೭', '೮', '೯'];
 
-export const formatNumber = (value, lang = 'en') => {
+export const formatNumber = (value, lang = getActiveLanguage()) => {
     if (value === null || value === undefined) return '';
     const str = String(value);
     if (lang === 'kn') {
@@ -63,17 +64,17 @@ export const gameState = {
         replayLevels: null
     },
     hoveredButton: null,
-    lang: 'en',
+    lang: getActiveLanguage(),
     t: null
 };
 
-export function setPlatformerLocale(lang = 'en', t = null) {
-    gameState.lang = lang || 'en';
+export function setPlatformerLocale(lang = getActiveLanguage(), t = null) {
+    gameState.lang = lang || getActiveLanguage();
     gameState.t = t;
 }
 
 export function getPlatformerText(key, params = {}) {
-    const lang = gameState.lang || 'en';
+    const lang = gameState.lang || getActiveLanguage();
     let template = '';
 
     if (typeof gameState.t === 'function') {
@@ -89,7 +90,7 @@ export function getPlatformerText(key, params = {}) {
     }
 
     if (!template) {
-        template = konami[lang]?.platformer?.[key] || konami.en?.platformer?.[key] || key;
+        template = konami[lang]?.platformer?.[key] || key;
     }
 
     if (typeof template !== 'string') return template;
@@ -279,7 +280,7 @@ export function initInfiniteMode(viewportHeight = 640, isVictoryReward = false) 
 
     gameState.currentLevel = {
         id: 'infinite-mode',
-        name: 'Infinite Run',
+        name: getPlatformerText('infiniteRunName'),
         width: firstChunk.length,
         grid: firstChunk.grid
     };

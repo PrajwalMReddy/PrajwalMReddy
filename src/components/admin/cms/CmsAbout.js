@@ -1,62 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
+import { tStatic } from '../../../locales';
 
+// Empty form shape: every string comes from the CMS, none are hardcoded here.
 const DEFAULT_ABOUT_DATA = {
-    heading: { en: 'About Me', kn: 'ನನ್ನ ಬಗ್ಗೆ' },
-    homeHeading: { en: 'Contact Me', kn: 'ನನ್ನನ್ನು ಸಂಪರ್ಕಿಸಿ' },
+    heading: { en: '', kn: '' },
+    homeHeading: { en: '', kn: '' },
     intro: { en: '', kn: '' },
-    subheading: { en: 'Find Me Here', kn: 'ನಾನು ಇಲ್ಲಿ ಸಿಗಬಹುದು' },
-    notice: {
-        en: 'Feel free to reach out with any questions, thoughts, or just to say hello!',
-        kn: 'ಯಾವುದೇ ಪ್ರಶ್ನೆಗಳು, ಅನಿಸಿಕೆಗಳು, ಅಥವಾ ವಂದನೆಗಳು ಹೇಳಲು ನನ್ನನ್ನು ಸಂಪರ್ಕಿಸಲು ಹಿಂಜರಿಯಬೇಡಿ!',
-    },
-    links: [
-        {
-            id: 'email',
-            label: { en: 'Email: ', kn: 'ಮಿನ್ನಂಚೆ: ' },
-            text: { en: 'prajwalmsreddy AT gmail DOT com', kn: 'gmail ಚುಕ್ಕೆ com ಅಲ್ಲಿ prajwalmsreddy' },
-            url: 'mailto:prajwalmsreddy@gmail.com',
-            isLink: false,
-            isInternal: false,
-            showOnHome: true,
-        },
-        {
-            id: 'github',
-            label: { en: 'GitHub: ', kn: 'ಗಿಟ್‌ಹಬ್: ' },
-            text: { en: 'github.com/PrajwalMReddy', kn: 'github.com/PrajwalMReddy' },
-            url: 'https://github.com/PrajwalMReddy',
-            isLink: true,
-            isInternal: false,
-            showOnHome: true,
-        },
-        {
-            id: 'linkedin',
-            label: { en: 'LinkedIn: ', kn: 'ಲಿಂಕ್ಡ್ಇನ್: ' },
-            text: { en: 'linkedin.com/in/prajwalmreddy', kn: 'linkedin.com/in/prajwalmreddy' },
-            url: 'https://www.linkedin.com/in/prajwalmreddy',
-            isLink: true,
-            isInternal: false,
-            showOnHome: true,
-        },
-        {
-            id: 'calendar',
-            label: { en: 'Calendar: ', kn: 'ಹೊತ್ತುಪಟ್ಟಿ: ' },
-            text: { en: 'book a short meeting with me...', kn: 'ನನ್ನೊಂದಿಗೆ ಸಣ್ಣ ಸಭೆಯನ್ನು ಸೇರಿಸಲು...' },
-            url: 'https://calendly.com/pmr93-cornell',
-            isLink: true,
-            isInternal: false,
-            showOnHome: false,
-        },
-        {
-            id: 'blog',
-            label: { en: 'Blog: ', kn: 'ಮಿಂಬರಹ: ' },
-            text: { en: 'read some of my thoughts here...', kn: 'ನನ್ನ ಕೆಲವು ಯೋಚನೆಗಳನ್ನು ಇಲ್ಲಿ ಓದಿ...' },
-            url: '/blog',
-            isLink: true,
-            isInternal: true,
-            showOnHome: false,
-        },
-    ],
+    subheading: { en: '', kn: '' },
+    notice: { en: '', kn: '' },
+    links: [],
 };
 
 const DEFAULT_LINK = {
@@ -86,7 +39,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
         return DEFAULT_ABOUT_DATA;
     });
 
-    const [langTab, setLangTab] = useState(language || 'en');
+    const [langTab, setLangTab] = useState(language);
 
     // Sync tab when global language changes
     useEffect(() => {
@@ -101,7 +54,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
     const [editingLinkIdx, setEditingLinkIdx] = useState(null);
     const [linkState, setLinkState] = useState(DEFAULT_LINK);
-    const [linkModalLang, setLinkModalLang] = useState(language || 'en');
+    const [linkModalLang, setLinkModalLang] = useState(language);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -186,7 +139,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
 
         const newAbout = { ...formState, links: updated };
         setFormState(newAbout);
-        await onSave(newAbout, 'Display on home status updated');
+        await onSave(newAbout, t('admin.cmsToast.homeDisplayUpdated'));
     };
 
     const handleMoveLink = async (idx, direction) => {
@@ -199,18 +152,18 @@ const CmsAbout = ({ data, onSave, saving }) => {
 
         const newAbout = { ...formState, links: updated };
         setFormState(newAbout);
-        await onSave(newAbout, 'Links reordered');
+        await onSave(newAbout, t('admin.cmsToast.reordered'));
     };
 
     const handleDeleteLink = async (idx) => {
         const link = formState.links[idx];
-        const label = getLocalized(link.label, getLocalized(link.text, 'this item'));
+        const label = getLocalized(link.label, getLocalized(link.text, ''));
         if (!window.confirm(`${t('admin.messages.confirmDelete')} (${label})`)) return;
 
         const updated = formState.links.filter((_, i) => i !== idx);
         const newAbout = { ...formState, links: updated };
         setFormState(newAbout);
-        await onSave(newAbout, `Deleted "${label}"`);
+        await onSave(newAbout, t('admin.cmsToast.deleted', { name: label }));
     };
 
     const handleOpenAddLink = () => {
@@ -254,7 +207,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
         const hasLabel = Boolean(linkState.label.en.trim() || linkState.label.kn.trim());
         const hasText = Boolean(linkState.text.en.trim() || linkState.text.kn.trim());
         if (!hasLabel && !hasText) {
-            alert(language === 'kn' ? 'ದಯವಿಟ್ಟು ಲೇಬಲ್ ಅಥವಾ ಪ್ರದರ್ಶನ ಪಠ್ಯವನ್ನು ನಮೂದಿಸಿ.' : 'Please provide a label or display text for the link.');
+            alert(t('admin.cmsToast.linkTextRequired'));
             return;
         }
 
@@ -284,7 +237,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
         const newAbout = { ...formState, links: updated };
         setFormState(newAbout);
         setIsLinkModalOpen(false);
-        await onSave(newAbout, editingLinkIdx !== null ? 'Link updated' : 'Link added');
+        await onSave(newAbout, editingLinkIdx !== null ? t('admin.cmsToast.linkUpdated') : t('admin.cmsToast.linkAdded'));
     };
 
     return (
@@ -341,7 +294,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
                             className="cms-input"
                             value={formState.heading[langTab] || ''}
                             onChange={(e) => handleTextChange('heading', langTab, e.target.value)}
-                            placeholder={langTab === 'en' ? 'e.g. About Me' : 'ಉದಾ: ನನ್ನ ಬಗ್ಗೆ'}
+                            placeholder={tStatic('admin.examples.aboutHeading', langTab)}
                         />
                     </div>
                     <div className="cms-form-group">
@@ -351,7 +304,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
                             className="cms-input"
                             value={formState.homeHeading[langTab] || ''}
                             onChange={(e) => handleTextChange('homeHeading', langTab, e.target.value)}
-                            placeholder={langTab === 'en' ? 'e.g. Contact Me' : 'ಉದಾ: ನನ್ನನ್ನು ಸಂಪರ್ಕಿಸಿ'}
+                            placeholder={tStatic('admin.examples.contactHeading', langTab)}
                         />
                     </div>
                 </div>
@@ -364,7 +317,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
                             className="cms-input"
                             value={formState.subheading[langTab] || ''}
                             onChange={(e) => handleTextChange('subheading', langTab, e.target.value)}
-                            placeholder={langTab === 'en' ? 'e.g. Find Me Here' : 'ಉದಾ: ನಾನು ಇಲ್ಲಿ ಸಿಗಬಹುದು'}
+                            placeholder={tStatic('admin.examples.findMeHere', langTab)}
                         />
                     </div>
                     <div className="cms-form-group">
@@ -386,7 +339,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
                         className="cms-input"
                         value={formState.notice[langTab] || ''}
                         onChange={(e) => handleTextChange('notice', langTab, e.target.value)}
-                        placeholder={langTab === 'en' ? 'e.g. Feel free to reach out with any questions, thoughts, or just to say hello!' : 'ಯಾವುದೇ ಪ್ರಶ್ನೆಗಳು, ಅನಿಸಿಕೆಗಳು...'}
+                        placeholder={tStatic('admin.examples.notice', langTab)}
                     />
                 </div>
             </div>
@@ -446,7 +399,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
                             onClick={() => setFilterHome((prev) => (prev === 'about-only' ? 'all' : 'about-only'))}
                             title={t('admin.ui.cmsAbout.filterItemsShownOnAboutPage')}
                         >
-                            {language === 'kn' ? 'ನನ್ನ ಬಗ್ಗೆ ಮಾತ್ರ' : t('admin.ui.cmsAbout.aboutOnly')} ({formatNumber(formState.links.length - homeCount)})
+                            {t('admin.ui.cmsAbout.aboutOnly')} ({formatNumber(formState.links.length - homeCount)})
                         </button>
 
                         <span className="cms-meta-summary">
@@ -498,9 +451,9 @@ const CmsAbout = ({ data, onSave, saving }) => {
                                             type="button"
                                             className={`cms-star-btn ${link.showOnHome ? 'active' : ''}`}
                                             onClick={(e) => handleToggleShowOnHome(originalIdx, e)}
-                                            title={link.showOnHome ? 'Displayed on Home Page (Click to hide from Home)' : 'Hidden from Home (Click to show on Home)'}
+                                            title={link.showOnHome ? t('admin.cmsToast.hideFromHomeHint') : t('admin.cmsToast.showOnHomeHint')}
                                         >
-                                            ★ {link.showOnHome ? (language === 'kn' ? 'ಮುಖಪುಟದಲ್ಲಿದೆ' : 'On Home') : (language === 'kn' ? 'ನನ್ನ ಬಗ್ಗೆ ಮಾತ್ರ' : 'About Only')}
+                                            ★ {link.showOnHome ? t('admin.cmsToast.onHome') : t('admin.ui.cmsAbout.aboutOnly')}
                                         </button>
 
                                         <button
@@ -651,7 +604,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
                                                 checked={linkState.isLink}
                                                 onChange={(e) => setLinkState((prev) => ({ ...prev, isLink: e.target.checked }))}
                                             />
-                                            <span>{language === 'kn' ? 'ಕ್ಲಿಕ್ ಮಾಡಬಹುದಾದ ಕೊಂಡಿ' : t('admin.ui.cmsAbout.clickableLink')}</span>
+                                            <span>{t('admin.ui.cmsAbout.clickableLink')}</span>
                                         </label>
 
                                         <label className="cms-checkbox-label">

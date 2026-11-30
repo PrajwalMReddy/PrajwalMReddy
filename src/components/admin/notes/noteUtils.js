@@ -7,6 +7,7 @@ import java from 'highlight.js/lib/languages/java';
 import cpp from 'highlight.js/lib/languages/cpp';
 import 'highlight.js/styles/atom-one-dark.min.css';
 import { renderMarkdownWithFootnotes } from '../../../utils/markdownUtils';
+import { tStatic } from '../../../locales';
 
 hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('js', javascript);
@@ -16,13 +17,8 @@ hljs.registerLanguage('cpp', cpp);
 
 export { katex, hljs };
 
-export const CODE_LANGUAGES = [
-    { value: 'plain', label: 'Plain code' },
-    { value: 'javascript', label: 'JavaScript' },
-    { value: 'python', label: 'Python' },
-    { value: 'java', label: 'Java' },
-    { value: 'cpp', label: 'C/C++' },
-];
+// Display names live in admin.notesSection.codeLanguages.<value>
+export const CODE_LANGUAGES = ['plain', 'javascript', 'python', 'java', 'cpp'];
 
 export const escapeHtml = (value = '') =>
     value
@@ -45,38 +41,51 @@ export const MAX_GRID_ROWS = 300;
 export const MIN_GRID_ROWS = 20;
 
 export const BLOCK_TYPES = {
-    text: { label: 'Text', icon: 'T', placeholder: 'Write something...', span: 6, height: 3 },
-    code: { label: 'Code block', icon: '</>', placeholder: 'Paste code here...', span: 6, height: 5 },
-    heading: { label: 'Heading', icon: 'H', placeholder: 'Section heading', span: 12, height: 2 },
-    todo: { label: 'Checklist', icon: '[]', placeholder: 'A task to remember', span: 4, height: 3 },
-    callout: { label: 'Callout', icon: '!', placeholder: 'A useful thought or reminder', span: 6, height: 3 },
-    table: { label: 'Table', icon: '#', placeholder: 'Table cell', span: 6, height: 4 },
-    link: { label: 'Link', icon: '@', placeholder: 'Link label', span: 4, height: 2 },
-    quote: { label: 'Quote', icon: '"', placeholder: 'A line worth keeping', span: 4, height: 2 },
-    image: { label: 'Image', icon: '▧', placeholder: 'Image URL', span: 6, height: 6 },
-    progress: { label: 'Progress', icon: '%', placeholder: 'Progress label', span: 4, height: 2 },
-    counter: { label: '+1 Counter', icon: '+1', placeholder: 'Counter label', span: 4, height: 3 },
-    picker: { label: '? Random picker', icon: '?', placeholder: 'Picker title', span: 4, height: 5 },
-    date: { label: 'Date', icon: 'D', placeholder: 'Date label', span: 4, height: 2 },
-    list: { label: 'List', icon: '•', placeholder: 'One item per line', span: 4, height: 3 },
-    status: { label: 'Status', icon: '●', placeholder: 'Status label', span: 4, height: 2 },
-    countdown: { label: 'Countdown', icon: '◷', placeholder: 'Countdown label', span: 4, height: 3 },
-    rating: { label: 'Rating', icon: '★', placeholder: 'Rating label', span: 4, height: 2 },
-    flashcards: { label: 'Flashcards', icon: '▣', placeholder: 'Front of card', span: 4, height: 4 },
-    chart: { label: 'Chart', icon: '▥', placeholder: 'Chart title', span: 6, height: 6 },
-    equation: { label: 'Equation', icon: 'Σ', placeholder: 'Enter an equation', span: 4, height: 3 },
-    divider: { label: 'Divider', icon: '-', placeholder: '', span: 12, height: 1 },
-    habit: { label: 'Habit', icon: '✓︎', placeholder: 'Habit name', span: 6, height: 6 },
-    note_link: { label: 'Linked Notes', icon: '⧉', placeholder: '', span: 4, height: 2 },
-    timeline: { label: 'Timeline', icon: '⫶', placeholder: 'Timeline title', span: 12, height: 6 },
+    text: { icon: 'T', span: 6, height: 3 },
+    code: { icon: '</>', span: 6, height: 5 },
+    heading: { icon: 'H', span: 12, height: 2 },
+    todo: { icon: '[]', span: 4, height: 3 },
+    callout: { icon: '!', span: 6, height: 3 },
+    table: { icon: '#', span: 6, height: 4 },
+    link: { icon: '@', span: 4, height: 2 },
+    quote: { icon: '"', span: 4, height: 2 },
+    image: { icon: '▧', span: 6, height: 6 },
+    progress: { icon: '%', span: 4, height: 2 },
+    counter: { icon: '+1', span: 4, height: 3 },
+    picker: { icon: '?', span: 4, height: 5 },
+    date: { icon: 'D', span: 4, height: 2 },
+    list: { icon: '•', span: 4, height: 3 },
+    status: { icon: '●', span: 4, height: 2 },
+    countdown: { icon: '◷', span: 4, height: 3 },
+    rating: { icon: '★', span: 4, height: 2 },
+    flashcards: { icon: '▣', span: 4, height: 4 },
+    chart: { icon: '▥', span: 6, height: 6 },
+    equation: { icon: 'Σ', span: 4, height: 3 },
+    divider: { icon: '-', span: 12, height: 1 },
+    habit: { icon: '✓︎', span: 6, height: 6 },
+    note_link: { icon: '⧉', span: 4, height: 2 },
+    timeline: { icon: '⫶', span: 12, height: 6 },
 };
 
 export const CALLOUT_VARIANTS = {
-    info: { label: 'Info', color: '#2563eb' },
-    tip: { label: 'Tip', color: '#10b981' },
-    warning: { label: 'Warning', color: '#f59e0b' },
-    danger: { label: 'Danger', color: '#ef4444' },
-    idea: { label: 'Idea', color: '#8b5cf6' },
+    info: { color: '#2563eb' },
+    tip: { color: '#10b981' },
+    warning: { color: '#f59e0b' },
+    danger: { color: '#ef4444' },
+    idea: { color: '#8b5cf6' },
+};
+
+// Stored status values are data identifiers; their display text comes from the locale files.
+export const STATUS_LABEL_KEYS = {
+    'not-started': 'notStarted',
+    'in-progress': 'inProgress',
+    blocked: 'blocked',
+    done: 'done',
+};
+
+export const getStatusKey = (status) => {
+    const key = String(status || 'In progress').trim().toLowerCase().replace(/\s+/g, '-');
+    return STATUS_LABEL_KEYS[key] ? key : 'in-progress';
 };
 
 export const normalizeBlockSpan = (span, type) => {
@@ -91,25 +100,26 @@ export const normalizeBlockSpan = (span, type) => {
 };
 
 export const TEXT_STYLES = [
-    { label: 'Bold', command: 'bold' },
-    { label: 'Italic', command: 'italic' },
-    { label: 'Underline', command: 'underline' },
-    { label: 'Strike', command: 'strikeThrough' },
+    { command: 'bold' },
+    { command: 'italic' },
+    { command: 'underline' },
+    { command: 'strikeThrough' },
 ];
 
+// Display names live in admin.notesSection.textSizes.<tag>
 export const TEXT_SIZE_OPTIONS = [
-    { label: 'Text', tag: 'p' },
-    { label: 'H6', tag: 'h6' },
-    { label: 'H5', tag: 'h5' },
-    { label: 'H4', tag: 'h4' },
-    { label: 'H3', tag: 'h3' },
-    { label: 'H2', tag: 'h2' },
-    { label: 'H1', tag: 'h1' },
+    { tag: 'p' },
+    { tag: 'h6' },
+    { tag: 'h5' },
+    { tag: 'h4' },
+    { tag: 'h3' },
+    { tag: 'h2' },
+    { tag: 'h1' },
 ];
 
 export const TEXT_LIST_STYLES = [
-    { label: 'Bullets', command: 'insertUnorderedList' },
-    { label: 'Numbered', command: 'insertOrderedList' },
+    { command: 'insertUnorderedList' },
+    { command: 'insertOrderedList' },
 ];
 
 export const getCurrentMonthValue = () => {
@@ -133,7 +143,7 @@ export const createBlock = (type = 'text') => {
         counterValue: type === 'counter' ? 0 : undefined,
         counterStep: type === 'counter' ? 1 : undefined,
         todos: type === 'todo' ? [{ id: `todo-${Date.now()}-0`, text: '', checked: false }] : undefined,
-        pickerOptions: type === 'picker' ? 'Option 1\nOption 2\nOption 3' : undefined,
+        pickerOptions: type === 'picker' ? '' : undefined,
         pickerChoice: type === 'picker' ? '' : undefined,
         date: '',
         dateTime: '',
@@ -144,9 +154,9 @@ export const createBlock = (type = 'text') => {
         cards: type === 'flashcards' ? [{ front: '', back: '' }] : undefined,
         cardIndex: 0,
         chartValues: type === 'chart' ? '25, 50, 35, 70' : undefined,
-        chartLabels: type === 'chart' ? 'A, B, C, D' : undefined,
-        chartXAxis: type === 'chart' ? 'Category' : undefined,
-        chartYAxis: type === 'chart' ? 'Value' : undefined,
+        chartLabels: type === 'chart' ? '' : undefined,
+        chartXAxis: type === 'chart' ? '' : undefined,
+        chartYAxis: type === 'chart' ? '' : undefined,
         chartStyle: type === 'chart' ? 'bar' : undefined,
         habitMonth: type === 'habit' ? getCurrentMonthValue() : undefined,
         habitCompletions: type === 'habit' ? {} : undefined,
@@ -278,7 +288,7 @@ export const renderChartHtml = (block) => {
                 return `<div class="admin-markdown-chart-legend-item"><span class="admin-markdown-chart-legend-dot" style="background-color: ${color}"></span><span class="admin-markdown-chart-legend-label">${label || idx + 1}</span><span class="admin-markdown-chart-legend-val">${val} <small>(${pct}%)</small></span></div>`;
             })
             .join('');
-        chartBody = `<div class="admin-markdown-chart-pie-wrap"><div class="admin-markdown-chart-donut" style="background: conic-gradient(${segments.join(', ')});" role="img" aria-label="Pie chart"></div>${legendItems ? `<div class="admin-markdown-chart-legend">${legendItems}</div>` : ''}</div>`;
+        chartBody = `<div class="admin-markdown-chart-pie-wrap"><div class="admin-markdown-chart-donut" style="background: conic-gradient(${segments.join(', ')});" role="img" aria-label="${tStatic('admin.notesSection.chartTypes.pie')}"></div>${legendItems ? `<div class="admin-markdown-chart-legend">${legendItems}</div>` : ''}</div>`;
     } else if (block?.chartStyle === 'line') {
         const points = values.map((val, idx) => ({
             x: values.length === 1 ? 131 : 36 + (idx / Math.max(values.length - 1, 1)) * 190,
@@ -293,7 +303,7 @@ export const renderChartHtml = (block) => {
             )
             .join('');
 
-        chartBody = `<svg class="admin-markdown-chart-plot" viewBox="0 0 240 160" role="img" aria-label="Line chart"><defs><linearGradient id="${areaId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28" /><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0" /></linearGradient></defs>${yAxis ? `<text class="admin-markdown-chart-axis-title" x="36" y="11" text-anchor="start">${yAxis}</text>` : ''}<line x1="36" y1="40" x2="226" y2="40" class="admin-markdown-chart-grid" /><line x1="36" y1="85" x2="226" y2="85" class="admin-markdown-chart-grid" /><line x1="36" y1="130" x2="226" y2="130" class="admin-markdown-chart-baseline" /><text x="30" y="43" text-anchor="end" class="admin-markdown-chart-tick">${max}</text><text x="30" y="88" text-anchor="end" class="admin-markdown-chart-tick">${Math.round(0.5 * max)}</text><text x="30" y="133" text-anchor="end" class="admin-markdown-chart-tick">0</text><path d="${areaPath}" fill="url(#${areaId})" /><path d="${linePath}" fill="none" stroke="#3b82f6" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />${dots}${xAxis ? `<text class="admin-markdown-chart-axis-title" x="131" y="157" text-anchor="middle">${xAxis}</text>` : ''}</svg>`;
+        chartBody = `<svg class="admin-markdown-chart-plot" viewBox="0 0 240 160" role="img" aria-label="${tStatic('admin.notesSection.chartTypes.line')}"><defs><linearGradient id="${areaId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28" /><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0" /></linearGradient></defs>${yAxis ? `<text class="admin-markdown-chart-axis-title" x="36" y="11" text-anchor="start">${yAxis}</text>` : ''}<line x1="36" y1="40" x2="226" y2="40" class="admin-markdown-chart-grid" /><line x1="36" y1="85" x2="226" y2="85" class="admin-markdown-chart-grid" /><line x1="36" y1="130" x2="226" y2="130" class="admin-markdown-chart-baseline" /><text x="30" y="43" text-anchor="end" class="admin-markdown-chart-tick">${max}</text><text x="30" y="88" text-anchor="end" class="admin-markdown-chart-tick">${Math.round(0.5 * max)}</text><text x="30" y="133" text-anchor="end" class="admin-markdown-chart-tick">0</text><path d="${areaPath}" fill="url(#${areaId})" /><path d="${linePath}" fill="none" stroke="#3b82f6" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />${dots}${xAxis ? `<text class="admin-markdown-chart-axis-title" x="131" y="157" text-anchor="middle">${xAxis}</text>` : ''}</svg>`;
     } else {
         const barAreaWidth = 190 / Math.max(values.length, 1);
         const barWidth = Math.min(36, Math.max(10, 0.58 * barAreaWidth));
@@ -307,7 +317,7 @@ export const renderChartHtml = (block) => {
             })
             .join('');
 
-        chartBody = `<svg class="admin-markdown-chart-plot" viewBox="0 0 240 160" role="img" aria-label="Bar chart"><defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" /><stop offset="100%" stop-color="#1d4ed8" /></linearGradient></defs>${yAxis ? `<text class="admin-markdown-chart-axis-title" x="36" y="11" text-anchor="start">${yAxis}</text>` : ''}<line x1="36" y1="40" x2="226" y2="40" class="admin-markdown-chart-grid" /><line x1="36" y1="85" x2="226" y2="85" class="admin-markdown-chart-grid" /><line x1="36" y1="130" x2="226" y2="130" class="admin-markdown-chart-baseline" /><text x="30" y="43" text-anchor="end" class="admin-markdown-chart-tick">${max}</text><text x="30" y="88" text-anchor="end" class="admin-markdown-chart-tick">${Math.round(0.5 * max)}</text><text x="30" y="133" text-anchor="end" class="admin-markdown-chart-tick">0</text>${bars}${xAxis ? `<text class="admin-markdown-chart-axis-title" x="131" y="157" text-anchor="middle">${xAxis}</text>` : ''}</svg>`;
+        chartBody = `<svg class="admin-markdown-chart-plot" viewBox="0 0 240 160" role="img" aria-label="${tStatic('admin.notesSection.chartTypes.bar')}"><defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" /><stop offset="100%" stop-color="#1d4ed8" /></linearGradient></defs>${yAxis ? `<text class="admin-markdown-chart-axis-title" x="36" y="11" text-anchor="start">${yAxis}</text>` : ''}<line x1="36" y1="40" x2="226" y2="40" class="admin-markdown-chart-grid" /><line x1="36" y1="85" x2="226" y2="85" class="admin-markdown-chart-grid" /><line x1="36" y1="130" x2="226" y2="130" class="admin-markdown-chart-baseline" /><text x="30" y="43" text-anchor="end" class="admin-markdown-chart-tick">${max}</text><text x="30" y="88" text-anchor="end" class="admin-markdown-chart-tick">${Math.round(0.5 * max)}</text><text x="30" y="133" text-anchor="end" class="admin-markdown-chart-tick">0</text>${bars}${xAxis ? `<text class="admin-markdown-chart-axis-title" x="131" y="157" text-anchor="middle">${xAxis}</text>` : ''}</svg>`;
     }
 
     return `<div class="admin-markdown-chart-container">${title ? `<div class="admin-markdown-chart-title">${title}</div>` : ''}${chartBody}</div>`.replace(/\n\s+/g, '');
@@ -428,12 +438,12 @@ export const convertBlockToMarkdown = (block) => {
             return label ? `**${label}**` : '';
         }
         case 'note_link': {
-            const label = (block.label || block.linkedNoteTitle || block.text || 'Linked Note').trim();
+            const label = (block.label || block.linkedNoteTitle || block.text || tStatic('admin.notesSection.blockTypes.note_link')).trim();
             return `[${label}](note:${block.linkedNote || ''})`;
         }
         case 'image': {
             const url = (block.url || '').trim();
-            const alt = (block.alt || block.label || 'Image').trim();
+            const alt = (block.alt || block.label || tStatic('admin.notesSection.blockTypes.image')).trim();
             const caption = (block.label || '').trim();
             if (!url) return caption ? `*${caption}*` : '';
             const imgMarkdown = `![${alt}](${url})`;
@@ -449,18 +459,18 @@ export const convertBlockToMarkdown = (block) => {
         case 'progress': {
             const label = (block.label || '').trim();
             const val = Math.max(0, Math.min(100, Number(block.value || 0)));
-            return label ? `**${label}:** ${val}%` : `**Progress:** ${val}%`;
+            return `**${label || tStatic('admin.notesSection.blockTypes.progress')}:** ${val}%`;
         }
         case 'counter': {
             const label = (block.label || '').trim();
             const val = block.counterValue !== undefined ? block.counterValue : 0;
-            return label ? `**${label}:** ${val}` : `**Counter:** ${val}`;
+            return `**${label || tStatic('admin.notesSection.blockTypes.counter')}:** ${val}`;
         }
         case 'status': {
             const label = (block.label || '').trim();
-            const statusVal = (block.status || 'In progress').trim();
-            const key = statusVal.toLowerCase().replace(/\s+/g, '-');
-            const pillHtml = `<span class="admin-markdown-status-pill status-${key}"><span class="admin-markdown-status-dot"></span>${statusVal}</span>`;
+            const key = getStatusKey(block.status);
+            const statusText = tStatic(`admin.notesSection.widgetsDetail.${STATUS_LABEL_KEYS[key]}`);
+            const pillHtml = `<span class="admin-markdown-status-pill status-${key}"><span class="admin-markdown-status-dot"></span>${statusText}</span>`;
             return label ? `**${label}** ${pillHtml}` : pillHtml;
         }
         case 'rating': {
@@ -473,7 +483,7 @@ export const convertBlockToMarkdown = (block) => {
             const label = (block.label || '').trim();
             const dt = (block.dateTime || '').trim();
             if (!dt) return label ? `**${label}**` : '';
-            return label ? `**${label}:** ${dt}` : `**Countdown:** ${dt}`;
+            return `**${label || tStatic('admin.notesSection.blockTypes.countdown')}:** ${dt}`;
         }
         case 'picker': {
             const label = (block.label || '').trim();
@@ -482,19 +492,20 @@ export const convertBlockToMarkdown = (block) => {
                 .split('\n')
                 .map((o) => o.trim())
                 .filter(Boolean);
-            const title = label || 'Random picker';
+            const title = label || tStatic('admin.notesSection.blockTypes.picker');
+            const optionCount = tStatic('admin.notesSection.export.optionCount', { count: options.length });
             if (choice) {
-                return `**${title}:** **${choice}** (${options.length} options)`;
+                return `**${title}:** **${choice}** (${optionCount})`;
             }
-            return `**${title}** (${options.length} options)`;
+            return `**${title}** (${optionCount})`;
         }
         case 'habit': {
-            const habitLabel = (block.label || block.text || '').trim() || 'Habit';
+            const habitLabel = (block.label || block.text || '').trim() || tStatic('admin.notesSection.blockTypes.habit');
             const month = block.habitMonth || getCurrentMonthValue();
             const completedCount = block.habitCompletions
                 ? Object.entries(block.habitCompletions).filter(([dateKey, isDone]) => dateKey.startsWith(`${month}-`) && Boolean(isDone)).length
                 : 0;
-            return `**${habitLabel}:** ${completedCount} days completed this month`;
+            return `**${habitLabel}:** ${tStatic('admin.notesSection.export.habitDaysThisMonth', { count: completedCount })}`;
         }
         case 'chart':
             return renderChartHtml(block);
@@ -667,8 +678,8 @@ export const findFreePosition = (blocks, block, maxRows = 30) => {
     return { col: 1, row: Math.min(lowestRow, MAX_GRID_ROWS - height + 1) };
 };
 
-export const formatUpdatedAt = (value, language = 'en', formatNumber = (x) => x) => {
-    if (!value) return language === 'kn' ? 'ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ' : 'Not saved yet';
+export const formatUpdatedAt = (value, language, formatNumber = (x) => x) => {
+    if (!value) return tStatic('admin.notesSection.notSavedYet', language);
     const date = new Date(value);
     if (isNaN(date.getTime())) return value;
     const formatted = date.toLocaleString(language === 'kn' ? 'kn-IN' : undefined, {
@@ -685,7 +696,7 @@ export const getLinkDomain = (value) => {
     try {
         return new URL(getLinkHref(value)).hostname.replace(/^www\./, '');
     } catch (error) {
-        return value || 'Add a destination';
+        return value || tStatic('admin.notesSection.addDestination');
     }
 };
 
@@ -758,7 +769,7 @@ export const getBacklinks = (targetNoteId, allNotes = []) => {
         })
         .map((note) => ({
             id: note.id || note._id,
-            title: note.title || 'Untitled note',
+            title: note.title || tStatic('admin.notesSection.untitledNote'),
             folder: note.folder || '',
             preview: getNotePreview(note),
             note,

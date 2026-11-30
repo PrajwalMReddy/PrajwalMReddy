@@ -1,4 +1,5 @@
 import { formatDate, formatCurrency, toInputDate } from './budgetApi.js';
+import { getActiveLanguage } from '../locales';
 
 const MONTH_NAMES = {
     jan: 1, january: 1,
@@ -320,7 +321,7 @@ const MONTH_SHORT_LIST = [
  * date / month ranges (e.g. "Jan 2026 to June 2026", "2026-01 - 2026-06"),
  * and single Month Year patterns (e.g. "March 2026", "Mar 2026", "2026-03").
  */
-export function matchesBudgetEntry(entry, queryStr, language = 'en') {
+export function matchesBudgetEntry(entry, queryStr, language = getActiveLanguage()) {
     if (!queryStr || !queryStr.trim()) return true;
     if (!entry) return false;
 

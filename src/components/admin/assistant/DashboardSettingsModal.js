@@ -130,7 +130,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
             const res = await assistantApi.testCalendarFeed(icsUrl);
             setCalendarTestResult(res);
         } catch (err) {
-            setCalendarTestResult({ success: false, error: err.message || 'Test failed.' });
+            setCalendarTestResult({ success: false, error: err.message || t('admin.settings.calendar.testFailed') });
         } finally {
             setTestingCalendar(false);
         }

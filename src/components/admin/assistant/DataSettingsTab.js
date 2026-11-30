@@ -42,7 +42,7 @@ const DataSettingsTab = () => {
             setStats(data);
         } catch (err) {
             console.error('Failed to load database stats:', err);
-            setStatsError(err.message || 'Failed to load database storage metrics');
+            setStatsError(err.message || t('admin.errors.loadFailed'));
         } finally {
             setLoadingStats(false);
         }
@@ -69,7 +69,7 @@ const DataSettingsTab = () => {
             console.error('Download backup failed:', err);
             setBackupMessage({
                 type: 'error',
-                text: err.message || 'Failed to download database backup.',
+                text: err.message || t('admin.errors.requestFailed'),
             });
         } finally {
             setDownloadingBackup(false);

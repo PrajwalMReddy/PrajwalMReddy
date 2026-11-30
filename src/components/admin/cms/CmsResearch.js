@@ -299,7 +299,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                 try {
                     itemData.customData = JSON.parse(editingItem.customDataString.trim());
                 } catch (jsonErr) {
-                    alert((t('admin.researchAdmin.jsonError') || 'Custom Data must be valid JSON: {error}').replace('{error}', jsonErr.message));
+                    alert(t('admin.researchAdmin.jsonError').replace('{error}', jsonErr.message));
                     return;
                 }
             } else {
@@ -323,7 +323,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
 
         try {
             const savedTitle = (language === 'kn' ? itemData.kn?.title : itemData.en?.title) || itemData.en?.title || itemData.slug;
-            await onSave(updatedItems, (t('admin.researchAdmin.savedResearchEntry') || 'Saved research entry "{title}"').replace('{title}', savedTitle));
+            await onSave(updatedItems, t('admin.researchAdmin.savedResearchEntry').replace('{title}', savedTitle));
             setIsEditModalOpen(false);
             setEditingItem(null);
         } catch (saveErr) {
@@ -346,18 +346,18 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
             }
             return it;
         });
-        const title = (language === 'kn' ? item.kn?.title : item.en?.title) || item.title || item.slug || 'Publication';
+        const title = (language === 'kn' ? item.kn?.title : item.en?.title) || item.title || item.slug;
         const localizedVis = newVis === 'public' ? t('admin.filters.public') : t('admin.filters.unlisted');
-        await onSave(updated, (t('admin.researchAdmin.updatedVisibility') || 'Updated visibility to {visibility} for "{title}"').replace('{visibility}', localizedVis).replace('{title}', title));
+        await onSave(updated, t('admin.researchAdmin.updatedVisibility').replace('{visibility}', localizedVis).replace('{title}', title));
     };
 
     const handleDelete = async (index) => {
         const item = items[index];
         const title = (language === 'kn' ? item.kn?.title : item.en?.title) || item.title || item.slug;
-        if (!window.confirm((t('admin.researchAdmin.confirmDeleteResearch') || 'Are you sure you want to delete research item "{title}"?').replace('{title}', title))) return;
+        if (!window.confirm(t('admin.researchAdmin.confirmDeleteResearch').replace('{title}', title))) return;
 
         const updated = items.filter((_, idx) => idx !== index);
-        await onSave(updated, (t('admin.researchAdmin.deletedResearchEntry') || 'Deleted research entry "{title}"').replace('{title}', title));
+        await onSave(updated, t('admin.researchAdmin.deletedResearchEntry').replace('{title}', title));
     };
 
     const handleMoveOrder = async (index, direction) => {
@@ -467,7 +467,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                         const secInfo = getItemSection(item);
                         const displaySecTitle = secInfo.localized;
 
-                        const displayTitle = language === 'kn' ? (titleKn || titleEn || 'Untitled Research') : (titleEn || titleKn || 'Untitled Research');
+                        const displayTitle = language === 'kn' ? (titleKn || titleEn || t('admin.cmsToast.untitled')) : (titleEn || titleKn || t('admin.cmsToast.untitled'));
                         const displayDesc = language === 'kn' ? (descKn || descEn) : (descEn || descKn);
 
                         const targetUrl = item.type === 'external'
@@ -649,7 +649,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                                                 const nextType = e.target.value;
                                                 setEditingItem({ ...editingItem, type: nextType });
                                                 if (nextType === 'article' && !markdownContent.trim()) {
-                                                    setMarkdownContent(`# ${editingItem.en?.title || 'Research Article'}\n\nWrite research content here...\n`);
+                                                    setMarkdownContent(editingItem[language]?.title ? `# ${editingItem[language].title}\n\n` : '');
                                                 }
                                             }}
                                         >
@@ -733,7 +733,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                                                                 const parsed = JSON.parse(editingItem.customDataString);
                                                                 setEditingItem({ ...editingItem, customDataString: JSON.stringify(parsed, null, 2) });
                                                             } catch (err) {
-                                                                alert((t('admin.researchAdmin.cannotFormatInvalidJson') || 'Cannot format invalid JSON: {error}').replace('{error}', err.message));
+                                                                alert(t('admin.researchAdmin.cannotFormatInvalidJson').replace('{error}', err.message));
                                                             }
                                                         }}
                                                     >

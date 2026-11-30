@@ -550,7 +550,7 @@ const KonamiAdmin = () => {
         if (!levelToDelete) return;
 
         const levelName = levelToDelete.name || `${t('editor.nameLabel')} ${idx + 1}`;
-        if (!window.confirm((t('editor.confirmDeleteLevel') || 'Delete {name}?').replace('{name}', levelName))) return;
+        if (!window.confirm(t('editor.confirmDeleteLevel').replace('{name}', levelName))) return;
 
         const updatedLocal = levels.filter((_, i) => i !== idx);
         setLevels(updatedLocal);
@@ -596,7 +596,7 @@ const KonamiAdmin = () => {
             }
 
             if (res.ok) {
-                showToast(updatedPersisted.length === 0 ? t('editor.allDeletedInfiniteActive') : (t('editor.levelDeletedToast') || '{name} deleted').replace('{name}', levelName));
+                showToast(updatedPersisted.length === 0 ? t('editor.allDeletedInfiniteActive') : t('editor.levelDeletedToast').replace('{name}', levelName));
             } else {
                 showToast(t('editor.failedSaveDeletion'));
             }
@@ -659,13 +659,13 @@ const KonamiAdmin = () => {
                 const info = await res.json().catch(() => ({}));
                 const levelName = currentLevel.name || `${t('editor.nameLabel')} ${activeLevelIdx + 1}`;
                 if (info.storage && info.storage.filesystem && !info.storage.database) {
-                    showToast((t('editor.levelSavedDisk') || '{name} saved locally to disk (MongoDB offline)').replace('{name}', levelName));
+                    showToast(t('editor.levelSavedDisk').replace('{name}', levelName));
                 } else {
-                    showToast((t('editor.levelSavedSuccess') || '{name} saved successfully!').replace('{name}', levelName));
+                    showToast(t('editor.levelSavedSuccess').replace('{name}', levelName));
                 }
             } else {
                 const err = await res.json().catch(() => ({}));
-                showToast((t('editor.failedSave') || 'Failed to save: {error}').replace('{error}', err.error || 'Server error'));
+                showToast(t('editor.networkErrorSaving'));
             }
         } catch (err) {
             console.error(t('logs.levelSaveError'), err);
@@ -707,7 +707,7 @@ const KonamiAdmin = () => {
                                         e.stopPropagation();
                                         handleDeleteLevel(idx);
                                     }}
-                                    title={(t('editor.deleteLevelTitle') || 'Delete {name}').replace('{name}', lvl.name || `Level ${idx + 1}`)}
+                                    title={t('editor.deleteLevelTitle').replace('{name}', lvl.name || t('editor.levelNumber', { n: formatNumber(idx + 1) }))}
                                 >
                                     ×
                                 </button>
@@ -729,7 +729,7 @@ const KonamiAdmin = () => {
                             className="konami-delete-btn"
                             onClick={() => handleDeleteLevel(activeLevelIdx)}
                             disabled={saving || !currentLevel}
-                            title={currentLevel ? (t('editor.deleteLevelTitle') || 'Delete {name}').replace('{name}', currentLevel.name || 'this level') : t('editor.noLevelSelected')}
+                            title={currentLevel ? t('editor.deleteLevelTitle').replace('{name}', currentLevel.name || 'this level') : t('editor.noLevelSelected')}
                         >
                             {t('editor.deleteLevel')}
                         </button>
@@ -738,7 +738,7 @@ const KonamiAdmin = () => {
                             className="konami-save-btn"
                             onClick={handleSave}
                             disabled={saving || !currentLevel}
-                            title={currentLevel ? (t('editor.saveLevelTitle') || 'Save {name}').replace('{name}', currentLevel.name || 'this level') : t('editor.noLevelSelected')}
+                            title={currentLevel ? t('editor.saveLevelTitle').replace('{name}', currentLevel.name || 'this level') : t('editor.noLevelSelected')}
                         >
                             {saving ? t('editor.saving') : t('editor.saveLevel')}
                         </button>
@@ -978,7 +978,7 @@ const KonamiAdmin = () => {
                                                 className={`konami-grid-cell ${cellClass}${isInGroup ? ' is-group-selected' : ''}${isPreviewTarget ? ' is-preview-target' : ''}`}
                                                 onMouseDown={(e) => handleCellMouseDown(r, c, e)}
                                                 onMouseEnter={(e) => handleCellMouseEnter(r, c, e)}
-                                                title={(t('editor.cellTooltip') || 'Row {row}, Col {col}: {type}').replace('{row}', formatNumber(r)).replace('{col}', formatNumber(c)).replace('{type}', typeName)}
+                                                title={t('editor.cellTooltip').replace('{row}', formatNumber(r)).replace('{col}', formatNumber(c)).replace('{type}', typeName)}
                                             />
                                         );
                                     })}

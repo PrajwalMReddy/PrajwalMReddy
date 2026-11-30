@@ -321,7 +321,7 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         const titleText = getPlatformerText('levelTitle', {
             current: lvlNum,
             total: totalLvls,
-            name: gameState.currentLevel?.name || 'World'
+            name: gameState.currentLevel?.name || getPlatformerText('untitledLevel')
         });
         ctx.fillText(titleText, hudX + 16, hudY + 19);
     }
@@ -657,7 +657,7 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
             }), width / 2, statsY + 18);
         } else {
             ctx.fillText(getPlatformerText('customLevelStats', {
-                name: gameState.currentLevel?.name || 'Custom Level'
+                name: gameState.currentLevel?.name || getPlatformerText('untitledLevel')
             }), width / 2, statsY + 18);
         }
         ctx.fillStyle = '#fbbf24';

@@ -11,7 +11,7 @@ const Konami = () => {
 
     useEffect(() => {
         syncCoinsWithCode(code);
-        document.title = t('pageTitles.konami') || 'Konami | Prajwal Reddy';
+        document.title = t('pageTitles.konami');
         const canvas = canvasRef.current;
         if (!canvas) return;
 
@@ -28,7 +28,7 @@ const Konami = () => {
 
     useEffect(() => {
         setPlatformerLocale(language, t);
-        document.title = t('pageTitles.konami') || 'Konami | Prajwal Reddy';
+        document.title = t('pageTitles.konami');
     }, [language, t]);
 
     return (

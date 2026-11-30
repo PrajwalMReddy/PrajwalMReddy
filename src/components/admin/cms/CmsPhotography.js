@@ -132,7 +132,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
             .filter((_, idx) => idx !== index)
             .map(({ _originalIndex, ...clean }) => clean);
 
-        await onSave(updated, `Deleted photo "${label}"`);
+        await onSave(updated, t('admin.cmsToast.deleted', { name: label }));
     };
 
     const handleOpenAddModal = () => {
@@ -203,7 +203,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
 
         setIsEditModalOpen(false);
         setEditingPhoto(null);
-        await onSave(updatedPhotos, `Saved photo "${photoItem.title.en}"`);
+        await onSave(updatedPhotos, t('admin.cmsToast.photoSaved', { title: getLocalized(photoItem.title, photoItem.filename) }));
     };
 
     return (
@@ -260,7 +260,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
                                     {imgUrl ? (
                                         <img
                                             src={imgUrl}
-                                            alt={photo.title.en || photo.filename}
+                                            alt={getLocalized(photo.title, photo.filename)}
                                             className="cms-item-thumb"
                                             style={{ objectFit: 'cover', cursor: 'pointer' }}
                                             onClick={() => setFullscreenPhoto(photo)}

@@ -1,26 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
+import { tStatic } from '../../../locales';
 
+// Empty form shape: every string comes from the CMS, none are hardcoded here.
 const DEFAULT_HOME_DATA = {
-    title: { en: 'Hello World!', kn: 'ನಮಸ್ಕಾರ!' },
-    intro: { en: "I'm [ˈprɐ.dʒʋəl ˈrɛ.ɖːi]", kn: 'ನಾನು ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ' },
-    subtitle: { en: 'a student, programmer, and builder.', kn: 'ಕಲಿಗ, ಹಮ್ಮುಗ, ಮತ್ತು ಕಟ್ಟುಗ.' },
-    description: {
-        en: 'I am a college student at Cornell University, studying a double major in Linguistics and Computer Science, with a specialization in Economics. I am also passionate about Urban Planning, often developing applications that focus on issues in these areas. My other non-academic interests include world building and conlanging.',
-        kn: 'ನಾನು ಕೊರ್ನೆಲ ಮೇಲ್ಕಲಿಮನೆಯಲ್ಲಿ ಕಲಿಗರಾಗಿದ್ದೇನೆ. ನುಡಿಯರಿಮೆ, ಎಣಿಯರಿಮೆ, ಮತ್ತು ಸೊಮ್ಮರಿಮೆಯನ್ನು ಓದುತ್ತಿದ್ದೇನೆ. ಅಶ್ಟೇ ಅಲ್ಲ, ನಗರ ಹಮ್ಮುಗೆಯ ಮೇಲೆ ತುಂಬಾ ಇಶ್ಟಪಡುತೇನೆ. ನನ್ನ ಇತರ ಆಸಕ್ತಿಗಳಲ್ಲಿ ಪ್ರಪಂಚ ಕಟ್ಟುವಿಕೆ ಮತ್ತು ನುಡಿ ಕಟ್ಟುವಿಕೆ ಎರಡು.',
-    },
-    skillsTitle: { en: 'My Programming Skills', kn: 'ನನ್ನ ಹಮ್ಮುಗಾರಿಕೆಯ ಕಲಿಕೆಗಳು' },
-    skills: [
-        { id: 'python', name: { en: 'Python', kn: 'ಪಾಯ್ತನ್' } },
-        { id: 'javaKotlin', name: { en: 'Java and Kotlin', kn: 'ಜಾವ ಮತ್ತು ಕಾಟ್ಲಿನ್' } },
-        { id: 'cpp', name: { en: 'C and C++', kn: 'ಸಿ ಮತ್ತು ಸಿ++' } },
-        { id: 'dartFlutter', name: { en: 'Dart + Flutter', kn: 'ಡಾರ್ಟ್ + ಪ್ಲಟರ್' } },
-        { id: 'php', name: { en: 'PHP', kn: 'ಪಿ.ಏಚ್.ಪಿ.' } },
-        { id: 'sql', name: { en: 'SQL + MySQL', kn: 'ಸೀಕ್ವಲ್ + ಮಯ್ಸೀಕ್ವಲ್' } },
-        { id: 'web', name: { en: 'HTML + CSS + JavaScript', kn: 'ಏಚ್.ಟಿ.ಎಮ್.ಎಲ್. + ಸಿ.ಎಸ್.ಎಸ್. + ಜಾವಸ್ಕ್ರಿಪ್ಟ್' } },
-        { id: 'rust', name: { en: 'Rust', kn: 'ರಸ್ಟ್' } },
-        { id: 'arduino', name: { en: 'Arduino', kn: 'ಆರ್ಡ್ವೀನೊ' } },
-    ],
+    title: { en: '', kn: '' },
+    intro: { en: '', kn: '' },
+    subtitle: { en: '', kn: '' },
+    description: { en: '', kn: '' },
+    skillsTitle: { en: '', kn: '' },
+    skills: [],
 };
 
 const DEFAULT_SKILL = {
@@ -45,7 +34,7 @@ const CmsHome = ({ data, onSave, saving }) => {
         return DEFAULT_HOME_DATA;
     });
 
-    const [langTab, setLangTab] = useState(language || 'en');
+    const [langTab, setLangTab] = useState(language);
 
     // Sync tab when global language changes
     useEffect(() => {
@@ -59,7 +48,7 @@ const CmsHome = ({ data, onSave, saving }) => {
     const [isSkillModalOpen, setIsSkillModalOpen] = useState(false);
     const [editingSkillIdx, setEditingSkillIdx] = useState(null);
     const [skillState, setSkillState] = useState(DEFAULT_SKILL);
-    const [skillModalLang, setSkillModalLang] = useState(language || 'en');
+    const [skillModalLang, setSkillModalLang] = useState(language);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -126,18 +115,18 @@ const CmsHome = ({ data, onSave, saving }) => {
 
         const newHome = { ...formState, skills: updated };
         setFormState(newHome);
-        await onSave(newHome, 'Skills reordered');
+        await onSave(newHome, t('admin.cmsToast.reordered'));
     };
 
     const handleDeleteSkill = async (idx) => {
         const skill = formState.skills[idx];
-        const name = getLocalized(skill.name, 'this skill');
+        const name = getLocalized(skill.name, '');
         if (!window.confirm(`${t('admin.messages.confirmDelete')} (${name})`)) return;
 
         const updated = formState.skills.filter((_, i) => i !== idx);
         const newHome = { ...formState, skills: updated };
         setFormState(newHome);
-        await onSave(newHome, `Deleted "${name}"`);
+        await onSave(newHome, t('admin.cmsToast.deleted', { name }));
     };
 
     const handleOpenAddSkill = () => {
@@ -156,14 +145,14 @@ const CmsHome = ({ data, onSave, saving }) => {
                 kn: typeof skill.name === 'object' ? (skill.name.kn ?? '') : '',
             },
         });
-        setSkillModalLang(langTab || 'en');
+        setSkillModalLang(langTab || language);
         setIsSkillModalOpen(true);
     };
 
     const handleSaveSkillModal = async (e) => {
         e.preventDefault();
         if (!skillState.name.en.trim() && !skillState.name.kn.trim()) {
-            alert(language === 'kn' ? 'ದಯವಿಟ್ಟು ಕಲಿಕೆಯ ಹೆಸರನ್ನು ನಮೂದಿಸಿ.' : 'Please enter a skill name.');
+            alert(t('admin.cmsToast.skillNameRequired'));
             return;
         }
 
@@ -185,7 +174,7 @@ const CmsHome = ({ data, onSave, saving }) => {
         const newHome = { ...formState, skills: updated };
         setFormState(newHome);
         setIsSkillModalOpen(false);
-        await onSave(newHome, editingSkillIdx !== null ? 'Skill updated' : 'Skill added');
+        await onSave(newHome, editingSkillIdx !== null ? t('admin.cmsToast.skillUpdated') : t('admin.cmsToast.skillAdded'));
     };
 
     return (
@@ -242,7 +231,7 @@ const CmsHome = ({ data, onSave, saving }) => {
                             className="cms-input"
                             value={formState.title[langTab] || ''}
                             onChange={(e) => handleTextChange('title', langTab, e.target.value)}
-                            placeholder={langTab === 'en' ? 'e.g. Hello World!' : 'ಉದಾ: ನಮಸ್ಕಾರ!'}
+                            placeholder={tStatic('admin.examples.homeTitle', langTab)}
                         />
                     </div>
                     <div className="cms-form-group">
@@ -252,7 +241,7 @@ const CmsHome = ({ data, onSave, saving }) => {
                             className="cms-input"
                             value={formState.intro[langTab] || ''}
                             onChange={(e) => handleTextChange('intro', langTab, e.target.value)}
-                            placeholder={langTab === 'en' ? "e.g. I'm [ˈprɐ.dʒʋəl ˈrɛ.ɖːi]" : 'ಉದಾ: ನಾನು ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ'}
+                            placeholder={tStatic('admin.examples.homeIntro', langTab)}
                         />
                     </div>
                 </div>
@@ -264,7 +253,7 @@ const CmsHome = ({ data, onSave, saving }) => {
                         className="cms-input"
                         value={formState.subtitle[langTab] || ''}
                         onChange={(e) => handleTextChange('subtitle', langTab, e.target.value)}
-                        placeholder={langTab === 'en' ? 'e.g. a student, programmer, and builder.' : 'ಉದಾ: ಕಲಿಗ, ಹಮ್ಮುಗ, ಮತ್ತು ಕಟ್ಟುಗ.'}
+                        placeholder={tStatic('admin.examples.homeSubtitle', langTab)}
                     />
                 </div>
 
@@ -275,7 +264,7 @@ const CmsHome = ({ data, onSave, saving }) => {
                         rows={4}
                         value={formState.description[langTab] || ''}
                         onChange={(e) => handleTextChange('description', langTab, e.target.value)}
-                        placeholder={langTab === 'en' ? 'I am a college student at Cornell University...' : 'ನಾನು ಕಾರ್ನೆಲ್ ವಿಶ್ವವಿದ್ಯಾಲಯದ ವಿದ್ಯಾರ್ಥಿ...'}
+                        placeholder={tStatic('admin.examples.homeDescription', langTab)}
                     />
                 </div>
             </div>
@@ -293,7 +282,7 @@ const CmsHome = ({ data, onSave, saving }) => {
                             className="cms-input"
                             value={formState.skillsTitle[langTab] || ''}
                             onChange={(e) => handleTextChange('skillsTitle', langTab, e.target.value)}
-                            placeholder={langTab === 'en' ? 'e.g. My Programming Skills' : 'ಉದಾ: ನನ್ನ ಹಮ್ಮುಗಾರಿಕೆಯ ಕಲಿಕೆಗಳು'}
+                            placeholder={tStatic('admin.examples.skillsTitle', langTab)}
                         />
                         <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
                             {t('admin.home.skillsSectionHeadingHelp')}

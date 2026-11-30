@@ -18741,3 +18741,92 @@ body.dark-mode .admin-todo-planner-bottom-trash-btn:hover {
         margin-bottom: 1px;
     }
 }
+
+/* Networking card: inline interaction history */
+.admin-networking-card-name.is-expandable {
+    cursor: pointer;
+}
+
+.admin-networking-card-name.is-expandable:hover {
+    text-decoration: underline;
+    text-decoration-color: rgba(30, 41, 59, 0.3);
+    text-underline-offset: 2px;
+}
+
+.admin-networking-card-btn-history.is-open {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+}
+
+.admin-networking-card-history {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.admin-networking-card-history-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #64748b;
+}
+
+.admin-networking-card-history-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.admin-networking-card-history-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 0.35rem 0.55rem;
+    font-size: 0.76rem;
+    color: #334155;
+    line-height: 1.4;
+}
+
+.admin-networking-card-history-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.admin-networking-card-history-notes {
+    color: #64748b;
+    font-size: 0.72rem;
+}
+
+body.dark-mode .admin-networking-card-name.is-expandable:hover {
+    text-decoration-color: rgba(248, 250, 252, 0.35);
+}
+
+body.dark-mode .admin-networking-card-btn-history.is-open {
+    background: rgba(59, 130, 246, 0.18);
+    border-color: rgba(59, 130, 246, 0.45);
+    color: #93c5fd;
+}
+
+body.dark-mode .admin-networking-card-history-title,
+body.dark-mode .admin-networking-card-history-notes {
+    color: #94a3b8;
+}
+
+body.dark-mode .admin-networking-card-history-item {
+    background: #1e242b;
+    border-color: #333d48;
+    color: #cbd5e1;
+}

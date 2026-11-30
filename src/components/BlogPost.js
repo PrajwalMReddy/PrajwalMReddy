@@ -16,7 +16,7 @@ class ComponentErrorBoundary extends React.Component {
     }
     render() {
         if (this.state.hasError) {
-            const errorLabel = this.props.t ? this.props.t('failedToLoadComponent') : 'Failed to load custom component:';
+            const errorLabel = this.props.t('failedToLoadComponent');
             return (
                 <div className="blog-post-error">
                     <p>{errorLabel} <code>{this.props.componentName}</code></p>

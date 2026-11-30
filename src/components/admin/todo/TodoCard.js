@@ -9,7 +9,6 @@ import {
     getMasterDueState,
     getMasterTaskDateLabel,
     isMasterTask as isMasterTaskFn,
-    PRIORITY_LABEL,
 } from './todoUtils';
 
 const URL_PATTERN = /((?:https?:\/\/|www\.)[^\s<]+)/gi;
@@ -90,8 +89,8 @@ const TodoCard = ({
         hasDetails
     );
     const detailsToggleTitle = isExpanded
-        ? t('admin.todoSection.hideDetails', 'Hide details')
-        : t('admin.todoSection.showDetails', 'Show details');
+        ? t('admin.todoSection.hideDetails')
+        : t('admin.todoSection.showDetails');
 
     return (
         <div
@@ -114,7 +113,7 @@ const TodoCard = ({
             <div className="admin-todo-card-top">
                 <span
                     className={`admin-todo-card-avatar priority-${todo.priority}`}
-                    title={`${t('admin.todoSection.priority')}: ${t(`admin.todoSection.priorities.${todo.priority}`, PRIORITY_LABEL[todo.priority] || todo.priority)}`}
+                    title={`${t('admin.todoSection.priority')}: ${t(`admin.todoSection.priorities.${todo.priority}`)}`}
                 />
 
                 <div className="admin-todo-card-check">
