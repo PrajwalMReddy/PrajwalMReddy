@@ -8,6 +8,7 @@ const KNOWN_COLLECTIONS = {
     todos: 'tasks',
     notes: 'notes',
     recurring_reminders: 'reminders',
+    notification_reads: 'reminders',
     expenses: 'budget',
     income: 'budget',
     budget_plans: 'budget',

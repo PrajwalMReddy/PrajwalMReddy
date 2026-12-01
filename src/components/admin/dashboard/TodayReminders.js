@@ -8,13 +8,14 @@ import {
     isScheduledForFuture,
     isRecurringChildVisible,
 } from '../todo/todoUtils';
-import { getFollowUpDisplay } from '../networking/followUpUtils';
+import { getFollowUpDisplay, getTodayString } from '../networking/followUpUtils';
 import { formatCurrency } from '../../../utils/budgetApi';
 import { REMINDERS_API, getDueReminders } from './reminderUtils';
 import RecurringRemindersModal from './RecurringRemindersModal';
 
 const NETWORKING_API = '/api/networking/people';
 const BUDGET_STATS_API = '/api/budget/stats';
+const NOTIFICATION_READS_API = '/api/notifications/read';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // A contact goes cold after this many days without contact and no follow-up set.
@@ -37,6 +38,8 @@ const TodayReminders = () => {
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
     const [manageOpen, setManageOpen] = useState(false);
+    const [readKeys, setReadKeys] = useState(() => new Set());
+    const [showRead, setShowRead] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
@@ -46,16 +49,42 @@ const TodayReminders = () => {
             fetchJson(NETWORKING_API),
             fetchJson(BUDGET_STATS_API),
             fetchJson(REMINDERS_API),
+            fetchJson(NOTIFICATION_READS_API),
         ]);
-        const [todos, people, budget, reminders] = results;
+        const [todos, people, budget, reminders, reads] = results;
         setData({
             todos: todos.status === 'fulfilled' && Array.isArray(todos.value) ? todos.value : [],
             people: people.status === 'fulfilled' && Array.isArray(people.value?.people) ? people.value.people : [],
             budget: budget.status === 'fulfilled' ? budget.value : null,
             reminders: reminders.status === 'fulfilled' && Array.isArray(reminders.value) ? reminders.value : [],
         });
+        if (reads.status === 'fulfilled' && Array.isArray(reads.value)) {
+            setReadKeys(new Set(reads.value));
+        }
         setFailed(results.some((r) => r.status === 'rejected'));
         setLoading(false);
+    }, []);
+
+    // Optimistic: update the list straight away, put it back if saving fails
+    const setRead = useCallback(async (key, read) => {
+        const apply = (value) => setReadKeys((prev) => {
+            const next = new Set(prev);
+            if (value) next.add(key); else next.delete(key);
+            return next;
+        });
+        apply(read);
+        try {
+            const res = await fetch(NOTIFICATION_READS_API, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ key, read }),
+            });
+            if (!res.ok) throw new Error('save failed');
+        } catch {
+            apply(!read);
+            setFailed(true);
+        }
     }, []);
 
     const setReminders = useCallback((reminders) => {
@@ -148,15 +177,97 @@ const TodayReminders = () => {
 
     const money = (value) => formatNumber(formatCurrency(value));
 
-    const overdueTaskCount = tasks.filter(({ state }) => state === 'overdue').length;
-    const total = tasks.length + followUps.length + recurring.length + coldContacts.length + budgetAlerts.length;
-
     const whenLabel = (daysUntil) => {
         if (daysUntil === 0) return t('admin.reminders.today');
         if (daysUntil === 1) return t('admin.reminders.tomorrow');
         return t('admin.reminders.inDays', { days: formatNumber(daysUntil) });
     };
-    const hiddenCold = Math.max(0, coldContacts.length - COLD_LIST_LIMIT);
+
+    const openManage = () => setManageOpen(true);
+
+    // Each notification's read key describes what it is currently saying, so it
+    // comes back once that changes (new state, next occurrence, a new day...).
+    const todayKey = getTodayString();
+    const overdueTaskCount = tasks.filter(({ state }) => state === 'overdue').length;
+    const todayTaskCount = tasks.length - overdueTaskCount;
+
+    const sections = [
+        {
+            key: 'tasks',
+            title: t('admin.reminders.tasks'),
+            to: '/admin/todo',
+            hideCount: true,
+            items: tasks.length === 0 ? [] : [{
+                readKey: `tasks:${todayKey}:${overdueTaskCount}:${todayTaskCount}`,
+                to: '/admin/todo',
+                title: t(tasks.length === 1 ? 'admin.reminders.taskSummaryOne' : 'admin.reminders.taskSummary', {
+                    count: formatNumber(tasks.length),
+                }),
+                tags: [
+                    overdueTaskCount > 0 && { state: 'overdue', text: t('admin.reminders.overdueCount', { count: formatNumber(overdueTaskCount) }) },
+                    todayTaskCount > 0 && { state: 'today', text: t('admin.reminders.todayCount', { count: formatNumber(todayTaskCount) }) },
+                ].filter(Boolean),
+            }],
+        },
+        {
+            key: 'followups',
+            title: t('admin.reminders.followUps'),
+            to: '/admin/networking',
+            items: followUps.map(({ person, info }) => ({
+                readKey: `followup:${person.id}:${info.state}:${info.dueDate || ''}:${info.title || ''}`,
+                to: '/admin/networking',
+                title: person.name,
+                sub: info.title && info.title !== person.name ? info.title : '',
+                tags: [{ state: info.state, text: info.date || info.label }],
+            })),
+        },
+        {
+            key: 'recurring',
+            title: t('admin.reminders.recurring'),
+            to: openManage,
+            items: recurring.map(({ reminder, nextDate, daysUntil }) => ({
+                readKey: `reminder:${reminder.id}:${nextDate}`,
+                to: openManage,
+                title: reminder.title,
+                sub: [reminder.note || '', formatDate(nextDate)].filter(Boolean).join(' · '),
+                tags: [{ state: daysUntil === 0 ? 'today' : 'open', text: whenLabel(daysUntil) }],
+            })),
+        },
+        {
+            key: 'budget',
+            title: t('admin.reminders.budget'),
+            to: '/admin/budget',
+            items: budgetAlerts.map((alert) => ({
+                readKey: `budget:${alert.key}:${alert.state}:${alert.key === 'month' ? todayKey.slice(0, 7) : alert.budgeted}`,
+                to: '/admin/budget',
+                title: alert.label,
+                sub: t('admin.reminders.budgetSpent', { spent: money(alert.spent), budget: money(alert.budgeted) }),
+                tags: [{ state: alert.state, text: `${formatNumber(alert.percent)}%` }],
+            })),
+        },
+        {
+            key: 'cold',
+            title: t('admin.reminders.coldContacts'),
+            to: '/admin/networking',
+            limit: COLD_LIST_LIMIT,
+            items: coldContacts.map(({ person, days }) => ({
+                readKey: `cold:${person.id}:${person.lastInteractionAt || person.createdAt || ''}`,
+                to: '/admin/networking',
+                title: person.name,
+                sub: person.lastInteractionAt
+                    ? t('admin.reminders.lastContacted', { date: formatDate(person.lastInteractionAt) })
+                    : t('admin.reminders.neverContacted'),
+                tags: [{ state: 'cold', text: t('admin.reminders.daysAgo', { days: formatNumber(days) }) }],
+            })),
+        },
+    ].map((section) => {
+        const items = section.items.map((item) => ({ ...item, isRead: readKeys.has(item.readKey) }));
+        const unread = items.filter((item) => !item.isRead);
+        return { ...section, items, unread, visible: showRead ? items : unread };
+    });
+
+    const unreadTotal = sections.reduce((sum, s) => sum + (s.key === 'tasks' ? (s.unread.length ? tasks.length : 0) : s.unread.length), 0);
+    const readTotal = sections.reduce((sum, s) => sum + (s.items.length - s.unread.length), 0);
 
     // `to` is a route, or a function to call instead (the recurring section opens the manager)
     const renderTarget = (to, className, children) => (typeof to === 'function' ? (
@@ -165,29 +276,57 @@ const TodayReminders = () => {
         <Link to={to} className={className}>{children}</Link>
     ));
 
-    const renderSection = (key, title, to, count, children) => (
-        <section className="admin-reminders-section" key={key}>
-            <div className="admin-reminders-section-head">
-                {renderTarget(to, 'admin-reminders-section-title', title)}
-                <span className="admin-reminders-section-count">{formatNumber(count)}</span>
-            </div>
-            <ul className="admin-reminders-list">{children}</ul>
-        </section>
-    );
-
-    const renderItem = ({ key, state, to, title, sub, tag }) => (
-        <li key={key} className={`admin-reminders-item is-${state}`}>
-            {renderTarget(to, 'admin-reminders-item-body', (
+    const renderItem = (item) => (
+        <li key={item.readKey} className={`admin-reminders-item${item.isRead ? ' is-read' : ''}`}>
+            <button
+                type="button"
+                className={`admin-reminders-check${item.isRead ? ' is-checked' : ''}`}
+                onClick={() => setRead(item.readKey, !item.isRead)}
+                title={item.isRead ? t('admin.reminders.markUnread') : t('admin.reminders.markRead')}
+                aria-label={`${item.isRead ? t('admin.reminders.markUnread') : t('admin.reminders.markRead')}: ${item.title}`}
+                aria-pressed={item.isRead}
+            >
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                </svg>
+            </button>
+            {renderTarget(item.to, 'admin-reminders-item-body', (
                 <>
-                    <span className="admin-reminders-item-title">{title}</span>
-                    {sub && <span className="admin-reminders-item-sub">{sub}</span>}
+                    <span className="admin-reminders-item-title">{item.title}</span>
+                    {item.sub && <span className="admin-reminders-item-sub">{item.sub}</span>}
                 </>
             ))}
-            {tag && <span className={`admin-reminders-tag is-${state}`}>{tag}</span>}
+            {item.tags.map((tag) => (
+                <span key={tag.text} className={`admin-reminders-tag is-${tag.state}`}>{tag.text}</span>
+            ))}
         </li>
     );
 
-    const openManage = () => setManageOpen(true);
+    const renderSection = (section) => {
+        if (section.visible.length === 0) return null;
+        const shown = section.limit ? section.visible.slice(0, section.limit) : section.visible;
+        const hidden = section.visible.length - shown.length;
+        return (
+            <section className="admin-reminders-section" key={section.key}>
+                <div className="admin-reminders-section-head">
+                    {renderTarget(section.to, 'admin-reminders-section-title', section.title)}
+                    {!section.hideCount && (
+                        <span className="admin-reminders-section-count">{formatNumber(section.unread.length)}</span>
+                    )}
+                </div>
+                <ul className="admin-reminders-list">
+                    {shown.map(renderItem)}
+                    {hidden > 0 && (
+                        <li className="admin-reminders-more">
+                            {renderTarget(section.to, 'admin-reminders-more-link', t('admin.reminders.moreCount', { count: formatNumber(hidden) }))}
+                        </li>
+                    )}
+                </ul>
+            </section>
+        );
+    };
+
+    const nothingToShow = sections.every((section) => section.visible.length === 0);
 
     return (
         <article className="briefing-memo-document admin-reminders-card" aria-label={t('admin.reminders.title')}>
@@ -197,8 +336,8 @@ const TodayReminders = () => {
                         <h2 className="memo-title" style={{ fontSize: '1.4rem', margin: 0 }}>
                             {t('admin.reminders.title')}
                         </h2>
-                        {!loading && total > 0 && (
-                            <span className="admin-reminders-count">{formatNumber(total)}</span>
+                        {!loading && unreadTotal > 0 && (
+                            <span className="admin-reminders-count">{formatNumber(unreadTotal)}</span>
                         )}
                     </div>
                     <div className="memo-actions" style={{ gap: '0.5rem', alignItems: 'center' }}>
@@ -218,98 +357,23 @@ const TodayReminders = () => {
                 <p className="admin-reminders-empty">{t('admin.reminders.loading')}</p>
             ) : (
                 <>
-                    {total === 0 && !failed && (
+                    {nothingToShow && !failed && (
                         <p className="admin-reminders-empty is-clear">{t('admin.reminders.allClear')}</p>
                     )}
 
-                    {tasks.length > 0 && (
-                        <section className="admin-reminders-section">
-                            <div className="admin-reminders-section-head">
-                                <Link to="/admin/todo" className="admin-reminders-section-title">{t('admin.reminders.tasks')}</Link>
-                            </div>
-                            <ul className="admin-reminders-list">
-                                <li className={`admin-reminders-item is-${overdueTaskCount > 0 ? 'overdue' : 'today'}`}>
-                                    <Link to="/admin/todo" className="admin-reminders-item-body">
-                                        <span className="admin-reminders-item-title">
-                                            {t(tasks.length === 1 ? 'admin.reminders.taskSummaryOne' : 'admin.reminders.taskSummary', {
-                                                count: formatNumber(tasks.length),
-                                            })}
-                                        </span>
-                                    </Link>
-                                    {overdueTaskCount > 0 && (
-                                        <span className="admin-reminders-tag is-overdue">
-                                            {t('admin.reminders.overdueCount', { count: formatNumber(overdueTaskCount) })}
-                                        </span>
-                                    )}
-                                    {tasks.length - overdueTaskCount > 0 && (
-                                        <span className="admin-reminders-tag is-today">
-                                            {t('admin.reminders.todayCount', { count: formatNumber(tasks.length - overdueTaskCount) })}
-                                        </span>
-                                    )}
-                                </li>
-                            </ul>
-                        </section>
-                    )}
+                    {sections.map(renderSection)}
 
-                    {followUps.length > 0 && renderSection('followups', t('admin.reminders.followUps'), '/admin/networking', followUps.length,
-                        followUps.map(({ person, info }) => renderItem({
-                            key: `follow-${person.id}`,
-                            state: info.state,
-                            to: '/admin/networking',
-                            title: person.name,
-                            sub: info.title && info.title !== person.name ? info.title : '',
-                            tag: info.date || info.label,
-                        }))
-                    )}
-
-                    {recurring.length > 0 && renderSection('recurring', t('admin.reminders.recurring'), openManage, recurring.length,
-                        recurring.map(({ reminder, nextDate, daysUntil }) => renderItem({
-                            key: `recurring-${reminder.id}`,
-                            state: daysUntil === 0 ? 'today' : 'open',
-                            to: openManage,
-                            title: reminder.title,
-                            sub: [
-                                reminder.note || '',
-                                formatDate(nextDate),
-                            ].filter(Boolean).join(' · '),
-                            tag: whenLabel(daysUntil),
-                        }))
-                    )}
-
-                    {budgetAlerts.length > 0 && renderSection('budget', t('admin.reminders.budget'), '/admin/budget', budgetAlerts.length,
-                        budgetAlerts.map((alert) => renderItem({
-                            key: `budget-${alert.key}`,
-                            state: alert.state,
-                            to: '/admin/budget',
-                            title: alert.label,
-                            sub: t('admin.reminders.budgetSpent', {
-                                spent: money(alert.spent),
-                                budget: money(alert.budgeted),
-                            }),
-                            tag: `${formatNumber(alert.percent)}%`,
-                        }))
-                    )}
-
-                    {coldContacts.length > 0 && renderSection('cold', t('admin.reminders.coldContacts'), '/admin/networking', coldContacts.length,
-                        <>
-                            {coldContacts.slice(0, COLD_LIST_LIMIT).map(({ person, days }) => renderItem({
-                                key: `cold-${person.id}`,
-                                state: 'cold',
-                                to: '/admin/networking',
-                                title: person.name,
-                                sub: person.lastInteractionAt
-                                    ? t('admin.reminders.lastContacted', { date: formatDate(person.lastInteractionAt) })
-                                    : t('admin.reminders.neverContacted'),
-                                tag: t('admin.reminders.daysAgo', { days: formatNumber(days) }),
-                            }))}
-                            {hiddenCold > 0 && (
-                                <li className="admin-reminders-more">
-                                    <Link to="/admin/networking">
-                                        {t('admin.reminders.moreCount', { count: formatNumber(hiddenCold) })}
-                                    </Link>
-                                </li>
-                            )}
-                        </>
+                    {readTotal > 0 && (
+                        <button
+                            type="button"
+                            className="admin-reminders-show-read"
+                            onClick={() => setShowRead((prev) => !prev)}
+                            aria-pressed={showRead}
+                        >
+                            {showRead
+                                ? t('admin.reminders.hideRead')
+                                : t('admin.reminders.showRead', { count: formatNumber(readTotal) })}
+                        </button>
                     )}
 
                     {failed && (

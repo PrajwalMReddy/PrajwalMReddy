@@ -18,6 +18,7 @@ const handlers = {
     '/api/networking/interactions': require('../lib/api-handlers/networking/interactions'),
     '/api/mcp': require('../lib/api-handlers/mcp'),
     '/api/reminders': require('../lib/api-handlers/reminders'),
+    '/api/notifications/read': require('../lib/api-handlers/notifications'),
 };
 
 const itemHandlers = {
