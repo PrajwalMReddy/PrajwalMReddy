@@ -19038,3 +19038,23 @@ body.dark-mode .admin-networking-card-icon-btn.is-danger:hover { background: rgb
 body.dark-mode .admin-networking-card-history-toggle.is-open { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
 body.dark-mode .admin-networking-card-notes { color: #cbd5e1; }
 body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
+
+/* Expanded card (history open): show full notes and where-met text */
+.admin-networking-card.is-expanded .admin-networking-card-notes {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+}
+
+.admin-networking-card.is-expanded .admin-networking-card-subline {
+    align-items: flex-start;
+}
+
+.admin-networking-card.is-expanded .admin-networking-card-subline svg {
+    margin-top: 0.2rem;
+}
+
+.admin-networking-card.is-expanded .admin-networking-card-subline span {
+    white-space: normal;
+    overflow: visible;
+}

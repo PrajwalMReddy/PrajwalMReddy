@@ -770,7 +770,7 @@ const NetworkingAdmin = () => {
                             return (
                                 <div
                                     key={person.id}
-                                    className={`admin-networking-card ${followUpInfo?.isOverdue ? 'has-overdue' : followUpInfo ? 'has-followup' : ''}`}
+                                    className={`admin-networking-card ${followUpInfo?.isOverdue ? 'has-overdue' : followUpInfo ? 'has-followup' : ''}${isHistoryOpen ? ' is-expanded' : ''}`}
                                 >
                                     {/* Header: avatar, name, where met, quick actions */}
                                     <div className="admin-networking-card-top">
