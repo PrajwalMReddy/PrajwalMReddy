@@ -326,8 +326,6 @@ const TodayReminders = () => {
         );
     };
 
-    const nothingToShow = sections.every((section) => section.visible.length === 0);
-
     return (
         <article className="briefing-memo-document admin-reminders-card" aria-label={t('admin.reminders.title')}>
             <header className="memo-masthead" style={{ marginBottom: '1.25rem', paddingBottom: '0.75rem' }}>
@@ -357,10 +355,6 @@ const TodayReminders = () => {
                 <p className="admin-reminders-empty">{t('admin.reminders.loading')}</p>
             ) : (
                 <>
-                    {nothingToShow && !failed && (
-                        <p className="admin-reminders-empty is-clear">{t('admin.reminders.allClear')}</p>
-                    )}
-
                     {sections.map(renderSection)}
 
                     {readTotal > 0 && (
