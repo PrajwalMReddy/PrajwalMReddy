@@ -177,7 +177,6 @@ const TodayReminders = () => {
 
     const renderItem = ({ key, state, to, title, sub, tag }) => (
         <li key={key} className={`admin-reminders-item is-${state}`}>
-            <span className="admin-reminders-dot" aria-hidden="true" />
             {renderTarget(to, 'admin-reminders-item-body', (
                 <>
                     <span className="admin-reminders-item-title">{title}</span>
@@ -230,7 +229,6 @@ const TodayReminders = () => {
                             </div>
                             <ul className="admin-reminders-list">
                                 <li className={`admin-reminders-item is-${overdueTaskCount > 0 ? 'overdue' : 'today'}`}>
-                                    <span className="admin-reminders-dot" aria-hidden="true" />
                                     <Link to="/admin/todo" className="admin-reminders-item-body">
                                         <span className="admin-reminders-item-title">
                                             {t(tasks.length === 1 ? 'admin.reminders.taskSummaryOne' : 'admin.reminders.taskSummary', {
