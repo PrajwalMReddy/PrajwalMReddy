@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import {
     REMINDERS_API,
-    REMINDER_TYPES,
     REMINDER_REPEATS,
     DEFAULT_REPEAT,
     DEFAULT_LEAD_DAYS,
@@ -11,7 +10,6 @@ import {
 
 const emptyForm = () => ({
     title: '',
-    type: REMINDER_TYPES[0],
     date: '',
     repeat: DEFAULT_REPEAT,
     leadDays: String(DEFAULT_LEAD_DAYS),
@@ -53,7 +51,6 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
         setError('');
         setForm({
             title: reminder.title,
-            type: reminder.type,
             date: reminder.date,
             repeat: reminder.repeat || DEFAULT_REPEAT,
             leadDays: String(reminder.leadDays ?? DEFAULT_LEAD_DAYS),
@@ -154,15 +151,6 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
                         </label>
 
                         <label className="admin-recurring-field">
-                            <span className="admin-settings-label">{t('admin.reminders.manage.type')}</span>
-                            <select className="admin-settings-input" value={form.type} onChange={(e) => updateField('type', e.target.value)}>
-                                {REMINDER_TYPES.map((type) => (
-                                    <option key={type} value={type}>{t(`admin.reminders.types.${type}`)}</option>
-                                ))}
-                            </select>
-                        </label>
-
-                        <label className="admin-recurring-field">
                             <span className="admin-settings-label">{t('admin.reminders.manage.date')}</span>
                             <input
                                 type="date"
@@ -234,9 +222,6 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
                                 const nextKey = getNextOccurrenceKey(reminder);
                                 return (
                                     <li key={reminder.id} className={`admin-recurring-row${editingId === reminder.id ? ' is-editing' : ''}`}>
-                                        <span className={`admin-recurring-type is-${reminder.type}`}>
-                                            {t(`admin.reminders.types.${reminder.type}`)}
-                                        </span>
                                         <div className="admin-recurring-row-body">
                                             <span className="admin-recurring-row-title">{reminder.title}</span>
                                             <span className="admin-recurring-row-sub">

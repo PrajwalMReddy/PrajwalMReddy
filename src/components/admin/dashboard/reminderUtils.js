@@ -1,5 +1,4 @@
 export const REMINDERS_API = '/api/reminders';
-export const REMINDER_TYPES = ['birthday', 'bill', 'other'];
 export const REMINDER_REPEATS = ['none', 'yearly', 'monthly', 'weekly'];
 export const DEFAULT_REPEAT = 'none';
 export const DEFAULT_LEAD_DAYS = 3;

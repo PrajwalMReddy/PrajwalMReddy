@@ -19314,7 +19314,7 @@ body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
 
 .admin-recurring-form {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr);
     gap: 0.85rem 1rem;
     padding-bottom: 1.25rem;
     margin-bottom: 1rem;
@@ -19375,21 +19375,6 @@ body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
 .admin-recurring-row + .admin-recurring-row { border-top: 1px solid #f1f5f9; }
 .admin-recurring-row.is-editing { background: #eff6ff; }
 
-.admin-recurring-type {
-    flex-shrink: 0;
-    min-width: 4.5rem;
-    text-align: center;
-    font-size: 0.7rem;
-    font-weight: 700;
-    border-radius: 999px;
-    padding: 0.15rem 0.5rem;
-    color: #475569;
-    background: #f1f5f9;
-}
-
-.admin-recurring-type.is-birthday { color: #be185d; background: #fdf2f8; }
-.admin-recurring-type.is-bill { color: #047857; background: #ecfdf5; }
-
 .admin-recurring-row-body {
     flex: 1;
     min-width: 0;
@@ -19429,9 +19414,6 @@ body.dark-mode .admin-recurring-form { border-bottom-color: #2d3744; }
 body.dark-mode .admin-recurring-list-head { color: #94a3b8; }
 body.dark-mode .admin-recurring-row + .admin-recurring-row { border-top-color: #272d34; }
 body.dark-mode .admin-recurring-row.is-editing { background: rgba(59, 130, 246, 0.12); }
-body.dark-mode .admin-recurring-type { background: #272d34; color: #cbd5e1; }
-body.dark-mode .admin-recurring-type.is-birthday { background: rgba(236, 72, 153, 0.15); color: #f9a8d4; }
-body.dark-mode .admin-recurring-type.is-bill { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; }
 body.dark-mode .admin-recurring-row-title { color: #e2e8f0; }
 body.dark-mode .admin-recurring-row-sub { color: #94a3b8; }
 body.dark-mode .admin-recurring-error { color: #fca5a5; }

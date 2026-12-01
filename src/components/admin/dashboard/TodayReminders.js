@@ -280,7 +280,6 @@ const TodayReminders = () => {
                             to: openManage,
                             title: reminder.title,
                             sub: [
-                                t(`admin.reminders.types.${reminder.type}`),
                                 reminder.note || '',
                                 formatDate(nextDate),
                             ].filter(Boolean).join(' · '),
