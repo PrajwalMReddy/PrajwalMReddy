@@ -19335,13 +19335,52 @@ body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
 /* Recurring reminders manager */
 .admin-recurring-modal { max-width: 640px; }
 
+.admin-recurring-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1.1rem;
+}
+
+.admin-recurring-search {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-recurring-search svg {
+    position: absolute;
+    left: 0.7rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    pointer-events: none;
+}
+
+.admin-recurring-search .admin-settings-input {
+    padding-left: 2.1rem;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.admin-recurring-toolbar .admin-settings-btn-primary { flex-shrink: 0; white-space: nowrap; }
+
 .admin-recurring-form {
     display: grid;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr);
     gap: 0.85rem 1rem;
-    padding-bottom: 1.25rem;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid #e2e8f0;
+    padding: 1rem 1.1rem;
+    margin-bottom: 1.1rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.admin-recurring-form-title {
+    grid-column: 1 / -1;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #0f172a;
 }
 
 .admin-recurring-field {
@@ -19362,7 +19401,7 @@ body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
 }
 
 .admin-recurring-error {
-    margin-right: auto;
+    margin: 0 auto 0 0;
     font-size: 0.8rem;
     color: #dc2626;
 }
@@ -19376,10 +19415,25 @@ body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: #64748b;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.25rem;
 }
 
 .admin-recurring-list-head span { color: #94a3b8; font-weight: 600; }
+
+.admin-recurring-group { margin-top: 0.75rem; }
+
+.admin-recurring-group-title {
+    position: sticky;
+    top: -1px;
+    z-index: 1;
+    margin: 0;
+    padding: 0.3rem 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #334155;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+}
 
 .admin-recurring-list {
     list-style: none;
@@ -19390,53 +19444,95 @@ body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
 .admin-recurring-row {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
-    padding: 0.5rem 0.4rem;
-    border-radius: 8px;
+    gap: 0.75rem;
+    min-height: 36px;
+    padding: 0.15rem 0.4rem;
+    border-radius: 6px;
 }
 
-.admin-recurring-row + .admin-recurring-row { border-top: 1px solid #f1f5f9; }
+.admin-recurring-row:hover { background: #f8fafc; }
 .admin-recurring-row.is-editing { background: #eff6ff; }
 
-.admin-recurring-row-body {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
+.admin-recurring-row-date {
+    flex-shrink: 0;
+    width: 4.25rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
 }
 
-.admin-recurring-row-title,
-.admin-recurring-row-sub {
+.admin-recurring-row-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #1e293b;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.admin-recurring-row-title {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: #1e293b;
+.admin-recurring-row-note {
+    margin-left: 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: #94a3b8;
 }
 
-.admin-recurring-row-sub {
-    font-size: 0.78rem;
+.admin-recurring-repeat {
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    font-weight: 600;
     color: #64748b;
+    background: #f1f5f9;
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+    white-space: nowrap;
+}
+
+.admin-recurring-row-actions {
+    flex-shrink: 0;
+    display: flex;
+    gap: 0.1rem;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+
+.admin-recurring-row:hover .admin-recurring-row-actions,
+.admin-recurring-row:focus-within .admin-recurring-row-actions,
+.admin-recurring-row.is-editing .admin-recurring-row-actions {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .admin-recurring-row-actions { opacity: 1; }
+}
+
+.admin-recurring-row-actions .admin-networking-card-icon-btn {
+    width: 28px;
+    height: 28px;
 }
 
 .admin-recurring-empty {
-    margin: 0.5rem 0;
+    margin: 0.75rem 0;
     font-size: 0.85rem;
     color: #94a3b8;
 }
 
 @media (max-width: 560px) {
     .admin-recurring-form { grid-template-columns: minmax(0, 1fr); }
+    .admin-recurring-repeat { display: none; }
 }
 
-body.dark-mode .admin-recurring-form { border-bottom-color: #2d3744; }
+body.dark-mode .admin-recurring-form { background: #222830; border-color: #333d49; }
+body.dark-mode .admin-recurring-form-title { color: #f8fafc; }
 body.dark-mode .admin-recurring-list-head { color: #94a3b8; }
-body.dark-mode .admin-recurring-row + .admin-recurring-row { border-top-color: #272d34; }
+body.dark-mode .admin-recurring-group-title { background: #1a2027; color: #cbd5e1; border-bottom-color: #2d3744; }
+body.dark-mode .admin-recurring-row:hover { background: #272d34; }
 body.dark-mode .admin-recurring-row.is-editing { background: rgba(59, 130, 246, 0.12); }
+body.dark-mode .admin-recurring-row-date { color: #94a3b8; }
 body.dark-mode .admin-recurring-row-title { color: #e2e8f0; }
-body.dark-mode .admin-recurring-row-sub { color: #94a3b8; }
+body.dark-mode .admin-recurring-row-note { color: #64748b; }
+body.dark-mode .admin-recurring-repeat { background: #272d34; color: #94a3b8; }
 body.dark-mode .admin-recurring-error { color: #fca5a5; }
