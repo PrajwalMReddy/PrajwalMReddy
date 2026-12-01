@@ -4,6 +4,7 @@ import UpcomingEvents from './assistant/UpcomingEvents';
 import ExecutiveBriefing from './assistant/ExecutiveBriefing';
 import WeatherWidget from './assistant/WeatherWidget';
 import PinnedNotesDashboard from './dashboard/PinnedNotesDashboard';
+import TodayReminders from './dashboard/TodayReminders';
 import DashboardSettingsModal from './assistant/DashboardSettingsModal';
 import { useContent } from '../../utils/ContentContext';
 
@@ -47,6 +48,7 @@ const AdminDashboard = () => {
                 <PinnedNotesDashboard />
                 <div className="admin-dashboard-grid-row">
                     <div className="admin-dashboard-grid-col">
+                        <TodayReminders key={`reminders_${refreshKey}`} />
                         <UpcomingEvents key={`events_${refreshKey}`} onOpenSettings={handleOpenSettings} />
                     </div>
                     <div className="admin-dashboard-grid-col">

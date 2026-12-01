@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
 import PersonModal from './networking/PersonModal';
+import { getFollowUpDisplay } from './networking/followUpUtils';
 
 const NETWORKING_API = '/api/networking/people';
 function normalizeWebsiteUrl(input = '') {
@@ -30,24 +31,6 @@ function extractPersonTags(person) {
     return [];
 }
 
-function parseDateKey(val) {
-    if (!val) return null;
-    if (val instanceof Date) {
-        return val.toISOString().slice(0, 10);
-    }
-    const str = String(val).trim();
-    if (!str) return null;
-    const match = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (match) {
-        return `${match[1]}-${match[2]}-${match[3]}`;
-    }
-    const d = new Date(str);
-    if (!Number.isNaN(d.getTime())) {
-        return d.toISOString().slice(0, 10);
-    }
-    return null;
-}
-
 function getInitials(name = '') {
     const words = String(name).trim().split(/\s+/).filter(Boolean);
     if (words.length === 0) return '?';
@@ -60,87 +43,6 @@ function getAvatarHue(name = '') {
     let hash = 0;
     for (const ch of String(name)) hash = (hash * 31 + ch.codePointAt(0)) % 360;
     return hash;
-}
-
-function getTodayString() {
-    const d = new Date();
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-}
-
-function getFollowUpDisplay(person, t, formatDate) {
-    if (!person || person.followUpStatus === 'completed' || person.followUpStatus === 'none') return null;
-    
-    const scheduledDate = parseDateKey(person.followUpScheduledDate);
-    const dueDate = parseDateKey(person.followUpDueDate || person.nextFollowUpAt);
-    const rawNotes = (person.followUpNotes || '').trim();
-    const isDefaultTitle = rawNotes.toLowerCase() === `follow up with ${person.name || ''}`.trim().toLowerCase();
-    const hasCustomFollowUpNotes = Boolean(rawNotes && !isDefaultTitle);
-    const isConfigured = Boolean(scheduledDate || dueDate || hasCustomFollowUpNotes || person.followUpStatus === 'pending');
-    
-    if (!isConfigured) return null;
-
-    const todayStr = getTodayString();
-    
-    // 1. Scheduled date is when to show the task on the Todo list / networking card
-    // If scheduled date is in the future (> todayStr), do NOT show it on the card yet
-    if (scheduledDate && scheduledDate > todayStr) {
-        return null;
-    }
-
-    const defaultTitle = t('admin.networkingSection.taskTitlePlaceholder').replace('{name}', person.name || t('admin.networkingSection.contactFallback'));
-    const title = person.followUpNotes || defaultTitle;
-
-    // 2. Due by date is when I should do it by
-    // If dueDate is in the past (< todayStr), it is OVERDUE
-    if (dueDate && dueDate < todayStr) {
-        return {
-            isOverdue: true,
-            label: t('admin.networkingSection.overdue'),
-            date: formatDate ? formatDate(dueDate) : dueDate,
-            title,
-        };
-    }
-
-    // 3. If dueDate is today
-    if (dueDate && dueDate === todayStr) {
-        return {
-            isOverdue: false,
-            label: t('admin.networkingSection.dueToday'),
-            date: formatDate ? formatDate(dueDate) : dueDate,
-            title,
-        };
-    }
-
-    // 4. If dueDate is upcoming (and scheduled date is in past/today or blank)
-    if (dueDate) {
-        return {
-            isOverdue: false,
-            label: t('admin.networkingSection.dueDateLabel').replace(/:$/, ''),
-            date: formatDate ? formatDate(dueDate) : dueDate,
-            title,
-        };
-    }
-
-    // 5. If no dueDate, but scheduledDate has arrived
-    if (scheduledDate) {
-        return {
-            isOverdue: false,
-            label: scheduledDate === todayStr ? t('admin.networkingSection.followUpToday') : t('admin.networkingSection.followUpBadge'),
-            date: formatDate ? formatDate(scheduledDate) : scheduledDate,
-            title,
-        };
-    }
-
-    // 6. If neither scheduledDate nor dueDate is set, but follow-up is active
-    return {
-        isOverdue: false,
-        label: t('admin.networkingSection.followUpBadge'),
-        date: '',
-        title,
-    };
 }
 
 const SELECTED_TAGS_KEY = 'admin_networking_selected_tags';

@@ -199,6 +199,20 @@ export const adminCommon = {
             timetableView: 'Timetable',
         },
 
+        // Today's reminders (dashboard)
+        reminders: {
+            title: "Today's Reminders",
+            tasks: 'Tasks',
+            followUps: 'Follow-ups',
+            today: 'Today',
+            loading: 'Loading reminders...',
+            allClear: 'Nothing due today. You are all caught up.',
+            noTasks: 'No tasks due today.',
+            noFollowUps: 'No follow-ups due.',
+            markDone: 'Mark as done',
+            overdueCount: '{count} overdue',
+        },
+
         // News & Executive Briefing
         news: {
             recentNews: 'Recent News',
@@ -435,6 +449,20 @@ export const adminCommon = {
             retry: 'ಮತ್ತೊಮ್ಮೆ ಮಾಡಿನೋಡಿ',
             listView: 'ಪಟ್ಟಿ',
             timetableView: 'ವೇಳಾಪಟ್ಟಿ',
+        },
+
+        // Today's reminders (dashboard)
+        reminders: {
+            title: 'ಇಂದಿನ ನೆನಪುಗಳು',
+            tasks: 'ಕೆಲಸಗಳು',
+            followUps: 'ಮರುಸಂಪರ್ಕಗಳು',
+            today: 'ಇಂದು',
+            loading: 'ನೆನಪುಗಳನ್ನು ತುಂಬಿಸಲಾಗುತ್ತಿದೆ...',
+            allClear: 'ಇಂದು ಯಾವುದೇ ಕೆಲಸ ಬಾಕಿ ಇಲ್ಲ.',
+            noTasks: 'ಇಂದು ಯಾವುದೇ ಕೆಲಸಗಳಿಲ್ಲ.',
+            noFollowUps: 'ಯಾವುದೇ ಮರುಸಂಪರ್ಕಗಳು ಬಾಕಿ ಇಲ್ಲ.',
+            markDone: 'ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ',
+            overdueCount: '{count} ಗಡು ಮೀರಿದೆ',
         },
 
         // News & Executive Briefing
