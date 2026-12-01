@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
-import { formatCurrency } from '../../../utils/budgetApi';
 import {
     REMINDERS_API,
     REMINDER_TYPES,
@@ -16,7 +15,7 @@ const emptyForm = () => ({
     date: '',
     repeat: DEFAULT_REPEAT,
     leadDays: String(DEFAULT_LEAD_DAYS),
-    amount: '',
+    note: '',
 });
 
 const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
@@ -58,7 +57,7 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
             date: reminder.date,
             repeat: reminder.repeat || DEFAULT_REPEAT,
             leadDays: String(reminder.leadDays ?? DEFAULT_LEAD_DAYS),
-            amount: reminder.amount !== null && reminder.amount !== undefined ? String(reminder.amount) : '',
+            note: reminder.note || '',
         });
     };
 
@@ -85,7 +84,7 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
                 ...form,
                 title: form.title.trim(),
                 leadDays: Number(form.leadDays),
-                amount: form.amount !== '' ? Number(form.amount) : null,
+                note: form.note.trim(),
             };
             const res = await fetch(editingId ? `${REMINDERS_API}/${editingId}` : REMINDERS_API, {
                 method: editingId ? 'PUT' : 'POST',
@@ -194,16 +193,15 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
                             />
                         </label>
 
-                        <label className="admin-recurring-field">
-                            <span className="admin-settings-label">{t('admin.reminders.manage.amount')}</span>
+                        <label className="admin-recurring-field admin-recurring-field-wide">
+                            <span className="admin-settings-label">{t('admin.reminders.manage.note')}</span>
                             <input
-                                type="number"
-                                min="0"
-                                step="0.01"
+                                type="text"
                                 className="admin-settings-input"
-                                value={form.amount}
-                                onChange={(e) => updateField('amount', e.target.value)}
+                                value={form.note}
+                                onChange={(e) => updateField('note', e.target.value)}
                                 placeholder={t('admin.reminders.manage.optional')}
+                                maxLength={500}
                             />
                         </label>
 
@@ -243,7 +241,7 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
                                             <span className="admin-recurring-row-title">{reminder.title}</span>
                                             <span className="admin-recurring-row-sub">
                                                 {t(`admin.reminders.repeats.${reminder.repeat || DEFAULT_REPEAT}`)}
-                                                {reminder.amount !== null && reminder.amount !== undefined && ` · ${formatNumber(formatCurrency(reminder.amount))}`}
+                                                {reminder.note && ` · ${reminder.note}`}
                                                 {' · '}
                                                 {nextKey
                                                     ? t('admin.reminders.manage.next', { date: formatDate(nextKey) })

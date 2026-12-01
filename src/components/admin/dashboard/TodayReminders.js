@@ -214,7 +214,7 @@ const TodayReminders = () => {
                     <div className="memo-actions" style={{ gap: '0.5rem', alignItems: 'center' }}>
                         <button
                             type="button"
-                            className="admin-reminders-manage-btn"
+                            className="admin-events-outlook-link admin-reminders-manage-btn"
                             onClick={openManage}
                             title={t('admin.reminders.manage.title')}
                         >
@@ -281,7 +281,7 @@ const TodayReminders = () => {
                             title: reminder.title,
                             sub: [
                                 t(`admin.reminders.types.${reminder.type}`),
-                                reminder.amount !== null && reminder.amount !== undefined ? money(reminder.amount) : '',
+                                reminder.note || '',
                                 formatDate(nextDate),
                             ].filter(Boolean).join(' · '),
                             tag: whenLabel(daysUntil),
