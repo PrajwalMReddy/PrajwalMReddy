@@ -9,36 +9,47 @@ import {
     isRecurringChildVisible,
 } from '../todo/todoUtils';
 import { getFollowUpDisplay } from '../networking/followUpUtils';
+import { formatCurrency } from '../../../utils/budgetApi';
 
 const NETWORKING_API = '/api/networking/people';
+const BUDGET_STATS_API = '/api/budget/stats';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A contact goes cold after this many days without contact and no follow-up set.
+const COLD_AFTER_DAYS = 60;
+const COLD_LIST_LIMIT = 5;
+// Budget alert once spending reaches this share of the budget.
+const BUDGET_WARN_RATIO = 0.85;
+
 const FOLLOW_UP_ORDER = { overdue: 0, today: 1, open: 2, upcoming: 3 };
+
+async function fetchJson(url) {
+    const res = await fetch(url, { credentials: 'include' });
+    if (!res.ok) throw new Error(`load failed: ${url}`);
+    return res.json();
+}
 
 const TodayReminders = () => {
     const { t, formatDate, formatNumber } = useContent();
-    const [todos, setTodos] = useState([]);
-    const [people, setPeople] = useState([]);
+    const [data, setData] = useState({ todos: [], people: [], budget: null });
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);
-    const [completingIds, setCompletingIds] = useState(() => new Set());
+    const [failed, setFailed] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
-        setError(false);
-        try {
-            const [todoRes, peopleRes] = await Promise.all([
-                fetch(TODO_API, { credentials: 'include' }),
-                fetch(NETWORKING_API, { credentials: 'include' }),
-            ]);
-            if (!todoRes.ok || !peopleRes.ok) throw new Error('load failed');
-            const todoData = await todoRes.json();
-            const peopleData = await peopleRes.json();
-            setTodos(Array.isArray(todoData) ? todoData : []);
-            setPeople(Array.isArray(peopleData?.people) ? peopleData.people : []);
-        } catch {
-            setError(true);
-        } finally {
-            setLoading(false);
-        }
+        setFailed(false);
+        const [todos, people, budget] = await Promise.allSettled([
+            fetchJson(TODO_API),
+            fetchJson(NETWORKING_API),
+            fetchJson(BUDGET_STATS_API),
+        ]);
+        setData({
+            todos: todos.status === 'fulfilled' && Array.isArray(todos.value) ? todos.value : [],
+            people: people.status === 'fulfilled' && Array.isArray(people.value?.people) ? people.value.people : [],
+            budget: budget.status === 'fulfilled' ? budget.value : null,
+        });
+        setFailed([todos, people, budget].some((r) => r.status === 'rejected'));
+        setLoading(false);
     }, []);
 
     useEffect(() => {
@@ -47,7 +58,8 @@ const TodayReminders = () => {
 
     // Tasks due today or overdue. Follow-up tasks synced from networking
     // (they carry a personId) are listed under follow-ups instead.
-    const dueTasks = useMemo(() => {
+    const tasks = useMemo(() => {
+        const { todos } = data;
         return todos
             .filter((todo) =>
                 !todo.completed &&
@@ -62,10 +74,10 @@ const TodayReminders = () => {
                 if (a.state !== b.state) return a.state === 'overdue' ? -1 : 1;
                 return String(a.todo.dueDate || '').localeCompare(String(b.todo.dueDate || ''));
             });
-    }, [todos]);
+    }, [data]);
 
     const followUps = useMemo(() => {
-        return people
+        return data.people
             .map((person) => ({ person, info: getFollowUpDisplay(person, t, formatDate) }))
             .filter(({ info }) => info)
             .sort((a, b) => {
@@ -73,134 +85,180 @@ const TodayReminders = () => {
                 if (diff !== 0) return diff;
                 return String(a.info.dueDate || '').localeCompare(String(b.info.dueDate || ''));
             });
-    }, [people, t, formatDate]);
+    }, [data, t, formatDate]);
 
-    const completeTask = async (todo) => {
-        setCompletingIds((prev) => new Set(prev).add(todo.id));
-        try {
-            const res = await fetch(`${TODO_API}/${todo.id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ completed: true }),
-            });
-            if (!res.ok) throw new Error('save failed');
-            setTodos((prev) => prev.map((item) => (item.id === todo.id ? { ...item, completed: true } : item)));
-        } catch {
-            setError(true);
-        } finally {
-            setCompletingIds((prev) => {
-                const next = new Set(prev);
-                next.delete(todo.id);
-                return next;
-            });
-        }
-    };
+    // Contacts with no follow-up planned that haven't been contacted in a while
+    const coldContacts = useMemo(() => {
+        const now = Date.now();
+        return data.people
+            .filter((person) => {
+                const status = person.followUpStatus;
+                return status !== 'pending' && !getFollowUpDisplay(person, t, formatDate);
+            })
+            .map((person) => {
+                const since = person.lastInteractionAt || person.createdAt;
+                const time = since ? new Date(since).getTime() : NaN;
+                const days = Number.isNaN(time) ? null : Math.floor((now - time) / DAY_MS);
+                return { person, days };
+            })
+            .filter(({ days }) => days !== null && days >= COLD_AFTER_DAYS)
+            .sort((a, b) => b.days - a.days);
+    }, [data, t, formatDate]);
 
-    const total = dueTasks.length + followUps.length;
+    const budgetAlerts = useMemo(() => {
+        const { budget } = data;
+        if (!budget) return [];
+        const checks = [
+            {
+                key: 'month',
+                label: t('admin.reminders.budgetMonth'),
+                budgeted: Number(budget.budget?.thisMonthBudgeted) || 0,
+                spent: Number(budget.budget?.thisMonthSpending) || 0,
+            },
+            {
+                key: 'ayana',
+                label: t('admin.reminders.budgetAyana'),
+                budgeted: Number(budget.ayana?.thisAyanaBudgeted) || 0,
+                spent: Number(budget.ayana?.thisAyanaSpending) || 0,
+            },
+        ];
+        return checks
+            .filter(({ budgeted, spent }) => budgeted > 0 && spent >= budgeted * BUDGET_WARN_RATIO)
+            .map((check) => ({
+                ...check,
+                state: check.spent > check.budgeted ? 'overdue' : 'today',
+                percent: Math.round((check.spent / check.budgeted) * 100),
+            }));
+    }, [data, t]);
+
+    const money = (value) => formatNumber(formatCurrency(value));
+
     const overdueCount =
-        dueTasks.filter(({ state }) => state === 'overdue').length +
-        followUps.filter(({ info }) => info.state === 'overdue').length;
+        tasks.filter(({ state }) => state === 'overdue').length +
+        followUps.filter(({ info }) => info.state === 'overdue').length +
+        budgetAlerts.filter(({ state }) => state === 'overdue').length;
+    const total = tasks.length + followUps.length + coldContacts.length + budgetAlerts.length;
+    const hiddenCold = Math.max(0, coldContacts.length - COLD_LIST_LIMIT);
+
+    const renderSection = (key, title, to, count, children) => (
+        <section className="admin-reminders-section" key={key}>
+            <div className="admin-reminders-section-head">
+                <Link to={to} className="admin-reminders-section-title">{title}</Link>
+                <span className="admin-reminders-section-count">{formatNumber(count)}</span>
+            </div>
+            <ul className="admin-reminders-list">{children}</ul>
+        </section>
+    );
+
+    const renderItem = ({ key, state, to, title, sub, tag }) => (
+        <li key={key} className={`admin-reminders-item is-${state}`}>
+            <span className="admin-reminders-dot" aria-hidden="true" />
+            <Link to={to} className="admin-reminders-item-body">
+                <span className="admin-reminders-item-title">{title}</span>
+                {sub && <span className="admin-reminders-item-sub">{sub}</span>}
+            </Link>
+            {tag && <span className={`admin-reminders-tag is-${state}`}>{tag}</span>}
+        </li>
+    );
 
     return (
-        <section className="admin-reminders-card" aria-label={t('admin.reminders.title')}>
-            <header className="admin-reminders-header">
-                <div className="admin-reminders-heading">
-                    <span className="admin-reminders-bell" aria-hidden="true">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                        </svg>
-                    </span>
-                    <h2 className="admin-reminders-title">{t('admin.reminders.title')}</h2>
-                    {!loading && total > 0 && (
-                        <span className="admin-reminders-count">{formatNumber(total)}</span>
-                    )}
-                    {!loading && overdueCount > 0 && (
-                        <span className="admin-reminders-overdue-pill">
-                            {t('admin.reminders.overdueCount', { count: formatNumber(overdueCount) })}
-                        </span>
-                    )}
+        <article className="briefing-memo-document admin-reminders-card" aria-label={t('admin.reminders.title')}>
+            <header className="memo-masthead" style={{ marginBottom: '1.25rem', paddingBottom: '0.75rem' }}>
+                <div className="memo-header-top" style={{ marginBottom: 0, alignItems: 'center' }}>
+                    <div className="admin-reminders-heading">
+                        <h2 className="memo-title" style={{ fontSize: '1.4rem', margin: 0 }}>
+                            {t('admin.reminders.title')}
+                        </h2>
+                        {!loading && total > 0 && (
+                            <span className="admin-reminders-count">{formatNumber(total)}</span>
+                        )}
+                        {!loading && overdueCount > 0 && (
+                            <span className="admin-reminders-overdue-pill">
+                                {t('admin.reminders.overdueCount', { count: formatNumber(overdueCount) })}
+                            </span>
+                        )}
+                    </div>
                 </div>
             </header>
 
             {loading ? (
                 <p className="admin-reminders-empty">{t('admin.reminders.loading')}</p>
-            ) : error && total === 0 ? (
-                <p className="admin-reminders-empty">
-                    {t('admin.errors.loadFailed')}{' '}
-                    <button type="button" className="admin-reminders-retry" onClick={load}>
-                        {t('admin.events.retry')}
-                    </button>
-                </p>
-            ) : total === 0 ? (
-                <p className="admin-reminders-empty is-clear">{t('admin.reminders.allClear')}</p>
             ) : (
-                <div className="admin-reminders-columns">
-                    <div className="admin-reminders-group">
-                        <div className="admin-reminders-group-head">
-                            <Link to="/admin/todo" className="admin-reminders-group-title">{t('admin.reminders.tasks')}</Link>
-                            <span className="admin-reminders-group-count">{formatNumber(dueTasks.length)}</span>
-                        </div>
-                        {dueTasks.length === 0 ? (
-                            <p className="admin-reminders-group-empty">{t('admin.reminders.noTasks')}</p>
-                        ) : (
-                            <ul className="admin-reminders-list">
-                                {dueTasks.map(({ todo, state }) => (
-                                    <li key={todo.id} className={`admin-reminders-item is-${state}`}>
-                                        <button
-                                            type="button"
-                                            className="admin-reminders-check"
-                                            onClick={() => completeTask(todo)}
-                                            disabled={completingIds.has(todo.id)}
-                                            title={t('admin.reminders.markDone')}
-                                            aria-label={`${t('admin.reminders.markDone')}: ${todo.title}`}
-                                        >
-                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                <polyline points="20 6 9 17 4 12" />
-                                            </svg>
-                                        </button>
-                                        <Link to="/admin/todo" className="admin-reminders-item-title">{todo.title}</Link>
-                                        <span className={`admin-reminders-tag is-${state}`}>
-                                            {state === 'overdue'
-                                                ? formatDate(todo.dueDate, { month: 'short' })
-                                                : t('admin.reminders.today')}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
+                <>
+                    {total === 0 && !failed && (
+                        <p className="admin-reminders-empty is-clear">{t('admin.reminders.allClear')}</p>
+                    )}
 
-                    <div className="admin-reminders-group">
-                        <div className="admin-reminders-group-head">
-                            <Link to="/admin/networking" className="admin-reminders-group-title">{t('admin.reminders.followUps')}</Link>
-                            <span className="admin-reminders-group-count">{formatNumber(followUps.length)}</span>
-                        </div>
-                        {followUps.length === 0 ? (
-                            <p className="admin-reminders-group-empty">{t('admin.reminders.noFollowUps')}</p>
-                        ) : (
-                            <ul className="admin-reminders-list">
-                                {followUps.map(({ person, info }) => (
-                                    <li key={person.id} className={`admin-reminders-item is-${info.state}`}>
-                                        <span className="admin-reminders-dot" aria-hidden="true" />
-                                        <Link to="/admin/networking" className="admin-reminders-item-title">
-                                            <strong>{person.name}</strong>
-                                            {info.title && info.title !== person.name && (
-                                                <span className="admin-reminders-item-sub">{info.title}</span>
-                                            )}
-                                        </Link>
-                                        <span className={`admin-reminders-tag is-${info.state}`}>
-                                            {info.date || info.label}
-                                        </span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
-                </div>
+                    {tasks.length > 0 && renderSection('tasks', t('admin.reminders.tasks'), '/admin/todo', tasks.length,
+                        tasks.map(({ todo, state }) => renderItem({
+                            key: `task-${todo.id}`,
+                            state,
+                            to: '/admin/todo',
+                            title: todo.title,
+                            tag: state === 'overdue'
+                                ? formatDate(todo.dueDate, { month: 'short' })
+                                : t('admin.reminders.today'),
+                        }))
+                    )}
+
+                    {followUps.length > 0 && renderSection('followups', t('admin.reminders.followUps'), '/admin/networking', followUps.length,
+                        followUps.map(({ person, info }) => renderItem({
+                            key: `follow-${person.id}`,
+                            state: info.state,
+                            to: '/admin/networking',
+                            title: person.name,
+                            sub: info.title && info.title !== person.name ? info.title : '',
+                            tag: info.date || info.label,
+                        }))
+                    )}
+
+                    {budgetAlerts.length > 0 && renderSection('budget', t('admin.reminders.budget'), '/admin/budget', budgetAlerts.length,
+                        budgetAlerts.map((alert) => renderItem({
+                            key: `budget-${alert.key}`,
+                            state: alert.state,
+                            to: '/admin/budget',
+                            title: alert.label,
+                            sub: t('admin.reminders.budgetSpent', {
+                                spent: money(alert.spent),
+                                budget: money(alert.budgeted),
+                            }),
+                            tag: `${formatNumber(alert.percent)}%`,
+                        }))
+                    )}
+
+                    {coldContacts.length > 0 && renderSection('cold', t('admin.reminders.coldContacts'), '/admin/networking', coldContacts.length,
+                        <>
+                            {coldContacts.slice(0, COLD_LIST_LIMIT).map(({ person, days }) => renderItem({
+                                key: `cold-${person.id}`,
+                                state: 'cold',
+                                to: '/admin/networking',
+                                title: person.name,
+                                sub: person.lastInteractionAt
+                                    ? t('admin.reminders.lastContacted', { date: formatDate(person.lastInteractionAt) })
+                                    : t('admin.reminders.neverContacted'),
+                                tag: t('admin.reminders.daysAgo', { days: formatNumber(days) }),
+                            }))}
+                            {hiddenCold > 0 && (
+                                <li className="admin-reminders-more">
+                                    <Link to="/admin/networking">
+                                        {t('admin.reminders.moreCount', { count: formatNumber(hiddenCold) })}
+                                    </Link>
+                                </li>
+                            )}
+                        </>
+                    )}
+
+                    {failed && (
+                        <p className="admin-reminders-empty">
+                            {t('admin.reminders.partialError')}{' '}
+                            <button type="button" className="admin-reminders-retry" onClick={load}>
+                                {t('admin.events.retry')}
+                            </button>
+                        </p>
+                    )}
+                </>
             )}
-        </section>
+        </article>
     );
 };
 

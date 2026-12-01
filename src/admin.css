@@ -19103,41 +19103,14 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
 
 /* ===== Dashboard: Today's reminders ===== */
 .admin-reminders-card {
-    background: #ffffff;
-    border: 1px solid #dce4ed;
-    border-radius: 14px;
-    padding: 1.25rem 1.5rem;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-    margin-bottom: 1.25rem;
-    color: #1e293b;
-    box-sizing: border-box;
-    width: 100%;
+    margin-bottom: 1.75rem;
 }
-
-.admin-reminders-header { margin-bottom: 0.9rem; }
 
 .admin-reminders-heading {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
     flex-wrap: wrap;
-}
-
-.admin-reminders-bell {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: #fef3c7;
-    color: #b45309;
-}
-
-.admin-reminders-title {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 700;
 }
 
 .admin-reminders-count {
@@ -19159,32 +19132,29 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
     padding: 0.1rem 0.55rem;
 }
 
-.admin-reminders-columns {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1rem 1.5rem;
+.admin-reminders-section + .admin-reminders-section {
+    margin-top: 0.85rem;
 }
 
-.admin-reminders-group-head {
+.admin-reminders-section-head {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.4rem;
-    padding-bottom: 0.35rem;
-    border-bottom: 1px solid #f1f5f9;
+    align-items: baseline;
+    gap: 0.4rem;
+    margin-bottom: 0.2rem;
 }
 
-.admin-reminders-group-title {
-    font-size: 0.75rem;
+.admin-reminders-section-title {
+    font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     color: #64748b;
     text-decoration: none;
 }
 
-.admin-reminders-group-title:hover { color: #2563eb; }
+.admin-reminders-section-title:hover { color: #2563eb; }
 
-.admin-reminders-group-count {
+.admin-reminders-section-count {
     font-size: 0.72rem;
     font-weight: 600;
     color: #94a3b8;
@@ -19194,97 +19164,74 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    max-height: 260px;
-    overflow-y: auto;
 }
 
 .admin-reminders-item {
     display: flex;
     align-items: center;
-    gap: 0.55rem;
-    padding: 0.4rem 0.35rem;
+    gap: 0.65rem;
+    padding: 0.45rem 0.5rem;
+    margin: 0 -0.5rem;
     border-radius: 8px;
     transition: background 0.15s ease;
 }
 
+.admin-reminders-item + .admin-reminders-item {
+    border-top: 1px solid #f1f5f9;
+}
+
 .admin-reminders-item:hover { background: #f8fafc; }
-
-.admin-reminders-check {
-    flex-shrink: 0;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    border: 1.5px solid #cbd5e1;
-    background: #ffffff;
-    color: transparent;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    padding: 0;
-    transition: all 0.15s ease;
-}
-
-.admin-reminders-check:hover {
-    border-color: #16a34a;
-    background: #f0fdf4;
-    color: #16a34a;
-}
-
-.admin-reminders-check:disabled { opacity: 0.5; cursor: wait; }
-
-.admin-reminders-item.is-overdue .admin-reminders-check { border-color: #fca5a5; }
 
 .admin-reminders-dot {
     flex-shrink: 0;
     width: 8px;
     height: 8px;
-    margin: 0 5px;
     border-radius: 50%;
     background: #60a5fa;
 }
 
 .admin-reminders-item.is-overdue .admin-reminders-dot { background: #ef4444; }
 .admin-reminders-item.is-today .admin-reminders-dot { background: #f59e0b; }
+.admin-reminders-item.is-cold .admin-reminders-dot { background: #94a3b8; }
 
-.admin-reminders-item-title {
+.admin-reminders-item-body {
     flex: 1;
     min-width: 0;
     display: flex;
     flex-direction: column;
-    font-size: 0.85rem;
-    line-height: 1.35;
-    color: #1e293b;
+    gap: 0.05rem;
     text-decoration: none;
-    overflow: hidden;
+    color: inherit;
 }
 
 .admin-reminders-item-title,
-.admin-reminders-item-title strong,
 .admin-reminders-item-sub {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.admin-reminders-item-title strong { font-weight: 600; }
+.admin-reminders-item-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #1e293b;
+}
 
 .admin-reminders-item-sub {
-    font-size: 0.75rem;
+    font-size: 0.78rem;
+    line-height: 1.35;
     color: #64748b;
 }
 
-.admin-reminders-item-title:hover { color: #2563eb; }
+.admin-reminders-item-body:hover .admin-reminders-item-title { color: #2563eb; }
 
 .admin-reminders-tag {
     flex-shrink: 0;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 600;
     border-radius: 6px;
-    padding: 0.1rem 0.45rem;
+    padding: 0.12rem 0.5rem;
     color: #475569;
     background: #f1f5f9;
     white-space: nowrap;
@@ -19292,15 +19239,29 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
 
 .admin-reminders-tag.is-overdue { color: #b91c1c; background: #fef2f2; }
 .admin-reminders-tag.is-today { color: #b45309; background: #fffbeb; }
+.admin-reminders-tag.is-open,
+.admin-reminders-tag.is-upcoming { color: #1d4ed8; background: #eff6ff; }
 
-.admin-reminders-empty,
-.admin-reminders-group-empty {
-    margin: 0;
+.admin-reminders-more {
+    padding: 0.35rem 0 0 1.1rem;
+    font-size: 0.78rem;
+}
+
+.admin-reminders-more a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.admin-reminders-more a:hover { text-decoration: underline; }
+
+.admin-reminders-empty {
+    margin: 0.5rem 0 0;
     font-size: 0.82rem;
     color: #94a3b8;
 }
 
-.admin-reminders-empty.is-clear { color: #16a34a; font-weight: 600; }
+.admin-reminders-empty.is-clear { margin-top: 0; color: #16a34a; font-weight: 600; }
 
 .admin-reminders-retry {
     border: none;
@@ -19312,25 +19273,19 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
     padding: 0;
 }
 
-body.dark-mode .admin-reminders-card {
-    background: #1e242b;
-    border-color: #333d48;
-    color: #e2e8f0;
-    box-shadow: none;
-}
-body.dark-mode .admin-reminders-bell { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
 body.dark-mode .admin-reminders-count,
 body.dark-mode .admin-reminders-tag { background: #272d34; color: #cbd5e1; }
 body.dark-mode .admin-reminders-overdue-pill { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.35); color: #fca5a5; }
-body.dark-mode .admin-reminders-group-head { border-bottom-color: #272d34; }
-body.dark-mode .admin-reminders-group-title { color: #94a3b8; }
+body.dark-mode .admin-reminders-section-title { color: #94a3b8; }
+body.dark-mode .admin-reminders-section-title:hover { color: #93c5fd; }
+body.dark-mode .admin-reminders-item + .admin-reminders-item { border-top-color: #272d34; }
 body.dark-mode .admin-reminders-item:hover { background: #272d34; }
 body.dark-mode .admin-reminders-item-title { color: #e2e8f0; }
-body.dark-mode .admin-reminders-item-title:hover,
-body.dark-mode .admin-reminders-group-title:hover { color: #93c5fd; }
+body.dark-mode .admin-reminders-item-body:hover .admin-reminders-item-title { color: #93c5fd; }
 body.dark-mode .admin-reminders-item-sub { color: #94a3b8; }
-body.dark-mode .admin-reminders-check { background: transparent; border-color: #475569; }
-body.dark-mode .admin-reminders-check:hover { background: rgba(22, 163, 74, 0.15); border-color: #22c55e; color: #4ade80; }
 body.dark-mode .admin-reminders-tag.is-overdue { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
 body.dark-mode .admin-reminders-tag.is-today { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+body.dark-mode .admin-reminders-tag.is-open,
+body.dark-mode .admin-reminders-tag.is-upcoming { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+body.dark-mode .admin-reminders-more a { color: #93c5fd; }
 body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
