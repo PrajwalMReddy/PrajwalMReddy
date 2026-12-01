@@ -1219,17 +1219,19 @@ const TodoAdmin = () => {
                 <div className="admin-todo-board-pane">
                     {loading ? (
                         <p className="admin-loading-text">{t('admin.todoSection.loading')}</p>
-                    ) : todos.length === 0 ? (
-                        <p className="admin-empty">{t('admin.todoSection.empty')}</p>
-                    ) : (activeTab === 'all' && displayTodos.length === 0) || (activeTab === 'other' && recurringTodos.length === 0 && scheduledTodos.length === 0 && completedTodos.length === 0) ? (
-                        <p className="admin-empty">
-                            {selectedTags.size > 0 && search
-                                ? t('admin.todoSection.noMatchingFilterTasks')
-                                : selectedTags.size > 0
-                                ? t('admin.todoSection.noMatchingTagTasks')
-                                : t('admin.todoSection.noMatchingSearchTasks')}
-                        </p>
                     ) : (
+                        <>
+                        {(search.trim() || selectedTags.size > 0) &&
+                            ((activeTab === 'all' && displayTodos.length === 0) ||
+                                (activeTab === 'other' && recurringTodos.length === 0 && scheduledTodos.length === 0 && completedTodos.length === 0)) && (
+                            <p className="admin-empty">
+                                {selectedTags.size > 0 && search.trim()
+                                    ? t('admin.todoSection.noMatchingFilterTasks')
+                                    : selectedTags.size > 0
+                                    ? t('admin.todoSection.noMatchingTagTasks')
+                                    : t('admin.todoSection.noMatchingSearchTasks')}
+                            </p>
+                        )}
                         <div className="admin-todo-board">
                             {activeTab === 'other' && (
                                 <>
@@ -1249,6 +1251,7 @@ const TodoAdmin = () => {
                                 </>
                             )}
                         </div>
+                        </>
                     )}
                 </div>
             </div>
