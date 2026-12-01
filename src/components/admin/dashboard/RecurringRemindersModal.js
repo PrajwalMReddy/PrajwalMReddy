@@ -5,16 +5,17 @@ import {
     REMINDERS_API,
     REMINDER_TYPES,
     REMINDER_REPEATS,
+    DEFAULT_REPEAT,
     DEFAULT_LEAD_DAYS,
     getNextOccurrenceKey,
 } from './reminderUtils';
 
 const emptyForm = () => ({
     title: '',
-    type: 'birthday',
+    type: REMINDER_TYPES[0],
     date: '',
-    repeat: 'yearly',
-    leadDays: String(DEFAULT_LEAD_DAYS.birthday),
+    repeat: DEFAULT_REPEAT,
+    leadDays: String(DEFAULT_LEAD_DAYS),
     amount: '',
 });
 
@@ -45,20 +46,7 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
     if (!isOpen) return null;
 
     const updateField = (field, value) => {
-        setForm((prev) => {
-            const next = { ...prev, [field]: value };
-            // Switching type picks that type's usual repeat and warning window,
-            // unless the user already changed them.
-            if (field === 'type') {
-                if (prev.repeat === (prev.type === 'birthday' ? 'yearly' : 'monthly')) {
-                    next.repeat = value === 'birthday' ? 'yearly' : 'monthly';
-                }
-                if (prev.leadDays === String(DEFAULT_LEAD_DAYS[prev.type])) {
-                    next.leadDays = String(DEFAULT_LEAD_DAYS[value]);
-                }
-            }
-            return next;
-        });
+        setForm((prev) => ({ ...prev, [field]: value }));
     };
 
     const startEdit = (reminder) => {
@@ -68,8 +56,8 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
             title: reminder.title,
             type: reminder.type,
             date: reminder.date,
-            repeat: reminder.repeat,
-            leadDays: String(reminder.leadDays ?? DEFAULT_LEAD_DAYS[reminder.type]),
+            repeat: reminder.repeat || DEFAULT_REPEAT,
+            leadDays: String(reminder.leadDays ?? DEFAULT_LEAD_DAYS),
             amount: reminder.amount !== null && reminder.amount !== undefined ? String(reminder.amount) : '',
         });
     };
@@ -97,7 +85,7 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
                 ...form,
                 title: form.title.trim(),
                 leadDays: Number(form.leadDays),
-                amount: form.type === 'bill' && form.amount !== '' ? Number(form.amount) : null,
+                amount: form.amount !== '' ? Number(form.amount) : null,
             };
             const res = await fetch(editingId ? `${REMINDERS_API}/${editingId}` : REMINDERS_API, {
                 method: editingId ? 'PUT' : 'POST',
@@ -134,8 +122,9 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
         }
     };
 
+    // Soonest first; one-time reminders that have passed go to the end
     const sorted = [...reminders].sort((a, b) =>
-        String(getNextOccurrenceKey(a) || '').localeCompare(String(getNextOccurrenceKey(b) || ''))
+        String(getNextOccurrenceKey(a) || '9999').localeCompare(String(getNextOccurrenceKey(b) || '9999'))
     );
 
     return (
@@ -175,9 +164,7 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
                         </label>
 
                         <label className="admin-recurring-field">
-                            <span className="admin-settings-label">
-                                {form.type === 'birthday' ? t('admin.reminders.manage.birthDate') : t('admin.reminders.manage.date')}
-                            </span>
+                            <span className="admin-settings-label">{t('admin.reminders.manage.date')}</span>
                             <input
                                 type="date"
                                 className="admin-settings-input"
@@ -207,19 +194,18 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
                             />
                         </label>
 
-                        {form.type === 'bill' && (
-                            <label className="admin-recurring-field">
-                                <span className="admin-settings-label">{t('admin.reminders.manage.amount')}</span>
-                                <input
-                                    type="number"
-                                    min="0"
-                                    step="0.01"
-                                    className="admin-settings-input"
-                                    value={form.amount}
-                                    onChange={(e) => updateField('amount', e.target.value)}
-                                />
-                            </label>
-                        )}
+                        <label className="admin-recurring-field">
+                            <span className="admin-settings-label">{t('admin.reminders.manage.amount')}</span>
+                            <input
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                className="admin-settings-input"
+                                value={form.amount}
+                                onChange={(e) => updateField('amount', e.target.value)}
+                                placeholder={t('admin.reminders.manage.optional')}
+                            />
+                        </label>
 
                         <div className="admin-recurring-form-actions">
                             {error && <span className="admin-recurring-error">{error}</span>}
@@ -256,9 +242,12 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
                                         <div className="admin-recurring-row-body">
                                             <span className="admin-recurring-row-title">{reminder.title}</span>
                                             <span className="admin-recurring-row-sub">
-                                                {t(`admin.reminders.repeats.${reminder.repeat}`)}
+                                                {t(`admin.reminders.repeats.${reminder.repeat || DEFAULT_REPEAT}`)}
                                                 {reminder.amount !== null && reminder.amount !== undefined && ` · ${formatNumber(formatCurrency(reminder.amount))}`}
-                                                {nextKey && ` · ${t('admin.reminders.manage.next', { date: formatDate(nextKey) })}`}
+                                                {' · '}
+                                                {nextKey
+                                                    ? t('admin.reminders.manage.next', { date: formatDate(nextKey) })
+                                                    : t('admin.reminders.manage.passed', { date: formatDate(reminder.date) })}
                                             </span>
                                         </div>
                                         <button

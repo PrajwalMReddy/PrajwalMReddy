@@ -1,7 +1,8 @@
 export const REMINDERS_API = '/api/reminders';
 export const REMINDER_TYPES = ['birthday', 'bill', 'other'];
-export const REMINDER_REPEATS = ['yearly', 'monthly', 'weekly'];
-export const DEFAULT_LEAD_DAYS = { birthday: 7, bill: 3, other: 3 };
+export const REMINDER_REPEATS = ['none', 'yearly', 'monthly', 'weekly'];
+export const DEFAULT_REPEAT = 'none';
+export const DEFAULT_LEAD_DAYS = 3;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -30,11 +31,15 @@ function clampedDate(year, month, day) {
 /**
  * Next date on or after `today` that the reminder falls on.
  * A reminder whose start date is still ahead waits for that date.
+ * Returns null for a one-time reminder whose date has passed.
  */
 export function getNextOccurrence(reminder, today = new Date()) {
     const anchor = parseKey(reminder?.date);
     if (!anchor) return null;
     const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+
+    // One-time reminders happen once, on their date
+    if (!reminder.repeat || reminder.repeat === 'none') return anchor >= start ? anchor : null;
 
     if (anchor >= start && reminder.repeat !== 'yearly') return anchor;
 

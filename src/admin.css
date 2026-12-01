@@ -19293,7 +19293,37 @@ body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
 /* Reminders widget: manage button + clickable recurring rows */
 .admin-reminders-manage-btn {
     font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: #334155;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 0.4rem 1rem;
     cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-reminders-manage-btn:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+
+.admin-reminders-manage-btn:focus-visible {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+}
+
+body.dark-mode .admin-reminders-manage-btn {
+    background: transparent;
+    border-color: #3e4854;
+    color: #cbd5e1;
+}
+
+body.dark-mode .admin-reminders-manage-btn:hover {
+    background: #272d34;
+    color: #f8fafc;
 }
 
 .admin-reminders-section-title.is-button,
