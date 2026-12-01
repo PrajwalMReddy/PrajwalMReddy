@@ -2,6 +2,51 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { assistantApi } from '../../../utils/assistantApi';
 import { useContent } from '../../../utils/ContentContext';
 
+// Every collection the site stores, mapped to a category and a label key.
+// Add new collections here so they show a proper name in both languages.
+const KNOWN_COLLECTIONS = {
+    todos: 'tasks',
+    notes: 'notes',
+    recurring_reminders: 'reminders',
+    expenses: 'budget',
+    income: 'budget',
+    budget_plans: 'budget',
+    budgetPlans: 'budget',
+    networking_people: 'networking',
+    networking_interactions: 'networking',
+    assistant_alerts: 'assistant',
+    assistant_digests: 'assistant',
+    assistant_confirmations: 'assistant',
+    oauth_tokens: 'access',
+    dashboard_settings: 'settings',
+};
+
+const PREFIX_CATEGORIES = [
+    ['cms_', 'content'],
+    ['networking_', 'networking'],
+    ['assistant_', 'assistant'],
+    ['oauth_', 'access'],
+];
+
+function getCollectionInfo(name, t) {
+    const raw = String(name || '');
+    let category = KNOWN_COLLECTIONS[raw];
+    if (!category) {
+        const match = PREFIX_CATEGORIES.find(([prefix]) => raw.startsWith(prefix));
+        category = match ? match[1] : 'other';
+    }
+
+    const labelKey = `admin.ui.dataSettingsTab.collectionNames.${raw}`;
+    const translated = t(labelKey);
+    const label = translated && translated !== labelKey ? translated : raw;
+
+    return {
+        category,
+        categoryLabel: t(`admin.ui.dataSettingsTab.collectionCategories.${category}`),
+        label,
+    };
+}
+
 const DataSettingsTab = () => {
     const { t, formatNumber, formatDate, formatTime } = useContent();
 
@@ -272,20 +317,16 @@ const DataSettingsTab = () => {
     // Sort collections based on sortField and sortDirection
     const sortedCollections = useMemo(() => {
         if (!stats?.collections) return [];
-        const list = [...stats.collections];
+        const list = stats.collections.map((col) => ({ ...col, ...getCollectionInfo(col.name, t) }));
         list.sort((a, b) => {
             let res = 0;
             switch (sortField) {
                 case 'name': {
-                    const nameA = (a.label || a.name || '').toLowerCase();
-                    const nameB = (b.label || b.name || '').toLowerCase();
-                    res = nameA.localeCompare(nameB);
+                    res = (a.label || a.name || '').localeCompare(b.label || b.name || '');
                     break;
                 }
                 case 'category': {
-                    const catA = (a.category || '').toLowerCase();
-                    const catB = (b.category || '').toLowerCase();
-                    res = catA.localeCompare(catB);
+                    res = (a.categoryLabel || '').localeCompare(b.categoryLabel || '');
                     break;
                 }
                 case 'documents':
@@ -302,7 +343,7 @@ const DataSettingsTab = () => {
             return sortDirection === 'asc' ? res : -res;
         });
         return list;
-    }, [stats?.collections, sortField, sortDirection]);
+    }, [stats?.collections, sortField, sortDirection, t]);
 
     const handleSort = (field) => {
         if (sortField === field) {
@@ -642,7 +683,7 @@ const DataSettingsTab = () => {
                                                             '+'
                                                         )}
                                                     </span>
-                                                    <span className="admin-data-chip-name">{colName === 'dashboard_settings' ? t('admin.settings.title') : colName}</span>
+                                                    <span className="admin-data-chip-name" title={colName}>{getCollectionInfo(colName, t).label}</span>
                                                     <span className="admin-data-chip-count">({count})</span>
                                                 </button>
                                             );
@@ -886,8 +927,8 @@ const DataSettingsTab = () => {
                                                 <span className="admin-data-col-friendly">{col.label}</span>
                                             </td>
                                             <td className="admin-data-td-center">
-                                                <span className={`admin-data-cat-tag is-${col.category.toLowerCase().replace(/[^a-z0-9]/g, '')}`}>
-                                                    {col.category}
+                                                <span className={`admin-data-cat-tag is-${col.category}`}>
+                                                    {col.categoryLabel}
                                                 </span>
                                             </td>
                                             <td className="admin-data-td-center font-mono">{formatNumber(col.count.toLocaleString('en-US'))}</td>

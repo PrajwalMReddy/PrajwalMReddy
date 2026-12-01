@@ -17210,6 +17210,40 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
     color: #15803d;
 }
 
+.admin-data-cat-tag.is-tasks,
+.admin-data-cat-tag.is-notes,
+.admin-data-cat-tag.is-reminders {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.admin-data-cat-tag.is-networking {
+    background: #fce7f3;
+    color: #be185d;
+}
+
+.admin-data-cat-tag.is-budget {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.admin-data-cat-tag.is-assistant,
+.admin-data-cat-tag.is-access,
+.admin-data-cat-tag.is-settings {
+    background: #f3e8ff;
+    color: #7e22ce;
+}
+
+body.dark-mode .admin-data-cat-tag.is-content { background: rgba(14, 165, 233, 0.15); color: #7dd3fc; }
+body.dark-mode .admin-data-cat-tag.is-tasks,
+body.dark-mode .admin-data-cat-tag.is-notes,
+body.dark-mode .admin-data-cat-tag.is-reminders { background: rgba(245, 158, 11, 0.15); color: #fcd34d; }
+body.dark-mode .admin-data-cat-tag.is-networking { background: rgba(236, 72, 153, 0.15); color: #f9a8d4; }
+body.dark-mode .admin-data-cat-tag.is-budget { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+body.dark-mode .admin-data-cat-tag.is-assistant,
+body.dark-mode .admin-data-cat-tag.is-access,
+body.dark-mode .admin-data-cat-tag.is-settings { background: rgba(168, 85, 247, 0.15); color: #d8b4fe; }
+
 .admin-data-empty-td {
     text-align: center;
     padding: 2rem !important;

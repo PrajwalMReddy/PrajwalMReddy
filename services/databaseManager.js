@@ -69,6 +69,8 @@ function getCollectionMetadata(name) {
             return { category: 'Budget', label: 'Budget: Income', icon: 'budget' };
         case 'budget_plans':
             return { category: 'Budget', label: 'Budget: Ayana Plans', icon: 'budget' };
+        case 'recurring_reminders':
+            return { category: 'Reminders', label: 'Reminders', icon: 'reminders' };
         case 'dashboard_settings':
             return { category: 'Settings', label: 'Dashboard Settings', icon: 'settings' };
         default:
