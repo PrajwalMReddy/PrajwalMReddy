@@ -201,11 +201,11 @@ export const adminCommon = {
 
         // Today's reminders (dashboard)
         reminders: {
-            title: "Today's Reminders",
+            title: 'Notifications',
             tasks: 'Tasks',
             followUps: 'Follow-ups',
             today: 'Today',
-            loading: 'Loading reminders...',
+            loading: 'Loading notifications...',
             allClear: 'Nothing due today. You are all caught up.',
             overdueCount: '{count} overdue',
             todayCount: '{count} today',
@@ -220,7 +220,7 @@ export const adminCommon = {
             neverContacted: 'Not contacted yet',
             daysAgo: '{days} days',
             moreCount: '+{count} more',
-            partialError: 'Some reminders could not be loaded.',
+            partialError: 'Some notifications could not be loaded.',
             recurring: 'Coming up',
             tomorrow: 'Tomorrow',
             inDays: 'In {days} days',
@@ -500,11 +500,11 @@ export const adminCommon = {
 
         // Today's reminders (dashboard)
         reminders: {
-            title: 'ಇಂದಿನ ನೆನಪುಗಳು',
+            title: 'ಸೂಚನೆಗಳು',
             tasks: 'ಕೆಲಸಗಳು',
             followUps: 'ಮರುಸಂಪರ್ಕಗಳು',
             today: 'ಇಂದು',
-            loading: 'ನೆನಪುಗಳನ್ನು ತುಂಬಿಸಲಾಗುತ್ತಿದೆ...',
+            loading: 'ಸೂಚನೆಗಳನ್ನು ತುಂಬಿಸಲಾಗುತ್ತಿದೆ...',
             allClear: 'ಇಂದು ಯಾವುದೇ ಕೆಲಸ ಬಾಕಿ ಇಲ್ಲ.',
             overdueCount: '{count} ಗಡು ಮೀರಿದೆ',
             todayCount: 'ಇಂದು {count}',
@@ -519,7 +519,7 @@ export const adminCommon = {
             neverContacted: 'ಇನ್ನೂ ಸಂಪರ್ಕಿಸಿಲ್ಲ',
             daysAgo: '{days} ದಿನ',
             moreCount: '+{count} ಇನ್ನಶ್ಟು',
-            partialError: 'ಕೆಲವು ನೆನಪುಗಳನ್ನು ಪಡೆಯಲು ಆಗಲಿಲ್ಲ.',
+            partialError: 'ಕೆಲವು ಸೂಚನೆಗಳನ್ನು ಪಡೆಯಲು ಆಗಲಿಲ್ಲ.',
             recurring: 'ಮುಂಬರುವವು',
             tomorrow: 'ನಾಳೆ',
             inDays: '{days} ದಿನದಲ್ಲಿ',
