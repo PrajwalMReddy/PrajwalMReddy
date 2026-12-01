@@ -48,6 +48,20 @@ function parseDateKey(val) {
     return null;
 }
 
+function getInitials(name = '') {
+    const words = String(name).trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return '?';
+    const first = Array.from(words[0])[0] || '';
+    const last = words.length > 1 ? Array.from(words[words.length - 1])[0] || '' : '';
+    return (first + last).toUpperCase();
+}
+
+function getAvatarHue(name = '') {
+    let hash = 0;
+    for (const ch of String(name)) hash = (hash * 31 + ch.codePointAt(0)) % 360;
+    return hash;
+}
+
 function getTodayString() {
     const d = new Date();
     const year = d.getFullYear();
@@ -758,59 +772,88 @@ const NetworkingAdmin = () => {
                                     key={person.id}
                                     className={`admin-networking-card ${followUpInfo?.isOverdue ? 'has-overdue' : followUpInfo ? 'has-followup' : ''}`}
                                 >
-                                    {/* Top: Name, LinkedIn & Met on the same line */}
+                                    {/* Header: avatar, name, where met, quick actions */}
                                     <div className="admin-networking-card-top">
+                                        <div
+                                            className="admin-networking-card-avatar"
+                                            style={{ '--avatar-hue': getAvatarHue(person.name) }}
+                                            aria-hidden="true"
+                                        >
+                                            {getInitials(person.name)}
+                                        </div>
+
                                         <div className="admin-networking-card-header-info">
-                                            <h4
-                                                className="admin-networking-card-name is-expandable"
-                                                role="button"
-                                                tabIndex={0}
-                                                aria-expanded={isHistoryOpen}
-                                                title={historyToggleTitle}
-                                                onClick={() => toggleHistory(person.id)}
-                                                onKeyDown={(e) => {
-                                                    if (e.key === 'Enter' || e.key === ' ') {
-                                                        e.preventDefault();
-                                                        toggleHistory(person.id);
-                                                    }
-                                                }}
-                                            >
-                                                {person.name}
-                                            </h4>
-
-                                            {(person.website || person.linkedin || whereMet || person.lastInteractionAt) && (
-                                                <div className="admin-networking-card-meta-row">
-                                                    {(person.website || person.linkedin) && (
-                                                        <a
-                                                            href={person.website || person.linkedin}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="admin-networking-website-link admin-networking-linkedin-link"
-                                                            title={t('admin.networkingSection.website')}
-                                                            onClick={(e) => e.stopPropagation()}
-                                                        >
-                                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                                <circle cx="12" cy="12" r="10" />
-                                                                <line x1="2" y1="12" x2="22" y2="12" />
-                                                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                                                            </svg>
-                                                            {t('admin.networkingSection.website')}
-                                                        </a>
-                                                    )}
-
-                                                    {person.lastInteractionAt && (
-                                                        <div className="admin-networking-met-badge">
-                                                            <span className="admin-networking-met-prefix">{t('admin.networkingSection.contactedLabel')}</span> {formatDate(person.lastInteractionAt)}
-                                                        </div>
-                                                    )}
-
-                                                    {whereMet && (
-                                                        <div className="admin-networking-met-badge">
-                                                            <span className="admin-networking-met-prefix">{t('admin.networkingSection.metLabel')}</span> {whereMet}
-                                                        </div>
-                                                    )}
+                                            <div className="admin-networking-card-name-row">
+                                                <h4
+                                                    className="admin-networking-card-name is-expandable"
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    aria-expanded={isHistoryOpen}
+                                                    title={historyToggleTitle}
+                                                    onClick={() => toggleHistory(person.id)}
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === 'Enter' || e.key === ' ') {
+                                                            e.preventDefault();
+                                                            toggleHistory(person.id);
+                                                        }
+                                                    }}
+                                                >
+                                                    {person.name}
+                                                </h4>
+                                                {(person.website || person.linkedin) && (
+                                                    <a
+                                                        href={person.website || person.linkedin}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="admin-networking-card-web-icon"
+                                                        title={t('admin.networkingSection.website')}
+                                                        aria-label={t('admin.networkingSection.website')}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                    >
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                                                            <polyline points="15 3 21 3 21 9" />
+                                                            <line x1="10" y1="14" x2="21" y2="3" />
+                                                        </svg>
+                                                    </a>
+                                                )}
+                                            </div>
+                                            {whereMet && (
+                                                <div className="admin-networking-card-subline" title={`${t('admin.networkingSection.metLabel')} ${whereMet}`}>
+                                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                                                        <circle cx="12" cy="10" r="3" />
+                                                    </svg>
+                                                    <span>{whereMet}</span>
                                                 </div>
                                             )}
+                                        </div>
+
+                                        <div className="admin-networking-card-quick-actions">
+                                            <button
+                                                type="button"
+                                                className="admin-networking-card-icon-btn"
+                                                onClick={() => setSelectedPersonForModal(person)}
+                                                title={t('admin.networkingSection.editBtn')}
+                                                aria-label={t('admin.networkingSection.editBtn')}
+                                            >
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                    <path d="M12 20h9" />
+                                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                                                </svg>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                className="admin-networking-card-icon-btn is-danger"
+                                                onClick={() => handleDeletePerson(person)}
+                                                title={t('admin.networkingSection.deleteBtn')}
+                                                aria-label={t('admin.networkingSection.deleteBtn')}
+                                            >
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                    <polyline points="3 6 5 6 21 6" />
+                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                                </svg>
+                                            </button>
                                         </div>
                                     </div>
 
@@ -845,9 +888,11 @@ const NetworkingAdmin = () => {
                                     )}
 
                                     {/* Middle: Notes box */}
-                                    <div className="admin-networking-notes-box">
-                                        {person.notes || <span className="admin-networking-notes-empty">{t('admin.networkingSection.noNotesEmpty')}</span>}
-                                    </div>
+                                    {person.notes ? (
+                                        <p className="admin-networking-card-notes" title={person.notes}>{person.notes}</p>
+                                    ) : (
+                                        <p className="admin-networking-card-notes is-empty">{t('admin.networkingSection.noNotesEmpty')}</p>
+                                    )}
 
                                     {/* Interaction history, readable without opening the edit modal */}
                                     {isHistoryOpen && (
@@ -907,47 +952,26 @@ const NetworkingAdmin = () => {
                                             })}
                                         </div>
 
-                                        <div className="admin-networking-card-actions">
-                                            <button
-                                                type="button"
-                                                className={`admin-networking-card-btn admin-networking-card-btn-history${isHistoryOpen ? ' is-open' : ''}`}
-                                                onClick={() => toggleHistory(person.id)}
-                                                aria-expanded={isHistoryOpen}
-                                                title={historyToggleTitle}
-                                            >
-                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                    <circle cx="12" cy="12" r="10" />
-                                                    <polyline points="12 6 12 12 16 14" />
-                                                </svg>
+                                        <button
+                                            type="button"
+                                            className={`admin-networking-card-history-toggle${isHistoryOpen ? ' is-open' : ''}`}
+                                            onClick={() => toggleHistory(person.id)}
+                                            aria-expanded={isHistoryOpen}
+                                            title={historyToggleTitle}
+                                        >
+                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                <circle cx="12" cy="12" r="10" />
+                                                <polyline points="12 6 12 12 16 14" />
+                                            </svg>
+                                            {person.lastInteractionAt ? (
+                                                <span>{formatDate(person.lastInteractionAt)}</span>
+                                            ) : (
                                                 <span>{t('admin.networkingSection.historyBtn')}</span>
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className="admin-networking-card-btn admin-networking-card-btn-edit"
-                                                onClick={() => setSelectedPersonForModal(person)}
-                                                title={t('admin.networkingSection.editBtn')}
-                                            >
-                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                                </svg>
-                                                <span>{t('admin.networkingSection.editBtn')}</span>
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                className="admin-networking-card-btn admin-networking-card-btn-delete"
-                                                onClick={() => handleDeletePerson(person)}
-                                                title={t('admin.networkingSection.deleteBtn')}
-                                            >
-                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                                    <polyline points="3 6 5 6 21 6" />
-                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                                </svg>
-                                                <span>{t('admin.networkingSection.deleteBtn')}</span>
-                                            </button>
-                                        </div>
+                                            )}
+                                            <svg className="admin-networking-card-history-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                <polyline points="6 9 12 15 18 9" />
+                                            </svg>
+                                        </button>
                                     </div>
                                 </div>
                             );

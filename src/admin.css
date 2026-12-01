@@ -18830,3 +18830,211 @@ body.dark-mode .admin-networking-card-history-item {
     border-color: #333d48;
     color: #cbd5e1;
 }
+
+/* ===== Networking card redesign ===== */
+.admin-networking-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 1rem 1rem 0.75rem;
+    gap: 0.7rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.admin-networking-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+}
+
+.admin-networking-card.has-followup { border-color: #bfdbfe; }
+.admin-networking-card.has-overdue { border-color: #fecaca; }
+
+.admin-networking-card-top {
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.admin-networking-card-avatar {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: hsl(var(--avatar-hue, 210), 55%, 32%);
+    background: hsl(var(--avatar-hue, 210), 70%, 92%);
+}
+
+.admin-networking-card-header-info { gap: 0.15rem; }
+
+.admin-networking-card-name-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.admin-networking-card-name {
+    font-size: 1rem;
+    line-height: 1.3;
+    min-width: 0;
+}
+
+.admin-networking-card-web-icon {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    color: #64748b;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-networking-card-web-icon:hover {
+    background: #eff6ff;
+    color: #2563eb;
+}
+
+.admin-networking-card-subline {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.76rem;
+    color: #64748b;
+    min-width: 0;
+}
+
+.admin-networking-card-subline svg { flex-shrink: 0; }
+
+.admin-networking-card-subline span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-networking-card-quick-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.15rem;
+    flex-shrink: 0;
+    align-self: flex-start;
+    opacity: 0.55;
+    transition: opacity 0.15s ease;
+}
+
+.admin-networking-card:hover .admin-networking-card-quick-actions,
+.admin-networking-card:focus-within .admin-networking-card-quick-actions {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .admin-networking-card-quick-actions { opacity: 1; }
+}
+
+.admin-networking-card-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-networking-card-icon-btn:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.admin-networking-card-icon-btn.is-danger:hover {
+    background: #fef2f2;
+    color: #dc2626;
+}
+
+.admin-networking-card-notes {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.55;
+    color: #334155;
+    white-space: pre-wrap;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.admin-networking-card-notes.is-empty {
+    color: #94a3b8;
+    font-style: italic;
+    font-size: 0.8rem;
+}
+
+.admin-networking-card-footer {
+    padding-top: 0.6rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.admin-networking-tag-badge {
+    border-radius: 999px;
+    padding: 0.15rem 0.55rem;
+}
+
+.admin-networking-card-history-toggle {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin-left: auto;
+    padding: 0.3rem 0.5rem;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #64748b;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-networking-card-history-toggle:hover {
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.admin-networking-card-history-toggle.is-open {
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.admin-networking-card-history-chevron { transition: transform 0.2s ease; }
+.admin-networking-card-history-toggle.is-open .admin-networking-card-history-chevron { transform: rotate(180deg); }
+
+body.dark-mode .admin-networking-grid .admin-networking-card { box-shadow: none; }
+body.dark-mode .admin-networking-grid .admin-networking-card:hover { border-color: #475569; }
+body.dark-mode .admin-networking-card-avatar {
+    color: hsl(var(--avatar-hue, 210), 70%, 82%);
+    background: hsla(var(--avatar-hue, 210), 50%, 50%, 0.22);
+}
+body.dark-mode .admin-networking-card-subline,
+body.dark-mode .admin-networking-card-web-icon,
+body.dark-mode .admin-networking-card-icon-btn,
+body.dark-mode .admin-networking-card-history-toggle { color: #94a3b8; }
+body.dark-mode .admin-networking-card-web-icon:hover { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+body.dark-mode .admin-networking-card-icon-btn:hover,
+body.dark-mode .admin-networking-card-history-toggle:hover { background: #272d34; color: #f8fafc; }
+body.dark-mode .admin-networking-card-icon-btn.is-danger:hover { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+body.dark-mode .admin-networking-card-history-toggle.is-open { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+body.dark-mode .admin-networking-card-notes { color: #cbd5e1; }
+body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
