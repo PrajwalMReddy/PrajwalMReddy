@@ -19058,3 +19058,45 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
     white-space: normal;
     overflow: visible;
 }
+
+/* Expanded card takes the whole row so neighbours don't stretch;
+   notes and history sit side by side on wide screens */
+.admin-networking-card.is-expanded {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 1.75rem;
+    row-gap: 0.7rem;
+    align-items: start;
+}
+
+.admin-networking-card.is-expanded > * {
+    grid-column: 1 / -1;
+}
+
+.admin-networking-card.is-expanded > .admin-networking-card-notes {
+    grid-column: 1;
+    max-width: 72ch;
+}
+
+.admin-networking-card.is-expanded > .admin-networking-card-history {
+    grid-column: 2;
+    position: sticky;
+    top: 1rem;
+}
+
+.admin-networking-card.is-expanded .admin-networking-card-history-list {
+    max-height: 60vh;
+}
+
+@media (max-width: 760px) {
+    .admin-networking-card.is-expanded {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-networking-card.is-expanded > .admin-networking-card-notes,
+    .admin-networking-card.is-expanded > .admin-networking-card-history {
+        grid-column: 1;
+        position: static;
+    }
+}
