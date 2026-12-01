@@ -19206,7 +19206,7 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
 
 .admin-reminders-item:hover { background: #f8fafc; }
 
-.admin-reminders-item.is-cold .admin-reminders-item-body {
+.admin-reminders-item-body {
     flex: 1;
     min-width: 0;
     display: flex;
