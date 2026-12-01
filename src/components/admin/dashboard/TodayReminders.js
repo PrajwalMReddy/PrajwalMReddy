@@ -149,10 +149,6 @@ const TodayReminders = () => {
     const money = (value) => formatNumber(formatCurrency(value));
 
     const overdueTaskCount = tasks.filter(({ state }) => state === 'overdue').length;
-    const overdueCount =
-        overdueTaskCount +
-        followUps.filter(({ info }) => info.state === 'overdue').length +
-        budgetAlerts.filter(({ state }) => state === 'overdue').length;
     const total = tasks.length + followUps.length + recurring.length + coldContacts.length + budgetAlerts.length;
 
     const whenLabel = (daysUntil) => {
@@ -204,11 +200,6 @@ const TodayReminders = () => {
                         </h2>
                         {!loading && total > 0 && (
                             <span className="admin-reminders-count">{formatNumber(total)}</span>
-                        )}
-                        {!loading && overdueCount > 0 && (
-                            <span className="admin-reminders-overdue-pill">
-                                {t('admin.reminders.overdueCount', { count: formatNumber(overdueCount) })}
-                            </span>
                         )}
                     </div>
                     <div className="memo-actions" style={{ gap: '0.5rem', alignItems: 'center' }}>
