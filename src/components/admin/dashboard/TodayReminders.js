@@ -148,8 +148,9 @@ const TodayReminders = () => {
 
     const money = (value) => formatNumber(formatCurrency(value));
 
+    const overdueTaskCount = tasks.filter(({ state }) => state === 'overdue').length;
     const overdueCount =
-        tasks.filter(({ state }) => state === 'overdue').length +
+        overdueTaskCount +
         followUps.filter(({ info }) => info.state === 'overdue').length +
         budgetAlerts.filter(({ state }) => state === 'overdue').length;
     const total = tasks.length + followUps.length + recurring.length + coldContacts.length + budgetAlerts.length;
@@ -237,16 +238,34 @@ const TodayReminders = () => {
                         <p className="admin-reminders-empty is-clear">{t('admin.reminders.allClear')}</p>
                     )}
 
-                    {tasks.length > 0 && renderSection('tasks', t('admin.reminders.tasks'), '/admin/todo', tasks.length,
-                        tasks.map(({ todo, state }) => renderItem({
-                            key: `task-${todo.id}`,
-                            state,
-                            to: '/admin/todo',
-                            title: todo.title,
-                            tag: state === 'overdue'
-                                ? formatDate(todo.dueDate, { month: 'short' })
-                                : t('admin.reminders.today'),
-                        }))
+                    {tasks.length > 0 && (
+                        <section className="admin-reminders-section">
+                            <div className="admin-reminders-section-head">
+                                <Link to="/admin/todo" className="admin-reminders-section-title">{t('admin.reminders.tasks')}</Link>
+                            </div>
+                            <ul className="admin-reminders-list">
+                                <li className={`admin-reminders-item is-${overdueTaskCount > 0 ? 'overdue' : 'today'}`}>
+                                    <span className="admin-reminders-dot" aria-hidden="true" />
+                                    <Link to="/admin/todo" className="admin-reminders-item-body">
+                                        <span className="admin-reminders-item-title">
+                                            {t(tasks.length === 1 ? 'admin.reminders.taskSummaryOne' : 'admin.reminders.taskSummary', {
+                                                count: formatNumber(tasks.length),
+                                            })}
+                                        </span>
+                                    </Link>
+                                    {overdueTaskCount > 0 && (
+                                        <span className="admin-reminders-tag is-overdue">
+                                            {t('admin.reminders.overdueCount', { count: formatNumber(overdueTaskCount) })}
+                                        </span>
+                                    )}
+                                    {tasks.length - overdueTaskCount > 0 && (
+                                        <span className="admin-reminders-tag is-today">
+                                            {t('admin.reminders.todayCount', { count: formatNumber(tasks.length - overdueTaskCount) })}
+                                        </span>
+                                    )}
+                                </li>
+                            </ul>
+                        </section>
                     )}
 
                     {followUps.length > 0 && renderSection('followups', t('admin.reminders.followUps'), '/admin/networking', followUps.length,
