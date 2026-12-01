@@ -19273,6 +19273,7 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
     color: #94a3b8;
 }
 
+.admin-reminders-empty.is-clear { margin-top: 0; color: #16a34a; font-weight: 600; }
 
 .admin-reminders-retry {
     border: none;
@@ -19298,6 +19299,7 @@ body.dark-mode .admin-reminders-tag.is-today { background: rgba(245, 158, 11, 0.
 body.dark-mode .admin-reminders-tag.is-open,
 body.dark-mode .admin-reminders-tag.is-upcoming { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
 body.dark-mode .admin-reminders-more a { color: #93c5fd; }
+body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
 
 /* Reminders widget: manage button + clickable recurring rows */
 .admin-reminders-manage-btn {

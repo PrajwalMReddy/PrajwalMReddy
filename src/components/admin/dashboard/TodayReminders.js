@@ -355,6 +355,10 @@ const TodayReminders = () => {
                 <p className="admin-reminders-empty">{t('admin.reminders.loading')}</p>
             ) : (
                 <>
+                    {sections.every((section) => section.visible.length === 0) && !failed && (
+                        <p className="admin-reminders-empty is-clear">{t('admin.reminders.allClear')}</p>
+                    )}
+
                     {sections.map(renderSection)}
 
                     {readTotal > 0 && (
