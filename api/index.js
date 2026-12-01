@@ -17,6 +17,7 @@ const handlers = {
     '/api/networking/people': require('../lib/api-handlers/networking'),
     '/api/networking/interactions': require('../lib/api-handlers/networking/interactions'),
     '/api/mcp': require('../lib/api-handlers/mcp'),
+    '/api/reminders': require('../lib/api-handlers/reminders'),
 };
 
 const itemHandlers = {
@@ -46,6 +47,12 @@ function getHandler(pathname, query) {
     if (networkingInteractionMatch) {
         query.id = decodeURIComponent(networkingInteractionMatch[1]);
         return itemHandlers['networking-interactions'];
+    }
+
+    const reminderMatch = pathname.match(/^\/api\/reminders\/([^/]+)$/);
+    if (reminderMatch) {
+        query.id = decodeURIComponent(reminderMatch[1]);
+        return handlers['/api/reminders'];
     }
 
     const simpleItemMatch = pathname.match(/^\/api\/(todo|notes)\/([^/]+)$/);

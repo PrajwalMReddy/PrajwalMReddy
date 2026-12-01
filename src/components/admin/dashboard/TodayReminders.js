@@ -10,14 +10,16 @@ import {
 } from '../todo/todoUtils';
 import { getFollowUpDisplay } from '../networking/followUpUtils';
 import { formatCurrency } from '../../../utils/budgetApi';
+import { REMINDERS_API, getDueReminders } from './reminderUtils';
+import RecurringRemindersModal from './RecurringRemindersModal';
 
 const NETWORKING_API = '/api/networking/people';
 const BUDGET_STATS_API = '/api/budget/stats';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // A contact goes cold after this many days without contact and no follow-up set.
-const COLD_AFTER_DAYS = 60;
-const COLD_LIST_LIMIT = 5;
+const COLD_AFTER_DAYS = 120;
+const COLD_LIST_LIMIT = 10;
 // Budget alert once spending reaches this share of the budget.
 const BUDGET_WARN_RATIO = 0.85;
 
@@ -31,26 +33,39 @@ async function fetchJson(url) {
 
 const TodayReminders = () => {
     const { t, formatDate, formatNumber } = useContent();
-    const [data, setData] = useState({ todos: [], people: [], budget: null });
+    const [data, setData] = useState({ todos: [], people: [], budget: null, reminders: [] });
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
+    const [manageOpen, setManageOpen] = useState(false);
 
     const load = useCallback(async () => {
         setLoading(true);
         setFailed(false);
-        const [todos, people, budget] = await Promise.allSettled([
+        const results = await Promise.allSettled([
             fetchJson(TODO_API),
             fetchJson(NETWORKING_API),
             fetchJson(BUDGET_STATS_API),
+            fetchJson(REMINDERS_API),
         ]);
+        const [todos, people, budget, reminders] = results;
         setData({
             todos: todos.status === 'fulfilled' && Array.isArray(todos.value) ? todos.value : [],
             people: people.status === 'fulfilled' && Array.isArray(people.value?.people) ? people.value.people : [],
             budget: budget.status === 'fulfilled' ? budget.value : null,
+            reminders: reminders.status === 'fulfilled' && Array.isArray(reminders.value) ? reminders.value : [],
         });
-        setFailed([todos, people, budget].some((r) => r.status === 'rejected'));
+        setFailed(results.some((r) => r.status === 'rejected'));
         setLoading(false);
     }, []);
+
+    const setReminders = useCallback((reminders) => {
+        setData((prev) => ({ ...prev, reminders }));
+    }, []);
+
+    const closeManage = useCallback(() => setManageOpen(false), []);
+
+    // Birthdays, bills and other repeating reminders inside their warning window
+    const recurring = useMemo(() => getDueReminders(data.reminders), [data.reminders]);
 
     useEffect(() => {
         load();
@@ -137,13 +152,26 @@ const TodayReminders = () => {
         tasks.filter(({ state }) => state === 'overdue').length +
         followUps.filter(({ info }) => info.state === 'overdue').length +
         budgetAlerts.filter(({ state }) => state === 'overdue').length;
-    const total = tasks.length + followUps.length + coldContacts.length + budgetAlerts.length;
+    const total = tasks.length + followUps.length + recurring.length + coldContacts.length + budgetAlerts.length;
+
+    const whenLabel = (daysUntil) => {
+        if (daysUntil === 0) return t('admin.reminders.today');
+        if (daysUntil === 1) return t('admin.reminders.tomorrow');
+        return t('admin.reminders.inDays', { days: formatNumber(daysUntil) });
+    };
     const hiddenCold = Math.max(0, coldContacts.length - COLD_LIST_LIMIT);
+
+    // `to` is a route, or a function to call instead (the recurring section opens the manager)
+    const renderTarget = (to, className, children) => (typeof to === 'function' ? (
+        <button type="button" className={`${className} is-button`} onClick={to}>{children}</button>
+    ) : (
+        <Link to={to} className={className}>{children}</Link>
+    ));
 
     const renderSection = (key, title, to, count, children) => (
         <section className="admin-reminders-section" key={key}>
             <div className="admin-reminders-section-head">
-                <Link to={to} className="admin-reminders-section-title">{title}</Link>
+                {renderTarget(to, 'admin-reminders-section-title', title)}
                 <span className="admin-reminders-section-count">{formatNumber(count)}</span>
             </div>
             <ul className="admin-reminders-list">{children}</ul>
@@ -153,13 +181,17 @@ const TodayReminders = () => {
     const renderItem = ({ key, state, to, title, sub, tag }) => (
         <li key={key} className={`admin-reminders-item is-${state}`}>
             <span className="admin-reminders-dot" aria-hidden="true" />
-            <Link to={to} className="admin-reminders-item-body">
-                <span className="admin-reminders-item-title">{title}</span>
-                {sub && <span className="admin-reminders-item-sub">{sub}</span>}
-            </Link>
+            {renderTarget(to, 'admin-reminders-item-body', (
+                <>
+                    <span className="admin-reminders-item-title">{title}</span>
+                    {sub && <span className="admin-reminders-item-sub">{sub}</span>}
+                </>
+            ))}
             {tag && <span className={`admin-reminders-tag is-${state}`}>{tag}</span>}
         </li>
     );
+
+    const openManage = () => setManageOpen(true);
 
     return (
         <article className="briefing-memo-document admin-reminders-card" aria-label={t('admin.reminders.title')}>
@@ -177,6 +209,22 @@ const TodayReminders = () => {
                                 {t('admin.reminders.overdueCount', { count: formatNumber(overdueCount) })}
                             </span>
                         )}
+                    </div>
+                    <div className="memo-actions" style={{ gap: '0.5rem', alignItems: 'center' }}>
+                        <button
+                            type="button"
+                            className="admin-events-outlook-link admin-reminders-manage-btn"
+                            onClick={openManage}
+                            title={t('admin.reminders.manage.title')}
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <polyline points="17 1 21 5 17 9" />
+                                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+                                <polyline points="7 23 3 19 7 15" />
+                                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+                            </svg>
+                            <span>{t('admin.reminders.manage.button')}</span>
+                        </button>
                     </div>
                 </div>
             </header>
@@ -209,6 +257,21 @@ const TodayReminders = () => {
                             title: person.name,
                             sub: info.title && info.title !== person.name ? info.title : '',
                             tag: info.date || info.label,
+                        }))
+                    )}
+
+                    {recurring.length > 0 && renderSection('recurring', t('admin.reminders.recurring'), openManage, recurring.length,
+                        recurring.map(({ reminder, nextDate, daysUntil }) => renderItem({
+                            key: `recurring-${reminder.id}`,
+                            state: daysUntil === 0 ? 'today' : 'open',
+                            to: openManage,
+                            title: reminder.title,
+                            sub: [
+                                t(`admin.reminders.types.${reminder.type}`),
+                                reminder.amount !== null && reminder.amount !== undefined ? money(reminder.amount) : '',
+                                formatDate(nextDate),
+                            ].filter(Boolean).join(' · '),
+                            tag: whenLabel(daysUntil),
                         }))
                     )}
 
@@ -258,6 +321,13 @@ const TodayReminders = () => {
                     )}
                 </>
             )}
+
+            <RecurringRemindersModal
+                isOpen={manageOpen}
+                onClose={closeManage}
+                reminders={data.reminders}
+                onChange={setReminders}
+            />
         </article>
     );
 };
