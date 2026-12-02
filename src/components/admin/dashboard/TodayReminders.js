@@ -16,6 +16,7 @@ import RecurringRemindersModal from './RecurringRemindersModal';
 const NETWORKING_API = '/api/networking/people';
 const BUDGET_STATS_API = '/api/budget/stats';
 const NOTIFICATION_READS_API = '/api/notifications/read';
+const SHOW_READ_KEY = 'admin_notifications_show_read';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // A contact goes cold after this many days without contact and no follow-up set.
@@ -39,7 +40,21 @@ const TodayReminders = () => {
     const [failed, setFailed] = useState(false);
     const [manageOpen, setManageOpen] = useState(false);
     const [readKeys, setReadKeys] = useState(() => new Set());
-    const [showRead, setShowRead] = useState(false);
+    const [showRead, setShowRead] = useState(() => {
+        try {
+            return localStorage.getItem(SHOW_READ_KEY) === 'true';
+        } catch {
+            return false;
+        }
+    });
+
+    useEffect(() => {
+        try {
+            localStorage.setItem(SHOW_READ_KEY, String(showRead));
+        } catch {
+            // Storage unavailable (private mode); the choice just won't persist
+        }
+    }, [showRead]);
 
     const load = useCallback(async () => {
         setLoading(true);
