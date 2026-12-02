@@ -119,6 +119,16 @@ const NetworkingAdmin = () => {
             return next;
         });
     };
+    // Long notes on an open card stay cut short until "Show more" is clicked
+    const [fullNotesIds, setFullNotesIds] = useState(() => new Set());
+    const toggleFullNotes = (personId) => {
+        setFullNotesIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(personId)) next.delete(personId);
+            else next.add(personId);
+            return next;
+        });
+    };
     const formRef = useRef(null);
 
     const loadPeople = useCallback(async () => {
@@ -790,10 +800,36 @@ const NetworkingAdmin = () => {
                                     )}
 
                                     {/* Middle: Notes box */}
-                                    {person.notes ? (
-                                        <p className="admin-networking-card-notes" title={person.notes}>{person.notes}</p>
-                                    ) : (
-                                        <p className="admin-networking-card-notes is-empty">{t('admin.networkingSection.noNotesEmpty')}</p>
+                                    {person.notes ? (() => {
+                                        const isLongNotes = person.notes.length > 700 || person.notes.split('\n').length > 12;
+                                        const showFullNotes = fullNotesIds.has(person.id);
+                                        const isCut = isHistoryOpen && isLongNotes && !showFullNotes;
+                                        return (
+                                            <div className="admin-networking-card-notes-block">
+                                                <p
+                                                    className={`admin-networking-card-notes${isCut ? ' is-cut' : ''}`}
+                                                    title={isHistoryOpen ? undefined : person.notes}
+                                                >
+                                                    {person.notes}
+                                                </p>
+                                                {isHistoryOpen && isLongNotes && (
+                                                    <button
+                                                        type="button"
+                                                        className="admin-networking-card-notes-more"
+                                                        aria-expanded={showFullNotes}
+                                                        onClick={() => toggleFullNotes(person.id)}
+                                                    >
+                                                        {showFullNotes
+                                                            ? t('admin.networkingSection.showLessNotes')
+                                                            : t('admin.networkingSection.showMoreNotes')}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        );
+                                    })() : (
+                                        <div className="admin-networking-card-notes-block">
+                                            <p className="admin-networking-card-notes is-empty">{t('admin.networkingSection.noNotesEmpty')}</p>
+                                        </div>
                                     )}
 
                                     {/* Interaction history, readable without opening the edit modal */}

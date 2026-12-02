@@ -19098,7 +19098,7 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
 .admin-networking-card.is-expanded {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 400px);
     column-gap: 1.75rem;
     row-gap: 0.7rem;
     align-items: start;
@@ -19108,10 +19108,32 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
     grid-column: 1 / -1;
 }
 
-.admin-networking-card.is-expanded > .admin-networking-card-notes {
+.admin-networking-card.is-expanded > .admin-networking-card-notes-block {
     grid-column: 1;
-    max-width: 72ch;
 }
+
+/* Long notes on an open card: cut short with a fade until "Show more" */
+.admin-networking-card.is-expanded .admin-networking-card-notes.is-cut {
+    max-height: calc(1.55em * 10);
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000 65%, transparent);
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+}
+
+.admin-networking-card-notes-more {
+    margin-top: 0.35rem;
+    padding: 0.2rem 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #2563eb;
+    cursor: pointer;
+}
+
+.admin-networking-card-notes-more:hover { text-decoration: underline; }
+body.dark-mode .admin-networking-card-notes-more { color: #93c5fd; }
 
 .admin-networking-card.is-expanded > .admin-networking-card-history {
     grid-column: 2;
@@ -19128,7 +19150,7 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .admin-networking-card.is-expanded > .admin-networking-card-notes,
+    .admin-networking-card.is-expanded > .admin-networking-card-notes-block,
     .admin-networking-card.is-expanded > .admin-networking-card-history {
         grid-column: 1;
         position: static;
