@@ -20,6 +20,7 @@ export const meta = {
             adminBudget: "Budget | Admin | Prajwal Reddy",
             adminCms: "CMS | Admin | Prajwal Reddy",
             adminKonami: "Konami Level Editor | Admin | Prajwal Reddy",
+            adminChangelog: "Changelog | Admin | Prajwal Reddy",
 
             konami: "Konami | Prajwal Reddy",
             notFound: "Page Not Found | Prajwal Reddy",
@@ -60,6 +61,7 @@ export const meta = {
             adminBudget: "ಮುಂಗಡಪತ್ರ | ಆಡಳಿತ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             adminCms: "ಒಳವಿಶಯ | ಆಡಳಿತ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             adminKonami: "ಕೊನಮಿ ಹಂತ ಸಂಪಾದಕ | ಆಡಳಿತ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
+            adminChangelog: "ಮಾರ್ಪಾಡುಗಳ ಪಟ್ಟಿ | ಆಡಳಿತ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
 
             konami: "ಕೊನಮಿ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             notFound: "ಪುಟ ಸಿಗಲಿಲ್ಲ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",

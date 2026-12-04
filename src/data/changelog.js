@@ -1,0 +1,360 @@
+/**
+ * Website changelog shown at /admin/changelog, grouped by date (newest first).
+ *
+ * Add an entry for every change that ships, at the top of the list:
+ *   { date: 'YYYY-MM-DD', area: '<one of CHANGELOG_AREAS>', en: '...', kn: '...' }
+ * Several entries can share a date; they show together under that day.
+ * Kannada follows src/locales/KANNADA_STYLE.md (Kannada numerals in running text).
+ */
+
+export const CHANGELOG_AREAS = [
+    'site',
+    'admin',
+    'dashboard',
+    'todo',
+    'notes',
+    'budget',
+    'networking',
+    'cms',
+    'konami',
+    'data',
+    'mcp',
+];
+
+export const CHANGELOG = [
+    // 2026-12-04
+    {
+        date: '2026-12-04',
+        area: 'mcp',
+        en: 'Apps connected through MCP now save through the same checks as the website, so contacts, budget entries and notes added from them show up correctly. New tools update contacts and show month-by-month budget trends.',
+        kn: 'MCP ಮೂಲಕ ಜೋಡಿಸಿದ ತಂತ್ರಾಂಶಗಳು ಈಗ ಜಾಲತಾಣದ ಅದೇ ಒರೆಹಚ್ಚುವಿಕೆಗಳ ಮೂಲಕ ಮಾಹಿತಿ ಉಳಿಸುತ್ತವೆ, ಹಾಗಾಗಿ ಅವುಗಳಿಂದ ಸೇರಿಸಿದ ನಂಟುಗಳು, ಮುಂಗಡಪತ್ರದ ದಾಕಲೆಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳು ಸರಿಯಾಗಿ ಕಾಣುತ್ತವೆ. ನಂಟುಗಳನ್ನು ಬದಲಿಸುವ ಮತ್ತು ತಿಂಗಳುವಾರು ಮುಂಗಡಪತ್ರವನ್ನು ತೋರಿಸುವ ಹೊಸ ಸಾದನಗಳನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'admin',
+        en: 'Behind-the-scenes cleanup: every admin page now gets its data from one consistent set of addresses, and old unused parts were removed.',
+        kn: 'ಒಳಗಿನ ಸ್ವಚ್ಚತೆ: ಆಡಳಿತದ ಪ್ರತಿಯೊಂದು ಪುಟವೂ ಈಗ ಒಂದೇ ಬಗೆಯ ವಿಳಾಸಗಳಿಂದ ಮಾಹಿತಿ ಪಡೆಯುತ್ತದೆ, ಮತ್ತು ಬಳಕೆಯಲ್ಲಿರದ ಹಳೆಯ ಬಾಗಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಯಿತು.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'admin',
+        en: 'Added this changelog page.',
+        kn: 'ಈ ಮಾರ್ಪಾಡುಗಳ ಪಟ್ಟಿಯ ಪುಟವನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'dashboard',
+        en: 'Removed the AI assistant.',
+        kn: 'ಕೃತಕ ಬುದ್ದಿಮತ್ತೆಯ ಸಹಾಯಕನನ್ನು ತೆಗೆದುಹಾಕಲಾಯಿತು.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'data',
+        en: 'Database settings list every collection in use, with up-to-date names and categories.',
+        kn: 'ದತ್ತಸಂಚಯದ ಅಳವಡಿಕೆಗಳಲ್ಲಿ ಬಳಕೆಯಲ್ಲಿರುವ ಎಲ್ಲಾ ಸಂಗ್ರಹಗಳೂ ಸರಿಯಾದ ಹೆಸರು ಮತ್ತು ಬಗೆಗಳೊಂದಿಗೆ ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'data',
+        en: 'Restores are prepared and checked on the side before they replace anything, backups download in pages, and every backup file is checked for damage.',
+        kn: 'ಮರಳಿ ತರುವ ಮಾಹಿತಿಯನ್ನು ಮೊದಲು ಬೇರೆಡೆ ಸಿದ್ದಪಡಿಸಿ ಒರೆಹಚ್ಚಿದ ಮೇಲೆಯೇ ಹಳೆಯದರ ಜಾಗಕ್ಕೆ ತರಲಾಗುತ್ತದೆ, ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಗಳು ತುಣುಕುಗಳಾಗಿ ಇಳಿಯುತ್ತವೆ, ಮತ್ತು ಪ್ರತಿಯೊಂದು ಕಡತವೂ ಹಾಳಾಗಿಲ್ಲ ಎಂದು ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'data',
+        en: 'Sign-in tokens for connected apps are left out of backups unless you choose to include them.',
+        kn: 'ನೀವು ಆರಿಸದ ಹೊರತು ಜೋಡಿಸಿದ ತಂತ್ರಾಂಶಗಳ ಪ್ರವೇಶ ಚೀಟಿಗಳನ್ನು ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಯಲ್ಲಿ ಸೇರಿಸುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'data',
+        en: 'Backups carry a format version, and older backup files are upgraded automatically when restored.',
+        kn: 'ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಗಳಿಗೆ ಈಗ ಆವೃತ್ತಿ ಸಂಕ್ಯೆ ಇದೆ, ಮತ್ತು ಹಳೆಯ ಪ್ರತಿಗಳನ್ನು ಮರಳಿ ತರುವಾಗ ಅವು ತಾನಾಗಿಯೇ ಹೊಸ ರೂಪಕ್ಕೆ ಬದಲಾಗುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'todo',
+        en: 'The Pending count leaves out tasks scheduled for a later day.',
+        kn: '"ಬಾಕಿ ಇವೆ" ಎಣಿಕೆಯಲ್ಲಿ ಮುಂದಿನ ದಿನಕ್ಕೆ ನಿಗದಿಯಾದ ಕೆಲಸಗಳನ್ನು ಸೇರಿಸುವುದಿಲ್ಲ.',
+    },
+
+    // 2026-12-02
+    {
+        date: '2026-12-02',
+        area: 'networking',
+        en: 'Open contact cards are tidier: notes fill the space, and long notes fold behind Show more.',
+        kn: 'ತೆರೆದ ನಂಟಿನ ಚೀಟಿಗಳು ಅಚ್ಚುಕಟ್ಟಾಗಿವೆ: ಟಿಪ್ಪಣಿಗಳು ಜಾಗವನ್ನು ತುಂಬುತ್ತವೆ, ಉದ್ದದ ಟಿಪ್ಪಣಿಗಳು "ಇನ್ನಶ್ಟು ತೋರಿಸಿ" ಹಿಂದೆ ಮಡಚಿಕೊಳ್ಳುತ್ತವೆ.',
+    },
+
+    // 2026-12-01
+    {
+        date: '2026-12-01',
+        area: 'dashboard',
+        en: 'Notifications can be marked as read. Contacts getting cold come back 30 days after being marked read, and the Show read choice is remembered.',
+        kn: 'ಸೂಚನೆಗಳನ್ನು ಓದಿದೆ ಎಂದು ಗುರುತಿಸಬಹುದು. ಓದಿದೆ ಎಂದು ಗುರುತಿಸಿದ, ತುಂಬಾ ದಿನದಿಂದ ಮಾತಾಡದ ನಂಟುಗಳು ೩೦ ದಿನಗಳ ಬಳಿಕ ಮತ್ತೆ ಕಾಣುತ್ತವೆ, ಮತ್ತು ಓದಿದವುಗಳನ್ನು ತೋರಿಸುವ ಆಯ್ಕೆಯನ್ನು ನೆನಪಿಡಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-01',
+        area: 'dashboard',
+        en: 'Added the Notifications widget: tasks, reminders, follow-ups, contacts getting cold and budget alerts in one list.',
+        kn: 'ಸೂಚನೆಗಳ ತುಣುಕನ್ನು ಸೇರಿಸಲಾಯಿತು: ಕೆಲಸಗಳು, ನೆನಪುಗಳು, ಮರುಸಂಪರ್ಕಗಳು, ತುಂಬಾ ದಿನದಿಂದ ಮಾತಾಡದ ನಂಟುಗಳು ಮತ್ತು ಮುಂಗಡಪತ್ರದ ಎಚ್ಚರಿಕೆಗಳು ಒಂದೇ ಪಟ್ಟಿಯಲ್ಲಿ.',
+    },
+    {
+        date: '2026-12-01',
+        area: 'dashboard',
+        en: 'Added reminders for one-time and recurring dates (birthdays, payments, appointments), with a manager that lists them by month and can be searched.',
+        kn: 'ಒಮ್ಮೆ ಬರುವ ಮತ್ತು ಮರುಕಳಿಸುವ ದಿನಗಳಿಗೆ (ಹುಟ್ಟುಹಬ್ಬಗಳು, ಪಾವತಿಗಳು, ಬೇಟಿಗಳು) ನೆನಪುಗಳನ್ನು ಸೇರಿಸಲಾಯಿತು; ಅವನ್ನು ತಿಂಗಳುವಾರು ಪಟ್ಟಿಮಾಡಿ ಹುಡುಕಬಹುದು.',
+    },
+    {
+        date: '2026-12-01',
+        area: 'todo',
+        en: 'Task board columns always show, even when empty.',
+        kn: 'ಕೆಲಸಗಳ ಹಲಗೆಯ ಲಂಬಸಾಲುಗಳು ಕಾಲಿಯಿದ್ದರೂ ಯಾವಾಗಲೂ ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-01',
+        area: 'networking',
+        en: 'An expanded contact card spans the full row and shows the full notes while its history is open.',
+        kn: 'ಹಿಗ್ಗಿಸಿದ ನಂಟಿನ ಚೀಟಿ ಇಡೀ ಅಡ್ಡಸಾಲನ್ನು ಆವರಿಸುತ್ತದೆ, ಮತ್ತು ಹಿಂದಿನ ಮಾತುಕತೆಗಳು ತೆರೆದಿರುವಾಗ ಎಲ್ಲಾ ಟಿಪ್ಪಣಿಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-01',
+        area: 'data',
+        en: 'Collection names and categories in database settings are shown in both languages.',
+        kn: 'ದತ್ತಸಂಚಯದ ಅಳವಡಿಕೆಗಳಲ್ಲಿ ಸಂಗ್ರಹಗಳ ಹೆಸರುಗಳು ಮತ್ತು ಬಗೆಗಳು ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ ಕಾಣುತ್ತವೆ.',
+    },
+
+    // 2026-11-30
+    {
+        date: '2026-11-30',
+        area: 'networking',
+        en: 'Redesigned contact cards, with each contact’s history shown right on the card.',
+        kn: 'ನಂಟಿನ ಚೀಟಿಗಳನ್ನು ಹೊಸದಾಗಿ ವಿನ್ಯಾಸಗೊಳಿಸಲಾಯಿತು; ಹಿಂದಿನ ಮಾತುಕತೆಗಳು ಚೀಟಿಯಲ್ಲೇ ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-11-30',
+        area: 'admin',
+        en: 'Rewrote the admin’s Kannada to match the public site, and every admin string now exists in both languages.',
+        kn: 'ಆಡಳಿತ ಪುಟಗಳ ಕನ್ನಡವನ್ನು ಜಾಲತಾಣದ ಶೈಲಿಗೆ ತಕ್ಕಂತೆ ಮರಳಿ ಬರೆಯಲಾಯಿತು, ಮತ್ತು ಆಡಳಿತದ ಪ್ರತಿಯೊಂದು ಬರಹವೂ ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ ಇದೆ.',
+    },
+
+    // 2026-11-24
+    {
+        date: '2026-11-24',
+        area: 'budget',
+        en: 'Revamped the budget statistics page.',
+        kn: 'ಮುಂಗಡಪತ್ರದ ಅಂಕಿಅಂಶಗಳ ಪುಟವನ್ನು ಹೊಸದಾಗಿ ರೂಪಿಸಲಾಯಿತು.',
+    },
+
+    // 2026-11-20
+    {
+        date: '2026-11-20',
+        area: 'todo',
+        en: 'Task details open in place without the edit window, and links in descriptions can be clicked.',
+        kn: 'ಕೆಲಸದ ವಿವರಗಳು ತಿದ್ದುವ ಕಿಟಕಿಯಿಲ್ಲದೆ ಅಲ್ಲೇ ತೆರೆಯುತ್ತವೆ, ಮತ್ತು ವಿವರಣೆಗಳಲ್ಲಿನ ಕೊಂಡಿಗಳನ್ನು ಒತ್ತಬಹುದು.',
+    },
+
+    // 2026-11-19
+    {
+        date: '2026-11-19',
+        area: 'admin',
+        en: 'One shared look for every admin page in light and dark mode, with admin text in both languages.',
+        kn: 'ಬೆಳಕಿನ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳಲ್ಲಿ ಎಲ್ಲಾ ಆಡಳಿತ ಪುಟಗಳಿಗೂ ಒಂದೇ ನೋಟ, ಮತ್ತು ಆಡಳಿತದ ಬರಹಗಳು ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ.',
+    },
+
+    // 2026-11-11
+    {
+        date: '2026-11-11',
+        area: 'budget',
+        en: 'Budget tables can be edited in place, Repayment is the default income type, and Income was added as a type.',
+        kn: 'ಮುಂಗಡಪತ್ರದ ಕೋಶ್ಟಕಗಳನ್ನು ಅಲ್ಲೇ ತಿದ್ದಬಹುದು, ಮರುಪಾವತಿ ವರಮಾನದ ಮೊದಲಿನ ಬಗೆಯಾಗಿದೆ, ಮತ್ತು ವರಮಾನ ಎಂಬ ಹೊಸ ಬಗೆಯನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+
+    // 2026-10-14
+    {
+        date: '2026-10-14',
+        area: 'mcp',
+        en: 'Added an MCP server with OAuth sign-in, so AI apps can read and update notes, tasks, budget, contacts and site content.',
+        kn: 'OAuth ಒಳಬರುವಿಕೆಯೊಂದಿಗೆ MCP ಪರಿಚಾರಕವನ್ನು ಸೇರಿಸಲಾಯಿತು; ಕೃತಕ ಬುದ್ದಿಮತ್ತೆಯ ತಂತ್ರಾಂಶಗಳು ಟಿಪ್ಪಣಿಗಳು, ಕೆಲಸಗಳು, ಮುಂಗಡಪತ್ರ, ನಂಟುಗಳು ಮತ್ತು ಜಾಲತಾಣದ ಒಳವಿಶಯವನ್ನು ಓದಬಹುದು ಮತ್ತು ಬದಲಿಸಬಹುದು.',
+    },
+    {
+        date: '2026-10-14',
+        area: 'budget',
+        en: 'Expenses and income are numbered automatically.',
+        kn: 'ಕರ್ಚು ಮತ್ತು ವರಮಾನದ ನಮೂದುಗಳಿಗೆ ತಾನಾಗಿಯೇ ಸಂಕ್ಯೆ ಕೊಡಲಾಗುತ್ತದೆ.',
+    },
+
+    // 2026-09-22
+    {
+        date: '2026-09-22',
+        area: 'networking',
+        en: 'Added the Networking page for contacts, follow-ups and past interactions.',
+        kn: 'ನಂಟುಗಳು, ಮರುಸಂಪರ್ಕಗಳು ಮತ್ತು ಹಿಂದಿನ ಮಾತುಕತೆಗಳಿಗಾಗಿ ನಂಟುಗಳ ಪುಟವನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2026-09-22',
+        area: 'dashboard',
+        en: 'The dashboard shows today’s calendar, the weather and the news.',
+        kn: 'ಹಲಗೆಯಲ್ಲಿ ಇಂದಿನ ಹೊತ್ತುಪಟ್ಟಿ, ಹವಾಮಾನ ಮತ್ತು ಸುದ್ದಿ ಕಾಣುತ್ತವೆ.',
+    },
+
+    // 2026-09-13
+    {
+        date: '2026-09-13',
+        area: 'konami',
+        en: 'Fleshed out the Konami game with generated levels and a level editor.',
+        kn: 'ಕೊನಮಿ ಆಟಕ್ಕೆ ತಾನಾಗಿಯೇ ಕಟ್ಟುವ ಹಂತಗಳು ಮತ್ತು ಹಂತ ಸಂಪಾದಕವನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+
+    // 2026-09-12
+    {
+        date: '2026-09-12',
+        area: 'site',
+        en: 'The site can be installed as an app (PWA).',
+        kn: 'ಜಾಲತಾಣವನ್ನು ಒಂದು ತಂತ್ರಾಂಶದಂತೆ (PWA) ಅಳವಡಿಸಿಕೊಳ್ಳಬಹುದು.',
+    },
+
+    // 2026-09-11
+    {
+        date: '2026-09-11',
+        area: 'cms',
+        en: 'Editors for the blog, research and experience sections, with picture uploads.',
+        kn: 'ಮಿಂಬರಹ, ಸಂಶೋದನೆ ಮತ್ತು ಅನುಬವದ ಬಾಗಗಳಿಗೆ ಸಂಪಾದಕಗಳು; ಚಿತ್ರಗಳನ್ನೂ ಏರಿಸಬಹುದು.',
+    },
+
+    // 2026-09-08
+    {
+        date: '2026-09-08',
+        area: 'cms',
+        en: 'Added a content manager, so the public pages can be edited from the admin.',
+        kn: 'ಒಳವಿಶಯ ನೋಡಿಕೊಳ್ಳುವಿಕೆಯನ್ನು ಸೇರಿಸಲಾಯಿತು; ಜಾಲತಾಣದ ಪುಟಗಳನ್ನು ಆಡಳಿತದಿಂದಲೇ ತಿದ್ದಬಹುದು.',
+    },
+
+    // 2026-09-03
+    {
+        date: '2026-09-03',
+        area: 'dashboard',
+        en: 'Added an AI assistant (removed on December 4, 2026).',
+        kn: 'ಕೃತಕ ಬುದ್ದಿಮತ್ತೆಯ ಸಹಾಯಕನನ್ನು ಸೇರಿಸಲಾಯಿತು (ಡಿಸೆಂಬರ್ ೪, ೨೦೨೬ ರಂದು ತೆಗೆದುಹಾಕಲಾಯಿತು).',
+    },
+
+    // 2026-08-19
+    {
+        date: '2026-08-19',
+        area: 'notes',
+        en: 'Added Notes to the admin, with folders, pinning and rich blocks.',
+        kn: 'ಆಡಳಿತಕ್ಕೆ ಟಿಪ್ಪಣಿಗಳನ್ನು ಸೇರಿಸಲಾಯಿತು; ಕೋಶಗಳು, ಸಿಕ್ಕಿಸುವಿಕೆ ಮತ್ತು ಬಗೆಬಗೆಯ ತುಣುಕುಗಳೊಂದಿಗೆ.',
+    },
+
+    // 2026-08-18
+    {
+        date: '2026-08-18',
+        area: 'todo',
+        en: 'Added the to-do list and day planner.',
+        kn: 'ಕೆಲಸಗಳ ಪಟ್ಟಿ ಮತ್ತು ದಿನದ ಹಮ್ಮುಗೆಯನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2026-08-18',
+        area: 'budget',
+        en: 'Added the budget planner and richer statistics.',
+        kn: 'ಮುಂಗಡಪತ್ರದ ಹಮ್ಮುಗೆ ಮತ್ತು ಹೆಚ್ಚಿನ ಅಂಕಿಅಂಶಗಳನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+
+    // 2026-08-17
+    {
+        date: '2026-08-17',
+        area: 'budget',
+        en: 'Added the password-protected admin, starting with the budget tracker.',
+        kn: 'ಗುಪ್ತಪದದಿಂದ ಕಾಪಾಡಿದ ಆಡಳಿತ ಬಾಗವನ್ನು ಸೇರಿಸಲಾಯಿತು, ಮುಂಗಡಪತ್ರದಿಂದ ಮೊದಲುಗೊಂಡು.',
+    },
+
+    // 2026-01-08
+    {
+        date: '2026-01-08',
+        area: 'site',
+        en: 'Blog posts come from Substack.',
+        kn: 'ಮಿಂಬರಹಗಳು ಸಬ್‌ಸ್ಟಾಕ್‌ನಿಂದ ಬರುತ್ತವೆ.',
+    },
+
+    // 2025
+    {
+        date: '2025-07-07',
+        area: 'site',
+        en: 'Added dark mode and refreshed the look.',
+        kn: 'ಕತ್ತಲಿನ ಬಣ್ಣವನ್ನು ಸೇರಿಸಿ, ನೋಟವನ್ನು ಹೊಸದಾಗಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2025-07-05',
+        area: 'site',
+        en: 'The home page became a single scrolling page.',
+        kn: 'ಮನೆಪುಟ ಒಂದೇ ಉರುಳುವ ಪುಟವಾಯಿತು.',
+    },
+    {
+        date: '2025-06-26',
+        area: 'site',
+        en: 'Added the photography gallery.',
+        kn: 'ಚಿತ್ರಶಾಲೆಯನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2025-06-20',
+        area: 'site',
+        en: 'Added the research section and its first article.',
+        kn: 'ಸಂಶೋದನೆಯ ಬಾಗ ಮತ್ತು ಅದರ ಮೊದಲ ಲೇಖನವನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2025-06-16',
+        area: 'site',
+        en: 'The site works better on phones and small screens.',
+        kn: 'ಜಾಲತಾಣ ಈಗ ಸಣ್ಣ ತೆರೆಗಳಲ್ಲೂ ಚೆನ್ನಾಗಿ ಕಾಣುತ್ತದೆ.',
+    },
+    {
+        date: '2025-06-15',
+        area: 'site',
+        en: 'Added a page-not-found page.',
+        kn: 'ಪುಟ ಸಿಗಲಿಲ್ಲ ಎಂದು ತಿಳಿಸುವ ಪುಟವನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2025-06-14',
+        area: 'site',
+        en: 'Added the blog with its first post, and moved the site to Vercel.',
+        kn: 'ಮೊದಲ ಮಿಂಬರಹದೊಂದಿಗೆ ಮಿಂಬರಹಗಳ ಬಾಗವನ್ನು ಸೇರಿಸಿ, ಜಾಲತಾಣವನ್ನು Vercel ಗೆ ಸರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2025-06-13',
+        area: 'site',
+        en: 'Rebuilt the website with React.',
+        kn: 'ಜಾಲತಾಣವನ್ನು ರಿಯಾಕ್ಟ್‌ನಲ್ಲಿ ಮರಳಿ ಕಟ್ಟಲಾಯಿತು.',
+    },
+
+    // 2024
+    {
+        date: '2024-08-23',
+        area: 'site',
+        en: 'Added a Kannada version of the site.',
+        kn: 'ಜಾಲತಾಣದ ಕನ್ನಡ ಆವೃತ್ತಿಯನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2024-08-13',
+        area: 'site',
+        en: 'Added a language selector that remembers your choice, and a footer.',
+        kn: 'ನಿಮ್ಮ ಆಯ್ಕೆಯನ್ನು ನೆನಪಿಡುವ ನುಡಿ ಆಯ್ಕೆ ಮತ್ತು ಅಡಿಬರಹವನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2024-08-12',
+        area: 'site',
+        en: 'Added the Projects and Blog pages.',
+        kn: 'ಯೋಜನೆಗಳು ಮತ್ತು ಮಿಂಬರಹಗಳ ಪುಟಗಳನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2024-08-11',
+        area: 'site',
+        en: 'Added the Contact page.',
+        kn: 'ಸಂಪರ್ಕದ ಪುಟವನ್ನು ಸೇರಿಸಲಾಯಿತು.',
+    },
+    {
+        date: '2024-08-10',
+        area: 'site',
+        en: 'First version of the website.',
+        kn: 'ಜಾಲತಾಣದ ಮೊದಲ ಆವೃತ್ತಿ.',
+    },
+];

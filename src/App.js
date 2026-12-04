@@ -12,6 +12,7 @@ import BudgetAdmin from './components/admin/BudgetAdmin';
 import TodoAdmin from './components/admin/TodoAdmin';
 import NotesAdmin from './components/admin/NotesAdmin';
 import NetworkingAdmin from './components/admin/NetworkingAdmin';
+import ChangelogAdmin from './components/admin/ChangelogAdmin';
 import Home from './components/Home';
 import Projects from './components/Projects';
 import Blog from './components/Blog';
@@ -31,6 +32,7 @@ import './admin.css';
 import './cms.css';
 import './konami-admin.css';
 import './admin-theme.css';
+import './admin-changelog.css';
 import Experience from './components/Experience';
 import {useKonami} from './utils/KonamiContext';
 import { Analytics } from '@vercel/analytics/react';
@@ -131,6 +133,9 @@ function App() {
                         } />
                         <Route path="/admin/networking" element={
                             <ProtectedRoute><NetworkingAdmin /></ProtectedRoute>
+                        } />
+                        <Route path="/admin/changelog" element={
+                            <ProtectedRoute><ChangelogAdmin /></ProtectedRoute>
                         } />
 
                         <Route path="*" element={<NotFound/>}/>

@@ -6,6 +6,7 @@ import { adminNotes } from './notes.js';
 import { adminNetworking } from './networking.js';
 import { adminUi } from './ui.js';
 import { adminMessages } from './messages.js';
+import { adminChangelog } from './changelog.js';
 
 const adminModules = [
     adminCommon,
@@ -16,6 +17,7 @@ const adminModules = [
     adminNetworking,
     adminUi,
     adminMessages,
+    adminChangelog,
 ];
 
 const isPlainObject = (v) => v && typeof v === 'object' && !Array.isArray(v);
@@ -50,3 +52,4 @@ export { adminNotes } from './notes.js';
 export { adminNetworking } from './networking.js';
 export { adminUi } from './ui.js';
 export { adminMessages } from './messages.js';
+export { adminChangelog } from './changelog.js';
