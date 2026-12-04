@@ -19623,3 +19623,36 @@ body.dark-mode .admin-reminders-check.is-checked { background: #3b82f6; border-c
 body.dark-mode .admin-reminders-more-link { color: #93c5fd; }
 body.dark-mode .admin-reminders-show-read { color: #94a3b8; }
 body.dark-mode .admin-reminders-show-read:hover { color: #93c5fd; }
+
+/* ===== Data settings: undo the last restore ===== */
+.admin-data-undo-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 1rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.admin-data-undo-box p {
+    margin: 0.2rem 0 0;
+}
+
+.admin-data-undo-box button {
+    flex-shrink: 0;
+}
+
+body.dark-mode .admin-data-undo-box {
+    background: #1e242b;
+    border-color: #333d48;
+}
+
+@media (max-width: 600px) {
+    .admin-data-undo-box {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

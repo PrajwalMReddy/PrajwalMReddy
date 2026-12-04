@@ -13,7 +13,8 @@
  *   3. Run `node scripts/test-backup-migrations.js`.
  *
  * Migrations work on the backup's JSON (relaxed Extended JSON), before documents are
- * turned back into MongoDB types.
+ * turned back into MongoDB types. This file runs both on the server and in the admin
+ * page (which upgrades a backup before sending it), so keep it free of Node-only APIs.
  */
 
 const { isLegacyPhotographyData, unifyLegacyPhotographyData } = require('../lib/photographyFormat');
@@ -22,6 +23,20 @@ const BACKUP_FORMAT_VERSION = 2;
 
 // Collections that no longer exist. Restoring them would bring back dead data.
 const RETIRED_COLLECTIONS = ['cms_lexicon', 'cms_markdown'];
+
+// Collections whose _id is a chosen string, not an ObjectId
+const STRING_ID_COLLECTIONS = new Set([
+    'dashboard_settings',
+    'cms_about',
+    'cms_blog',
+    'cms_experiences',
+    'cms_home',
+    'cms_konami',
+    'cms_photography',
+    'cms_projects',
+    'cms_quotes',
+    'cms_research',
+]);
 
 class BackupVersionError extends Error {
     constructor(message, code) {
@@ -75,6 +90,19 @@ function migrateV1ToV2(backup) {
 
     for (const name of RETIRED_COLLECTIONS) delete collections[name];
 
+    // Plain-JSON backups (not Extended JSON) wrote ObjectIds as 24-character hex strings
+    const isExtendedJson = source.manifest && source.manifest.format === 'ejson';
+    if (!isExtendedJson) {
+        for (const [name, docs] of Object.entries(collections)) {
+            if (STRING_ID_COLLECTIONS.has(name) || name.startsWith('cms_')) continue;
+            collections[name] = docs.map((doc) =>
+                doc && typeof doc._id === 'string' && /^[0-9a-fA-F]{24}$/.test(doc._id)
+                    ? { ...doc, _id: { $oid: doc._id } }
+                    : doc
+            );
+        }
+    }
+
     if (Array.isArray(collections.cms_photography)) {
         collections.cms_photography = collections.cms_photography.map((doc) =>
             doc && isLegacyPhotographyData(doc.data) ? { ...doc, data: unifyLegacyPhotographyData(doc.data) } : doc
@@ -83,7 +111,7 @@ function migrateV1ToV2(backup) {
 
     const oldManifest = source.manifest && typeof source.manifest === 'object' ? source.manifest : {};
     return {
-        manifest: { ...oldManifest, version: 2 },
+        manifest: { ...oldManifest, format: 'ejson', version: 2 },
         settings: source.settings && !Array.isArray(source.settings) ? source.settings : null,
         collections,
     };
@@ -144,6 +172,7 @@ function migrateBackup(backup) {
 module.exports = {
     BACKUP_FORMAT_VERSION,
     RETIRED_COLLECTIONS,
+    STRING_ID_COLLECTIONS,
     BackupVersionError,
     getBackupVersion,
     migrateBackup,

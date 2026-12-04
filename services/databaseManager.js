@@ -5,22 +5,12 @@
  */
 
 const { connectToDatabase } = require('../lib/db');
-const { ObjectId, BSON } = require('mongodb');
+const { BSON } = require('mongodb');
 const { BACKUP_FORMAT_VERSION, RETIRED_COLLECTIONS, migrateBackup } = require('./backupMigrations');
+const { isInternalCollection, isRestorableCollectionName, getLastRestoreInfo, restoreCollectionsMap } = require('./backupRestore');
 
 // Standard MongoDB Atlas M0 free tier limit: 512 MB
 const DEFAULT_STORAGE_LIMIT_MB = 512;
-
-// Collections that use custom string IDs rather than auto-generated ObjectIds
-const STRING_ID_COLLECTIONS = new Set([
-    'dashboard_settings',
-    'cms_konami',
-    'cms_experiences',
-    'cms_projects',
-    'cms_quotes',
-    'cms_photography',
-    'cms_home',
-]);
 
 /**
  * Assign user-friendly categories and display names to collections
@@ -115,7 +105,7 @@ async function getDatabaseStats() {
 
     // 3. Query all collections
     const collectionsList = await db.listCollections().toArray();
-    const userCollections = collectionsList.filter((c) => !c.name.startsWith('system.'));
+    const userCollections = collectionsList.filter((c) => !isInternalCollection(c.name));
 
     let totalDocsCalculated = 0;
     const collectionsDetail = [];
@@ -197,231 +187,207 @@ async function getDatabaseStats() {
             version: BACKUP_FORMAT_VERSION,
             retiredCollections: RETIRED_COLLECTIONS,
         },
+        lastRestore: await getLastRestoreInfo().catch(() => null),
+    };
+}
+
+// Sign-in tokens for connected apps. Anyone holding them can act as you, so they are
+// left out of backups unless asked for. They are not needed to rebuild the site: apps
+// simply sign in again.
+const SENSITIVE_COLLECTIONS = new Set(['oauth_tokens', 'oauth_codes']);
+
+// Keep each downloaded page well under Vercel's 4.5 MB response limit
+const PAGE_BYTE_BUDGET = 1.5 * 1024 * 1024;
+const PAGE_MAX_DOCS = 2000;
+
+async function listBackupCollections(db, includeSensitive) {
+    const list = await db.listCollections({}, { nameOnly: true }).toArray();
+    return list
+        .map((c) => c.name)
+        .filter((name) => !isInternalCollection(name))
+        .filter((name) => includeSensitive || !SENSITIVE_COLLECTIONS.has(name))
+        .sort((a, b) => a.localeCompare(b));
+}
+
+async function getIndexSpecs(db, name) {
+    const indexes = await db.collection(name).indexes();
+    return indexes.filter((idx) => idx.name !== '_id_').map(({ v, ns, ...spec }) => spec);
+}
+
+async function getSettingsFallbackDoc() {
+    const { getDashboardSettings } = require('./settings');
+    const currentSettings = await getDashboardSettings();
+    return {
+        _id: 'data_sources',
+        calendar: currentSettings.calendar || {},
+        news: currentSettings.news || {},
+        weather: currentSettings.weather || {},
+        updatedAt: currentSettings.updatedAt || new Date().toISOString(),
     };
 }
 
 /**
- * Generate full database export with BSON Extended JSON serialization.
+ * First step of a backup download: what will be in it.
  */
-async function createDatabaseBackup({ includeSensitive = true } = {}) {
+async function getBackupManifest({ includeSensitive = false } = {}) {
     const db = await connectToDatabase();
-    const dbName = db.databaseName || process.env.MONGODB_DB || 'personal_dashboard';
-    const now = new Date();
-
-    const collectionsList = await db.listCollections().toArray();
-    const userCollections = collectionsList.filter((c) => !c.name.startsWith('system.'));
-    userCollections.sort((a, b) => a.name.localeCompare(b.name));
-
-    const collectionsData = {};
-    const collectionCounts = {};
-    let totalDocuments = 0;
-
-    for (const col of userCollections) {
-        const colName = col.name;
-        // Optionally omit sensitive tokens if requested
-        if (!includeSensitive && (colName === 'oauth_tokens' || colName === 'oauth_codes')) {
-            continue;
-        }
-
-        const rawDocs = await db.collection(colName).find({}).toArray();
-        // Convert to relaxed Extended JSON structure
-        const serializedDocs = BSON.EJSON.serialize(rawDocs, { relaxed: true });
-        collectionsData[colName] = serializedDocs;
-        collectionCounts[colName] = rawDocs.length;
-        totalDocuments += rawDocs.length;
+    const names = await listBackupCollections(db, includeSensitive);
+    const collections = [];
+    for (const name of names) {
+        collections.push({
+            name,
+            count: await db.collection(name).countDocuments(),
+            indexes: await getIndexSpecs(db, name),
+        });
+    }
+    if (!names.includes('dashboard_settings')) {
+        collections.push({ name: 'dashboard_settings', count: 0, indexes: [] });
     }
 
-    // Ensure dashboard_settings is always included in the backup
-    if (!collectionsData['dashboard_settings'] || collectionsData['dashboard_settings'].length === 0) {
-        try {
-            const { getDashboardSettings } = require('./settings');
-            const currentSettings = await getDashboardSettings();
-            const settingsDoc = {
-                _id: 'data_sources',
-                calendar: currentSettings.calendar || {},
-                news: currentSettings.news || {},
-                weather: currentSettings.weather || {},
-                updatedAt: currentSettings.updatedAt || new Date().toISOString(),
-            };
-            collectionsData['dashboard_settings'] = [settingsDoc];
-            collectionCounts['dashboard_settings'] = 1;
-            totalDocuments += 1;
-        } catch (_) {}
-    }
-
-    let currentSettings = null;
+    let settings = null;
     try {
         const { getDashboardSettings } = require('./settings');
-        currentSettings = await getDashboardSettings();
+        settings = await getDashboardSettings();
     } catch (_) {}
 
-    const manifest = {
-        version: BACKUP_FORMAT_VERSION,
-        exportedAt: now.toISOString(),
-        database: dbName,
-        totalCollections: Object.keys(collectionsData).length,
-        totalDocuments,
-        format: 'ejson',
-        collectionCounts,
-        includesSettings: true,
-    };
-
     return {
-        manifest,
-        settings: currentSettings,
-        collections: collectionsData,
+        version: BACKUP_FORMAT_VERSION,
+        format: 'ejson',
+        exportedAt: new Date().toISOString(),
+        database: db.databaseName || process.env.MONGODB_DB || 'personal_dashboard',
+        includesSensitive: Boolean(includeSensitive),
+        collections,
+        settings,
     };
 }
 
 /**
- * Revives a raw document from JSON / EJSON into native MongoDB types (ObjectId, Date, etc.)
+ * One page of one collection, in a stable order (by _id). `after` is the last _id of the
+ * previous page in canonical Extended JSON, so pages never skip or repeat documents.
  */
-function reviveDocument(colName, doc) {
-    if (!doc || typeof doc !== 'object') return doc;
-
-    // First use BSON.EJSON.deserialize if it contains EJSON types like $oid, $date
-    let deserialized;
-    try {
-        deserialized = BSON.EJSON.deserialize(doc);
-    } catch (_) {
-        deserialized = { ...doc };
+async function getBackupPage({ name, after = null, includeSensitive = false } = {}) {
+    if (!isRestorableCollectionName(name)) {
+        const err = new Error('Unknown collection.');
+        err.status = 400;
+        throw err;
     }
-
-    // If _id is a 24-character hex string and NOT a known string-id collection, convert to ObjectId
-    if (
-        !STRING_ID_COLLECTIONS.has(colName) &&
-        typeof deserialized._id === 'string' &&
-        /^[0-9a-fA-F]{24}$/.test(deserialized._id)
-    ) {
-        try {
-            deserialized._id = new ObjectId(deserialized._id);
-        } catch (_) {}
-    }
-
-    return deserialized;
-}
-
-/**
- * Restores MongoDB data from an uploaded backup.
- * Supports:
- * - mode = 'replace': replaces collections with backup documents
- * - mode = 'merge': updates/upserts documents by _id, preserving non-conflicting documents
- * - selectedCollections: array of collection names to restore, or null to restore all
- */
-async function restoreDatabaseBackup({ backup, mode = 'merge', selectedCollections = null } = {}) {
-    // Upgrade older backups to the current format before anything is written.
-    // Throws if the backup is newer than this code understands.
-    const migration = migrateBackup(backup);
-    const collectionsMap = migration.backup.collections;
-
-    const availableCollections = Object.keys(collectionsMap);
-    if (availableCollections.length === 0) {
-        throw new Error('Backup contains no collections to restore.');
+    if (!includeSensitive && SENSITIVE_COLLECTIONS.has(name)) {
+        return { docs: [], next: null };
     }
 
     const db = await connectToDatabase();
-    const targetCollections = (selectedCollections && Array.isArray(selectedCollections) && selectedCollections.length > 0)
-        ? availableCollections.filter((c) => selectedCollections.includes(c))
-        : availableCollections;
+    const filter = after ? { _id: { $gt: BSON.EJSON.parse(after, { relaxed: false }) } } : {};
+    const cursor = db.collection(name).find(filter).sort({ _id: 1 }).limit(PAGE_MAX_DOCS);
 
-    if (targetCollections.length === 0) {
+    const docs = [];
+    let bytes = 0;
+    let lastId = null;
+    let more = false;
+    for await (const doc of cursor) {
+        const serialized = BSON.EJSON.serialize(doc, { relaxed: true });
+        const size = JSON.stringify(serialized).length;
+        if (docs.length > 0 && bytes + size > PAGE_BYTE_BUDGET) {
+            more = true;
+            break;
+        }
+        docs.push(serialized);
+        bytes += size;
+        lastId = doc._id;
+    }
+    await cursor.close();
+    if (!more && docs.length === PAGE_MAX_DOCS) more = true;
+
+    // Always include the dashboard settings, even when they only exist as defaults
+    if (name === 'dashboard_settings' && !after && docs.length === 0) {
+        try {
+            docs.push(await getSettingsFallbackDoc());
+        } catch (_) {}
+    }
+
+    return {
+        docs,
+        next: more && lastId !== null ? BSON.EJSON.stringify(lastId, { relaxed: false }) : null,
+    };
+}
+
+/**
+ * Whole backup in one object. Used by scripts and the single-file endpoint; the admin page
+ * downloads page by page instead so large databases still work.
+ */
+async function createDatabaseBackup({ includeSensitive = false } = {}) {
+    const manifest = await getBackupManifest({ includeSensitive });
+    const collections = {};
+    const collectionCounts = {};
+    const indexes = {};
+    let totalDocuments = 0;
+    for (const col of manifest.collections) {
+        const docs = [];
+        let after = null;
+        do {
+            const page = await getBackupPage({ name: col.name, after, includeSensitive });
+            docs.push(...page.docs);
+            after = page.next;
+        } while (after);
+        collections[col.name] = docs;
+        collectionCounts[col.name] = docs.length;
+        indexes[col.name] = col.indexes;
+        totalDocuments += docs.length;
+    }
+
+    return {
+        manifest: {
+            version: manifest.version,
+            exportedAt: manifest.exportedAt,
+            database: manifest.database,
+            totalCollections: Object.keys(collections).length,
+            totalDocuments,
+            format: 'ejson',
+            collectionCounts,
+            indexes,
+            includesSensitive: manifest.includesSensitive,
+            includesSettings: true,
+        },
+        settings: manifest.settings,
+        collections,
+    };
+}
+
+/**
+ * Restores a whole backup in one call. Older backups are upgraded first; a backup from a
+ * newer version of the site is refused. Uses the same safe steps as the admin page.
+ */
+async function restoreDatabaseBackup({ backup, mode = 'merge', selectedCollections = null } = {}) {
+    const migration = migrateBackup(backup);
+    const collectionsMap = migration.backup.collections;
+    const available = Object.keys(collectionsMap).filter((name) => isRestorableCollectionName(name));
+    if (available.length === 0) {
+        throw new Error('Backup contains no collections to restore.');
+    }
+    const names = Array.isArray(selectedCollections) && selectedCollections.length > 0
+        ? available.filter((c) => selectedCollections.includes(c))
+        : available;
+    if (names.length === 0) {
         throw new Error('None of the selected collections were found in the backup.');
     }
 
-    const results = {
+    const result = await restoreCollectionsMap({
+        collectionsMap,
         mode,
+        names,
+        indexes: migration.backup.manifest?.indexes || {},
+    });
+    return {
+        ...result,
         backupVersion: migration.fromVersion,
         formatVersion: migration.toVersion,
         migrationsApplied: migration.steps,
-        collectionsRestored: 0,
-        totalDocumentsRestored: 0,
-        details: {},
     };
-
-    for (const colName of targetCollections) {
-        // Sanitize collection name
-        if (!/^[a-zA-Z0-9_-]+$/.test(colName) || colName.startsWith('system.')) {
-            continue;
-        }
-
-        const rawDocs = collectionsMap[colName];
-        if (!Array.isArray(rawDocs)) {
-            continue;
-        }
-
-        const revivedDocs = rawDocs.map((d) => reviveDocument(colName, d));
-        const collection = db.collection(colName);
-
-        if (mode === 'replace') {
-            // Delete all existing documents in collection
-            await collection.deleteMany({});
-            let insertedCount = 0;
-            if (revivedDocs.length > 0) {
-                const insertRes = await collection.insertMany(revivedDocs);
-                insertedCount = insertRes.insertedCount || revivedDocs.length;
-            }
-            results.details[colName] = {
-                status: 'replaced',
-                count: insertedCount,
-            };
-            results.totalDocumentsRestored += insertedCount;
-        } else {
-            // Merge mode: upsert each doc by _id if present
-            let upsertedCount = 0;
-            for (const doc of revivedDocs) {
-                if (doc._id != null) {
-                    await collection.replaceOne({ _id: doc._id }, doc, { upsert: true });
-                } else {
-                    await collection.insertOne(doc);
-                }
-                upsertedCount++;
-            }
-            results.details[colName] = {
-                status: 'merged',
-                count: upsertedCount,
-            };
-            results.totalDocumentsRestored += upsertedCount;
-        }
-
-        results.collectionsRestored++;
-    }
-
-    // Invalidate settings & downstream caches when dashboard_settings is restored
-    if (results.details['dashboard_settings']) {
-        try {
-            const { clearSettingsCache } = require('./settings');
-            if (typeof clearSettingsCache === 'function') {
-                clearSettingsCache();
-            }
-        } catch (_) {}
-
-        try {
-            const { clearCache } = require('./context');
-            if (typeof clearCache === 'function') {
-                clearCache();
-            }
-        } catch (_) {}
-
-        try {
-            const { clearNewsCache } = require('./news');
-            if (typeof clearNewsCache === 'function') {
-                clearNewsCache();
-            }
-        } catch (_) {}
-
-        try {
-            const { clearIcsCache } = require('./outlook');
-            if (typeof clearIcsCache === 'function') {
-                clearIcsCache();
-            }
-        } catch (_) {}
-    }
-
-    return results;
 }
 
 module.exports = {
     getDatabaseStats,
+    getBackupManifest,
+    getBackupPage,
     createDatabaseBackup,
     restoreDatabaseBackup,
     getCollectionMetadata,

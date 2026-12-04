@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { assistantApi } from '../../../utils/assistantApi';
+import {
+    downloadBackup,
+    findDamagedCollections,
+    getBackupVersion,
+    migrateBackup,
+    restoreBackup,
+    undoLastRestore,
+} from '../../../utils/backupClient';
 import { useContent } from '../../../utils/ContentContext';
 
 // Every collection the site stores, mapped to a category and a label key.
@@ -58,7 +66,9 @@ const DataSettingsTab = () => {
 
     // Backup export state
     const [downloadingBackup, setDownloadingBackup] = useState(false);
-    const [includeSensitive, setIncludeSensitive] = useState(true);
+    // Sign-in tokens stay out of backups unless asked for: anyone with the file could use them
+    const [includeSensitive, setIncludeSensitive] = useState(false);
+    const [downloadProgress, setDownloadProgress] = useState(null); // { done, total }
     const [backupMessage, setBackupMessage] = useState(null); // { type: 'success' | 'error', text: '' }
 
     // Backup restore state
@@ -72,6 +82,10 @@ const DataSettingsTab = () => {
     const [replaceConfirmText, setReplaceConfirmText] = useState('');
     const [restoring, setRestoring] = useState(false);
     const [restoreResult, setRestoreResult] = useState(null);
+    const [restoreProgress, setRestoreProgress] = useState(null); // { done, total }
+    const [safetyBackup, setSafetyBackup] = useState(true);
+    const [undoing, setUndoing] = useState(false);
+    const [undoResult, setUndoResult] = useState(null);
 
     // Collection explorer sorting
     const [sortField, setSortField] = useState('storageSize'); // 'name' | 'category' | 'documents' | 'dataSize' | 'storageSize'
@@ -103,7 +117,10 @@ const DataSettingsTab = () => {
         setDownloadingBackup(true);
         setBackupMessage(null);
         try {
-            const result = await assistantApi.downloadDatabaseBackup(includeSensitive);
+            const result = await downloadBackup({
+                includeSensitive,
+                onProgress: ({ done, total }) => setDownloadProgress({ done, total }),
+            });
             setBackupMessage({
                 type: 'success',
                 text: t('admin.settings.data.downloadSuccess', {
@@ -115,10 +132,11 @@ const DataSettingsTab = () => {
             console.error('Download backup failed:', err);
             setBackupMessage({
                 type: 'error',
-                text: err.message || t('admin.errors.requestFailed'),
+                text: t('admin.errors.requestFailed'),
             });
         } finally {
             setDownloadingBackup(false);
+            setDownloadProgress(null);
         }
     };
 
@@ -152,45 +170,37 @@ const DataSettingsTab = () => {
         setBackupFile(file);
 
         const reader = new FileReader();
-        reader.onload = (e) => {
+        reader.onload = async (e) => {
             try {
                 const text = e.target.result;
                 const json = JSON.parse(text);
-
-                // Backups made before versioning have no version and count as version 1
-                const backupVersion = Number(json.manifest?.version ?? 1);
-                const currentFormatVersion = stats?.backupFormat?.version;
-                if (currentFormatVersion && backupVersion > currentFormatVersion) {
-                    throw new Error(t('admin.ui.dataSettingsTab.backupTooNewError', {
-                        p0: formatNumber(backupVersion),
-                        p1: formatNumber(currentFormatVersion),
-                    }));
-                }
-                // The server drops retired collections when it upgrades the backup, so don't offer them
-                const retiredCollections = new Set(stats?.backupFormat?.retiredCollections || []);
-
-                // Support both { manifest, collections } and { collections } or direct map
-                const collectionsMap = json.collections || (json.manifest ? null : json);
-                if (!collectionsMap || typeof collectionsMap !== 'object' || Array.isArray(collectionsMap)) {
+                if (!json || typeof json !== 'object' || Array.isArray(json)) {
                     throw new Error(t('admin.settings.data.noCollectionsError'));
                 }
 
-                // If backup has top-level settings but no dashboard_settings collection, normalize it
-                if (!collectionsMap.dashboard_settings && json.settings) {
-                    collectionsMap.dashboard_settings = [
-                        {
-                            _id: 'data_sources',
-                            calendar: json.settings.calendar || {},
-                            news: json.settings.news || {},
-                            weather: json.settings.weather || {},
-                            updatedAt: json.settings.updatedAt || new Date().toISOString(),
-                        },
-                    ];
+                // Catch a damaged or edited file before anything else
+                const damaged = await findDamagedCollections(json);
+                if (damaged.length > 0) {
+                    throw new Error(t('admin.ui.dataSettingsTab.backupDamagedError', { p0: damaged.join(', ') }));
                 }
 
-                const collectionNames = Object.keys(collectionsMap).filter(
-                    (k) => Array.isArray(collectionsMap[k]) && !retiredCollections.has(k)
-                );
+                // Upgrade older backups to the current format; refuse ones from a newer site
+                const backupVersion = getBackupVersion(json);
+                let migrated;
+                try {
+                    migrated = migrateBackup(json);
+                } catch (err) {
+                    if (err.code === 'BACKUP_VERSION_TOO_NEW') {
+                        throw new Error(t('admin.ui.dataSettingsTab.backupTooNewError', {
+                            p0: formatNumber(backupVersion),
+                            p1: formatNumber(stats?.backupFormat?.version || backupVersion - 1),
+                        }));
+                    }
+                    throw new Error(t('admin.settings.data.invalidJsonError'));
+                }
+
+                const collectionsMap = migrated.backup.collections;
+                const collectionNames = Object.keys(collectionsMap);
                 if (collectionNames.length === 0) {
                     throw new Error(t('admin.settings.data.noCollectionsError'));
                 }
@@ -198,7 +208,6 @@ const DataSettingsTab = () => {
                 let totalDocs = 0;
                 const summary = {};
                 const initialSelected = {};
-
                 collectionNames.forEach((name) => {
                     const count = collectionsMap[name].length;
                     summary[name] = count;
@@ -206,11 +215,11 @@ const DataSettingsTab = () => {
                     initialSelected[name] = true;
                 });
 
-                setParsedBackup(json);
+                setParsedBackup(migrated.backup);
                 setSelectedCollections(initialSelected);
                 setRestorePreview({
-                    version: backupVersion,
-                    currentFormatVersion: currentFormatVersion || null,
+                    version: migrated.fromVersion,
+                    currentFormatVersion: migrated.toVersion,
                     exportedAt: json.manifest?.exportedAt || null,
                     database: json.manifest?.database || 'personal_dashboard',
                     collectionsCount: collectionNames.length,
@@ -219,7 +228,7 @@ const DataSettingsTab = () => {
                 });
             } catch (err) {
                 console.error('Error parsing backup file:', err);
-                setFileError(err.message || t('admin.settings.data.invalidJsonError'));
+                setFileError(err instanceof SyntaxError ? t('admin.settings.data.invalidJsonError') : (err.message || t('admin.settings.data.invalidJsonError')));
                 setBackupFile(null);
             }
         };
@@ -300,33 +309,78 @@ const DataSettingsTab = () => {
         setRestoring(true);
         setFileError('');
         setRestoreResult(null);
+        setUndoResult(null);
+
+        // Save the current data to a file first, so it is safe even outside this site
+        if (safetyBackup) {
+            try {
+                await downloadBackup({ includeSensitive: false, filenamePrefix: 'before-restore-backup' });
+            } catch (err) {
+                console.error('Safety backup failed:', err);
+                setRestoreResult({ type: 'error', message: t('admin.ui.dataSettingsTab.safetyBackupFailed') });
+                setRestoring(false);
+                return;
+            }
+        }
 
         try {
-            const res = await assistantApi.restoreDatabase({
+            const res = await restoreBackup({
                 backup: parsedBackup,
+                names: colsToRestore,
                 mode: restoreMode,
-                selectedCollections: colsToRestore,
+                onProgress: ({ done, total }) => setRestoreProgress({ done, total }),
             });
 
-            setRestoreResult({
-                type: 'success',
-                message: t('admin.settings.data.restoreSuccess', {
-                    cols: res.collectionsRestored,
-                    docs: res.totalDocumentsRestored,
-                }),
-                details: res.details,
-            });
-
-            // Automatically refresh stats after restore
-            fetchStats();
+            if (res.totalFailed > 0) {
+                setRestoreResult({
+                    type: 'error',
+                    message: t('admin.ui.dataSettingsTab.restorePartial', {
+                        p0: formatNumber(res.totalDocumentsRestored),
+                        p1: formatNumber(res.totalFailed),
+                    }),
+                });
+            } else {
+                setRestoreResult({
+                    type: 'success',
+                    message: t('admin.settings.data.restoreSuccess', {
+                        cols: formatNumber(res.collectionsRestored),
+                        docs: formatNumber(res.totalDocumentsRestored),
+                    }),
+                    details: res.details,
+                });
+            }
         } catch (err) {
             console.error('Database restore error:', err);
-            setRestoreResult({
-                type: 'error',
-                message: err.message || t('admin.settings.data.restoreFailed'),
-            });
+            const byCode = {
+                RESTORE_COUNT_MISMATCH: 'restoreCountMismatch',
+                RESTORE_WRITE_FAILED: 'restoreWriteFailed',
+                RESTORE_NOT_ACTIVE: 'restoreNotActive',
+            };
+            const key = byCode[err.code] || 'restoreCancelled';
+            setRestoreResult({ type: 'error', message: t(`admin.ui.dataSettingsTab.${key}`) });
         } finally {
             setRestoring(false);
+            setRestoreProgress(null);
+            // Refresh stats, which also brings in the undo option
+            fetchStats();
+        }
+    };
+
+    const handleUndoRestore = async () => {
+        const count = stats?.lastRestore?.collections?.length || 0;
+        if (!window.confirm(t('admin.ui.dataSettingsTab.undoRestoreConfirm', { p0: formatNumber(count) }))) return;
+        setUndoing(true);
+        setUndoResult(null);
+        try {
+            await undoLastRestore();
+            setUndoResult({ type: 'success', message: t('admin.ui.dataSettingsTab.undoRestoreSuccess') });
+            setRestoreResult(null);
+        } catch (err) {
+            console.error('Undo restore failed:', err);
+            setUndoResult({ type: 'error', message: t('admin.ui.dataSettingsTab.undoRestoreFailed') });
+        } finally {
+            setUndoing(false);
+            fetchStats();
         }
     };
 
@@ -550,7 +604,9 @@ const DataSettingsTab = () => {
                             </svg>
                             <span>
                                 {downloadingBackup
-                                    ? t('admin.settings.data.downloading')
+                                    ? (downloadProgress
+                                        ? t('admin.ui.dataSettingsTab.downloadProgress', { p0: formatNumber(Math.min(downloadProgress.done + 1, downloadProgress.total)), p1: formatNumber(downloadProgress.total) })
+                                        : t('admin.settings.data.downloading'))
                                     : t('admin.settings.data.downloadBtn')}
                             </span>
                         </button>
@@ -791,6 +847,16 @@ const DataSettingsTab = () => {
                                     )}
                                 </div>
 
+                                <label className="admin-data-checkbox-label">
+                                    <input
+                                        type="checkbox"
+                                        checked={safetyBackup}
+                                        onChange={(e) => setSafetyBackup(e.target.checked)}
+                                        disabled={restoring}
+                                    />
+                                    <span>{t('admin.ui.dataSettingsTab.safetyBackupLabel')}</span>
+                                </label>
+
                                 {/* Execute Restore Action */}
                                 <div className="admin-data-execute-restore-row">
                                     <button
@@ -809,7 +875,9 @@ const DataSettingsTab = () => {
                                         </svg>
                                         <span>
                                             {restoring
-                                                ? t('admin.settings.data.restoring')
+                                                ? (restoreProgress
+                                                    ? t('admin.ui.dataSettingsTab.restoreProgress', { p0: formatNumber(Math.min(restoreProgress.done + 1, restoreProgress.total)), p1: formatNumber(restoreProgress.total) })
+                                                    : t('admin.settings.data.restoring'))
                                                 : t('admin.settings.data.restoreBtn')}
                                         </span>
                                     </button>
@@ -828,6 +896,36 @@ const DataSettingsTab = () => {
                 {restoreResult && (
                     <div className={`admin-settings-alert ${restoreResult.type === 'success' ? 'is-success' : 'is-error'} admin-data-alert`}>
                         <span>{restoreResult.message}</span>
+                    </div>
+                )}
+
+                {stats?.lastRestore?.canUndo && (
+                    <div className="admin-data-undo-box">
+                        <div>
+                            <strong>{t('admin.ui.dataSettingsTab.lastRestoreTitle')}</strong>
+                            <p className="admin-settings-help-text">
+                                {t('admin.ui.dataSettingsTab.lastRestoreText', {
+                                    p0: formatNumber(stats.lastRestore.collections.length),
+                                    p1: stats.lastRestore.committedAt
+                                        ? `${formatDate(stats.lastRestore.committedAt)} ${formatTime(stats.lastRestore.committedAt)}`
+                                        : t('admin.ui.dataSettingsTab.unknownDate'),
+                                })}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            className="admin-settings-btn-secondary"
+                            onClick={handleUndoRestore}
+                            disabled={undoing || restoring}
+                        >
+                            {undoing ? t('admin.ui.dataSettingsTab.undoingRestore') : t('admin.ui.dataSettingsTab.undoRestoreBtn')}
+                        </button>
+                    </div>
+                )}
+
+                {undoResult && (
+                    <div className={`admin-settings-alert ${undoResult.type === 'success' ? 'is-success' : 'is-error'} admin-data-alert`}>
+                        <span>{undoResult.message}</span>
                     </div>
                 )}
             </div>
