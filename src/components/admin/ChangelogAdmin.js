@@ -19,16 +19,22 @@ const ChangelogAdmin = () => {
     const { t, language, formatDate, formatNumber } = useContent();
     const [area, setArea] = useState('all');
 
-    const usedAreas = useMemo(
-        () => CHANGELOG_AREAS.filter((a) => CHANGELOG.some((entry) => entry.area === a)),
-        []
-    );
+    // Areas that have entries, with how many each has
+    const areaCounts = useMemo(() => {
+        const counts = {};
+        CHANGELOG.forEach((entry) => {
+            counts[entry.area] = (counts[entry.area] || 0) + 1;
+        });
+        return counts;
+    }, []);
+    const usedAreas = CHANGELOG_AREAS.filter((a) => areaCounts[a]);
 
     const days = useMemo(
         () => groupByDate(area === 'all' ? CHANGELOG : CHANGELOG.filter((entry) => entry.area === area)),
         [area]
     );
 
+    const countLabel = (n) => (n === 1 ? t('admin.changelog.countOne') : t('admin.changelog.count', { count: formatNumber(n) }));
     const shown = days.reduce((sum, day) => sum + day.items.length, 0);
 
     return (
@@ -36,7 +42,7 @@ const ChangelogAdmin = () => {
             <div className="changelog">
                 <p className="changelog-subtitle">
                     {t('admin.changelog.subtitle')}
-                    <span className="changelog-count">{shown === 1 ? t('admin.changelog.countOne') : t('admin.changelog.count', { count: formatNumber(shown) })}</span>
+                    <span className="changelog-count">{countLabel(shown)}</span>
                 </p>
 
                 <div className="changelog-filters" role="group" aria-label={t('admin.changelog.title')}>
@@ -48,7 +54,11 @@ const ChangelogAdmin = () => {
                             aria-pressed={area === key}
                             onClick={() => setArea(key)}
                         >
+                            {key !== 'all' && <span className={`changelog-dot changelog-dot-${key}`} aria-hidden="true" />}
                             {key === 'all' ? t('admin.changelog.all') : t(`admin.changelog.areas.${key}`)}
+                            <span className="changelog-filter-count">
+                                {formatNumber(key === 'all' ? CHANGELOG.length : areaCounts[key])}
+                            </span>
                         </button>
                     ))}
                 </div>
@@ -61,11 +71,13 @@ const ChangelogAdmin = () => {
                             <li key={date} className="changelog-day">
                                 <h2 className="changelog-date">
                                     <time dateTime={date}>{formatDate(date, { month: 'long' })}</time>
+                                    <span className="changelog-date-count">{countLabel(items.length)}</span>
                                 </h2>
                                 <ul className="changelog-entries">
                                     {items.map((entry, i) => (
                                         <li key={`${date}-${i}`} className="changelog-entry">
-                                            <span className={`changelog-area changelog-area-${entry.area}`}>
+                                            <span className="changelog-area">
+                                                <span className={`changelog-dot changelog-dot-${entry.area}`} aria-hidden="true" />
                                                 {t(`admin.changelog.areas.${entry.area}`)}
                                             </span>
                                             <span className="changelog-text">{entry[language]}</span>

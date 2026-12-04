@@ -1,7 +1,7 @@
 /* Changelog page (/admin/changelog). Colors come from the admin theme tokens in admin-theme.css. */
 
 body .admin-page .changelog {
-    max-width: 820px;
+    max-width: 780px;
 }
 
 body .admin-page .changelog-subtitle {
@@ -10,30 +10,37 @@ body .admin-page .changelog-subtitle {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.5rem 0.75rem;
+    gap: 0.25rem 0.6rem;
 }
 
 body .admin-page .changelog-count {
     font-size: 0.85rem;
-    color: var(--ui-text-muted);
     opacity: 0.85;
 }
+
+/* ----- Area filters ----- */
 
 body .admin-page .changelog-filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
-    margin-bottom: 1.75rem;
+    gap: 0.35rem;
+    margin: 0 0 1.75rem;
 }
 
 body .admin-page .changelog-filter {
-    border: 1px solid var(--ui-border-input);
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid var(--ui-border);
     background: var(--ui-surface);
     color: var(--ui-text);
     border-radius: 999px;
-    padding: 0.3rem 0.8rem;
-    font-size: 0.85rem;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.82rem;
+    line-height: 1.4;
     cursor: pointer;
+    white-space: nowrap;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
@@ -46,106 +53,120 @@ body .admin-page .changelog-filter:focus-visible {
     box-shadow: var(--ui-focus-ring);
 }
 
+body .admin-page .changelog-filter-count {
+    font-size: 0.75rem;
+    color: var(--ui-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
 body .admin-page .changelog-filter.active {
     background: var(--ui-accent);
     border-color: var(--ui-accent);
     color: #ffffff;
 }
 
+body .admin-page .changelog-filter.active .changelog-filter-count {
+    color: rgba(255, 255, 255, 0.8);
+}
+
+body .admin-page .changelog-filter.active .changelog-dot {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+
+/* ----- Days ----- */
+
 body .admin-page .changelog-days {
     list-style: none;
     margin: 0;
     padding: 0;
-    position: relative;
 }
 
-/* Timeline rail */
-body .admin-page .changelog-days::before {
-    content: '';
-    position: absolute;
-    left: 5px;
-    top: 0.4rem;
-    bottom: 0.4rem;
-    width: 2px;
-    background: var(--ui-border);
-}
-
-body .admin-page .changelog-day {
-    position: relative;
-    padding-left: 1.75rem;
-    margin-bottom: 1.75rem;
-}
-
-body .admin-page .changelog-day::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.35rem;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--ui-surface);
-    border: 2px solid var(--ui-accent);
-    box-sizing: border-box;
+body .admin-page .changelog-day + .changelog-day {
+    margin-top: 1.75rem;
 }
 
 body .admin-page .changelog-date {
-    font-size: 1rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0 0 0.25rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--ui-border);
+    font-size: 0.95rem;
     font-weight: 600;
     color: var(--ui-text-strong);
-    margin: 0 0 0.6rem;
 }
+
+body .admin-page .changelog-date-count {
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--ui-text-muted);
+}
+
+/* ----- Entries ----- */
 
 body .admin-page .changelog-entries {
     list-style: none;
     margin: 0;
     padding: 0;
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-lg);
-    box-shadow: var(--ui-shadow);
 }
 
 body .admin-page .changelog-entry {
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    padding: 0.7rem 1rem;
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1rem;
+    padding: 0.55rem 0.25rem;
     color: var(--ui-text);
-    line-height: 1.5;
+    line-height: 1.55;
 }
 
 body .admin-page .changelog-entry + .changelog-entry {
-    border-top: 1px solid var(--ui-border);
+    border-top: 1px dashed var(--ui-border);
 }
 
 body .admin-page .changelog-area {
-    flex: 0 0 auto;
-    font-size: 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 1.55em; /* one line of entry text, so the label lines up with its first line */
+    font-size: 0.78rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    padding: 0.15rem 0.55rem;
-    border-radius: 999px;
-    background: var(--ui-accent-soft);
-    color: var(--ui-accent-text);
+    color: var(--ui-text-muted);
     white-space: nowrap;
-    min-width: 6.5rem;
-    text-align: center;
-    box-sizing: border-box;
 }
 
 body .admin-page .changelog-text {
-    flex: 1 1 auto;
     min-width: 0;
+    font-size: 0.95rem;
 }
+
+/* ----- Area colors (dots only, readable in light and dark) ----- */
+
+body .admin-page .changelog-dot {
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ui-text-muted);
+}
+
+body .admin-page .changelog-dot-site { background: #3b82f6; }
+body .admin-page .changelog-dot-admin { background: #64748b; }
+body .admin-page .changelog-dot-dashboard { background: #8b5cf6; }
+body .admin-page .changelog-dot-todo { background: #10b981; }
+body .admin-page .changelog-dot-notes { background: #f59e0b; }
+body .admin-page .changelog-dot-budget { background: #14b8a6; }
+body .admin-page .changelog-dot-networking { background: #ec4899; }
+body .admin-page .changelog-dot-cms { background: #0ea5e9; }
+body .admin-page .changelog-dot-konami { background: #ef4444; }
+body .admin-page .changelog-dot-data { background: #a16207; }
+body .admin-page .changelog-dot-mcp { background: #6366f1; }
 
 @media (max-width: 600px) {
     body .admin-page .changelog-entry {
-        flex-direction: column;
-        gap: 0.3rem;
-    }
-
-    body .admin-page .changelog-area {
-        min-width: 0;
+        grid-template-columns: 1fr;
+        gap: 0.15rem;
+        padding: 0.6rem 0;
     }
 }

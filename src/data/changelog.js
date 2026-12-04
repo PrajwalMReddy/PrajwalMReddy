@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-04',
         area: 'admin',
+        en: 'The changelog page is easier to scan: a colored dot for each area, counts on every filter and day, and a lighter list.',
+        kn: 'ಮಾರ್ಪಾಡುಗಳ ಪಟ್ಟಿಯ ಪುಟವನ್ನು ಈಗ ಸುಲಬವಾಗಿ ಓದಬಹುದು: ಪ್ರತಿ ಬಾಗಕ್ಕೂ ಒಂದು ಬಣ್ಣದ ಚುಕ್ಕೆ, ಪ್ರತಿ ಸೋಸಿ ಮತ್ತು ದಿನದ ಪಕ್ಕ ಎಣಿಕೆ, ಮತ್ತು ಹಗುರವಾದ ಪಟ್ಟಿ.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'admin',
         en: 'An admin address that does not exist now shows an admin "page not found" page with links to every admin page, instead of the public site\'s error page.',
         kn: 'ಇಲ್ಲದ ಆಡಳಿತ ವಿಳಾಸಕ್ಕೆ ಹೋದರೆ ಈಗ ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಜಾಲತಾಣದ ತಪ್ಪು ಪುಟದ ಬದಲು, ಎಲ್ಲಾ ಆಡಳಿತ ಪುಟಗಳ ಕೊಂಡಿಗಳಿರುವ ಆಡಳಿತದ "ಪುಟ ಸಿಗಲಿಲ್ಲ" ಪುಟ ಕಾಣುತ್ತದೆ.',
     },
