@@ -6,6 +6,7 @@
 
 const { connectToDatabase } = require('../lib/db');
 const { ObjectId, BSON } = require('mongodb');
+const { BACKUP_FORMAT_VERSION, RETIRED_COLLECTIONS, migrateBackup } = require('./backupMigrations');
 
 // Standard MongoDB Atlas M0 free tier limit: 512 MB
 const DEFAULT_STORAGE_LIMIT_MB = 512;
@@ -192,6 +193,10 @@ async function getDatabaseStats() {
         avgDocSizeFormatted: formatBytes(rawDbStats.avgObjSize || 0),
         collections: collectionsDetail,
         timestamp: new Date().toISOString(),
+        backupFormat: {
+            version: BACKUP_FORMAT_VERSION,
+            retiredCollections: RETIRED_COLLECTIONS,
+        },
     };
 }
 
@@ -251,7 +256,7 @@ async function createDatabaseBackup({ includeSensitive = true } = {}) {
     } catch (_) {}
 
     const manifest = {
-        version: 1,
+        version: BACKUP_FORMAT_VERSION,
         exportedAt: now.toISOString(),
         database: dbName,
         totalCollections: Object.keys(collectionsData).length,
@@ -304,32 +309,10 @@ function reviveDocument(colName, doc) {
  * - selectedCollections: array of collection names to restore, or null to restore all
  */
 async function restoreDatabaseBackup({ backup, mode = 'merge', selectedCollections = null } = {}) {
-    if (!backup || typeof backup !== 'object') {
-        throw new Error('Invalid backup payload: expected a JSON object.');
-    }
-
-    // Support either { manifest, collections } or direct { collections }
-    const collectionsMap = backup.collections || backup;
-    if (!collectionsMap || typeof collectionsMap !== 'object' || Array.isArray(collectionsMap)) {
-        throw new Error('Invalid backup format: missing "collections" map.');
-    }
-
-    // Normalize settings if provided as top-level property or under 'settings' key
-    if (!collectionsMap.dashboard_settings) {
-        if (Array.isArray(collectionsMap.settings)) {
-            collectionsMap.dashboard_settings = collectionsMap.settings;
-        } else if (backup.settings && typeof backup.settings === 'object') {
-            collectionsMap.dashboard_settings = [
-                {
-                    _id: 'data_sources',
-                    calendar: backup.settings.calendar || {},
-                    news: backup.settings.news || {},
-                    weather: backup.settings.weather || {},
-                    updatedAt: backup.settings.updatedAt || new Date().toISOString(),
-                },
-            ];
-        }
-    }
+    // Upgrade older backups to the current format before anything is written.
+    // Throws if the backup is newer than this code understands.
+    const migration = migrateBackup(backup);
+    const collectionsMap = migration.backup.collections;
 
     const availableCollections = Object.keys(collectionsMap);
     if (availableCollections.length === 0) {
@@ -347,6 +330,9 @@ async function restoreDatabaseBackup({ backup, mode = 'merge', selectedCollectio
 
     const results = {
         mode,
+        backupVersion: migration.fromVersion,
+        formatVersion: migration.toVersion,
+        migrationsApplied: migration.steps,
         collectionsRestored: 0,
         totalDocumentsRestored: 0,
         details: {},

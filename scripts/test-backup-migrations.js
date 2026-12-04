@@ -1,0 +1,122 @@
+/**
+ * Checks that every backup shape the site has ever produced upgrades to the current
+ * format. Run: node scripts/test-backup-migrations.js
+ * Add a case here whenever you add a migration in services/backupMigrations.js.
+ */
+const assert = require('assert');
+const {
+    BACKUP_FORMAT_VERSION,
+    MIGRATIONS,
+    getBackupVersion,
+    migrateBackup,
+} = require('../services/backupMigrations');
+
+let passed = 0;
+function test(name, fn) {
+    try {
+        fn();
+        passed++;
+        console.log(`  ok  ${name}`);
+    } catch (err) {
+        console.error(`  FAIL ${name}\n${err.stack}`);
+        process.exitCode = 1;
+    }
+}
+
+const settings = { calendar: { url: 'x' }, news: {}, weather: { city: 'y' }, updatedAt: '2025-01-01T00:00:00.000Z' };
+const todo = { _id: { $oid: '65a000000000000000000001' }, title: 'Task', createdAt: { $date: '2025-01-01T00:00:00Z' } };
+
+test('every version below the current one has a migration', () => {
+    for (let v = 1; v < BACKUP_FORMAT_VERSION; v++) {
+        assert.strictEqual(typeof MIGRATIONS[v], 'function', `missing MIGRATIONS[${v}]`);
+    }
+});
+
+test('backup without a version counts as version 1', () => {
+    assert.strictEqual(getBackupVersion({ collections: {} }), 1);
+    assert.strictEqual(getBackupVersion({ manifest: {} }), 1);
+});
+
+test('v1 { manifest, settings, collections } upgrades', () => {
+    const v1 = {
+        manifest: { version: 1, exportedAt: '2025-01-01T00:00:00.000Z', database: 'db' },
+        settings,
+        collections: { todos: [todo] },
+    };
+    const before = JSON.stringify(v1);
+    const { backup, fromVersion, toVersion, steps } = migrateBackup(v1);
+    assert.strictEqual(fromVersion, 1);
+    assert.strictEqual(toVersion, BACKUP_FORMAT_VERSION);
+    assert.strictEqual(steps.length, BACKUP_FORMAT_VERSION - 1);
+    assert.strictEqual(backup.manifest.version, BACKUP_FORMAT_VERSION);
+    assert.strictEqual(backup.manifest.exportedAt, '2025-01-01T00:00:00.000Z');
+    assert.deepStrictEqual(backup.collections.todos, [todo]);
+    assert.strictEqual(backup.collections.dashboard_settings[0]._id, 'data_sources');
+    assert.deepStrictEqual(backup.collections.dashboard_settings[0].weather, { city: 'y' });
+    assert.strictEqual(JSON.stringify(v1), before, 'input must not be changed');
+});
+
+test('v1 bare collection map upgrades', () => {
+    const { backup } = migrateBackup({ todos: [todo], settings: [{ _id: 'data_sources', news: {} }] });
+    assert.deepStrictEqual(backup.collections.todos, [todo]);
+    assert.strictEqual(backup.collections.dashboard_settings[0]._id, 'data_sources');
+    assert.strictEqual(backup.collections.settings, undefined, 'old "settings" collection is renamed');
+});
+
+test('v1 keeps an existing dashboard_settings over top-level settings', () => {
+    const stored = [{ _id: 'data_sources', news: { feeds: ['a'] } }];
+    const { backup } = migrateBackup({ manifest: { version: 1 }, settings, collections: { dashboard_settings: stored } });
+    assert.deepStrictEqual(backup.collections.dashboard_settings, stored);
+});
+
+test('v1 drops retired collections', () => {
+    const { backup } = migrateBackup({ collections: { cms_lexicon: [{}], cms_markdown: [{}], todos: [] } });
+    assert.deepStrictEqual(Object.keys(backup.collections).sort(), ['todos']);
+});
+
+test('v1 unifies old two-list photography', () => {
+    const { backup } = migrateBackup({
+        collections: {
+            cms_photography: [{
+                _id: 'current',
+                data: {
+                    en: [{ filename: 'a.jpg', title: 'Hill', date: 'May', location: { place: 'Ooty', lat: 1, lng: 2 } }],
+                    kn: [{ filename: 'a.jpg', title: 'ಬೆಟ್ಟ', date: 'ಮೇ', location: { place: 'ಊಟಿ' } }],
+                },
+            }],
+        },
+    });
+    const [photo] = backup.collections.cms_photography[0].data;
+    assert.strictEqual(photo.id, 'a');
+    assert.deepStrictEqual(photo.title, { en: 'Hill', kn: 'ಬೆಟ್ಟ' });
+    assert.deepStrictEqual(photo.location, { place: { en: 'Ooty', kn: 'ಊಟಿ' }, lat: 1, lng: 2 });
+});
+
+test('v1 leaves current photography alone', () => {
+    const data = [{ id: 'a', filename: 'a.jpg', title: { en: 'Hill', kn: 'ಬೆಟ್ಟ' } }];
+    const { backup } = migrateBackup({ collections: { cms_photography: [{ _id: 'current', data }] } });
+    assert.deepStrictEqual(backup.collections.cms_photography[0].data, data);
+});
+
+test('current-version backup passes through unchanged', () => {
+    const current = { manifest: { version: BACKUP_FORMAT_VERSION }, settings: null, collections: { todos: [todo] } };
+    const { backup, steps } = migrateBackup(current);
+    assert.deepStrictEqual(steps, []);
+    assert.strictEqual(backup, current);
+});
+
+test('newer backup is refused', () => {
+    assert.throws(
+        () => migrateBackup({ manifest: { version: BACKUP_FORMAT_VERSION + 1 }, collections: {} }),
+        (err) => err.name === 'BackupVersionError' && err.code === 'BACKUP_VERSION_TOO_NEW'
+    );
+});
+
+test('unreadable version is refused', () => {
+    assert.throws(
+        () => migrateBackup({ manifest: { version: 'abc' }, collections: {} }),
+        (err) => err.code === 'BACKUP_VERSION_INVALID'
+    );
+});
+
+console.log(`\n${passed} passed${process.exitCode ? ', some failed' : ''}`);

@@ -204,6 +204,9 @@ export const adminUi = {
                 storageIndex: 'Storage: {p0} | Index: {p1}',
                 uncompressedJsonPayload: 'Uncompressed JSON payload',
                 unknownDate: 'Unknown date',
+                backupFormatVersion: 'Format version',
+                backupOlderFormatNote: 'Made by an older version of the site. It will be upgraded to format version {p1} when restored.',
+                backupTooNewError: 'This backup was made by a newer version of the site (format version {p0}). This site can only restore up to format version {p1}.',
             },
             notesAdmin: {
                 backlinks: 'Backlinks',
@@ -571,6 +574,9 @@ export const adminUi = {
                 storageIndex: 'ಸಂಗ್ರಹಣೆ: {p0} | ಸೂಚಿ: {p1}',
                 uncompressedJsonPayload: 'ಕುಗ್ಗಿಸದ JSON ಮಾಹಿತಿ',
                 unknownDate: 'ಗೊತ್ತಿಲ್ಲದ ದಿನಾಂಕ',
+                backupFormatVersion: 'ರೂಪದ ಆವೃತ್ತಿ',
+                backupOlderFormatNote: 'ಇದನ್ನು ಜಾಲತಾಣದ ಹಳೆಯ ಆವೃತ್ತಿಯಲ್ಲಿ ಮಾಡಲಾಗಿದೆ. ಮರಳಿ ತರುವಾಗ ಇದನ್ನು ರೂಪದ ಆವೃತ್ತಿ {p1} ಕ್ಕೆ ಮೇಲ್ದರ್ಜೆಗೇರಿಸಲಾಗುತ್ತದೆ.',
+                backupTooNewError: 'ಈ ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಯನ್ನು ಜಾಲತಾಣದ ಹೊಸ ಆವೃತ್ತಿಯಲ್ಲಿ ಮಾಡಲಾಗಿದೆ (ರೂಪದ ಆವೃತ್ತಿ {p0}). ಈ ಜಾಲತಾಣ ರೂಪದ ಆವೃತ್ತಿ {p1} ರವರೆಗೆ ಮಾತ್ರ ಮರಳಿ ತರಬಲ್ಲದು.',
             },
             notesAdmin: {
                 backlinks: 'ಹಿಂಗೊಂಡಿಗಳು',

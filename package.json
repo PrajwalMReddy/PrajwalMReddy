@@ -12,7 +12,7 @@
     "hash-password": "node scripts/hash-password.js",
     "audit-db": "node scripts/audit-db.js",
     "export-db": "node scripts/export-mongodb.js",
-    "test": "node scripts/test-security.js",
+    "test": "node scripts/test-security.js && node scripts/test-backup-migrations.js",
     "mcp": "node mcp/server.mjs",
     "mcp:test": "node mcp/test-mcp.mjs",
     "mcp:test-remote": "node mcp/test-remote-mcp.mjs",

@@ -157,6 +157,18 @@ const DataSettingsTab = () => {
                 const text = e.target.result;
                 const json = JSON.parse(text);
 
+                // Backups made before versioning have no version and count as version 1
+                const backupVersion = Number(json.manifest?.version ?? 1);
+                const currentFormatVersion = stats?.backupFormat?.version;
+                if (currentFormatVersion && backupVersion > currentFormatVersion) {
+                    throw new Error(t('admin.ui.dataSettingsTab.backupTooNewError', {
+                        p0: formatNumber(backupVersion),
+                        p1: formatNumber(currentFormatVersion),
+                    }));
+                }
+                // The server drops retired collections when it upgrades the backup, so don't offer them
+                const retiredCollections = new Set(stats?.backupFormat?.retiredCollections || []);
+
                 // Support both { manifest, collections } and { collections } or direct map
                 const collectionsMap = json.collections || (json.manifest ? null : json);
                 if (!collectionsMap || typeof collectionsMap !== 'object' || Array.isArray(collectionsMap)) {
@@ -176,7 +188,9 @@ const DataSettingsTab = () => {
                     ];
                 }
 
-                const collectionNames = Object.keys(collectionsMap).filter((k) => Array.isArray(collectionsMap[k]));
+                const collectionNames = Object.keys(collectionsMap).filter(
+                    (k) => Array.isArray(collectionsMap[k]) && !retiredCollections.has(k)
+                );
                 if (collectionNames.length === 0) {
                     throw new Error(t('admin.settings.data.noCollectionsError'));
                 }
@@ -195,7 +209,8 @@ const DataSettingsTab = () => {
                 setParsedBackup(json);
                 setSelectedCollections(initialSelected);
                 setRestorePreview({
-                    version: json.manifest?.version || 1,
+                    version: backupVersion,
+                    currentFormatVersion: currentFormatVersion || null,
                     exportedAt: json.manifest?.exportedAt || null,
                     database: json.manifest?.database || 'personal_dashboard',
                     collectionsCount: collectionNames.length,
@@ -637,7 +652,19 @@ const DataSettingsTab = () => {
                                         <span className="admin-data-preview-label">{t('admin.settings.data.totalDocuments')}:</span>{' '}
                                         <span className="admin-data-preview-val">{t('admin.ui.dataSettingsTab.documentsCount', { p0: formatNumber(restorePreview.totalDocuments.toLocaleString('en-US')) })}</span>
                                     </div>
+                                    <div>
+                                        <span className="admin-data-preview-label">{t('admin.ui.dataSettingsTab.backupFormatVersion')}:</span>{' '}
+                                        <span className="admin-data-preview-val">{formatNumber(restorePreview.version)}</span>
+                                    </div>
                                 </div>
+                                {restorePreview.currentFormatVersion && restorePreview.version < restorePreview.currentFormatVersion && (
+                                    <p className="admin-settings-help-text">
+                                        {t('admin.ui.dataSettingsTab.backupOlderFormatNote', {
+                                            p0: formatNumber(restorePreview.version),
+                                            p1: formatNumber(restorePreview.currentFormatVersion),
+                                        })}
+                                    </p>
+                                )}
 
                                 {/* Collection Checkbox Selector */}
                                 <div className="admin-data-col-selector-section">
