@@ -5,7 +5,7 @@ export const logs = {
             researchMetaError: 'Error fetching research metadata:',
             researchContentError: 'Error fetching research content:',
             researchSlugError: 'Error fetching research article by slug:',
-            markdownParseError: 'Failed to parse assistant markdown:',
+            markdownParseError: 'Failed to parse markdown:',
             contentFetchError: '[ContentProvider] Error fetching {type}:',
             contentDynamicError: '[ContentProvider] Could not load dynamic content:',
             blogIndexError: '[blogUtils] Error fetching {path} index:',

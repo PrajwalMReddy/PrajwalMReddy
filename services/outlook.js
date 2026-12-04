@@ -2,7 +2,6 @@
  * Microsoft Outlook Service (Microsoft Graph API)
  * Handles:
  * - OAuth token refresh & caching for personal/work Microsoft accounts
- * - Reading inbox emails (unread/important messages, snippets, senders)
  * - Reading calendar events & schedule via calendarView (meetings, locations, times, attendees)
  * - Simulation fallback when keys are unconfigured
  */
@@ -42,7 +41,7 @@ async function getOutlookAccessToken() {
             client_id: clientId,
             refresh_token: refreshToken,
             grant_type: 'refresh_token',
-            scope: 'Mail.Read Calendars.Read offline_access User.Read Mail.Send',
+            scope: 'Calendars.Read offline_access User.Read',
         };
         if (clientSecret) {
             bodyParams.client_secret = clientSecret;
@@ -113,67 +112,6 @@ async function getOutlookUserProfile() {
 }
 
 /**
- * Send an Email via Microsoft Graph
- * Corresponds to sendMailAsync in Microsoft Graph Tutorial
- */
-async function sendOutlookEmail({ to, subject, body, isHtml = false }) {
-    const accessToken = await getOutlookAccessToken();
-
-    if (!accessToken) {
-        return {
-            sent: false,
-            simulated: true,
-            message: `Outlook credentials not active. Simulated sending email to ${to}: "${subject}"`,
-        };
-    }
-
-    try {
-        const res = await fetch('https://graph.microsoft.com/v1.0/me/sendMail', {
-            method: 'POST',
-            headers: {
-                Authorization: `Bearer ${accessToken}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                message: {
-                    subject,
-                    body: {
-                        contentType: isHtml ? 'HTML' : 'Text',
-                        content: body,
-                    },
-                    toRecipients: [
-                        {
-                            emailAddress: {
-                                address: to,
-                            },
-                        },
-                    ],
-                },
-                saveToSentItems: true,
-            }),
-        });
-
-        if (!res.ok) {
-            const errText = await res.text();
-            throw new Error(`Graph sendMail failed (${res.status}): ${errText}`);
-        }
-
-        return {
-            sent: true,
-            to,
-            subject,
-            message: `Email successfully sent to ${to} via Microsoft Graph.`,
-        };
-    } catch (err) {
-        console.error('Outlook Service: sendOutlookEmail error:', err.message);
-        return {
-            sent: false,
-            error: err.message,
-        };
-    }
-}
-
-/**
  * Initiate Device Code Flow for OAuth Authentication
  * Allows seamless sign-in via https://microsoft.com/devicelogin without redirect URI headaches
  */
@@ -190,7 +128,7 @@ async function initiateDeviceCodeFlow(clientIdOverride = null) {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
             client_id: clientId,
-            scope: 'Mail.Read Calendars.Read offline_access User.Read Mail.Send',
+            scope: 'Calendars.Read offline_access User.Read',
         }),
     });
 
@@ -234,7 +172,7 @@ function getOutlookAuthUrl(redirectUri) {
     const tenantId = process.env.MS_GRAPH_TENANT_ID || process.env.OUTLOOK_TENANT_ID || 'common';
     if (!clientId) return null;
 
-    const scopes = encodeURIComponent('Mail.Read Calendars.Read offline_access User.Read');
+    const scopes = encodeURIComponent('Calendars.Read offline_access User.Read');
     const redirect = encodeURIComponent(redirectUri);
     return `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/authorize?client_id=${clientId}&response_type=code&redirect_uri=${redirect}&response_mode=query&scope=${scopes}&state=outlook_auth`;
 }
@@ -270,92 +208,6 @@ async function exchangeCodeForTokens(code, redirectUri) {
     }
 
     return await res.json();
-}
-
-/**
- * Fetch Outlook Emails (Inbox)
- */
-async function fetchOutlookEmails(maxResults = 8) {
-    const accessToken = await getOutlookAccessToken();
-
-    if (!accessToken) {
-        // Return simulated snapshot if not configured yet
-        return {
-            configured: false,
-            provider: 'outlook',
-            status: 'Outlook integration ready. Set MS_GRAPH_CLIENT_ID and MS_GRAPH_REFRESH_TOKEN in .env',
-            unreadCount: 2,
-            importantCount: 1,
-            messages: [
-                {
-                    id: 'sim_email_1',
-                    from: 'University Registrar <registrar@university.edu>',
-                    subject: 'Action Required: Fall Registration Verification & Degree Audit',
-                    date: new Date(Date.now() - 2 * 3600000).toISOString(),
-                    snippet: 'Please verify your final course registration and submit any elective prerequisite exemptions by Friday.',
-                    isUnread: true,
-                    isImportant: true,
-                },
-                {
-                    id: 'sim_email_2',
-                    from: 'GitHub Notifications <notifications@github.com>',
-                    subject: '[PersonalWebsite] Security & Dependabot Advisory Update',
-                    date: new Date(Date.now() - 5 * 3600000).toISOString(),
-                    snippet: 'Your repository has 0 critical vulnerabilities. Webpack build pipeline is healthy.',
-                    isUnread: true,
-                    isImportant: false,
-                },
-            ],
-        };
-    }
-
-    try {
-        const url = `https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?$filter=isRead eq false&$top=${maxResults}&$select=id,subject,from,receivedDateTime,bodyPreview,importance,isRead,hasAttachments,webLink&$orderby=receivedDateTime desc`;
-        const res = await fetch(url, {
-            headers: {
-                Authorization: `Bearer ${accessToken}`,
-                Prefer: 'outlook.body-type="text"',
-            },
-        });
-
-        if (!res.ok) {
-            const errText = await res.text();
-            throw new Error(`Microsoft Graph API error (${res.status}): ${errText}`);
-        }
-
-        const data = await res.json();
-        const rawMessages = data.value || [];
-
-        const messages = rawMessages.map((m) => ({
-            id: m.id,
-            from: m.from ? `${m.from.emailAddress.name || ''} <${m.from.emailAddress.address || ''}>`.trim() : 'Unknown Sender',
-            subject: m.subject || '(No Subject)',
-            date: m.receivedDateTime,
-            snippet: m.bodyPreview ? m.bodyPreview.slice(0, 180) : '',
-            isUnread: !m.isRead,
-            isImportant: m.importance === 'high',
-            hasAttachments: Boolean(m.hasAttachments),
-            webLink: m.webLink,
-        }));
-
-        return {
-            configured: true,
-            provider: 'outlook',
-            unreadCount: messages.length,
-            importantCount: messages.filter((m) => m.isImportant).length,
-            messages,
-        };
-    } catch (err) {
-        console.error('Outlook Service: fetchOutlookEmails error:', err.message);
-        return {
-            configured: true,
-            provider: 'outlook',
-            error: err.message,
-            unreadCount: 0,
-            importantCount: 0,
-            messages: [],
-        };
-    }
 }
 
 const { getDashboardSettings } = require('./settings');
@@ -1089,12 +941,10 @@ async function fetchOutlookCalendar(timeframe = 'upcoming', forceFresh = false) 
 module.exports = {
     getOutlookAccessToken,
     getOutlookUserProfile,
-    sendOutlookEmail,
     initiateDeviceCodeFlow,
     pollDeviceCodeToken,
     getOutlookAuthUrl,
     exchangeCodeForTokens,
-    fetchOutlookEmails,
     fetchOutlookCalendar,
     clearIcsCache,
 };

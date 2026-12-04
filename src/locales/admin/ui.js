@@ -1,4 +1,4 @@
-// Admin UI strings: accessibility labels, validation messages, assistant copy,
+// Admin UI strings: accessibility labels, validation messages,
 // example placeholders and other text that used to be written inline in components.
 // Merged deeply into the admin locale tree (see ./index.js), so nested sections here
 // extend the existing sections rather than replacing them. Keep en and kn in step.
@@ -152,7 +152,6 @@ export const adminUi = {
                     reminders: 'Reminders',
                     networking: 'Networking',
                     budget: 'Budget',
-                    assistant: 'Assistant',
                     access: 'OAuth & MCP',
                     settings: 'Settings',
                     other: 'Other',
@@ -167,9 +166,6 @@ export const adminUi = {
                     budget_plans: 'Ayana plans',
                     networking_people: 'Contacts',
                     networking_interactions: 'Interactions',
-                    assistant_alerts: 'Alerts',
-                    assistant_digests: 'Digests',
-                    assistant_confirmations: 'Confirmations',
                     oauth_clients: 'Connected apps',
                     oauth_codes: 'Sign-in codes',
                     oauth_tokens: 'Access tokens',
@@ -533,7 +529,6 @@ export const adminUi = {
                     reminders: 'ನೆನಪುಗಳು',
                     networking: 'ನಂಟುಗಳು',
                     budget: 'ಮುಂಗಡಪತ್ರ',
-                    assistant: 'ಸಹಾಯಕ',
                     access: 'OAuth ಮತ್ತು MCP',
                     settings: 'ಅಳವಡಿಕೆಗಳು',
                     other: 'ಇತರೆ',
@@ -548,9 +543,6 @@ export const adminUi = {
                     budget_plans: 'ಆಯನದ ಹಮ್ಮುಗೆಗಳು',
                     networking_people: 'ಸಂಪರ್ಕಗಳು',
                     networking_interactions: 'ಮಾತುಕತೆಗಳು',
-                    assistant_alerts: 'ಎಚ್ಚರಿಕೆಗಳು',
-                    assistant_digests: 'ಸಾರಾಂಶಗಳು',
-                    assistant_confirmations: 'ಒಪ್ಪಿಗೆಗಳು',
                     oauth_clients: 'ಜೋಡಿಸಿದ ತಂತ್ರಾಂಶಗಳು',
                     oauth_codes: 'ಪ್ರವೇಶ ಸಂಕೇತಗಳು',
                     oauth_tokens: 'ಪ್ರವೇಶ ಕೀಲಿಗಳು',

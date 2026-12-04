@@ -105,6 +105,14 @@ test('v1 renames the old budgetPlans collection', () => {
     assert.strictEqual(backup.collections.budgetPlans, undefined);
 });
 
+test('v2 backups lose the removed assistant collections', () => {
+    const v2 = { manifest: { version: 2, format: 'ejson' }, collections: { todos: [todo], assistant_digests: [{}], assistant_alerts: [{}], assistant_confirmations: [{}] } };
+    const { backup, steps } = migrateBackup(v2);
+    assert.deepStrictEqual(steps, ['2→3']);
+    assert.deepStrictEqual(Object.keys(backup.collections), ['todos']);
+    assert.strictEqual(v2.collections.assistant_digests.length, 1, 'input must not be changed');
+});
+
 test('current-version backup passes through unchanged', () => {
     const current = { manifest: { version: BACKUP_FORMAT_VERSION }, settings: null, collections: { todos: [todo] } };
     const { backup, steps } = migrateBackup(current);

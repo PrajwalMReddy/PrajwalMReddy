@@ -63,11 +63,6 @@ const routeMap = {
     '/api/networking/people': '../lib/api-handlers/networking',
     '/api/networking/interactions': '../lib/api-handlers/networking/interactions',
     '/api/assistant': '../lib/api-handlers/assistant',
-    '/api/assistant/chat': '../lib/api-handlers/assistant',
-    '/api/assistant/digest': '../lib/api-handlers/assistant',
-    '/api/assistant/alerts': '../lib/api-handlers/assistant',
-    '/api/assistant/confirm': '../lib/api-handlers/assistant',
-    '/api/assistant/context': '../lib/api-handlers/assistant',
     '/api/assistant/news': '../lib/api-handlers/assistant',
 };
 
@@ -325,27 +320,9 @@ server.listen(port, () => {
     console.log(
         `Local API server listening on http://localhost:${port}`
     );
-
-    if (process.env.ENABLE_CRON_JOBS !== 'false') {
-        try {
-            const { startDigestCron } = require('../jobs/digest');
-            const { startAlertsCron } = require('../jobs/alerts');
-            startDigestCron();
-            startAlertsCron();
-        } catch (cronErr) {
-            console.warn('[Dev Server] Could not initialize cron jobs:', cronErr.message);
-        }
-    }
 });
 
 async function gracefulShutdown() {
-    try {
-        const { stopDigestCron } = require('../jobs/digest');
-        const { stopAlertsCron } = require('../jobs/alerts');
-        stopDigestCron();
-        stopAlertsCron();
-    } catch (_) {}
-
     if (global.__mongoState && global.__mongoState.cachedClient) {
         try {
             await global.__mongoState.cachedClient.close();

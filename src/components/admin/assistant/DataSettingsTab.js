@@ -21,9 +21,6 @@ const KNOWN_COLLECTIONS = {
     budget_plans: 'budget',
     networking_people: 'networking',
     networking_interactions: 'networking',
-    assistant_alerts: 'assistant',
-    assistant_digests: 'assistant',
-    assistant_confirmations: 'assistant',
     oauth_clients: 'access',
     oauth_codes: 'access',
     oauth_tokens: 'access',
@@ -33,7 +30,6 @@ const KNOWN_COLLECTIONS = {
 const PREFIX_CATEGORIES = [
     ['cms_', 'content'],
     ['networking_', 'networking'],
-    ['assistant_', 'assistant'],
     ['oauth_', 'access'],
 ];
 

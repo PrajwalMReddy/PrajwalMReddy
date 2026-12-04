@@ -19,10 +19,17 @@
 
 const { isLegacyPhotographyData, unifyLegacyPhotographyData } = require('../lib/photographyFormat');
 
-const BACKUP_FORMAT_VERSION = 2;
+const BACKUP_FORMAT_VERSION = 3;
 
 // Collections that no longer exist. Restoring them would bring back dead data.
-const RETIRED_COLLECTIONS = ['cms_lexicon', 'cms_markdown'];
+const RETIRED_COLLECTIONS = [
+    'cms_lexicon',
+    'cms_markdown',
+    // The AI assistant (chat, morning digests, alerts) was removed in December 2026
+    'assistant_alerts',
+    'assistant_confirmations',
+    'assistant_digests',
+];
 
 // Collections whose _id is a chosen string, not an ObjectId
 const STRING_ID_COLLECTIONS = new Set([
@@ -123,9 +130,19 @@ function migrateV1ToV2(backup) {
     };
 }
 
+/**
+ * Version 2 → 3: the AI assistant was removed, so its collections are dropped.
+ */
+function migrateV2ToV3(backup) {
+    const collections = { ...(backup.collections || {}) };
+    for (const name of RETIRED_COLLECTIONS) delete collections[name];
+    return { ...backup, manifest: { ...(backup.manifest || {}), version: 3 }, collections };
+}
+
 // MIGRATIONS[n] upgrades a backup from version n to version n + 1
 const MIGRATIONS = {
     1: migrateV1ToV2,
+    2: migrateV2ToV3,
 };
 
 /**
