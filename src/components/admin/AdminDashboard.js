@@ -1,11 +1,11 @@
 import React, { useState, useCallback } from 'react';
 import AdminLayout from './AdminLayout';
-import UpcomingEvents from './assistant/UpcomingEvents';
-import ExecutiveBriefing from './assistant/ExecutiveBriefing';
-import WeatherWidget from './assistant/WeatherWidget';
+import UpcomingEvents from './dashboard/UpcomingEvents';
+import ExecutiveBriefing from './dashboard/ExecutiveBriefing';
+import WeatherWidget from './dashboard/WeatherWidget';
 import PinnedNotesDashboard from './dashboard/PinnedNotesDashboard';
 import TodayReminders from './dashboard/TodayReminders';
-import DashboardSettingsModal from './assistant/DashboardSettingsModal';
+import DashboardSettingsModal from './dashboard/DashboardSettingsModal';
 import { useContent } from '../../utils/ContentContext';
 
 const AdminDashboard = () => {

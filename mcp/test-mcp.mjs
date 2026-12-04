@@ -1,31 +1,309 @@
-import { connectToDatabase, closeDatabase } from './db.mjs';
+/**
+ * End-to-end check of both MCP servers: sign-in (OAuth), the JSON-RPC transport at /api/mcp,
+ * every tool, resource and prompt, and the local stdio server.
+ * Run: npm run mcp:test
+ *
+ * Uses a throwaway database (TEST_DB below) and drops it afterwards; it never touches the
+ * site's own data. Needs MONGODB_URI and JWT_SECRET in .env.
+ */
+import assert from 'assert';
+import { createRequire } from 'module';
+import path from 'path';
+import { fileURLToPath } from 'url';
 
-async function testConnection() {
-    console.log('--- Testing MCP Database & Server Connectivity ---');
+const require = createRequire(import.meta.url);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+require('dotenv').config({ path: path.join(root, '.env'), quiet: true });
+
+const TEST_DB = 'mcp_selftest_tmp';
+process.env.MONGODB_DB = TEST_DB;
+process.env.MCP_SECRET_KEY = process.env.MCP_SECRET_KEY || 'mcp-selftest-key';
+
+const apiIndex = require('../api/index.js');
+const { connectToDatabase } = require('../lib/db.js');
+const { createToken, COOKIE_NAME } = require('../lib/auth.js');
+
+let passed = 0;
+async function test(name, fn) {
     try {
-        const db = await connectToDatabase();
-        console.log('✅ Successfully connected to MongoDB database:', db.databaseName);
-
-        const collections = await db.listCollections().toArray();
-        console.log('✅ Available collections:', collections.map(c => c.name).join(', '));
-
-        const notesCount = await db.collection('notes').countDocuments();
-        const todosCount = await db.collection('todos').countDocuments();
-        const expensesCount = await db.collection('expenses').countDocuments();
-        const contactsCount = await db.collection('networking_people').countDocuments();
-
-        console.log(`📊 Statistics:`);
-        console.log(`   - Notes: ${notesCount}`);
-        console.log(`   - Todos: ${todosCount}`);
-        console.log(`   - Expenses: ${expensesCount}`);
-        console.log(`   - Contacts: ${contactsCount}`);
-
-        console.log('✅ All MCP data sources accessible!');
+        await fn();
+        passed++;
+        console.log(`  ok  ${name}`);
     } catch (err) {
-        console.error('❌ Error during test:', err.message);
-    } finally {
-        await closeDatabase();
+        console.error(`  FAIL ${name}\n${err.stack}`);
+        process.exitCode = 1;
     }
 }
 
-testConnection();
+async function call(method, url, { headers = {}, body } = {}) {
+    let statusCode = 200;
+    let text = '';
+    const resHeaders = {};
+    const req = {
+        method,
+        url,
+        headers: { host: 'www.example.test', 'x-forwarded-proto': 'https', ...headers },
+        body,
+        socket: { remoteAddress: '127.0.0.1' },
+        on() {},
+    };
+    const res = {
+        headersSent: false,
+        setHeader: (k, v) => { resHeaders[k.toLowerCase()] = v; },
+        getHeader: (k) => resHeaders[k.toLowerCase()],
+        status(code) { statusCode = code; return res; },
+        writeHead(code, h = {}) { statusCode = code; Object.entries(h).forEach(([k, v]) => { resHeaders[k.toLowerCase()] = v; }); return res; },
+        json(data) { text = JSON.stringify(data); return res; },
+        send(data) { text = typeof data === 'string' ? data : JSON.stringify(data); return res; },
+        redirect(code, loc) { statusCode = code; resHeaders.location = loc; return res; },
+        write(chunk) { text += chunk; },
+        end(data) { if (data) text += data; return res; },
+    };
+    await apiIndex(req, res);
+    let data = text;
+    try { data = text ? JSON.parse(text) : null; } catch (_) { /* html or sse */ }
+    return { status: statusCode, headers: resHeaders, data };
+}
+
+const session = { cookie: `${COOKIE_NAME}=${createToken()}` };
+let rpcId = 0;
+async function rpc(method, params, headers = session) {
+    const res = await call('POST', '/api/mcp', { headers, body: { jsonrpc: '2.0', id: ++rpcId, method, params } });
+    assert.strictEqual(res.status, 200, JSON.stringify(res.data));
+    assert.ok(!res.data.error, JSON.stringify(res.data.error));
+    return res.data.result;
+}
+async function tool(name, args = {}) {
+    const result = await rpc('tools/call', { name, arguments: args });
+    const text = result.content[0].text;
+    if (result.isError) throw new Error(`${name} failed: ${text}`);
+    return JSON.parse(text);
+}
+async function toolError(name, args = {}) {
+    const result = await rpc('tools/call', { name, arguments: args });
+    assert.ok(result.isError, `${name} should have failed`);
+    return result.content[0].text;
+}
+
+const db = await connectToDatabase();
+assert.strictEqual(db.databaseName, TEST_DB, 'refusing to run against a non-test database');
+await db.dropDatabase();
+
+try {
+    // ----- Transport and sign-in -----
+    await test('server description is public; everything else needs sign-in', async () => {
+        const info = await call('GET', '/.well-known/mcp');
+        assert.strictEqual(info.status, 200);
+        assert.ok(info.data.tools.includes('log_interaction'));
+        const denied = await call('POST', '/api/mcp', { body: { jsonrpc: '2.0', id: 1, method: 'tools/list' } });
+        assert.strictEqual(denied.status, 401);
+        assert.match(denied.headers['www-authenticate'], /resource_metadata=/);
+    });
+
+    await test('OAuth: discovery, registration, approval, token, then MCP with the token', async () => {
+        const meta = await call('GET', '/.well-known/oauth-authorization-server');
+        assert.strictEqual(meta.data.token_endpoint, 'https://www.example.test/api/mcp/token');
+        const resourceMeta = await call('GET', '/.well-known/oauth-protected-resource/api/mcp');
+        assert.strictEqual(resourceMeta.status, 200);
+
+        const redirect = 'https://claude.ai/api/mcp/auth_callback';
+        const reg = await call('POST', '/api/mcp/register', { body: { client_name: 'Self-test', redirect_uris: [redirect] } });
+        assert.ok(reg.data.client_id, JSON.stringify(reg.data));
+
+        const approve = await call('POST', '/api/mcp/authorize', {
+            body: { client_id: reg.data.client_id, redirect_uri: redirect, state: 's1', approved: 'true', secret_key: process.env.MCP_SECRET_KEY },
+        });
+        const location = approve.headers.location || approve.data?.redirect_url;
+        assert.ok(location, `no redirect: ${JSON.stringify(approve.data).slice(0, 200)}`);
+        const code = new URL(location).searchParams.get('code');
+        assert.ok(code);
+
+        const token = await call('POST', '/api/mcp/token', {
+            body: { grant_type: 'authorization_code', code, redirect_uri: redirect, client_id: reg.data.client_id },
+        });
+        assert.ok(token.data.access_token, JSON.stringify(token.data));
+        const result = await rpc('tools/list', {}, { authorization: `Bearer ${token.data.access_token}` });
+        assert.ok(result.tools.length > 20);
+    });
+
+    await test('API key as Bearer token and x-api-key both work; a wrong key does not', async () => {
+        await rpc('ping', {}, { authorization: `Bearer ${process.env.MCP_SECRET_KEY}` });
+        await rpc('ping', {}, { 'x-api-key': process.env.MCP_SECRET_KEY });
+        const bad = await call('POST', '/api/mcp', { headers: { authorization: 'Bearer nope' }, body: { jsonrpc: '2.0', id: 1, method: 'ping' } });
+        assert.strictEqual(bad.status, 401);
+    });
+
+    await test('initialize agrees on a protocol version; notifications get 202 and no body', async () => {
+        const init = await rpc('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 't', version: '1' } });
+        assert.strictEqual(init.protocolVersion, '2025-03-26');
+        const old = await rpc('initialize', { protocolVersion: '1999-01-01' });
+        assert.strictEqual(old.protocolVersion, '2025-06-18');
+        const note = await call('POST', '/api/mcp', { headers: session, body: { jsonrpc: '2.0', method: 'notifications/initialized' } });
+        assert.strictEqual(note.status, 202);
+        const unknown = await call('POST', '/api/mcp', { headers: session, body: { jsonrpc: '2.0', id: 9, method: 'nope' } });
+        assert.strictEqual(unknown.data.error.code, -32601);
+    });
+
+    await test('every tool has a description and an object schema', async () => {
+        const { tools } = await rpc('tools/list', {});
+        for (const t of tools) {
+            assert.ok(t.description.length > 10, t.name);
+            assert.strictEqual(t.inputSchema.type, 'object', t.name);
+        }
+        assert.match(await toolError('no_such_tool'), /Unknown tool/);
+    });
+
+    // ----- Notes -----
+    await test('notes: create, search, update body, get, archive, delete', async () => {
+        const { created } = await tool('create_note', { title: 'Trip plan', content: '# Kyoto\nTemples and **food**', folder: 'Travel/Japan', pinned: true });
+        assert.strictEqual(created.folder, 'Travel/Japan');
+        const found = await tool('search_notes', { query: 'temples', folder: 'Travel' });
+        assert.strictEqual(found.total, 1);
+        assert.ok(found.notes[0].snippet.includes('Temples'));
+
+        // A note edited on the website has blocks; a new body from MCP must replace them
+        await db.collection('notes').updateOne({ title: 'Trip plan' }, { $set: { blocks: [{ id: 'b1', type: 'text', text: 'old' }] } });
+        const { updated } = await tool('update_note', { id: created.id, content: 'New body' });
+        assert.strictEqual(updated.content, 'New body');
+        assert.strictEqual((await db.collection('notes').findOne({ title: 'Trip plan' })).blocks, null);
+
+        const byTitle = await tool('get_note', { title: 'trip plan' });
+        assert.strictEqual(byTitle.id, created.id);
+        await tool('update_note', { id: created.id, archived: true });
+        assert.strictEqual((await tool('search_notes', {})).total, 0);
+        assert.strictEqual((await tool('search_notes', { includeArchived: true })).total, 1);
+        await tool('delete_note', { id: created.id });
+        assert.match(await toolError('get_note', { id: created.id }), /No note/);
+        assert.match(await toolError('create_note', { title: '  ' }), /title is required/);
+    });
+
+    // ----- Tasks -----
+    await test('tasks: create, list with filters, complete, clear a date, delete', async () => {
+        const { created } = await tool('create_todo', { title: 'File taxes', priority: 'high', dueDate: '2026-04-15', tags: ['Money'], estimatedTime: 60 });
+        assert.strictEqual(created.dueDate, '2026-04-15');
+        await tool('create_todo', { title: 'Water plants', scheduledAt: '2026-04-10' });
+        assert.strictEqual((await tool('list_todos', {})).total, 2);
+        assert.strictEqual((await tool('list_todos', { tag: 'money' })).total, 1);
+        assert.strictEqual((await tool('list_todos', { dueBefore: '2026-04-30' })).total, 1);
+        const done = await tool('update_todo', { id: created.id, completed: true, dueDate: null });
+        assert.strictEqual(done.updated.completed, true);
+        assert.strictEqual(done.updated.dueDate, null);
+        assert.strictEqual((await tool('list_todos', { completed: true })).total, 1);
+        await tool('delete_todo', { id: created.id });
+        assert.strictEqual((await tool('list_todos', { completed: true })).total, 0);
+        assert.match(await toolError('update_todo', { id: 'abc', title: 'x' }), /valid task id/);
+    });
+
+    await test('a weekly task appears as dated occurrences, not as its template', async () => {
+        await tool('create_todo', { title: 'Gym', recurrence: 'weekly', recurrenceDays: ['mon'], dueDate: new Date().toISOString().slice(0, 10) });
+        const { todos } = await tool('list_todos', { search: 'gym' });
+        assert.ok(todos.length >= 1);
+        assert.ok(todos.every((t) => t.dueDate));
+    });
+
+    // ----- Budget -----
+    await test('budget: expenses and income go through the site rules and add up', async () => {
+        const e1 = await tool('add_expense', { item: 'Groceries', category: 'Food', cost: 40.5, date: '2026-03-02' });
+        assert.strictEqual(e1.created.serialNumber, 1);
+        assert.strictEqual(e1.created.date, '2026-03-02');
+        await tool('add_expense', { item: 'Train', category: 'Travel', cost: 12, date: '2026-04-01' });
+        await tool('add_income', { item: 'Salary', value: 1000, type: 'income', date: '2026-03-01' });
+        const inc = await tool('add_income', { item: 'Loan back', value: 50, date: '2026-04-03' });
+        assert.strictEqual(inc.created.type, 'repayment');
+        assert.match(await toolError('add_expense', { item: 'Bad', category: 'Food', cost: -1 }), /non-negative/);
+
+        const march = await tool('get_budget_summary', { year: 2026, month: 3 });
+        assert.deepStrictEqual([march.totalIncome, march.totalExpenses, march.net], [1000, 40.5, 959.5]);
+        const all = await tool('get_budget_summary', {});
+        assert.strictEqual(all.incomeByType.repayment, 50);
+        const trends = await tool('get_budget_trends', { year: 2026 });
+        assert.deepStrictEqual(trends.trends.map((m) => m.month), ['2026-03', '2026-04']);
+        assert.strictEqual((await tool('list_expenses', { category: 'food' })).total, 1);
+        assert.strictEqual((await tool('list_expenses', { from: '2026-04-01' })).total, 1);
+        assert.strictEqual((await tool('list_income', { type: 'income' })).totalValue, 1000);
+    });
+
+    // ----- Contacts -----
+    await test('contacts: create, log an interaction with a follow-up, read back, update', async () => {
+        const { created } = await tool('create_contact', { name: 'Asha Rao', company: 'Acme', tags: ['Mentor'], whereMet: 'Conference' });
+        const logged = await tool('log_interaction', {
+            personId: created.id, summary: 'Talked about internships', type: 'coffee', date: '2026-03-05',
+            nextFollowUpAt: '2026-03-20', followUpNotes: 'Send resume',
+        });
+        assert.strictEqual(logged.logged.summary, 'Talked about internships');
+        assert.strictEqual(logged.followUp.nextFollowUpAt, '2026-03-20');
+
+        const contact = await tool('get_contact', { name: 'asha' });
+        assert.strictEqual(contact.interactions.length, 1);
+        assert.strictEqual(contact.interactions[0].summary, 'Talked about internships');
+        assert.strictEqual(contact.lastInteractionAt.slice(0, 10), '2026-03-05');
+        assert.strictEqual(contact.followUpNotes, 'Send resume');
+
+        assert.strictEqual((await tool('search_contacts', { followUp: 'overdue' })).total, 1);
+        const { updated } = await tool('update_contact', { id: created.id, followUpStatus: 'completed', role: 'Engineer' });
+        assert.strictEqual(updated.followUpStatus, 'completed');
+        assert.strictEqual(updated.role, 'Engineer');
+        assert.strictEqual((await tool('search_contacts', { followUp: 'overdue' })).total, 0);
+        const cleared = await tool('update_contact', { id: created.id, nextFollowUpAt: null });
+        assert.strictEqual(cleared.updated.nextFollowUpAt, null);
+        assert.match(await toolError('log_interaction', { personId: '0123456789abcdef01234567', summary: 'x' }), /Person not found/);
+    });
+
+    // ----- Website content -----
+    await test('website content: read, replace, and Konami levels share one copy', async () => {
+        const home = await tool('get_cms_content', { type: 'home' });
+        assert.ok(home.title.en);
+        await tool('update_cms_content', { type: 'quotes', data: [{ id: 'q1', text: { en: 'Hi', kn: 'ನಮಸ್ಕಾರ' } }] });
+        assert.strictEqual((await tool('get_cms_content', { type: 'quotes' }))[0].id, 'q1');
+        await tool('update_cms_content', { type: 'konami', data: [{ id: 'level-1' }] });
+        assert.deepStrictEqual(await tool('get_cms_content', { type: 'konami' }), [{ id: 'level-1' }]);
+        const levels = await call('GET', '/api/konami/levels');
+        assert.deepStrictEqual(levels.data, [{ id: 'level-1' }]);
+        assert.match(await toolError('update_cms_content', { type: 'konami', data: {} }), /array/);
+    });
+
+    // ----- Resources and prompts -----
+    await test('resources and prompts all work', async () => {
+        const { resources } = await rpc('resources/list', {});
+        for (const r of resources) {
+            const { contents } = await rpc('resources/read', { uri: r.uri });
+            assert.ok(contents[0].text.length > 0, r.uri);
+        }
+        const briefing = await rpc('prompts/get', { name: 'daily_briefing', arguments: {} });
+        assert.ok(briefing.messages[0].content.text.includes('Water plants'));
+        const prep = await rpc('prompts/get', { name: 'contact_prep', arguments: { contactName: 'Asha' } });
+        assert.ok(prep.messages[0].content.text.includes('internships'));
+        const missing = await call('POST', '/api/mcp', { headers: session, body: { jsonrpc: '2.0', id: 5, method: 'prompts/get', params: { name: 'contact_prep' } } });
+        assert.match(missing.data.error.message, /contactName/);
+    });
+
+    // ----- Local stdio server -----
+    await test('local stdio server offers the same tools and runs them', async () => {
+        const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+        const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+        const transport = new StdioClientTransport({
+            command: process.execPath,
+            args: [path.join(root, 'mcp', 'server.mjs')],
+            env: { ...process.env, MONGODB_DB: TEST_DB },
+            stderr: 'ignore',
+        });
+        const client = new Client({ name: 'selftest', version: '1.0.0' });
+        await client.connect(transport);
+        try {
+            const local = (await client.listTools()).tools.map((t) => t.name).sort();
+            const remote = (await rpc('tools/list', {})).tools.map((t) => t.name).sort();
+            assert.deepStrictEqual(local, remote);
+            const result = await client.callTool({ name: 'list_todos', arguments: {} });
+            assert.ok(!result.isError, result.content[0].text);
+            assert.ok(JSON.parse(result.content[0].text).total >= 1);
+            assert.strictEqual((await client.listPrompts()).prompts.length, 2);
+        } finally {
+            await client.close();
+        }
+    });
+} finally {
+    await db.dropDatabase();
+    await global.__mongoState?.cachedClient?.close();
+}
+
+console.log(`\n${passed} passed${process.exitCode ? ', some failed' : ''}`);

@@ -113,7 +113,7 @@ function clearCachesAfterRestore() {
         ['./settings', 'clearSettingsCache'],
         ['./context', 'clearCache'],
         ['./news', 'clearNewsCache'],
-        ['./outlook', 'clearIcsCache'],
+        ['./calendar', 'clearIcsCache'],
     ];
     for (const [mod, fn] of clearers) {
         try {

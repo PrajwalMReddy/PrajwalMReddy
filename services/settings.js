@@ -153,7 +153,7 @@ async function updateDashboardSettings(updates = {}) {
     } catch (_) {}
 
     try {
-        const { clearIcsCache } = require('./outlook');
+        const { clearIcsCache } = require('./calendar');
         if (typeof clearIcsCache === 'function') {
             clearIcsCache();
         }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { assistantApi } from '../../../utils/assistantApi';
+import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
 
 function formatNewsDate(dateString, t, formatNumber) {
@@ -53,7 +53,7 @@ const ExecutiveBriefing = ({ onOpenSettings }) => {
     const loadNews = useCallback(async (forceFresh = false) => {
         try {
             setError(null);
-            const res = await assistantApi.getNews({
+            const res = await dashboardApi.getNews({
                 format: 'flat',
                 limit: PAGE_SIZE,
                 offset: 0,
@@ -91,7 +91,7 @@ const ExecutiveBriefing = ({ onOpenSettings }) => {
         setLoadingMore(true);
         try {
             const nextOffset = newsOffset + PAGE_SIZE;
-            const res = await assistantApi.getNews({
+            const res = await dashboardApi.getNews({
                 format: 'flat',
                 limit: PAGE_SIZE,
                 offset: nextOffset,

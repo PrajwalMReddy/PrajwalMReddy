@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useContent } from '../../../utils/ContentContext';
-import { assistantApi } from '../../../utils/assistantApi';
+import { dashboardApi } from '../../../utils/dashboardApi';
 
 const PLANNER_STORAGE_KEY = 'admin_todo_day_planner_data';
 
@@ -267,7 +267,7 @@ const TodoDayPlanner = ({
     const loadCalendarEvents = useCallback(async (forceFresh = false) => {
         try {
             setCalendarLoading(true);
-            const res = await assistantApi.getCalendar('today', { fresh: forceFresh });
+            const res = await dashboardApi.getCalendar('today', { fresh: forceFresh });
             const rawEvents = Array.isArray(res?.events) ? res.events : [];
 
             const timedList = [];

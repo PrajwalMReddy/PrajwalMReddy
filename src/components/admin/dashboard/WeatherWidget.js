@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { assistantApi } from '../../../utils/assistantApi';
+import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
 
 // Minimalist, monochromatic line weather & utility icons
@@ -116,7 +116,7 @@ const WeatherWidget = () => {
                 params.fresh = 'true';
             }
 
-            const res = await assistantApi.getWeather(params);
+            const res = await dashboardApi.getWeather(params);
             if (res && res.weather) {
                 setWeather(res.weather);
             } else if (res && (res.configured === false || !res.weather)) {

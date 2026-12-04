@@ -1,158 +1,84 @@
-# Prajwal Website MCP Server
+# Website MCP server
 
-A Model Context Protocol (MCP) server that connects LLMs (Claude Desktop, Antigravity, Cursor, remote cloud agents) to your personal website, database, notes, tasks, finances, CRM, and CMS.
+Connects AI apps (Claude, Cursor and others) to the website's notes, tasks, budget, networking contacts and public content.
 
----
+There are two ways in, and both offer exactly the same tools, resources and prompts:
 
-## 🌐 Deployment Modes & Clean Endpoints
+1. **Remote**: `https://prajwalmreddy.com/api/mcp`, for Claude on the web, phone or desktop. Sign in with OAuth.
+2. **Local**: `node mcp/server.mjs` over stdio, for apps on this computer.
 
-You can connect to this MCP server in two ways:
+The list of tools, resources and prompts lives in one place, [`lib/mcp/catalog.js`](../lib/mcp/catalog.js). Every tool works through the website's own API handlers (via [`lib/internalApi.js`](../lib/internalApi.js)), so anything an AI app reads or writes follows the same rules as the website: the same checks, numbering, and linked follow-up tasks.
 
-1. **Local Stdio (`node mcp/server.mjs`)**: For local tools like Claude Desktop or Cursor running directly on your laptop.
-2. **Remote Hosted Endpoints (`https://prajwalmreddy.com/api/mcp`)**: For connecting from mobile devices, cloud agent environments, or web LLM clients over HTTPS/SSE with an API key or OAuth.
+## Tools
 
-### Clean & Intuitive URL Map:
-- **`POST /api/mcp`** — Standard JSON-RPC 2.0 transport (`initialize`, `tools/list`, `tools/call`, `resources/list`, `resources/read`, `prompts/list`, `prompts/get`, `ping`).
-- **`GET /api/mcp/sse`** — Server-Sent Events (SSE) live connection stream.
-- **`GET /api/mcp/tools`** — Human and LLM inspectable catalog of all 18+ registered tools and parameter schemas.
-- **`GET /api/mcp/resources`** — Inspection of attached resource URI schemes (`website://todos/active`, etc.).
-- **`GET /api/mcp/prompts`** — Available prompt templates (`daily_briefing`, `contact_prep`).
-- **`GET /api/mcp/discovery`** (or `/.well-known/mcp`) — Protocol discovery metadata.
-- **`GET /api/mcp/authorize`** & **`POST /api/mcp/token`** — Clean OAuth 2.0 PKCE authorization flow with Dark Mode & Locales.
+| Area | Tools |
+| --- | --- |
+| Notes | `search_notes`, `get_note`, `create_note`, `update_note`, `delete_note` |
+| Tasks | `list_todos`, `create_todo`, `update_todo`, `delete_todo` |
+| Budget | `get_budget_summary`, `get_budget_trends`, `list_expenses`, `add_expense`, `list_income`, `add_income` |
+| Contacts | `search_contacts`, `get_contact`, `create_contact`, `update_contact`, `log_interaction` |
+| Website content | `get_cms_content`, `update_cms_content` |
 
----
+Notes on behaviour:
 
-## 🚀 Capabilities & Tools
+- Note bodies are Markdown. `update_note` with a new body replaces the whole body; rich blocks made in the editor (tables, flashcards...) become plain Markdown text.
+- Income types are `income`, `repayment` and `injection`, as on the website. The default is `repayment`.
+- `log_interaction` with `nextFollowUpAt` also sets the contact's follow-up. If the contact has a linked follow-up task, it is updated too.
+- `update_cms_content` publishes straight to the public site.
 
-### 1. 📝 Notes & Knowledge Base (`mcp/tools/notes.mjs`)
-- `search_notes`: Search notes by keyword in title/body, folder name, or pinned status.
-- `get_note`: Fetch full note content by ID or exact title.
-- `create_note`: Create a new markdown note with folder, tags, and pin options.
-- `update_note`: Edit title, content, folder, tags, pinned, or archive state.
-- `delete_note`: Permanently remove a note.
+**Resources:** `website://todos/active`, `website://notes/recent`, `website://budget/summary`, `website://crm/followups`.
 
-### 2. ✅ Tasks & Todos (`mcp/tools/todos.mjs`)
-- `list_todos`: Query tasks with filters (pending/completed, priority, tags, keywords).
-- `create_todo`: Add a new task with due date, priority, estimated duration, and recurrence.
-- `update_todo`: Mark completed, adjust priority, update due date, or edit description.
-- `delete_todo`: Delete a todo item.
+**Prompts:** `daily_briefing`, and `contact_prep` (takes `contactName`).
 
-### 3. 💰 Budget & Finances (`mcp/tools/budget.mjs`)
-- `get_budget_summary`: Total income, total expenses, net savings, and category breakdown for all-time, a year, or a month.
-- `list_expenses`: View recent expenses with optional category filter.
-- `add_expense`: Record a new expense (item, category, cost, date).
-- `list_income`: View recent income entries.
-- `add_income`: Record new income (item, value, type, date).
+## Remote server
 
-### 4. 👥 Networking CRM (`mcp/tools/networking.mjs`)
-- `search_contacts`: Find contacts by name, company, role, tag, or follow-up status (`overdue`, `upcoming`, `pending`).
-- `get_contact`: Retrieve complete contact profile and past interaction timeline.
-- `create_contact`: Add a new person with company, role, LinkedIn, contact info, notes, and follow-up date.
-- `log_interaction`: Record a meeting, coffee chat, call, or email, and set next follow-up date.
+| Path | What it does |
+| --- | --- |
+| `POST /api/mcp` | JSON-RPC 2.0: `initialize`, `ping`, `tools/*`, `resources/*`, `prompts/*` |
+| `GET /api/mcp`, `/api/mcp/info`, `/.well-known/mcp` | Server description (no sign-in needed) |
+| `GET /api/mcp/tools`, `/resources`, `/prompts` | Plain JSON lists |
+| `GET /api/mcp/sse` | Endpoint announcement for older SSE clients |
+| `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource` | OAuth discovery |
+| `/api/mcp/register`, `/api/mcp/authorize`, `/api/mcp/token` | OAuth sign-in |
+| `GET /api/mcp/tokens`, `DELETE /api/mcp/tokens?id=` | List or revoke issued tokens (admin) |
 
-### 5. 🌐 CMS Content (`mcp/tools/cms.mjs`)
-- `get_cms_content`: Fetch live website content for `projects`, `experiences`, `blog`, `quotes`, `research`, `photography`, or `konami`.
-- `update_cms_content`: Update CMS JSON payload.
+Do not change these URLs: connected apps have them saved.
 
-### 6. 📄 Resources & Prompts (`mcp/resources.mjs`, `mcp/prompts.mjs`)
-- **Resources**:
-  - `website://todos/active`: Direct attachment of pending tasks.
-  - `website://notes/recent`: Markdown summary of recent notes.
-  - `website://budget/summary`: Direct attachment of latest financial totals.
-  - `website://crm/followups`: Direct attachment of contacts needing follow-up.
-- **Prompts**:
-  - `daily_briefing`: Morning executive summary of tasks, overdue followups, and pinned notes.
-  - `contact_prep`: Briefing packet before meeting with a specific person.
+### Signing in
 
----
-
-## 🔒 Authentication & Environment Variables
-
-For remote access over `https://prajwalmreddy.com/api/mcp`, configure in your Vercel / environment variables:
-- `MCP_SECRET_KEY`: A random secure string used as your API Key (e.g. `mcp_sec_...`).
-- *(Fallback)*: If `MCP_SECRET_KEY` is not set, it accepts `ADMIN_PASSWORD`.
-
-Send requests with either header:
-```http
-Authorization: Bearer YOUR_MCP_SECRET_KEY
-```
-or
-```http
-x-api-key: YOUR_MCP_SECRET_KEY
-```
-
----
-
-## 🔌 Connecting to LLM Clients
-
-### A. Remote Hosted MCP Client (Claude Desktop / Cursor / Remote Agent)
-
-Add to your MCP configuration:
+- **OAuth** (how Claude connects): add `https://prajwalmreddy.com/api/mcp` as a custom connector. Approving the connection asks for the admin password or `MCP_SECRET_KEY`. Tokens last a year.
+- **API key**: send `MCP_SECRET_KEY` as `Authorization: Bearer <key>` or `x-api-key: <key>`.
 
 ```json
 {
   "mcpServers": {
-    "prajwal-website-remote": {
+    "website": {
       "url": "https://prajwalmreddy.com/api/mcp",
-      "headers": {
-        "Authorization": "Bearer YOUR_MCP_SECRET_KEY"
-      }
+      "headers": { "Authorization": "Bearer YOUR_MCP_SECRET_KEY" }
     }
   }
 }
 ```
 
----
+## Local server
 
-### B. Local Stdio (Claude Desktop)
-
-Edit `%APPDATA%\Claude\claude_desktop_config.json`:
+Needs `MONGODB_URI` and `JWT_SECRET` in `.env`.
 
 ```json
 {
   "mcpServers": {
-    "personal-website-local": {
+    "website-local": {
       "command": "node",
-      "args": [
-        "c:\\Users\\prajw\\OneDrive\\Documents\\Programming Projects\\PersonalWebsite\\mcp\\server.mjs"
-      ]
+      "args": ["C:\\Users\\prajw\\OneDrive\\Documents\\Programming Projects\\PersonalWebsite\\mcp\\server.mjs"]
     }
   }
 }
 ```
 
----
+## Testing
 
-### C. Antigravity IDE / Workspace Config
-
-In `mcp_config.json`:
-
-```json
-{
-  "mcpServers": {
-    "personal-website": {
-      "command": "node",
-      "args": ["${workspaceFolder}/mcp/server.mjs"]
-    }
-  }
-}
-```
-
----
-
-## 🧪 Testing
-
-Test local database connection and stats:
 ```bash
 npm run mcp:test
 ```
 
-Test remote endpoint logic and JSON-RPC dispatch:
-```bash
-npm run mcp:test-remote
-```
-
-Run local stdio server:
-```bash
-npm run mcp
-```
+Runs the OAuth sign-in, the transport, every tool, resource and prompt, and the local server against a throwaway database (`mcp_selftest_tmp`), which it drops afterwards.

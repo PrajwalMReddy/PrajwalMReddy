@@ -1,6 +1,6 @@
 import { formatDate, getActiveLanguage } from '../../../utils/ContentContext';
 
-export const TODO_API = '/api/todo';
+export const TODO_API = '/api/todos';
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 

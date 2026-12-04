@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { assistantApi } from '../../../utils/assistantApi';
+import { dashboardApi } from '../../../utils/dashboardApi';
 import {
     downloadBackup,
     findDamagedCollections,
@@ -92,7 +92,7 @@ const DataSettingsTab = () => {
         setLoadingStats(true);
         setStatsError('');
         try {
-            const data = await assistantApi.getDatabaseStats();
+            const data = await dashboardApi.getDatabaseStats();
             setStats(data);
         } catch (err) {
             console.error('Failed to load database stats:', err);

@@ -15,9 +15,7 @@
     "test": "node scripts/test-security.js && node scripts/test-backup-migrations.js",
     "test:backup-db": "node scripts/test-backup-restore.js",
     "mcp": "node mcp/server.mjs",
-    "mcp:test": "node mcp/test-mcp.mjs",
-    "mcp:test-remote": "node mcp/test-remote-mcp.mjs",
-    "mcp:test-oauth": "node mcp/test-oauth.mjs"
+    "mcp:test": "node mcp/test-mcp.mjs"
   },
   "keywords": [
     "personal-website",

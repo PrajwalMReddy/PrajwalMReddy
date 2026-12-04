@@ -815,10 +815,7 @@ export async function startPlatformer(canvas, options = 'Coming Soon') {
 
     // Fetch custom levels from API
     try {
-        let res = await fetch('/api/konami/levels');
-        if (res.status === 404) {
-            res = await fetch('/api/cms/content?type=konami');
-        }
+        const res = await fetch('/api/konami/levels');
         if (res.ok) {
             const levels = await res.json();
             if (Array.isArray(levels) && levels.length > 0) {

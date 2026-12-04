@@ -1,11 +1,11 @@
 /**
- * Assistant API Client for Admin UI
- * Communicates with /api/assistant/* endpoints using session cookies.
+ * Admin dashboard feeds and settings (/api/dashboard/*) and storage stats (/api/data/stats).
+ * Backup download and restore live in ./backupClient.js.
  */
 
 import { tStatic } from '../locales';
 
-const API_BASE = '/api/assistant';
+const API_BASE = '/api/dashboard';
 
 async function request(url, options = {}) {
     const hasBody = options.body !== undefined;
@@ -25,17 +25,17 @@ async function request(url, options = {}) {
     return data;
 }
 
-export const assistantApi = {
-    // Fetch flat or categorized news (independent of LLM)
+export const dashboardApi = {
+    // Flat or categorized news
     getNews: (params = {}) => request(`${API_BASE}/news?${new URLSearchParams(params).toString()}`),
 
-    // Fetch live weather independently (independent of LLM)
+    // Weather for the saved or given location
     getWeather: (params = {}) => {
         const queryParams = new URLSearchParams(params).toString();
         return request(`${API_BASE}/weather${queryParams ? `?${queryParams}` : ''}`);
     },
 
-    // Fetch Outlook Calendar events
+    // Events from the calendar feed
     getCalendar: (timeframe = 'upcoming', options = {}) => {
         const queryParams = new URLSearchParams({
             timeframe,
@@ -66,7 +66,6 @@ export const assistantApi = {
             body: JSON.stringify({ location }),
         }),
 
-    // Database & Storage Management
-    getDatabaseStats: () => request(`${API_BASE}/data/stats`),
-    // Backup download, restore and undo live in ./backupClient.js
+    // Database storage
+    getDatabaseStats: () => request('/api/data/stats'),
 };

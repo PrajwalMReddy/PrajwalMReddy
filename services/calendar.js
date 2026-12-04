@@ -1,214 +1,7 @@
 /**
- * Microsoft Outlook Service (Microsoft Graph API)
- * Handles:
- * - OAuth token refresh & caching for personal/work Microsoft accounts
- * - Reading calendar events & schedule via calendarView (meetings, locations, times, attendees)
- * - Simulation fallback when keys are unconfigured
+ * Dashboard calendar: reads the ICS feed set in dashboard settings (an Outlook published
+ * calendar or any other .ics link) and turns it into today's and upcoming events.
  */
-
-const memoryTokenCache = {
-    accessToken: null,
-    expiresAt: 0,
-};
-
-/**
- * Get a valid access token for Microsoft Graph
- */
-async function getOutlookAccessToken() {
-    // 1. Check direct access token override
-    if (process.env.MS_GRAPH_ACCESS_TOKEN) {
-        return process.env.MS_GRAPH_ACCESS_TOKEN;
-    }
-
-    // 2. Check cached token
-    const now = Date.now();
-    if (memoryTokenCache.accessToken && memoryTokenCache.expiresAt > now + 60000) {
-        return memoryTokenCache.accessToken;
-    }
-
-    const clientId = process.env.MS_GRAPH_CLIENT_ID || process.env.OUTLOOK_CLIENT_ID;
-    const clientSecret = process.env.MS_GRAPH_CLIENT_SECRET || process.env.OUTLOOK_CLIENT_SECRET;
-    const refreshToken = process.env.MS_GRAPH_REFRESH_TOKEN || process.env.OUTLOOK_REFRESH_TOKEN;
-    const tenantId = process.env.MS_GRAPH_TENANT_ID || process.env.OUTLOOK_TENANT_ID || 'common';
-
-    if (!clientId || !clientSecret || !refreshToken) {
-        return null; // Not fully configured
-    }
-
-    try {
-        const tokenUrl = `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`;
-        const bodyParams = {
-            client_id: clientId,
-            refresh_token: refreshToken,
-            grant_type: 'refresh_token',
-            scope: 'Calendars.Read offline_access User.Read',
-        };
-        if (clientSecret) {
-            bodyParams.client_secret = clientSecret;
-        }
-
-        const res = await fetch(tokenUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: new URLSearchParams(bodyParams),
-        });
-
-        if (!res.ok) {
-            const errText = await res.text();
-            throw new Error(`Token refresh failed (${res.status}): ${errText}`);
-        }
-
-        const data = await res.json();
-        const expiresInMs = (data.expires_in || 3600) * 1000;
-
-        memoryTokenCache.accessToken = data.access_token;
-        memoryTokenCache.expiresAt = now + expiresInMs;
-
-        return data.access_token;
-    } catch (err) {
-        console.error('Outlook Service: Token refresh error:', err.message);
-        return null;
-    }
-}
-
-/**
- * Fetch Microsoft Graph User Profile
- * Corresponds to getUserAsync in Microsoft Graph Tutorial
- */
-async function getOutlookUserProfile() {
-    const accessToken = await getOutlookAccessToken();
-
-    if (!accessToken) {
-        return {
-            configured: false,
-            displayName: 'Prajwal Reddy (Simulated)',
-            email: 'prajwal@reddy.dev',
-            accountType: 'simulated',
-        };
-    }
-
-    try {
-        const res = await fetch('https://graph.microsoft.com/v1.0/me', {
-            headers: { Authorization: `Bearer ${accessToken}` },
-        });
-
-        if (!res.ok) {
-            const errText = await res.text();
-            throw new Error(`Failed to fetch Graph user (${res.status}): ${errText}`);
-        }
-
-        const data = await res.json();
-        return {
-            configured: true,
-            displayName: data.displayName || 'Prajwal Reddy',
-            email: data.mail || data.userPrincipalName || '',
-            userPrincipalName: data.userPrincipalName,
-            id: data.id,
-        };
-    } catch (err) {
-        console.error('Outlook Service: getOutlookUserProfile error:', err.message);
-        return { configured: true, error: err.message };
-    }
-}
-
-/**
- * Initiate Device Code Flow for OAuth Authentication
- * Allows seamless sign-in via https://microsoft.com/devicelogin without redirect URI headaches
- */
-async function initiateDeviceCodeFlow(clientIdOverride = null) {
-    const clientId = clientIdOverride || process.env.MS_GRAPH_CLIENT_ID || process.env.OUTLOOK_CLIENT_ID;
-    const tenantId = process.env.MS_GRAPH_TENANT_ID || process.env.OUTLOOK_TENANT_ID || 'common';
-
-    if (!clientId) {
-        throw new Error('MS_GRAPH_CLIENT_ID is required to initiate Device Code authentication.');
-    }
-
-    const res = await fetch(`https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/devicecode`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-            client_id: clientId,
-            scope: 'Calendars.Read offline_access User.Read',
-        }),
-    });
-
-    if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Device code request failed (${res.status}): ${errText}`);
-    }
-
-    return await res.json();
-}
-
-/**
- * Poll Device Code for Tokens
- */
-async function pollDeviceCodeToken(deviceCode, clientIdOverride = null, clientSecretOverride = null) {
-    const clientId = clientIdOverride || process.env.MS_GRAPH_CLIENT_ID || process.env.OUTLOOK_CLIENT_ID;
-    const clientSecret = clientSecretOverride || process.env.MS_GRAPH_CLIENT_SECRET || process.env.OUTLOOK_CLIENT_SECRET;
-    const tenantId = process.env.MS_GRAPH_TENANT_ID || process.env.OUTLOOK_TENANT_ID || 'common';
-
-    const params = {
-        grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-        client_id: clientId,
-        device_code: deviceCode,
-    };
-    if (clientSecret) params.client_secret = clientSecret;
-
-    const res = await fetch(`https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams(params),
-    });
-
-    return await res.json();
-}
-
-/**
- * Generate Microsoft OAuth Authorization URL
- */
-function getOutlookAuthUrl(redirectUri) {
-    const clientId = process.env.MS_GRAPH_CLIENT_ID || process.env.OUTLOOK_CLIENT_ID;
-    const tenantId = process.env.MS_GRAPH_TENANT_ID || process.env.OUTLOOK_TENANT_ID || 'common';
-    if (!clientId) return null;
-
-    const scopes = encodeURIComponent('Calendars.Read offline_access User.Read');
-    const redirect = encodeURIComponent(redirectUri);
-    return `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/authorize?client_id=${clientId}&response_type=code&redirect_uri=${redirect}&response_mode=query&scope=${scopes}&state=outlook_auth`;
-}
-
-/**
- * Exchange Authorization Code for Refresh and Access Tokens
- */
-async function exchangeCodeForTokens(code, redirectUri) {
-    const clientId = process.env.MS_GRAPH_CLIENT_ID || process.env.OUTLOOK_CLIENT_ID;
-    const clientSecret = process.env.MS_GRAPH_CLIENT_SECRET || process.env.OUTLOOK_CLIENT_SECRET;
-    const tenantId = process.env.MS_GRAPH_TENANT_ID || process.env.OUTLOOK_TENANT_ID || 'common';
-
-    if (!clientId || !clientSecret) {
-        throw new Error('MS_GRAPH_CLIENT_ID and MS_GRAPH_CLIENT_SECRET are required.');
-    }
-
-    const tokenUrl = `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`;
-    const res = await fetch(tokenUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-            client_id: clientId,
-            client_secret: clientSecret,
-            code,
-            redirect_uri: redirectUri,
-            grant_type: 'authorization_code',
-        }),
-    });
-
-    if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Token exchange failed: ${errText}`);
-    }
-
-    return await res.json();
-}
 
 const { getDashboardSettings } = require('./settings');
 
@@ -780,9 +573,9 @@ function getEventUrgency(startDate, endDate, now) {
 }
 
 /**
- * Fetch Outlook Calendar Events (Supports Live ICS Feed & Microsoft Graph API)
+ * Calendar events from the ICS feed for a timeframe (today, upcoming, week)
  */
-async function fetchOutlookCalendar(timeframe = 'upcoming', forceFresh = false) {
+async function fetchCalendar(timeframe = 'upcoming', forceFresh = false) {
     const now = new Date();
     const settings = await getDashboardSettings(forceFresh);
     const calendarConfig = settings.calendar || {};
@@ -920,7 +713,7 @@ async function fetchOutlookCalendar(timeframe = 'upcoming', forceFresh = false) 
             events: filteredEvents,
         };
     } catch (err) {
-        console.error('Outlook Service: fetchOutlookCalendar error:', err.message);
+        console.error('Calendar: fetch error:', err.message);
         return {
             configured: true,
             provider: 'outlook_ics',
@@ -939,13 +732,6 @@ async function fetchOutlookCalendar(timeframe = 'upcoming', forceFresh = false) 
 }
 
 module.exports = {
-    getOutlookAccessToken,
-    getOutlookUserProfile,
-    initiateDeviceCodeFlow,
-    pollDeviceCodeToken,
-    getOutlookAuthUrl,
-    exchangeCodeForTokens,
-    fetchOutlookCalendar,
+    fetchCalendar,
     clearIcsCache,
 };
-

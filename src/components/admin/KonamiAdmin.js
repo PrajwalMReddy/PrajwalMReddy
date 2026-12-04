@@ -245,10 +245,7 @@ const KonamiAdmin = () => {
     const fetchLevels = useCallback(async () => {
         setLoading(true);
         try {
-            let res = await fetch('/api/konami/levels', { credentials: 'include' });
-            if (res.status === 404) {
-                res = await fetch('/api/cms/content?type=konami', { credentials: 'include' });
-            }
+            const res = await fetch('/api/konami/levels', { credentials: 'include' });
             if (res.ok) {
                 const data = await res.json();
                 if (Array.isArray(data)) {
@@ -561,10 +558,7 @@ const KonamiAdmin = () => {
         try {
             let persisted = [];
             try {
-                let fetchRes = await fetch('/api/konami/levels', { credentials: 'include' });
-                if (fetchRes.status === 404) {
-                    fetchRes = await fetch('/api/cms/content?type=konami', { credentials: 'include' });
-                }
+                const fetchRes = await fetch('/api/konami/levels', { credentials: 'include' });
                 if (fetchRes.ok) {
                     const data = await fetchRes.json();
                     if (Array.isArray(data)) persisted = data;
@@ -579,21 +573,12 @@ const KonamiAdmin = () => {
                 return i !== idx;
             });
 
-            let res = await fetch('/api/konami/levels', {
+            const res = await fetch('/api/konami/levels', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
                 body: JSON.stringify({ levels: updatedPersisted })
             });
-
-            if (res.status === 404) {
-                res = await fetch('/api/cms/content', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({ type: 'konami', data: updatedPersisted })
-                });
-            }
 
             if (res.ok) {
                 showToast(updatedPersisted.length === 0 ? t('editor.allDeletedInfiniteActive') : t('editor.levelDeletedToast').replace('{name}', levelName));
@@ -615,10 +600,7 @@ const KonamiAdmin = () => {
         try {
             let persisted = [];
             try {
-                let fetchRes = await fetch('/api/konami/levels', { credentials: 'include' });
-                if (fetchRes.status === 404) {
-                    fetchRes = await fetch('/api/cms/content?type=konami', { credentials: 'include' });
-                }
+                const fetchRes = await fetch('/api/konami/levels', { credentials: 'include' });
                 if (fetchRes.ok) {
                     const data = await fetchRes.json();
                     if (Array.isArray(data)) persisted = data;
@@ -639,30 +621,16 @@ const KonamiAdmin = () => {
                 updated.push(currentLevel);
             }
 
-            let res = await fetch('/api/konami/levels', {
+            const res = await fetch('/api/konami/levels', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
                 body: JSON.stringify({ levels: updated })
             });
 
-            if (res.status === 404) {
-                res = await fetch('/api/cms/content', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({ type: 'konami', data: updated })
-                });
-            }
-
             if (res.ok) {
-                const info = await res.json().catch(() => ({}));
                 const levelName = currentLevel.name || `${t('editor.nameLabel')} ${activeLevelIdx + 1}`;
-                if (info.storage && info.storage.filesystem && !info.storage.database) {
-                    showToast(t('editor.levelSavedDisk').replace('{name}', levelName));
-                } else {
-                    showToast(t('editor.levelSavedSuccess').replace('{name}', levelName));
-                }
+                showToast(t('editor.levelSavedSuccess').replace('{name}', levelName));
             } else {
                 const err = await res.json().catch(() => ({}));
                 showToast(t('editor.networkErrorSaving'));

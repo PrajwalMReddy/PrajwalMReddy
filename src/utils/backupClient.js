@@ -9,7 +9,7 @@
 
 import { migrateBackup, getBackupVersion } from '../../services/backupMigrations';
 
-const API_BASE = '/api/assistant/data';
+const API_BASE = '/api/data';
 const CHUNK_BYTE_BUDGET = 1024 * 1024; // well under the 4.5 MB request limit
 const CHUNK_MAX_DOCS = 1000;
 const MAX_ATTEMPTS = 4;

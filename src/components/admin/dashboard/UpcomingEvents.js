@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { assistantApi } from '../../../utils/assistantApi';
+import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
 
 const DEFAULT_CALENDAR_HTML_URL = '';
@@ -267,7 +267,7 @@ const UpcomingEvents = ({ onOpenSettings }) => {
     const loadEvents = useCallback(async (forceFresh = true) => {
         try {
             setError(null);
-            const res = await assistantApi.getCalendar('today', { fresh: forceFresh });
+            const res = await dashboardApi.getCalendar('today', { fresh: forceFresh });
             const list = Array.isArray(res?.events) ? res.events : [];
             setEvents(list);
             setMeta({

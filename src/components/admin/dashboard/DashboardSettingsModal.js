@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { assistantApi } from '../../../utils/assistantApi';
+import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
 import DataSettingsTab from './DataSettingsTab';
 
@@ -53,7 +53,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
         setCalendarTestResult(null);
         setLocationTestResult(null);
 
-        assistantApi.getSettings({ fresh: 'true' })
+        dashboardApi.getSettings({ fresh: 'true' })
             .then((data) => {
                 if (isMounted) {
                     setSettings(data);
@@ -95,7 +95,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                     enabled: true,
                 },
             };
-            const res = await assistantApi.updateSettings(settingsToSave);
+            const res = await dashboardApi.updateSettings(settingsToSave);
             setSaveStatus('success');
             setSaveMessage(t('admin.settings.saved'));
             if (res?.settings) {
@@ -127,7 +127,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
         setCalendarTestResult(null);
 
         try {
-            const res = await assistantApi.testCalendarFeed(icsUrl);
+            const res = await dashboardApi.testCalendarFeed(icsUrl);
             setCalendarTestResult(res);
         } catch (err) {
             setCalendarTestResult({ success: false, error: err.message || t('admin.settings.calendar.testFailed') });
@@ -297,7 +297,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
         setLocationTestResult(null);
 
         try {
-            const res = await assistantApi.testLocation(locToTest);
+            const res = await dashboardApi.testLocation(locToTest);
             if (res?.success) {
                 setLocationTestResult({
                     success: true,
