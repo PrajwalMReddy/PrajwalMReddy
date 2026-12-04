@@ -303,7 +303,8 @@ const TodoAdmin = () => {
 
 
     const pendingCount = useMemo(
-        () => displayTodos.filter((todo) => !todo.completed).length,
+        // Tasks scheduled for a later day are not pending yet
+        () => displayTodos.filter((todo) => !todo.completed && !isScheduledForFuture(todo)).length,
         [displayTodos]
     );
 
