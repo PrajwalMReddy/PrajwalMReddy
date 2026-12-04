@@ -8,7 +8,7 @@ import IncomeTable from './IncomeTable';
 import BudgetPlanner from './BudgetPlanner';
 import { budgetApi } from '../../utils/budgetApi';
 
-const VALID_TAB_IDS = ['expenses', 'income', 'statistics', 'planner'];
+const VALID_TAB_IDS = ['expenses', 'income', 'planner', 'statistics'];
 
 const normalizeTab = (tab) => {
     if (!tab) return 'expenses';
@@ -38,8 +38,8 @@ const BudgetAdmin = () => {
     const tabs = [
         { id: 'expenses', label: t('admin.budgetSection.tabs.expenses') },
         { id: 'income', label: t('admin.budgetSection.tabs.income') },
-        { id: 'statistics', label: t('admin.budgetSection.tabs.statistics') },
         { id: 'planner', label: t('admin.budgetSection.tabs.planner') },
+        { id: 'statistics', label: t('admin.budgetSection.tabs.statistics') },
     ];
     const [expenses, setExpenses] = useState([]);
     const [income, setIncome] = useState([]);
