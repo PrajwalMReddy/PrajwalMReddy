@@ -98,6 +98,13 @@ test('v1 leaves current photography alone', () => {
     assert.deepStrictEqual(backup.collections.cms_photography[0].data, data);
 });
 
+test('v1 renames the old budgetPlans collection', () => {
+    const plan = { _id: { $oid: '65a000000000000000000002' }, ayanaNumber: 1 };
+    const { backup } = migrateBackup({ collections: { budgetPlans: [plan] } });
+    assert.deepStrictEqual(backup.collections.budget_plans, [plan]);
+    assert.strictEqual(backup.collections.budgetPlans, undefined);
+});
+
 test('current-version backup passes through unchanged', () => {
     const current = { manifest: { version: BACKUP_FORMAT_VERSION }, settings: null, collections: { todos: [todo] } };
     const { backup, steps } = migrateBackup(current);

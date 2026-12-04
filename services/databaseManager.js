@@ -13,69 +13,6 @@ const { isInternalCollection, isRestorableCollectionName, restoreCollectionsMap 
 const DEFAULT_STORAGE_LIMIT_MB = 512;
 
 /**
- * Assign user-friendly categories and display names to collections
- */
-function getCollectionMetadata(name) {
-    if (name.startsWith('cms_')) {
-        const subtype = name.replace('cms_', '');
-        return {
-            category: 'CMS',
-            label: `CMS: ${subtype.charAt(0).toUpperCase() + subtype.slice(1)}`,
-            icon: 'cms',
-        };
-    }
-    if (name.startsWith('assistant_')) {
-        const subtype = name.replace('assistant_', '');
-        return {
-            category: 'Assistant',
-            label: `Assistant: ${subtype.charAt(0).toUpperCase() + subtype.slice(1)}`,
-            icon: 'assistant',
-        };
-    }
-    if (name.startsWith('oauth_')) {
-        const subtype = name.replace('oauth_', '');
-        return {
-            category: 'OAuth & MCP',
-            label: `OAuth: ${subtype.charAt(0).toUpperCase() + subtype.slice(1)}`,
-            icon: 'oauth',
-        };
-    }
-    if (name.startsWith('networking_')) {
-        const subtype = name.replace('networking_', '');
-        return {
-            category: 'Networking',
-            label: `Networking: ${subtype.charAt(0).toUpperCase() + subtype.slice(1)}`,
-            icon: 'networking',
-        };
-    }
-
-    switch (name) {
-        case 'todos':
-            return { category: 'Tasks', label: 'Todos & Tasks', icon: 'todo' };
-        case 'notes':
-            return { category: 'Notes', label: 'Notes & Documents', icon: 'notes' };
-        case 'expenses':
-            return { category: 'Budget', label: 'Budget: Expenses', icon: 'budget' };
-        case 'income':
-            return { category: 'Budget', label: 'Budget: Income', icon: 'budget' };
-        case 'budget_plans':
-            return { category: 'Budget', label: 'Budget: Ayana Plans', icon: 'budget' };
-        case 'recurring_reminders':
-            return { category: 'Reminders', label: 'Reminders', icon: 'reminders' };
-        case 'notification_reads':
-            return { category: 'Reminders', label: 'Read notifications', icon: 'reminders' };
-        case 'dashboard_settings':
-            return { category: 'Settings', label: 'Dashboard Settings', icon: 'settings' };
-        default:
-            return {
-                category: 'General',
-                label: name.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-                icon: 'database',
-            };
-    }
-}
-
-/**
  * Format bytes to human readable string (KB, MB, GB)
  */
 function formatBytes(bytes, decimals = 2) {
@@ -113,14 +50,10 @@ async function getDatabaseStats() {
     for (const col of userCollections) {
         try {
             const cStats = await db.command({ collStats: col.name });
-            const meta = getCollectionMetadata(col.name);
             totalDocsCalculated += cStats.count || 0;
 
             collectionsDetail.push({
                 name: col.name,
-                label: meta.label,
-                category: meta.category,
-                icon: meta.icon,
                 count: cStats.count || 0,
                 sizeBytes: cStats.size || 0,
                 storageSizeBytes: cStats.storageSize || 0,
@@ -133,12 +66,8 @@ async function getDatabaseStats() {
             // Fallback for collections where collStats fails
             const count = await db.collection(col.name).countDocuments().catch(() => 0);
             totalDocsCalculated += count;
-            const meta = getCollectionMetadata(col.name);
             collectionsDetail.push({
                 name: col.name,
-                label: meta.label,
-                category: meta.category,
-                icon: meta.icon,
                 count,
                 sizeBytes: 0,
                 storageSizeBytes: 0,
@@ -389,7 +318,6 @@ module.exports = {
     getBackupPage,
     createDatabaseBackup,
     restoreDatabaseBackup,
-    getCollectionMetadata,
     formatBytes,
     DEFAULT_STORAGE_LIMIT_MB,
 };

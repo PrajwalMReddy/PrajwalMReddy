@@ -90,6 +90,12 @@ function migrateV1ToV2(backup) {
 
     for (const name of RETIRED_COLLECTIONS) delete collections[name];
 
+    // Ayana plans were once stored as "budgetPlans"
+    if (Array.isArray(collections.budgetPlans)) {
+        if (!collections.budget_plans) collections.budget_plans = collections.budgetPlans;
+        delete collections.budgetPlans;
+    }
+
     // Plain-JSON backups (not Extended JSON) wrote ObjectIds as 24-character hex strings
     const isExtendedJson = source.manifest && source.manifest.format === 'ejson';
     if (!isExtendedJson) {

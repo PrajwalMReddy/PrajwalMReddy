@@ -38,7 +38,7 @@ async function inspectDatabase() {
 
     // 3. Inspect BudgetPlans
     const allCollections = (await db.listCollections().toArray()).map(c => c.name);
-    const budgetColName = allCollections.includes('budget_plans') ? 'budget_plans' : 'budgetPlans';
+    const budgetColName = 'budget_plans';
     const plans = await db.collection(budgetColName).find().toArray();
     console.log(`\n[${budgetColName}] Total: ${plans.length}`);
     plans.forEach(p => console.log(`  - Ayana ${p.ayanaNumber}: budgeted ${p.ayanaBudgeted}`));
