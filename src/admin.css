@@ -19624,3 +19624,76 @@ body.dark-mode .admin-reminders-more-link { color: #93c5fd; }
 body.dark-mode .admin-reminders-show-read { color: #94a3b8; }
 body.dark-mode .admin-reminders-show-read:hover { color: #93c5fd; }
 
+
+/* ============================================================
+   Admin page not found (any unknown /admin/... address)
+   ============================================================ */
+body .admin-page .admin-not-found {
+    max-width: 640px;
+    margin: 2rem auto;
+    text-align: center;
+}
+
+body .admin-page .admin-not-found-code {
+    margin: 0;
+    font-size: 4rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--ui-accent);
+    opacity: 0.85;
+}
+
+body .admin-page .admin-not-found-message {
+    margin: 1rem 0 2rem;
+    color: var(--ui-text-muted);
+    overflow-wrap: anywhere;
+}
+
+body .admin-page .admin-not-found-path {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    font-size: 0.9em;
+}
+
+body .admin-page .admin-not-found-subheading {
+    margin: 0 0 0.75rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ui-text-muted);
+}
+
+body .admin-page .admin-not-found-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+body .admin-page .admin-not-found-links a {
+    display: inline-block;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--ui-border);
+    border-radius: 999px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+body .admin-page .admin-not-found-links a:hover {
+    background: var(--ui-hover);
+    border-color: var(--ui-accent);
+}
+
+body .admin-page .admin-not-found-links a:focus-visible {
+    outline: none;
+    box-shadow: var(--ui-focus-ring);
+}

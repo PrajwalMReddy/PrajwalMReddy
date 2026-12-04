@@ -25,6 +25,18 @@ export const CHANGELOG = [
     // 2026-12-04
     {
         date: '2026-12-04',
+        area: 'admin',
+        en: 'An admin address that does not exist now shows an admin "page not found" page with links to every admin page, instead of the public site\'s error page.',
+        kn: 'ಇಲ್ಲದ ಆಡಳಿತ ವಿಳಾಸಕ್ಕೆ ಹೋದರೆ ಈಗ ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಜಾಲತಾಣದ ತಪ್ಪು ಪುಟದ ಬದಲು, ಎಲ್ಲಾ ಆಡಳಿತ ಪುಟಗಳ ಕೊಂಡಿಗಳಿರುವ ಆಡಳಿತದ "ಪುಟ ಸಿಗಲಿಲ್ಲ" ಪುಟ ಕಾಣುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'site',
+        en: 'After an update, the first visit now loads the new version of the site. Before, it could load the previous version until the page was reloaded.',
+        kn: 'ಜಾಲತಾಣ ಹೊಸದಾದ ಮೇಲೆ ಮೊದಲ ಬಾರಿ ತೆರೆದಾಗಲೇ ಈಗ ಹೊಸ ಆವೃತ್ತಿ ಬರುತ್ತದೆ. ಮೊದಲು, ಪುಟವನ್ನು ಮತ್ತೆ ತೆರೆಯುವವರೆಗೆ ಹಳೆಯ ಆವೃತ್ತಿ ಬರಬಹುದಿತ್ತು.',
+    },
+    {
+        date: '2026-12-04',
         area: 'mcp',
         en: 'Apps connected through MCP now save through the same checks as the website, so contacts, budget entries and notes added from them show up correctly. New tools update contacts and show month-by-month budget trends.',
         kn: 'MCP ಮೂಲಕ ಜೋಡಿಸಿದ ತಂತ್ರಾಂಶಗಳು ಈಗ ಜಾಲತಾಣದ ಅದೇ ಒರೆಹಚ್ಚುವಿಕೆಗಳ ಮೂಲಕ ಮಾಹಿತಿ ಉಳಿಸುತ್ತವೆ, ಹಾಗಾಗಿ ಅವುಗಳಿಂದ ಸೇರಿಸಿದ ನಂಟುಗಳು, ಮುಂಗಡಪತ್ರದ ದಾಕಲೆಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳು ಸರಿಯಾಗಿ ಕಾಣುತ್ತವೆ. ನಂಟುಗಳನ್ನು ಬದಲಿಸುವ ಮತ್ತು ತಿಂಗಳುವಾರು ಮುಂಗಡಪತ್ರವನ್ನು ತೋರಿಸುವ ಹೊಸ ಸಾದನಗಳನ್ನು ಸೇರಿಸಲಾಯಿತು.',
