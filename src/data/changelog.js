@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-04
     {
         date: '2026-12-04',
+        area: 'mcp',
+        en: 'Apps connected through MCP can now manage reminders and sub-tasks, correct or delete budget entries, read the budget page\'s figures and the budget plan, edit or delete logged conversations, delete contacts, and link tasks to contacts. The daily briefing now includes upcoming reminders.',
+        kn: 'MCP ಮೂಲಕ ಜೋಡಿಸಿದ ತಂತ್ರಾಂಶಗಳು ಈಗ ನೆನಪುಗಳು ಮತ್ತು ಸಣ್ಣ ಕೆಲಸಗಳನ್ನು ನೋಡಿಕೊಳ್ಳಬಹುದು, ಮುಂಗಡಪತ್ರದ ದಾಕಲೆಗಳನ್ನು ಸರಿಪಡಿಸಬಹುದು ಅತವಾ ಅಳಿಸಬಹುದು, ಮುಂಗಡಪತ್ರ ಪುಟದ ಎಣಿಕೆಗಳನ್ನು ಮತ್ತು ಮುಂಗಡಪತ್ರದ ಯೋಜನೆಯನ್ನು ಓದಬಹುದು, ಬರೆದಿಟ್ಟ ಮಾತುಕತೆಗಳನ್ನು ಬದಲಿಸಬಹುದು ಅತವಾ ಅಳಿಸಬಹುದು, ನಂಟುಗಳನ್ನು ಅಳಿಸಬಹುದು, ಮತ್ತು ಕೆಲಸಗಳನ್ನು ನಂಟುಗಳಿಗೆ ಜೋಡಿಸಬಹುದು. ದಿನದ ಸಾರಾಂಶದಲ್ಲಿ ಈಗ ಮುಂಬರುವ ನೆನಪುಗಳೂ ಇರುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-04',
         area: 'admin',
         en: 'The changelog is no longer in the admin menu; it is still at /admin/changelog. The admin "page not found" page now sits in a tidy card.',
         kn: 'ಮಾರ್ಪಾಡುಗಳ ಪಟ್ಟಿ ಈಗ ಆಡಳಿತದ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ; ಅದು /admin/changelog ವಿಳಾಸದಲ್ಲಿ ಇನ್ನೂ ಇದೆ. ಆಡಳಿತದ "ಪುಟ ಸಿಗಲಿಲ್ಲ" ಪುಟ ಈಗ ಅಚ್ಚುಕಟ್ಟಾದ ಚೌಕಟ್ಟಿನಲ್ಲಿ ಕಾಣುತ್ತದೆ.',

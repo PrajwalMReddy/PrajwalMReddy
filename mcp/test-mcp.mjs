@@ -249,6 +249,120 @@ try {
         assert.match(await toolError('log_interaction', { personId: '0123456789abcdef01234567', summary: 'x' }), /Person not found/);
     });
 
+    // ----- Sub-tasks and linking tasks to contacts -----
+    await test('sub-tasks: create with some, add, tick off by title, rename, remove', async () => {
+        const { created } = await tool('create_todo', { title: 'Move house', subtasks: ['Book van', 'Pack books'] });
+        assert.strictEqual(created.subtasks.length, 2);
+        const first = await tool('update_subtasks', { todoId: created.id, add: ['Change address'], complete: ['pack books'] });
+        assert.deepStrictEqual([first.done, first.total], [1, 3]);
+        const vanId = first.subtasks.find((st) => st.title === 'Book van').id;
+        const second = await tool('update_subtasks', {
+            todoId: created.id, complete: [String(vanId)], reopen: ['Pack books'], rename: [{ subtask: 'Change address', title: 'Update address' }], remove: ['Pack books'],
+        });
+        assert.deepStrictEqual(second.subtasks.map((st) => [st.title, st.completed]), [['Book van', true], ['Update address', false]]);
+        assert.match(await toolError('update_subtasks', { todoId: created.id, complete: ['Nope'] }), /No sub-task "Nope"/);
+        await tool('delete_todo', { id: created.id });
+    });
+
+    // ----- Reminders -----
+    await test('reminders: create, next dates, upcoming window, update, delete', async () => {
+        const now = new Date();
+        const iso = (d) => d.toISOString().slice(0, 10);
+        const inDays = (n) => iso(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + n)));
+        const todayKey = inDays(0);
+
+        const bday = await tool('create_reminder', { title: 'Mom birthday', date: `1970-${inDays(2).slice(5)}`, repeat: 'yearly', leadDays: 5 });
+        assert.strictEqual(bday.created.nextDate, inDays(2));
+        assert.strictEqual(bday.created.daysUntil, 2);
+        const bill = await tool('create_reminder', { title: 'Rent', date: inDays(20), repeat: 'none', note: 'Pay landlord' });
+        assert.strictEqual(bill.created.leadDays, 3);
+        await tool('create_reminder', { title: 'Old appointment', date: '2020-01-01' });
+
+        const all = await tool('list_reminders', {});
+        assert.strictEqual(all.total, 3);
+        assert.strictEqual(all.today, todayKey);
+        assert.deepStrictEqual(all.reminders.map((r) => r.title), ['Mom birthday', 'Rent', 'Old appointment']);
+        assert.strictEqual(all.reminders[2].nextDate, null);
+        assert.deepStrictEqual((await tool('list_reminders', { dueOnly: true })).reminders.map((r) => r.title), ['Mom birthday']);
+        assert.strictEqual((await tool('list_reminders', { withinDays: 30 })).total, 2);
+        assert.strictEqual((await tool('list_reminders', { search: 'landlord' })).total, 1);
+
+        const weekly = await tool('create_reminder', { title: 'Bins', date: '2020-01-06', repeat: 'weekly' });
+        const next = new Date(`${weekly.created.nextDate}T00:00:00Z`);
+        assert.strictEqual(next.getUTCDay(), 1, 'weekly reminder lands on the same weekday');
+        assert.ok(weekly.created.daysUntil >= 0 && weekly.created.daysUntil < 7);
+
+        await tool('delete_reminder', { id: weekly.created.id });
+
+        const { updated } = await tool('update_reminder', { id: bill.created.id, leadDays: 30 });
+        assert.strictEqual(updated.leadDays, 30);
+        assert.strictEqual(updated.title, 'Rent');
+        assert.strictEqual((await tool('list_reminders', { dueOnly: true })).total, 2);
+        assert.match(await toolError('create_reminder', { title: 'Bad', date: '2026-02-30' }), /valid date/);
+        assert.match(await toolError('delete_reminder', { id: weekly.created.id }), /Not found/);
+
+        const briefing = await rpc('prompts/get', { name: 'daily_briefing', arguments: {} });
+        assert.ok(briefing.messages[0].content.text.includes('Mom birthday'));
+    });
+
+    // ----- Budget corrections, stats and plan -----
+    await test('budget: correct and delete entries, page stats, planner', async () => {
+        const { expenses } = await tool('list_expenses', { search: 'train' });
+        const fixed = await tool('update_expense', { id: expenses[0].id, cost: 15, date: '2026-02-20' });
+        assert.strictEqual(fixed.updated.cost, 15);
+        assert.strictEqual(fixed.updated.serialNumber, 1, 'renumbered by date');
+        const extra = await tool('add_expense', { item: 'Mistake', category: 'Food', cost: 99, date: '2026-04-05' });
+        await tool('delete_expense', { id: extra.created.id });
+        assert.strictEqual((await tool('list_expenses', {})).total, 2);
+
+        const { income } = await tool('list_income', { type: 'repayment' });
+        const inc = await tool('update_income', { id: income[0].id, type: 'income', value: 60 });
+        assert.deepStrictEqual([inc.updated.type, inc.updated.value], ['income', 60]);
+        const extraIncome = await tool('add_income', { item: 'Oops', value: 5 });
+        await tool('delete_income', { id: extraIncome.created.id });
+        assert.match(await toolError('update_expense', { id: expenses[0].id, cost: -3 }), /non-negative/);
+        assert.match(await toolError('update_income', { id: income[0].id }), /Nothing to change/);
+
+        const stats = await tool('get_budget_stats', {});
+        assert.strictEqual(stats.funds.totalFunds, 1060);
+        assert.strictEqual(stats.spending.expenses, 55.5);
+        assert.ok(stats.transactionStats && stats.ayana && Array.isArray(stats.categories));
+        assert.strictEqual(stats.chartData, undefined);
+
+        await db.collection('budget_plans').insertOne({ ayanaNumber: 5, ayanaBudgeted: 600, monthlyBudgeted: { '2026-03': 100 }, monthlyItems: [{ id: 'x', month: '2026-03', item: 'Rent', category: 'Home', amount: 80 }] });
+        const plan = await tool('get_budget_plan', {});
+        assert.strictEqual(plan.plans.length, 1);
+        assert.deepStrictEqual(plan.plans[0].plannedItems, [{ month: '2026-03', item: 'Rent', category: 'Home', amount: 80 }]);
+        assert.strictEqual((await tool('get_budget_plan', { ayanaNumber: 2 })).plans.length, 0);
+    });
+
+    // ----- More contact actions -----
+    await test('contacts: link a task, correct and delete an interaction, delete a contact', async () => {
+        const { created: person } = await tool('create_contact', { name: 'Ravi Kumar' });
+        const { created: todo } = await tool('create_todo', { title: 'Send Ravi the deck', contactId: person.id });
+        assert.strictEqual(todo.personName, 'Ravi Kumar');
+        const unlinked = await tool('update_todo', { id: todo.id, contactId: null });
+        assert.strictEqual(unlinked.updated.personName, undefined);
+        await tool('update_todo', { id: todo.id, contactId: person.id });
+        assert.match(await toolError('create_todo', { title: 'x', contactId: '0123456789abcdef01234567' }), /not found/i);
+
+        await tool('log_interaction', { personId: person.id, summary: 'Old chat', date: '2026-01-10' });
+        const second = await tool('log_interaction', { personId: person.id, summary: 'Lunch', date: '2026-02-01' });
+        const fixed = await tool('update_interaction', { id: second.logged.id, summary: 'Lunch at the cafe', type: 'coffee' });
+        assert.deepStrictEqual([fixed.updated.summary, fixed.updated.type], ['Lunch at the cafe', 'coffee']);
+        await tool('delete_interaction', { id: second.logged.id });
+        const after = await tool('get_contact', { id: person.id });
+        assert.strictEqual(after.interactions.length, 1);
+        assert.strictEqual(after.lastInteractionAt.slice(0, 10), '2026-01-10');
+
+        await tool('delete_contact', { id: person.id });
+        assert.match(await toolError('get_contact', { id: person.id }), /not found/i);
+        const kept = (await tool('list_todos', { search: 'deck' })).todos[0];
+        assert.ok(kept, 'linked task is kept');
+        assert.strictEqual(kept.personName, undefined);
+        await tool('delete_todo', { id: todo.id });
+    });
+
     // ----- Website content -----
     await test('website content: read, replace, and Konami levels share one copy', async () => {
         const home = await tool('get_cms_content', { type: 'home' });

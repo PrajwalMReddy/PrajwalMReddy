@@ -14,9 +14,10 @@ The list of tools, resources and prompts lives in one place, [`lib/mcp/catalog.j
 | Area | Tools |
 | --- | --- |
 | Notes | `search_notes`, `get_note`, `create_note`, `update_note`, `delete_note` |
-| Tasks | `list_todos`, `create_todo`, `update_todo`, `delete_todo` |
-| Budget | `get_budget_summary`, `get_budget_trends`, `list_expenses`, `add_expense`, `list_income`, `add_income` |
-| Contacts | `search_contacts`, `get_contact`, `create_contact`, `update_contact`, `log_interaction` |
+| Tasks | `list_todos`, `create_todo`, `update_todo`, `delete_todo`, `update_subtasks` |
+| Reminders | `list_reminders`, `create_reminder`, `update_reminder`, `delete_reminder` |
+| Budget | `get_budget_summary`, `get_budget_trends`, `get_budget_stats`, `get_budget_plan`, `list_expenses`, `add_expense`, `update_expense`, `delete_expense`, `list_income`, `add_income`, `update_income`, `delete_income` |
+| Contacts | `search_contacts`, `get_contact`, `create_contact`, `update_contact`, `delete_contact`, `log_interaction`, `update_interaction`, `delete_interaction` |
 | Website content | `get_cms_content`, `update_cms_content` |
 
 Notes on behaviour:
@@ -25,10 +26,14 @@ Notes on behaviour:
 - Income types are `income`, `repayment` and `injection`, as on the website. The default is `repayment`.
 - `log_interaction` with `nextFollowUpAt` also sets the contact's follow-up. If the contact has a linked follow-up task, it is updated too.
 - `update_cms_content` publishes straight to the public site.
+- Reminders come back with `nextDate` and `daysUntil`, worked out the same way as on the dashboard. `list_reminders` with `dueOnly` gives just the ones inside their warning window.
+- `create_todo` and `update_todo` take `contactId` to link a task to a contact (`null` unlinks it). `update_subtasks` finds sub-tasks by id or title.
+- `get_budget_stats` returns the budget page's own figures (the same code as `/api/budget/stats`), so they match what the page shows.
+- Deleting a contact also deletes their interactions; tasks linked to them are kept and unlinked.
 
-**Resources:** `website://todos/active`, `website://notes/recent`, `website://budget/summary`, `website://crm/followups`.
+**Resources:** `website://todos/active`, `website://notes/recent`, `website://budget/summary`, `website://reminders/upcoming`, `website://crm/followups`.
 
-**Prompts:** `daily_briefing`, and `contact_prep` (takes `contactName`).
+**Prompts:** `daily_briefing` (now includes reminders), and `contact_prep` (takes `contactName`).
 
 ## Remote server
 
