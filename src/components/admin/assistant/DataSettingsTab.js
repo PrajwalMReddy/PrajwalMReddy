@@ -6,7 +6,6 @@ import {
     getBackupVersion,
     migrateBackup,
     restoreBackup,
-    undoLastRestore,
 } from '../../../utils/backupClient';
 import { useContent } from '../../../utils/ContentContext';
 
@@ -84,8 +83,6 @@ const DataSettingsTab = () => {
     const [restoreResult, setRestoreResult] = useState(null);
     const [restoreProgress, setRestoreProgress] = useState(null); // { done, total }
     const [safetyBackup, setSafetyBackup] = useState(true);
-    const [undoing, setUndoing] = useState(false);
-    const [undoResult, setUndoResult] = useState(null);
 
     // Collection explorer sorting
     const [sortField, setSortField] = useState('storageSize'); // 'name' | 'category' | 'documents' | 'dataSize' | 'storageSize'
@@ -309,7 +306,6 @@ const DataSettingsTab = () => {
         setRestoring(true);
         setFileError('');
         setRestoreResult(null);
-        setUndoResult(null);
 
         // Save the current data to a file first, so it is safe even outside this site
         if (safetyBackup) {
@@ -361,25 +357,7 @@ const DataSettingsTab = () => {
         } finally {
             setRestoring(false);
             setRestoreProgress(null);
-            // Refresh stats, which also brings in the undo option
-            fetchStats();
-        }
-    };
-
-    const handleUndoRestore = async () => {
-        const count = stats?.lastRestore?.collections?.length || 0;
-        if (!window.confirm(t('admin.ui.dataSettingsTab.undoRestoreConfirm', { p0: formatNumber(count) }))) return;
-        setUndoing(true);
-        setUndoResult(null);
-        try {
-            await undoLastRestore();
-            setUndoResult({ type: 'success', message: t('admin.ui.dataSettingsTab.undoRestoreSuccess') });
-            setRestoreResult(null);
-        } catch (err) {
-            console.error('Undo restore failed:', err);
-            setUndoResult({ type: 'error', message: t('admin.ui.dataSettingsTab.undoRestoreFailed') });
-        } finally {
-            setUndoing(false);
+            // Refresh storage stats
             fetchStats();
         }
     };
@@ -899,35 +877,6 @@ const DataSettingsTab = () => {
                     </div>
                 )}
 
-                {stats?.lastRestore?.canUndo && (
-                    <div className="admin-data-undo-box">
-                        <div>
-                            <strong>{t('admin.ui.dataSettingsTab.lastRestoreTitle')}</strong>
-                            <p className="admin-settings-help-text">
-                                {t('admin.ui.dataSettingsTab.lastRestoreText', {
-                                    p0: formatNumber(stats.lastRestore.collections.length),
-                                    p1: stats.lastRestore.committedAt
-                                        ? `${formatDate(stats.lastRestore.committedAt)} ${formatTime(stats.lastRestore.committedAt)}`
-                                        : t('admin.ui.dataSettingsTab.unknownDate'),
-                                })}
-                            </p>
-                        </div>
-                        <button
-                            type="button"
-                            className="admin-settings-btn-secondary"
-                            onClick={handleUndoRestore}
-                            disabled={undoing || restoring}
-                        >
-                            {undoing ? t('admin.ui.dataSettingsTab.undoingRestore') : t('admin.ui.dataSettingsTab.undoRestoreBtn')}
-                        </button>
-                    </div>
-                )}
-
-                {undoResult && (
-                    <div className={`admin-settings-alert ${undoResult.type === 'success' ? 'is-success' : 'is-error'} admin-data-alert`}>
-                        <span>{undoResult.message}</span>
-                    </div>
-                )}
             </div>
 
             {/* CARD 4: COLLECTION-BY-COLLECTION STORAGE BREAKDOWN */}

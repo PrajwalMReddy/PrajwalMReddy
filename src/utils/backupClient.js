@@ -223,10 +223,8 @@ export async function restoreBackup({ backup, names, mode, onProgress }) {
         try {
             await call('/restore/abort', { method: 'POST', body: { restoreId } });
         } catch (_) {
-            // The server keeps the undo copy, so the restore can still be undone from the page
+            // Staging is cleared at the start of the next restore anyway
         }
         throw err;
     }
 }
-
-export const undoLastRestore = () => call('/restore/undo', { method: 'POST', body: {} });

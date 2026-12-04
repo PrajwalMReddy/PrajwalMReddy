@@ -7,7 +7,7 @@
 const { connectToDatabase } = require('../lib/db');
 const { BSON } = require('mongodb');
 const { BACKUP_FORMAT_VERSION, RETIRED_COLLECTIONS, migrateBackup } = require('./backupMigrations');
-const { isInternalCollection, isRestorableCollectionName, getLastRestoreInfo, restoreCollectionsMap } = require('./backupRestore');
+const { isInternalCollection, isRestorableCollectionName, restoreCollectionsMap } = require('./backupRestore');
 
 // Standard MongoDB Atlas M0 free tier limit: 512 MB
 const DEFAULT_STORAGE_LIMIT_MB = 512;
@@ -187,7 +187,6 @@ async function getDatabaseStats() {
             version: BACKUP_FORMAT_VERSION,
             retiredCollections: RETIRED_COLLECTIONS,
         },
-        lastRestore: await getLastRestoreInfo().catch(() => null),
     };
 }
 

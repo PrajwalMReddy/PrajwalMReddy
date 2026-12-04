@@ -2,17 +2,20 @@
  * Safe, resumable backup restore.
  *
  * A restore runs in steps so that no single request has to carry the whole backup
- * (Vercel caps request bodies at 4.5 MB) and so that a failure never leaves data half-written:
+ * (Vercel caps request bodies at 4.5 MB), and all writing happens in temporary staging
+ * collections so a failure never leaves live data half-written:
  *
- *   begin   → saves an undo copy of every collection about to change, and for "replace"
- *             creates empty staging collections with the live collection's indexes
- *   chunk   → writes a batch of documents (staging for "replace", the live collection for "merge")
- *   commit  → "replace": checks every staging collection holds exactly the expected number of
- *             documents, then swaps each one in with a single rename. "merge": just finishes.
- *   abort   → drops staging; for "merge", puts back the undo copy of anything already written
- *   undo    → puts back the undo copy from the last restore
+ *   begin   → creates a staging collection for each collection being restored, with the live
+ *             collection's indexes. "replace" starts it empty; "merge" starts it as a copy of
+ *             the live collection.
+ *   chunk   → writes a batch of documents into staging
+ *   commit  → "replace" first checks every staging collection holds exactly the expected
+ *             number of documents. Then each staging collection is swapped in with a single
+ *             rename, which also removes it.
+ *   abort   → drops staging. Live data is untouched. (If the swap had already started, it is
+ *             finished instead, since the staged data was already checked.)
  *
- * The undo copy is kept until the next restore starts. Internal collections all start with
+ * No copy of the old data is kept once a restore finishes. Internal collections all start with
  * INTERNAL_PREFIX and are hidden from storage stats and left out of backups.
  */
 
@@ -23,7 +26,8 @@ const { connectToDatabase } = require('../lib/db');
 const INTERNAL_PREFIX = '__restore_';
 const STATE_COLLECTION = `${INTERNAL_PREFIX}state`;
 const STAGING_PREFIX = `${INTERNAL_PREFIX}staging_`;
-const UNDO_PREFIX = `${INTERNAL_PREFIX}undo_`;
+// Undo copies kept by an earlier version of this code; removed whenever a restore starts or ends
+const OLD_UNDO_PREFIX = `${INTERNAL_PREFIX}undo_`;
 const STATE_ID = 'current';
 
 const MODES = new Set(['merge', 'replace']);
@@ -47,14 +51,9 @@ function isRestorableCollectionName(name) {
 }
 
 const stagingName = (name) => `${STAGING_PREFIX}${name}`;
-const undoName = (name) => `${UNDO_PREFIX}${name}`;
 
 async function collectionExists(db, name) {
     return (await db.listCollections({ name }, { nameOnly: true }).toArray()).length > 0;
-}
-
-async function dropIfExists(db, name) {
-    if (await collectionExists(db, name)) await db.collection(name).drop();
 }
 
 async function dropInternal(db, prefix) {
@@ -62,6 +61,11 @@ async function dropInternal(db, prefix) {
     for (const { name } of cols) {
         if (name.startsWith(prefix)) await db.collection(name).drop();
     }
+}
+
+async function dropTemporaryCollections(db) {
+    await dropInternal(db, STAGING_PREFIX);
+    await dropInternal(db, OLD_UNDO_PREFIX);
 }
 
 // Index definitions other than the default _id index, in a form createIndexes accepts
@@ -142,37 +146,27 @@ async function beginRestore({ mode, collections } = {}) {
 
     const db = await connectToDatabase();
 
-    // A new restore replaces any unfinished one and the previous undo copy
-    await dropInternal(db, STAGING_PREFIX);
-    await dropInternal(db, UNDO_PREFIX);
+    // A new restore replaces any unfinished one
+    await dropTemporaryCollections(db);
 
     const restoreId = crypto.randomUUID();
     const stateCollections = {};
 
     for (const col of collections) {
         const existed = await collectionExists(db, col.name);
-        const liveIndexes = await getIndexSpecs(db, col.name);
+        // Use the live collection's indexes when it exists; otherwise the ones recorded in the backup
+        const indexes = existed ? await getIndexSpecs(db, col.name) : sanitizeIndexSpecs(col.indexes);
+        const staging = stagingName(col.name);
 
-        // Undo copy of the collection as it is now
-        if (existed) {
-            await db.collection(col.name).aggregate([{ $match: {} }, { $out: undoName(col.name) }]).toArray();
+        if (mode === 'merge' && existed) {
+            // Merge works on a copy of the live data, which is swapped in at the end
+            await db.collection(col.name).aggregate([{ $match: {} }, { $out: staging }]).toArray();
+        } else {
+            await db.createCollection(staging);
         }
+        await createIndexes(db, staging, indexes);
 
-        // Staging collection for "replace", with the indexes the site relies on. Use the live
-        // collection's indexes when it exists; otherwise the ones recorded in the backup.
-        const stagingIndexes = existed ? liveIndexes : sanitizeIndexSpecs(col.indexes);
-        if (mode === 'replace') {
-            await db.createCollection(stagingName(col.name));
-            await createIndexes(db, stagingName(col.name), stagingIndexes);
-        }
-
-        stateCollections[col.name] = {
-            expected: col.count,
-            written: 0,
-            failed: 0,
-            existed,
-            indexes: liveIndexes,
-        };
+        stateCollections[col.name] = { expected: col.count, written: 0, failed: 0 };
     }
 
     await db.collection(STATE_COLLECTION).replaceOne(
@@ -193,7 +187,7 @@ async function beginRestore({ mode, collections } = {}) {
 }
 
 /**
- * Writes one batch of documents for one collection.
+ * Writes one batch of documents for one collection into its staging collection.
  */
 async function writeRestoreChunk({ restoreId, name, docs } = {}) {
     if (!Array.isArray(docs)) throw new RestoreError('Chunk must contain a list of documents.', 'RESTORE_BAD_CHUNK');
@@ -201,13 +195,11 @@ async function writeRestoreChunk({ restoreId, name, docs } = {}) {
 
     const db = await connectToDatabase();
     const state = await requireActiveRestore(db, restoreId);
-    const colState = state.collections?.[name];
-    if (!colState) throw new RestoreError(`"${name}" is not part of this restore.`, 'RESTORE_BAD_COLLECTION');
+    if (!state.collections?.[name]) throw new RestoreError(`"${name}" is not part of this restore.`, 'RESTORE_BAD_COLLECTION');
 
     const revived = reviveDocuments(docs);
     if (revived.length === 0) return { written: 0, failed: 0, errors: [] };
 
-    const target = state.mode === 'replace' ? stagingName(name) : name;
     // Upsert by _id so a retried chunk never creates duplicates
     const ops = revived.map((doc) =>
         doc._id !== undefined && doc._id !== null
@@ -219,7 +211,7 @@ async function writeRestoreChunk({ restoreId, name, docs } = {}) {
     let failed = 0;
     const errors = [];
     try {
-        const res = await db.collection(target).bulkWrite(ops, { ordered: false });
+        const res = await db.collection(stagingName(name)).bulkWrite(ops, { ordered: false });
         written = (res.upsertedCount || 0) + (res.matchedCount || 0) + (res.insertedCount || 0);
     } catch (err) {
         const writeErrors = err.writeErrors ? (Array.isArray(err.writeErrors) ? err.writeErrors : [err.writeErrors]) : null;
@@ -249,9 +241,42 @@ async function writeRestoreChunk({ restoreId, name, docs } = {}) {
     return { written, failed, errors };
 }
 
+// Swaps every staging collection in. Safe to run again after an interruption.
+async function swapStagingIn(db, state) {
+    for (const name of Object.keys(state.collections)) {
+        if (await collectionExists(db, stagingName(name))) {
+            await db.collection(stagingName(name)).rename(name, { dropTarget: true });
+        }
+    }
+}
+
+async function finishCommit(db, state) {
+    await swapStagingIn(db, state);
+
+    const details = {};
+    for (const [name, c] of Object.entries(state.collections)) {
+        details[name] = state.mode === 'replace'
+            ? { status: 'replaced', count: c.expected }
+            : { status: 'merged', count: c.written, failed: c.failed };
+    }
+    const result = {
+        mode: state.mode,
+        collectionsRestored: Object.keys(details).length,
+        totalDocumentsRestored: Object.values(details).reduce((sum, d) => sum + d.count, 0),
+        totalFailed: Object.values(details).reduce((sum, d) => sum + (d.failed || 0), 0),
+        details,
+    };
+    await db.collection(STATE_COLLECTION).updateOne(
+        { _id: STATE_ID, restoreId: state.restoreId },
+        { $set: { status: 'committed', committedAt: new Date(), updatedAt: new Date(), result } }
+    );
+    await dropInternal(db, OLD_UNDO_PREFIX);
+    clearCachesAfterRestore();
+    return result;
+}
+
 /**
- * Finishes a restore. For "replace", nothing live changes until every staging collection
- * has been checked.
+ * Finishes a restore. Nothing live changes until every staging collection has been checked.
  */
 async function commitRestore({ restoreId } = {}) {
     const db = await connectToDatabase();
@@ -262,133 +287,50 @@ async function commitRestore({ restoreId } = {}) {
     // A repeated commit (for example a retry after a dropped connection) returns the same answer
     if (state.status === 'committed' && state.result) return state.result;
 
-    const names = Object.keys(state.collections);
-    const details = {};
-
-    if (state.mode === 'replace') {
-        if (state.status === 'in_progress') {
-            for (const name of names) {
-                const expected = state.collections[name].expected;
+    if (state.status === 'in_progress') {
+        if (state.mode === 'replace') {
+            for (const [name, c] of Object.entries(state.collections)) {
                 const actual = await db.collection(stagingName(name)).countDocuments();
-                if (actual !== expected) {
+                if (actual !== c.expected) {
                     throw new RestoreError(
-                        `"${name}" received ${actual} of ${expected} documents. Nothing was changed.`,
+                        `"${name}" received ${actual} of ${c.expected} documents. Nothing was changed.`,
                         'RESTORE_COUNT_MISMATCH'
                     );
                 }
             }
-            // Mark the swap as started so an interrupted commit can be finished or undone
-            await db.collection(STATE_COLLECTION).updateOne(
-                { _id: STATE_ID, restoreId },
-                { $set: { status: 'committing', updatedAt: new Date() } }
-            );
         }
-        for (const name of names) {
-            if (await collectionExists(db, stagingName(name))) {
-                await db.collection(stagingName(name)).rename(name, { dropTarget: true });
-            }
-            details[name] = { status: 'replaced', count: state.collections[name].expected };
-        }
-    } else {
-        for (const name of names) {
-            const c = state.collections[name];
-            details[name] = { status: 'merged', count: c.written, failed: c.failed };
-        }
+        // Mark the swap as started so an interrupted commit is finished, not abandoned
+        await db.collection(STATE_COLLECTION).updateOne(
+            { _id: STATE_ID, restoreId },
+            { $set: { status: 'committing', updatedAt: new Date() } }
+        );
     }
 
-    const result = {
-        mode: state.mode,
-        collectionsRestored: names.length,
-        totalDocumentsRestored: Object.values(details).reduce((sum, d) => sum + d.count, 0),
-        totalFailed: Object.values(details).reduce((sum, d) => sum + (d.failed || 0), 0),
-        details,
-    };
-    await db.collection(STATE_COLLECTION).updateOne(
-        { _id: STATE_ID, restoreId },
-        { $set: { status: 'committed', committedAt: new Date(), updatedAt: new Date(), result } }
-    );
-    clearCachesAfterRestore();
-    return result;
-}
-
-async function putBackUndoCopies(db, state) {
-    for (const [name, c] of Object.entries(state.collections)) {
-        if (c.existed) {
-            if (await collectionExists(db, undoName(name))) {
-                await db.collection(undoName(name)).rename(name, { dropTarget: true });
-                await createIndexes(db, name, sanitizeIndexSpecs(c.indexes));
-            }
-        } else {
-            // The collection did not exist before the restore
-            await dropIfExists(db, name);
-        }
-    }
+    return finishCommit(db, state);
 }
 
 /**
- * Cancels an unfinished restore. Live data ends up as it was before the restore began.
+ * Cancels an unfinished restore. Live data stays as it was before the restore began.
  */
 async function abortRestore({ restoreId } = {}) {
     const db = await connectToDatabase();
     const state = await loadState(db);
-    if (!state || state.restoreId !== restoreId || !['in_progress', 'committing'].includes(state.status)) {
-        return { aborted: false };
+    if (!state || state.restoreId !== restoreId) return { aborted: false };
+
+    if (state.status === 'committing') {
+        // The staged data was already checked and some of it may be live: finish rather than
+        // leave a mix of old and new collections
+        await finishCommit(db, state);
+        return { aborted: false, committed: true };
     }
+    if (state.status !== 'in_progress') return { aborted: false };
 
-    const touchedLive = state.mode === 'merge' || state.status === 'committing';
-    if (touchedLive) await putBackUndoCopies(db, state);
-    await dropInternal(db, STAGING_PREFIX);
-    // The undo copies belonged to this cancelled restore (or were just put back), so they go too
-    await dropInternal(db, UNDO_PREFIX);
-
+    await dropTemporaryCollections(db);
     await db.collection(STATE_COLLECTION).updateOne(
         { _id: STATE_ID, restoreId },
-        { $set: { status: touchedLive ? 'aborted_rolled_back' : 'aborted', updatedAt: new Date() } }
+        { $set: { status: 'aborted', updatedAt: new Date() } }
     );
-    if (touchedLive) clearCachesAfterRestore();
     return { aborted: true };
-}
-
-/**
- * Puts the data back as it was before the last restore.
- */
-async function undoLastRestore() {
-    const db = await connectToDatabase();
-    const state = await loadState(db);
-    // A repeated undo (for example a retry after a dropped connection) is not an error
-    if (state && state.status === 'undone' && state.undoneAt && Date.now() - new Date(state.undoneAt).getTime() < 5 * 60 * 1000) {
-        return { undone: true, collections: Object.keys(state.collections || {}) };
-    }
-    if (!state || !['committed', 'committing'].includes(state.status)) {
-        throw new RestoreError('There is no restore to undo.', 'RESTORE_NOTHING_TO_UNDO', 409);
-    }
-
-    await putBackUndoCopies(db, state);
-    await dropInternal(db, STAGING_PREFIX);
-    await db.collection(STATE_COLLECTION).updateOne(
-        { _id: STATE_ID },
-        { $set: { status: 'undone', undoneAt: new Date(), updatedAt: new Date() } }
-    );
-    clearCachesAfterRestore();
-    return { undone: true, collections: Object.keys(state.collections) };
-}
-
-/**
- * What the admin page needs to know about the last restore.
- */
-async function getLastRestoreInfo() {
-    const db = await connectToDatabase();
-    const state = await loadState(db);
-    if (!state) return null;
-    return {
-        status: state.status,
-        mode: state.mode,
-        startedAt: state.startedAt,
-        committedAt: state.committedAt || null,
-        undoneAt: state.undoneAt || null,
-        collections: Object.keys(state.collections || {}),
-        canUndo: ['committed', 'committing'].includes(state.status),
-    };
 }
 
 /**
@@ -421,7 +363,5 @@ module.exports = {
     writeRestoreChunk,
     commitRestore,
     abortRestore,
-    undoLastRestore,
-    getLastRestoreInfo,
     restoreCollectionsMap,
 };

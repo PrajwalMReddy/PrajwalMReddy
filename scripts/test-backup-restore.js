@@ -86,17 +86,15 @@ async function snapshot(db, name) {
             assert.ok(idx.includes('serialNumber_unique'), 'unique index kept');
         });
 
-        await test('undo puts back the data as it was before the restore', async () => {
-            const info = await restore.getLastRestoreInfo();
-            assert.strictEqual(info.canUndo, true);
-            await restore.undoLastRestore();
-            const todos = await snapshot(db, 'todos');
-            assert.strictEqual(todos.length, 3);
-            assert.strictEqual(todos.find((t) => t._id.equals(todoId)).title, 'Changed');
-            assert.strictEqual(await db.collection('expenses').countDocuments(), 0);
-            assert.ok((await db.collection('expenses').indexes()).some((i) => i.name === 'serialNumber_unique'), 'index back after undo');
-            const again = await restore.undoLastRestore();
-            assert.strictEqual(again.undone, true, 'repeated undo is harmless');
+        await test('no copy of the old data is kept after a restore', async () => {
+            const names = (await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name);
+            assert.deepStrictEqual(names.filter((n) => n.startsWith('__restore_') && n !== '__restore_state'), []);
+        });
+
+        await test('leftover undo copies from the earlier version are cleaned up', async () => {
+            await db.collection('__restore_undo_todos').insertOne({ old: true });
+            await dm.restoreDatabaseBackup({ backup, mode: 'merge', selectedCollections: ['todos'] });
+            assert.strictEqual((await db.listCollections({ name: '__restore_undo_todos' }).toArray()).length, 0);
         });
 
         await test('a replace that cannot be written changes nothing', async () => {
@@ -131,29 +129,49 @@ async function snapshot(db, name) {
             assert.strictEqual(await db.collection('todos').countDocuments(), 2);
         });
 
-        await test('merge reports clashes, keeps the rest, and can be undone', async () => {
+        await test('merge reports clashes, keeps the rest, and keeps indexes', async () => {
+            await db.collection('expenses').deleteMany({});
             await db.collection('expenses').insertOne({ serialNumber: 1, amount: 999 });
-            const before = await snapshot(db, 'expenses');
+            await db.collection('expenses').insertOne({ serialNumber: 7, amount: 70 });
             const res = await dm.restoreDatabaseBackup({ backup, mode: 'merge', selectedCollections: ['expenses'] });
             assert.strictEqual(res.totalFailed, 1, 'serialNumber 1 clashes with a different document');
-            assert.strictEqual(await db.collection('expenses').countDocuments(), 2);
-            await restore.undoLastRestore();
-            assert.deepStrictEqual(await snapshot(db, 'expenses'), before);
+            assert.strictEqual(await db.collection('expenses').countDocuments(), 3, 'existing 2 plus serialNumber 2');
+            assert.ok((await db.collection('expenses').indexes()).some((i) => i.name === 'serialNumber_unique'));
         });
 
-        await test('a cancelled merge puts back what it already wrote', async () => {
+        await test('a cancelled merge leaves live data untouched', async () => {
             const before = await snapshot(db, 'todos');
             const { restoreId } = await restore.beginRestore({ mode: 'merge', collections: [{ name: 'todos', count: 1 }] });
             await restore.writeRestoreChunk({ restoreId, name: 'todos', docs: [{ _id: { $oid: todoId.toHexString() }, title: 'Merged' }] });
+            assert.deepStrictEqual(await snapshot(db, 'todos'), before, 'nothing live changes before commit');
             await restore.abortRestore({ restoreId });
             assert.deepStrictEqual(await snapshot(db, 'todos'), before);
         });
 
-        await test('restoring a collection that did not exist, then undoing, removes it', async () => {
-            await dm.restoreDatabaseBackup({ backup: { collections: { brand_new: [{ x: 1 }] } }, mode: 'replace' });
+        await test('merge into an existing collection keeps documents not in the backup', async () => {
+            await db.collection('todos').insertOne({ title: 'Only in live' });
+            await dm.restoreDatabaseBackup({ backup, mode: 'merge', selectedCollections: ['todos'] });
+            assert.ok(await db.collection('todos').findOne({ title: 'Only in live' }));
+            assert.strictEqual((await db.collection('todos').findOne({ _id: todoId })).title, 'Original');
+        });
+
+        await test('an interrupted swap is finished, not left half-done', async () => {
+            const docs = backup.collections.todos;
+            const { restoreId } = await restore.beginRestore({ mode: 'replace', collections: [{ name: 'todos', count: docs.length }] });
+            await restore.writeRestoreChunk({ restoreId, name: 'todos', docs });
+            await db.collection('__restore_state').updateOne({ _id: 'current' }, { $set: { status: 'committing' } });
+            const res = await restore.abortRestore({ restoreId });
+            assert.strictEqual(res.committed, true);
+            assert.strictEqual(await db.collection('todos').countDocuments(), docs.length);
+        });
+
+        await test('restoring a collection that did not exist creates it with the backup indexes', async () => {
+            await dm.restoreDatabaseBackup({
+                backup: { manifest: { version: 2, indexes: { brand_new: [{ key: { x: 1 }, name: 'x_1', unique: true }] } }, collections: { brand_new: [{ x: 1 }] } },
+                mode: 'replace',
+            });
             assert.strictEqual(await db.collection('brand_new').countDocuments(), 1);
-            await restore.undoLastRestore();
-            assert.strictEqual((await db.listCollections({ name: 'brand_new' }).toArray()).length, 0);
+            assert.ok((await db.collection('brand_new').indexes()).some((i) => i.name === 'x_1'));
         });
 
         await test('old unversioned backups restore through the upgrade', async () => {
