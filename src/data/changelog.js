@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-04',
         area: 'admin',
+        en: 'The changelog is no longer in the admin menu; it is still at /admin/changelog. The admin "page not found" page now sits in a tidy card.',
+        kn: 'ಮಾರ್ಪಾಡುಗಳ ಪಟ್ಟಿ ಈಗ ಆಡಳಿತದ ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ; ಅದು /admin/changelog ವಿಳಾಸದಲ್ಲಿ ಇನ್ನೂ ಇದೆ. ಆಡಳಿತದ "ಪುಟ ಸಿಗಲಿಲ್ಲ" ಪುಟ ಈಗ ಅಚ್ಚುಕಟ್ಟಾದ ಚೌಕಟ್ಟಿನಲ್ಲಿ ಕಾಣುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'admin',
         en: 'The changelog page is easier to scan: a colored dot for each area, counts on every filter and day, and a lighter list.',
         kn: 'ಮಾರ್ಪಾಡುಗಳ ಪಟ್ಟಿಯ ಪುಟವನ್ನು ಈಗ ಸುಲಬವಾಗಿ ಓದಬಹುದು: ಪ್ರತಿ ಬಾಗಕ್ಕೂ ಒಂದು ಬಣ್ಣದ ಚುಕ್ಕೆ, ಪ್ರತಿ ಸೋಸಿ ಮತ್ತು ದಿನದ ಪಕ್ಕ ಎಣಿಕೆ, ಮತ್ತು ಹಗುರವಾದ ಪಟ್ಟಿ.',
     },

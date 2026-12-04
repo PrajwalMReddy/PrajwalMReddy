@@ -129,12 +129,6 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
                         >
                             {t('admin.nav.konami')}
                         </Link>
-                        <Link
-                            to="/admin/changelog"
-                            className={`admin-nav-item ${location.pathname.startsWith('/admin/changelog') ? 'active' : ''}`}
-                        >
-                            {t('admin.nav.changelog')}
-                        </Link>
                     </nav>
 
                     {/* Desktop Right Header Actions */}
@@ -226,13 +220,6 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
                             onClick={() => setMobileMenuOpen(false)}
                         >
                             {t('admin.nav.konami')}
-                        </Link>
-                        <Link
-                            to="/admin/changelog"
-                            className={`admin-mobile-nav-item ${location.pathname.startsWith('/admin/changelog') ? 'active' : ''}`}
-                            onClick={() => setMobileMenuOpen(false)}
-                        >
-                            {t('admin.nav.changelog')}
                         </Link>
                     </nav>
 

@@ -13,7 +13,6 @@ const ADMIN_PAGES = [
     { to: '/admin/networking', label: 'admin.nav.networking' },
     { to: '/admin/cms', label: 'admin.nav.cms' },
     { to: '/admin/konami', label: 'admin.nav.konami' },
-    { to: '/admin/changelog', label: 'admin.nav.changelog' },
 ];
 
 const AdminNotFound = () => {
