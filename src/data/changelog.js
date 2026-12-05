@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-05',
         area: 'networking',
+        en: 'An open contact card now takes two columns instead of the whole row, and the other cards fill in around it.',
+        kn: 'ತೆರೆದ ಸಂಪರ್ಕದ ಚೀಟಿ ಈಗ ಇಡೀ ಅಡ್ಡಸಾಲಿನ ಬದಲು ಎರಡು ಲಂಬಸಾಲುಗಳನ್ನು ಮಾತ್ರ ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ, ಉಳಿದ ಚೀಟಿಗಳು ಅದರ ಸುತ್ತ ತುಂಬಿಕೊಳ್ಳುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-05',
+        area: 'networking',
         en: 'An open contact card now has a history panel down its right side, with past interactions as a timeline and a button to close it. The empty footer and gap are gone.',
         kn: 'ತೆರೆದ ಸಂಪರ್ಕದ ಚೀಟಿಯ ಬಲಬದಿಯಲ್ಲಿ ಈಗ ಹಿಂದಿನ ಮಾತುಕತೆಗಳ ಬಾಗ ಇದೆ: ಮಾತುಕತೆಗಳು ಹೊತ್ತಿನ ಸಾಲಿನಂತೆ ಕಾಣುತ್ತವೆ, ಮತ್ತು ಮುಚ್ಚಲು ಒಂದು ಗುಂಡಿ ಇದೆ. ಕಾಲಿ ಅಡಿಪಟ್ಟಿ ಮತ್ತು ನಡುವಿನ ಕಾಲಿ ಜಾಗ ಇನ್ನಿಲ್ಲ.',
     },

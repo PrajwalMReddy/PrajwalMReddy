@@ -19082,11 +19082,18 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
     gap: 0.7rem;
 }
 
-/* Expanded card (history open): full row, main column beside a history panel */
+/* Expanded card (history open): two grid columns wide, main column beside a
+   history panel; other cards flow around it */
+.admin-networking-grid {
+    grid-auto-flow: row dense;
+    container-type: inline-size;
+    container-name: networking-grid;
+}
+
 .admin-networking-card.is-expanded {
-    grid-column: 1 / -1;
+    grid-column: span 2;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 45%);
     gap: 0;
     padding: 0;
     overflow: hidden;
@@ -19102,7 +19109,6 @@ body.dark-mode .admin-networking-card-notes.is-empty { color: #64748b; }
     -webkit-line-clamp: unset;
     overflow: visible;
     font-size: 0.88rem;
-    max-width: 72ch;
 }
 
 .admin-networking-card.is-expanded .admin-networking-card-subline {
@@ -19265,8 +19271,26 @@ body.dark-mode .admin-networking-card-timeline-item::before { background: #64748
 body.dark-mode .admin-networking-card-timeline-item:first-child::before { background: #60a5fa; }
 body.dark-mode .admin-networking-card-timeline-item:not(:last-child)::after { background: #333d48; }
 
+/* One column of cards: the open card takes the row and stacks its history */
+@container networking-grid (max-width: 615px) {
+    .admin-networking-card.is-expanded {
+        grid-column: 1 / -1;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .admin-networking-card.is-expanded > .admin-networking-card-history {
+        border-left: none;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    body.dark-mode .admin-networking-card.is-expanded > .admin-networking-card-history {
+        border-top-color: #333d48;
+    }
+}
+
 @media (max-width: 760px) {
     .admin-networking-card.is-expanded {
+        grid-column: 1 / -1;
         grid-template-columns: minmax(0, 1fr);
     }
 
