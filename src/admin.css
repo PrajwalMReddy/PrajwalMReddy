@@ -19738,7 +19738,7 @@ body .admin-page .admin-planner-forecast {
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem 1.25rem;
-    margin-bottom: 1rem;
+    margin-top: 1.1rem;
     padding: 0.75rem 0.9rem;
     border: 1px solid var(--ui-border);
     border-left: 3px solid #10b981;
@@ -19795,9 +19795,9 @@ body .admin-page .admin-planner-forecast-details {
 }
 
 body .admin-page .admin-planner-spending {
-    margin-bottom: 1.1rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--ui-border);
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ui-border);
 }
 
 body .admin-page .admin-planner-category-list,
