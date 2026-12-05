@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-05
+    {
+        date: '2026-12-05',
+        area: 'networking',
+        en: 'An open contact card now has a history panel down its right side, with past interactions as a timeline and a button to close it. The empty footer and gap are gone.',
+        kn: 'ತೆರೆದ ಸಂಪರ್ಕದ ಚೀಟಿಯ ಬಲಬದಿಯಲ್ಲಿ ಈಗ ಹಿಂದಿನ ಮಾತುಕತೆಗಳ ಬಾಗ ಇದೆ: ಮಾತುಕತೆಗಳು ಹೊತ್ತಿನ ಸಾಲಿನಂತೆ ಕಾಣುತ್ತವೆ, ಮತ್ತು ಮುಚ್ಚಲು ಒಂದು ಗುಂಡಿ ಇದೆ. ಕಾಲಿ ಅಡಿಪಟ್ಟಿ ಮತ್ತು ನಡುವಿನ ಕಾಲಿ ಜಾಗ ಇನ್ನಿಲ್ಲ.',
+    },
     // 2026-12-04
     {
         date: '2026-12-04',

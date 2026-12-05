@@ -684,6 +684,7 @@ const NetworkingAdmin = () => {
                                     key={person.id}
                                     className={`admin-networking-card ${followUpInfo?.isOverdue ? 'has-overdue' : followUpInfo ? 'has-followup' : ''}${isHistoryOpen ? ' is-expanded' : ''}`}
                                 >
+                                    <div className="admin-networking-card-main">
                                     {/* Header: avatar, name, where met, quick actions */}
                                     <div className="admin-networking-card-top">
                                         <div
@@ -832,39 +833,8 @@ const NetworkingAdmin = () => {
                                         </div>
                                     )}
 
-                                    {/* Interaction history, readable without opening the edit modal */}
-                                    {isHistoryOpen && (
-                                        <div className="admin-networking-card-history">
-                                            <div className="admin-networking-card-history-title">
-                                                {t('admin.networkingSection.interactionHistoryTitle')}
-                                            </div>
-                                            {!history || history.loading ? (
-                                                <p className="admin-networking-interactions-empty">{t('admin.networkingSection.loadingHistory')}</p>
-                                            ) : history.error ? (
-                                                <p className="admin-networking-interactions-empty">{t('admin.errors.loadFailed')}</p>
-                                            ) : history.items.length === 0 ? (
-                                                <p className="admin-networking-interactions-empty">{t('admin.networkingSection.noInteractions')}</p>
-                                            ) : (
-                                                <ul className="admin-networking-card-history-list">
-                                                    {history.items.map((item) => (
-                                                        <li key={item.id} className="admin-networking-card-history-item">
-                                                            <span className="admin-networking-interaction-date-badge">
-                                                                {item.date ? formatDate(item.date) : t('admin.ui.personModal.noDate')}
-                                                            </span>
-                                                            <span className="admin-networking-card-history-text">
-                                                                {item.summary}
-                                                                {item.notes && (
-                                                                    <span className="admin-networking-card-history-notes">{item.notes}</span>
-                                                                )}
-                                                            </span>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {/* Bottom: Tags on left, Edit & Delete on right */}
+                                    {/* Bottom: tags, and the history toggle while closed */}
+                                    {(!isHistoryOpen || extractPersonTags(person).length > 0) && (
                                     <div className="admin-networking-card-footer">
                                         <div className="admin-networking-card-tags">
                                             {extractPersonTags(person).map((tagStr, idx) => {
@@ -890,9 +860,10 @@ const NetworkingAdmin = () => {
                                             })}
                                         </div>
 
+                                        {!isHistoryOpen && (
                                         <button
                                             type="button"
-                                            className={`admin-networking-card-history-toggle${isHistoryOpen ? ' is-open' : ''}`}
+                                            className="admin-networking-card-history-toggle"
                                             onClick={() => toggleHistory(person.id)}
                                             aria-expanded={isHistoryOpen}
                                             title={historyToggleTitle}
@@ -910,7 +881,58 @@ const NetworkingAdmin = () => {
                                                 <polyline points="6 9 12 15 18 9" />
                                             </svg>
                                         </button>
+                                        )}
                                     </div>
+                                    )}
+                                    </div>
+
+                                    {/* Interaction history panel, readable without opening the edit modal */}
+                                    {isHistoryOpen && (
+                                        <div className="admin-networking-card-history">
+                                            <div className="admin-networking-card-history-head">
+                                                <span className="admin-networking-card-history-title">
+                                                    {t('admin.networkingSection.interactionHistoryTitle')}
+                                                </span>
+                                                {history && !history.loading && !history.error && history.items.length > 0 && (
+                                                    <span className="admin-networking-card-history-count">{formatNumber(history.items.length)}</span>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    className="admin-networking-card-icon-btn admin-networking-card-history-close"
+                                                    onClick={() => toggleHistory(person.id)}
+                                                    aria-expanded={isHistoryOpen}
+                                                    title={historyToggleTitle}
+                                                    aria-label={historyToggleTitle}
+                                                >
+                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                        <line x1="18" y1="6" x2="6" y2="18" />
+                                                        <line x1="6" y1="6" x2="18" y2="18" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                            {!history || history.loading ? (
+                                                <p className="admin-networking-interactions-empty">{t('admin.networkingSection.loadingHistory')}</p>
+                                            ) : history.error ? (
+                                                <p className="admin-networking-interactions-empty">{t('admin.errors.loadFailed')}</p>
+                                            ) : history.items.length === 0 ? (
+                                                <p className="admin-networking-interactions-empty">{t('admin.networkingSection.noInteractions')}</p>
+                                            ) : (
+                                                <ol className="admin-networking-card-timeline">
+                                                    {history.items.map((item) => (
+                                                        <li key={item.id} className="admin-networking-card-timeline-item">
+                                                            <span className="admin-networking-card-timeline-date">
+                                                                {item.date ? formatDate(item.date) : t('admin.ui.personModal.noDate')}
+                                                            </span>
+                                                            <span className="admin-networking-card-timeline-summary">{item.summary}</span>
+                                                            {item.notes && (
+                                                                <span className="admin-networking-card-timeline-notes">{item.notes}</span>
+                                                            )}
+                                                        </li>
+                                                    ))}
+                                                </ol>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             );
                         })}
