@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-04',
         area: 'budget',
+        en: 'The budget planner forecasts the current month\'s total from your spending pace so far, and shows how much you can still spend each day. Each month also has a spending summary: totals by category and the largest expenses, with the full list one click away.',
+        kn: 'ಮುಂಗಡಪತ್ರದ ಹಮ್ಮುಗೆ ಈಗ ಇಲ್ಲಿಯವರೆಗಿನ ಕರ್ಚಿನ ವೇಗದಿಂದ ಈ ತಿಂಗಳ ಒಟ್ಟು ಕರ್ಚಿನ ಮುನ್ಸೂಚನೆ ನೀಡುತ್ತದೆ, ಮತ್ತು ದಿನಕ್ಕೆ ಇನ್ನೂ ಎಶ್ಟು ಕರ್ಚು ಮಾಡಬಹುದು ಎಂದು ತೋರಿಸುತ್ತದೆ. ಪ್ರತಿ ತಿಂಗಳಿಗೂ ಕರ್ಚಿನ ಸಾರಾಂಶ ಇದೆ: ಬಗೆವಾರು ಒಟ್ಟು ಮತ್ತು ದೊಡ್ಡ ಕರ್ಚುಗಳು, ಹಾಗೂ ಒಂದೇ ಒತ್ತಿನಲ್ಲಿ ಪೂರ್ತಿ ಪಟ್ಟಿ.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'budget',
         en: 'The Planner tab now comes before Statistics.',
         kn: 'ಮುಂಗಡಪತ್ರದಲ್ಲಿ ಹಮ್ಮುಗೆ ಈಗ ಅಂಕಿಅಂಶಗಳಿಗಿಂತ ಮೊದಲು ಬರುತ್ತದೆ.',
     },

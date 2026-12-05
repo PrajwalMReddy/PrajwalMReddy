@@ -23,7 +23,7 @@ const emptyItemForm = {
 const isCloseToZero = (n) => Math.abs(n) < 0.005;
 
 const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
-    const { t, formatNumber, language } = useContent();
+    const { t, formatNumber, formatDate, language } = useContent();
     const [plans, setPlans] = useState([]);
     const [selectedPlanId, setSelectedPlanId] = useState(null);
     const [draftPlan, setDraftPlan] = useState(null);
@@ -39,6 +39,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
 
 
     const [expandedMonth, setExpandedMonth] = useState(null);
+    const [showAllExpenses, setShowAllExpenses] = useState(false);
     const [itemForms, setItemForms] = useState({});
 
     useEffect(() => {
@@ -411,7 +412,44 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
             const underAmount = Math.max(0, -diff);
             const pctUsed = budgeted > 0 ? (actualSpent / budgeted) * 100 : null;
 
+            // Month-end forecast for the month in progress: the spending pace so far, carried
+            // to the end of the month
+            let forecast = null;
+            if (month === currentMonthKey) {
+                const now = new Date();
+                const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+                const daysElapsed = now.getDate();
+                const daysLeft = daysInMonth - daysElapsed;
+                const projected = (actualSpent / daysElapsed) * daysInMonth;
+                const leftToSpend = budgeted - actualSpent;
+                forecast = {
+                    hasSpending: actualSpent > 0,
+                    projected,
+                    perDay: actualSpent / daysElapsed,
+                    daysLeft,
+                    projectedDiff: projected - budgeted,
+                    isOver: budgeted > 0 ? projected - budgeted > 0.005 : projected > 0,
+                    // What can still be spent each day for the rest of the month to stay within budget
+                    allowancePerDay: budgeted > 0 && daysLeft > 0 ? Math.max(0, leftToSpend) / daysLeft : null,
+                };
+            }
+
+            // Where the money went: totals by category, biggest first, and the largest expenses
+            const byCategory = {};
+            list.forEach((e) => {
+                const cat = e.category || t('admin.budgetSection.planner.uncategorized');
+                if (!byCategory[cat]) byCategory[cat] = { category: cat, total: 0, count: 0 };
+                byCategory[cat].total += Number(e.cost) || 0;
+                byCategory[cat].count += 1;
+            });
+            const categories = Object.values(byCategory).sort((a, b) => b.total - a.total);
+            const sortedByCost = [...list].sort((a, b) => (Number(b.cost) || 0) - (Number(a.cost) || 0));
+
             return {
+                forecast,
+                categories,
+                largest: sortedByCost.slice(0, 5),
+                byDate: [...list].sort((a, b) => String(b.date).localeCompare(String(a.date))),
                 month,
                 actualSpent,
                 budgeted,
@@ -424,7 +462,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                 expensesList: list,
             };
         });
-    }, [actualExpensesByMonth, monthlyBudget, monthsInAyana]);
+    }, [actualExpensesByMonth, monthlyBudget, monthsInAyana, currentMonthKey, t]);
 
 
     const monthlyTotals = useMemo(() => {
@@ -938,13 +976,14 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                         <button
                                             type="button"
                                             className="admin-planner-month-header"
-                                            onClick={() =>
+                                            onClick={() => {
+                                                setShowAllExpenses(false);
                                                 setExpandedMonth(
                                                     isOpen
                                                         ? null
                                                         : month
-                                                )
-                                            }
+                                                );
+                                            }}
                                             aria-expanded={isOpen}
                                         >
                                             <span className="admin-planner-month-name">
@@ -978,6 +1017,15 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                         ))}
                                                     </strong>
                                                 </span>
+
+                                                {isMonthCurrent && actualData?.forecast?.hasSpending && (
+                                                    <span className={actualData.forecast.isOver ? 'negative' : ''}>
+                                                        {t('admin.budgetSection.planner.forecast')}{' '}
+                                                        <strong>
+                                                            {formatNumber(formatCurrency(actualData.forecast.projected))}
+                                                        </strong>
+                                                    </span>
+                                                )}
 
                                                 {isMonthCompleted ? (
                                                     <span className={actualData?.isOver ? 'negative' : 'positive'}>
@@ -1065,6 +1113,114 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                         </div>
                                                     </label>
                                                 </div>
+
+                                                {/* Month-end forecast (month in progress) */}
+
+                                                {isMonthCurrent && actualData?.forecast && (() => {
+                                                    const f = actualData.forecast;
+                                                    const money = (n) => formatNumber(formatCurrency(n));
+                                                    return (
+                                                        <div className={`admin-planner-forecast${f.isOver ? ' over' : ''}`}>
+                                                            <div className="admin-planner-forecast-main">
+                                                                <span className="admin-planner-forecast-label">
+                                                                    {t('admin.budgetSection.planner.forecastTitle')}
+                                                                </span>
+                                                                {f.hasSpending ? (
+                                                                    <strong>{money(f.projected)}</strong>
+                                                                ) : (
+                                                                    <span className="admin-planner-forecast-empty">
+                                                                        {t('admin.budgetSection.planner.noSpendingYet')}
+                                                                    </span>
+                                                                )}
+                                                                {f.hasSpending && budgeted > 0 && (
+                                                                    <span className="admin-planner-forecast-verdict">
+                                                                        {f.isOver
+                                                                            ? t('admin.budgetSection.planner.forecastOver', { amount: money(f.projectedDiff) })
+                                                                            : t('admin.budgetSection.planner.forecastUnder', { amount: money(-f.projectedDiff) })}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                            <div className="admin-planner-forecast-details">
+                                                                {f.hasSpending && (
+                                                                    <span>
+                                                                        {t('admin.budgetSection.planner.forecastPace', { amount: money(f.perDay) })}
+                                                                    </span>
+                                                                )}
+                                                                {f.allowancePerDay !== null && (
+                                                                    <span>
+                                                                        {t('admin.budgetSection.planner.forecastAllowance', {
+                                                                            amount: money(f.allowancePerDay),
+                                                                            days: formatNumber(f.daysLeft),
+                                                                        })}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })()}
+
+                                                {/* Where the money went this month */}
+
+                                                {actualData && actualData.transactionCount > 0 && (() => {
+                                                    const money = (n) => formatNumber(formatCurrency(n));
+                                                    const top = actualData.categories[0]?.total || 1;
+                                                    const shown = showAllExpenses ? actualData.byDate : actualData.largest;
+                                                    return (
+                                                        <div className="admin-planner-spending">
+                                                            <div className="admin-planner-subsection-header">
+                                                                <h3>{t('admin.budgetSection.planner.spendingSummary')}</h3>
+                                                                <p>
+                                                                    {t(actualData.transactionCount === 1 ? 'admin.budgetSection.planner.spendingCountOne' : 'admin.budgetSection.planner.spendingCount', {
+                                                                        count: formatNumber(actualData.transactionCount),
+                                                                        total: money(actualData.actualSpent),
+                                                                    })}
+                                                                </p>
+                                                            </div>
+
+                                                            <ul className="admin-planner-category-list">
+                                                                {actualData.categories.map((c) => (
+                                                                    <li key={c.category}>
+                                                                        <span className="admin-planner-category-name">{c.category}</span>
+                                                                        <span className="admin-planner-category-bar" aria-hidden="true">
+                                                                            <span style={{ width: `${Math.max(2, (c.total / top) * 100)}%` }} />
+                                                                        </span>
+                                                                        <span className="admin-planner-category-count">{formatNumber(c.count)}×</span>
+                                                                        <strong>{money(c.total)}</strong>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+
+                                                            <div className="admin-planner-spending-list-header">
+                                                                <h4>
+                                                                    {showAllExpenses
+                                                                        ? t('admin.budgetSection.planner.allExpenses')
+                                                                        : t('admin.budgetSection.planner.largestExpenses')}
+                                                                </h4>
+                                                                {actualData.transactionCount > actualData.largest.length && (
+                                                                    <button
+                                                                        type="button"
+                                                                        className="admin-planner-link-button"
+                                                                        onClick={() => setShowAllExpenses((v) => !v)}
+                                                                    >
+                                                                        {showAllExpenses
+                                                                            ? t('admin.budgetSection.planner.showLargest')
+                                                                            : t('admin.budgetSection.planner.showAll', { count: formatNumber(actualData.transactionCount) })}
+                                                                    </button>
+                                                                )}
+                                                            </div>
+                                                            <ul className="admin-planner-spending-list">
+                                                                {shown.map((e) => (
+                                                                    <li key={e.id}>
+                                                                        <span className="admin-planner-spending-date">{formatNumber(formatDate(e.date))}</span>
+                                                                        <span className="admin-planner-spending-item">{e.item}</span>
+                                                                        <span className="admin-planner-spending-category">{e.category}</span>
+                                                                        <strong>{money(Number(e.cost) || 0)}</strong>
+                                                                    </li>
+                                                                ))}
+                                                            </ul>
+                                                        </div>
+                                                    );
+                                                })()}
 
                                                 {/* Planned expenses */}
 
