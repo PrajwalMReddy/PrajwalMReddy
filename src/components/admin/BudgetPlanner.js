@@ -1387,7 +1387,6 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                                         <span className="admin-planner-category-bar" aria-hidden="true">
                                                                             <span style={{ width: `${Math.max(2, (c.total / top) * 100)}%` }} />
                                                                         </span>
-                                                                        <span className="admin-planner-category-count">{formatNumber(c.count)}×</span>
                                                                         <strong>{money(c.total)}</strong>
                                                                     </li>
                                                                 ))}

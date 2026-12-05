@@ -19809,7 +19809,7 @@ body .admin-page .admin-planner-spending-list {
 
 body .admin-page .admin-planner-category-list li {
     display: grid;
-    grid-template-columns: minmax(7rem, 11rem) 1fr auto 5.5rem;
+    grid-template-columns: minmax(7rem, 11rem) 1fr 5.5rem;
     align-items: center;
     gap: 0.75rem;
     padding: 0.3rem 0;
@@ -19835,12 +19835,6 @@ body .admin-page .admin-planner-category-bar span {
     height: 100%;
     border-radius: inherit;
     background: var(--ui-accent);
-}
-
-body .admin-page .admin-planner-category-count {
-    font-size: 0.72rem;
-    color: var(--ui-text-muted);
-    font-variant-numeric: tabular-nums;
 }
 
 body .admin-page .admin-planner-category-list strong,
@@ -19915,7 +19909,7 @@ body .admin-page .admin-planner-spending-category {
 
 @media (max-width: 600px) {
     body .admin-page .admin-planner-category-list li {
-        grid-template-columns: 1fr auto auto;
+        grid-template-columns: 1fr auto;
     }
 
     body .admin-page .admin-planner-category-bar {

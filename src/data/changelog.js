@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-04',
         area: 'budget',
+        en: 'The planner\'s spending summary no longer shows a count next to each category, just the bar and the total.',
+        kn: 'ಹಮ್ಮುಗೆಯ ಕರ್ಚಿನ ಸಾರಾಂಶದಲ್ಲಿ ಪ್ರತಿ ಬಗೆಯ ಪಕ್ಕ ಈಗ ಎಣಿಕೆ ಇಲ್ಲ, ಪಟ್ಟಿ ಮತ್ತು ಒಟ್ಟು ಮಾತ್ರ.',
+    },
+    {
+        date: '2026-12-04',
+        area: 'budget',
         en: 'In the budget planner, planned expenses now come right after the month\'s budget, above the forecast and spending summary.',
         kn: 'ಮುಂಗಡಪತ್ರದ ಹಮ್ಮುಗೆಯಲ್ಲಿ ಹಮ್ಮಿದ ಕರ್ಚುಗಳು ಈಗ ತಿಂಗಳ ಮುಂಗಡಪತ್ರದ ಕೂಡಲೇ, ಮುನ್ಸೂಚನೆ ಮತ್ತು ಕರ್ಚಿನ ಸಾರಾಂಶಕ್ಕಿಂತ ಮೇಲೆ ಬರುತ್ತವೆ.',
     },
