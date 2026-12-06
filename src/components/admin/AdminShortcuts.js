@@ -49,10 +49,7 @@ export const ShortcutsDialog = ({ page, onClose }) => {
                 aria-labelledby="admin-shortcuts-title"
             >
                 <header className="admin-shortcuts-header">
-                    <div>
-                        <h2 id="admin-shortcuts-title">{t('admin.shortcuts.title')}</h2>
-                        <p>{t('admin.shortcuts.intro')}</p>
-                    </div>
+                    <h2 id="admin-shortcuts-title">{t('admin.shortcuts.title')}</h2>
                     <button
                         ref={closeRef}
                         type="button"

@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'admin',
+        en: 'The keyboard shortcuts list drops its introductory sentence and goes straight to the shortcuts.',
+        kn: 'ಸುಲಬ ಕೀಲಿಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಮೊದಲಿನ ಪರಿಚಯದ ಸಾಲು ಇನ್ನಿಲ್ಲ; ಅದು ನೇರವಾಗಿ ಸುಲಬ ಕೀಲಿಗಳನ್ನು ತೋರಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'admin',
         en: 'Every admin shortcut now holds Ctrl (Cmd on a Mac), so they work while typing and never fire by accident. Ctrl+/ shows the list, Ctrl+K searches the page, Ctrl+G then a letter jumps to another page, and page actions use Ctrl+Alt: N for new, [ and ] for tabs, S for dashboard settings, F for full screen in Notes. Ctrl+F is left to the browser\'s own Find.',
         kn: 'ಆಡಳಿತದ ಎಲ್ಲ ಸುಲಬ ಕೀಲಿಗಳಲ್ಲೂ ಈಗ Ctrl (ಅಥವಾ ⌘) ಇರುತ್ತದೆ, ಹಾಗಾಗಿ ಬರೆಯುತ್ತಿರುವಾಗಲೂ ಅವು ಕೆಲಸ ಮಾಡುತ್ತವೆ ಮತ್ತು ತಪ್ಪಿ ಒತ್ತಿದರೂ ಏನೂ ಆಗುವುದಿಲ್ಲ. Ctrl+/ ಪಟ್ಟಿಯನ್ನು ತೋರಿಸುತ್ತದೆ, Ctrl+K ಪುಟದಲ್ಲಿ ಹುಡುಕುತ್ತದೆ, Ctrl+G ಆಮೇಲೆ ಒಂದು ಅಕ್ಶರ ಬೇರೆ ಪುಟಕ್ಕೆ ಕರೆದೊಯ್ಯುತ್ತದೆ, ಮತ್ತು ಪುಟದ ಕೆಲಸಗಳಿಗೆ Ctrl+Alt: ಹೊಸದಕ್ಕೆ N, ಬಾಗಗಳಿಗೆ [ ಮತ್ತು ], ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳಿಗೆ S, ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ಪೂರ್ತಿ ಪರದೆಗೆ F. Ctrl+F ಜಾಲವೀಕ್ಶಕದ ಹುಡುಕಾಟಕ್ಕೇ ಉಳಿದಿದೆ.',
     },

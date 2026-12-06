@@ -4,7 +4,6 @@ export const adminShortcuts = {
     en: {
         shortcuts: {
             title: 'Keyboard shortcuts',
-            intro: 'Press Ctrl+/ on any admin page to open this list. Every shortcut holds Ctrl (⌘ on a Mac), so they also work while you type; page actions add Alt.',
             close: 'Close',
             thisPage: 'This page',
             or: 'or',
@@ -82,7 +81,6 @@ export const adminShortcuts = {
     kn: {
         shortcuts: {
             title: 'ಕೀಲಿಮಣೆಯ ಸುಲಬ ಕೀಲಿಗಳು',
-            intro: 'ಈ ಪಟ್ಟಿಯನ್ನು ತೆರೆಯಲು ಯಾವುದೇ ಆಡಳಿತ ಪುಟದಲ್ಲಿ Ctrl+/ ಒತ್ತಿ. ಎಲ್ಲ ಸುಲಬ ಕೀಲಿಗಳಲ್ಲೂ Ctrl (ಅಥವಾ ⌘) ಇರುತ್ತದೆ, ಹಾಗಾಗಿ ಬರೆಯುತ್ತಿರುವಾಗಲೂ ಅವು ಕೆಲಸ ಮಾಡುತ್ತವೆ; ಪುಟದ ಕೆಲಸಗಳಿಗೆ Alt ಕೂಡ ಸೇರುತ್ತದೆ.',
             close: 'ಮುಚ್ಚಿ',
             thisPage: 'ಈ ಪುಟ',
             or: 'ಅಥವಾ',

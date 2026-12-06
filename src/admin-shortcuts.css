@@ -28,7 +28,7 @@
 
 .admin-shortcuts-header {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 1rem;
     padding: 1.1rem 1.4rem 0.9rem;
@@ -40,12 +40,6 @@
     font-size: 1.15rem;
     font-weight: 750;
     color: var(--ui-text-strong, #1e293b);
-}
-
-.admin-shortcuts-header p {
-    margin: 0.25rem 0 0;
-    font-size: 0.82rem;
-    color: var(--ui-text-muted, #5e748d);
 }
 
 .admin-shortcuts-close {
