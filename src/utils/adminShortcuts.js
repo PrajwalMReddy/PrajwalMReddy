@@ -4,7 +4,15 @@ import { useEffect, useRef } from 'react';
  * Admin keyboard shortcuts: one catalog, one key listener.
  *
  * Every shortcut lives in SHORTCUTS below, grouped by page. The catalog drives both the
- * key handling and the shortcuts dialog (press ?), so the two can never disagree.
+ * key handling and the shortcuts dialog (Ctrl+/), so the two can never disagree.
+ *
+ * Every shortcut holds Ctrl (Cmd on Mac), so typing never triggers one:
+ *  - Ctrl+/, Ctrl+K and Ctrl+G then a letter work everywhere;
+ *  - page actions use Ctrl+Alt (new, tabs, settings, full screen), because the browser
+ *    keeps Ctrl+N, Ctrl+T, Ctrl+W and Ctrl+[ for itself;
+ *  - Ctrl+S/Z/Y/A/X/C/V keep their usual meaning.
+ * The only bare keys are Delete, arrows and Esc acting on a selected block, which are
+ * editing keys rather than shortcuts.
  *
  * An entry does one of three things:
  *  - `target: 'search'` etc.: acts on the first visible element marked
@@ -16,41 +24,42 @@ import { useEffect, useRef } from 'react';
  *    A handler may return false to leave the key alone (the browser default then runs).
  *  - `displayOnly`: listed in the dialog, handled elsewhere (Esc closing dialogs).
  *
- * Keys: 'mod+s' (Ctrl, or Cmd on Mac), 'shift+…', 'alt+…', a sequence 'g d', or a list of
- * alternatives. Shortcuts without mod/alt are ignored while typing in a field, unless the
- * entry sets `inInput: true`.
+ * Keys: 'mod+s' (Ctrl, or Cmd on Mac), 'shift+…', 'alt+…', a sequence 'mod+g d', or a list
+ * of alternatives. Letters, digits and brackets match by physical key, so Alt/Option
+ * combinations work on every layout. Shortcuts without mod/alt are ignored while typing in a
+ * field, unless the entry sets `inInput: true`.
  */
 
 export const SHORTCUT_PAGES = ['global', 'dashboard', 'todo', 'notes', 'budget', 'networking', 'cms', 'konami'];
 
 export const SHORTCUTS = {
     global: [
-        { id: 'global.help', keys: '?', target: 'help' },
-        { id: 'global.search', keys: '/', target: 'search' },
-        { id: 'global.goDashboard', keys: 'g d', go: '/admin' },
-        { id: 'global.goTodo', keys: 'g t', go: '/admin/todo' },
-        { id: 'global.goNotes', keys: 'g n', go: '/admin/notes' },
-        { id: 'global.goBudget', keys: 'g b', go: '/admin/budget' },
-        { id: 'global.goNetworking', keys: 'g p', go: '/admin/networking' },
-        { id: 'global.goCms', keys: 'g c', go: '/admin/cms' },
-        { id: 'global.goKonami', keys: 'g k', go: '/admin/konami' },
-        { id: 'global.goChangelog', keys: 'g l', go: '/admin/changelog' },
+        { id: 'global.help', keys: 'mod+/', target: 'help', inInput: true },
+        { id: 'global.search', keys: 'mod+k', target: 'search', inInput: true },
+        { id: 'global.goDashboard', keys: 'mod+g d', go: '/admin' },
+        { id: 'global.goTodo', keys: 'mod+g t', go: '/admin/todo' },
+        { id: 'global.goNotes', keys: 'mod+g n', go: '/admin/notes' },
+        { id: 'global.goBudget', keys: 'mod+g b', go: '/admin/budget' },
+        { id: 'global.goNetworking', keys: 'mod+g p', go: '/admin/networking' },
+        { id: 'global.goCms', keys: 'mod+g c', go: '/admin/cms' },
+        { id: 'global.goKonami', keys: 'mod+g k', go: '/admin/konami' },
+        { id: 'global.goChangelog', keys: 'mod+g l', go: '/admin/changelog' },
         { id: 'global.close', keys: 'escape', displayOnly: true },
     ],
     dashboard: [
-        { id: 'dashboard.prevNote', keys: '[', target: 'tabs-prev' },
-        { id: 'dashboard.nextNote', keys: ']', target: 'tabs-next' },
-        { id: 'dashboard.settings', keys: 's', target: 'settings' },
+        { id: 'dashboard.prevNote', keys: 'mod+alt+[', target: 'tabs-prev' },
+        { id: 'dashboard.nextNote', keys: 'mod+alt+]', target: 'tabs-next' },
+        { id: 'dashboard.settings', keys: 'mod+alt+s', target: 'settings' },
     ],
     todo: [
-        { id: 'todo.new', keys: 'n', target: 'new' },
-        { id: 'todo.prevTab', keys: '[', target: 'tabs-prev' },
-        { id: 'todo.nextTab', keys: ']', target: 'tabs-next' },
+        { id: 'todo.new', keys: 'mod+alt+n', target: 'new' },
+        { id: 'todo.prevTab', keys: 'mod+alt+[', target: 'tabs-prev' },
+        { id: 'todo.nextTab', keys: 'mod+alt+]', target: 'tabs-next' },
     ],
     notes: [
-        { id: 'notes.new', keys: 'n', target: 'new' },
+        { id: 'notes.new', keys: 'mod+alt+n', target: 'new' },
         { id: 'notes.save', keys: 'mod+s', inInput: true },
-        { id: 'notes.fullScreen', keys: 'f', target: 'fullscreen' },
+        { id: 'notes.fullScreen', keys: 'mod+alt+f', target: 'fullscreen' },
         { id: 'notes.undo', keys: 'mod+z' },
         { id: 'notes.redo', keys: ['mod+y', 'mod+shift+z'] },
         { id: 'notes.selectAll', keys: 'mod+a', inInput: true },
@@ -63,16 +72,16 @@ export const SHORTCUTS = {
         { id: 'notes.exitFullScreen', keys: 'escape', inInput: true },
     ],
     budget: [
-        { id: 'budget.prevTab', keys: '[', target: 'tabs-prev' },
-        { id: 'budget.nextTab', keys: ']', target: 'tabs-next' },
-        { id: 'budget.new', keys: 'n', target: 'new' },
+        { id: 'budget.prevTab', keys: 'mod+alt+[', target: 'tabs-prev' },
+        { id: 'budget.nextTab', keys: 'mod+alt+]', target: 'tabs-next' },
+        { id: 'budget.new', keys: 'mod+alt+n', target: 'new' },
     ],
     networking: [
-        { id: 'networking.new', keys: 'n', target: 'new' },
+        { id: 'networking.new', keys: 'mod+alt+n', target: 'new' },
     ],
     cms: [
-        { id: 'cms.prevTab', keys: '[', target: 'tabs-prev' },
-        { id: 'cms.nextTab', keys: ']', target: 'tabs-next' },
+        { id: 'cms.prevTab', keys: 'mod+alt+[', target: 'tabs-prev' },
+        { id: 'cms.nextTab', keys: 'mod+alt+]', target: 'tabs-next' },
     ],
     konami: [
         { id: 'konami.save', keys: 'mod+s', target: 'save', inInput: true },
@@ -109,21 +118,19 @@ const KEY_LABELS = {
     enter: 'Enter',
 };
 
-// A bare letter stays lowercase (n, g then d) so it doesn't read as Shift+N;
-// with a modifier it is written the usual way (Ctrl+S).
+// Written the usual way: Ctrl+Alt+N, Ctrl+G then D.
 const formatCombo = (combo) =>
     combo
         .split(' ')
         .map((step) => {
             const parts = step.split('+');
-            const bare = parts.length === 1;
             return parts
                 .map((part) => {
                     if (part === 'mod') return isMac() ? '⌘' : 'Ctrl';
                     if (part === 'shift') return isMac() ? '⇧' : 'Shift';
                     if (part === 'alt') return isMac() ? '⌥' : 'Alt';
                     if (KEY_LABELS[part]) return KEY_LABELS[part];
-                    return bare ? part : part.toUpperCase();
+                    return part.toUpperCase();
                 })
                 .join(isMac() ? '' : '+');
         });
@@ -151,6 +158,15 @@ const isTypingTarget = (target) => {
     return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file'].includes(type);
 };
 
+// Physical keys for letters, digits and punctuation used in the catalog. Matching on
+// event.code keeps Ctrl+Alt / Cmd+Option combos working, where event.key is a symbol.
+const KEY_CODES = { '[': 'BracketLeft', ']': 'BracketRight', '/': 'Slash', ',': 'Comma', '.': 'Period' };
+const codeFor = (key) => {
+    if (/^[a-z]$/.test(key)) return `Key${key.toUpperCase()}`;
+    if (/^[0-9]$/.test(key)) return `Digit${key}`;
+    return KEY_CODES[key] || null;
+};
+
 const matchesCombo = (event, combo) => {
     const parts = combo.split('+');
     const key = parts[parts.length - 1];
@@ -159,11 +175,12 @@ const matchesCombo = (event, combo) => {
     const wantAlt = parts.includes('alt');
     const hasMod = event.ctrlKey || event.metaKey;
     if (wantMod !== hasMod || wantAlt !== event.altKey) return false;
-    const pressed = (event.key || '').toLowerCase();
-    // Symbols such as ? and [ already reflect Shift; only letters and named keys check it.
+    // Symbols such as / and [ may come with Shift on some layouts; letters and named keys check it.
     const isSymbol = key.length === 1 && !/[a-z0-9]/.test(key);
     if (!isSymbol && wantShift !== event.shiftKey) return false;
-    return pressed === key;
+    const code = codeFor(key);
+    if (code && event.code) return event.code === code;
+    return (event.key || '').toLowerCase() === key;
 };
 
 const isVisible = (element) => Boolean(element && element.getClientRects().length > 0);
@@ -209,7 +226,7 @@ const moveTab = (direction) => {
 
 const registry = new Map(); // id -> stack of handler refs (latest mounted wins)
 let appActions = { getPage: () => null, openHelp: () => {}, navigate: () => {}, isHelpOpen: () => false };
-let pendingSequence = null; // { key, at }
+let pendingSequence = null; // { step, at }: the first step of a sequence such as 'mod+g d'
 
 export const setShortcutAppActions = (actions) => {
     appActions = { ...appActions, ...actions };
@@ -245,15 +262,20 @@ const handleKeyDown = (event) => {
     const context = { isInput: typing, target: event.target };
     const entries = page === 'global' ? SHORTCUTS.global : [...(SHORTCUTS[page] || []), ...SHORTCUTS.global];
     const now = Date.now();
-    const sequenceKey = pendingSequence && now - pendingSequence.at < 1500 ? pendingSequence.key : null;
+    const isModifierOnly = ['Control', 'Meta', 'Alt', 'Shift'].includes(event.key);
+    if (isModifierOnly) return;
+    const sequenceStep = pendingSequence && now - pendingSequence.at < 1500 ? pendingSequence.step : null;
     pendingSequence = null;
 
     for (const entry of entries) {
         const combos = Array.isArray(entry.keys) ? entry.keys : [entry.keys];
         const hit = combos.some((combo) => {
             const steps = combo.split(' ');
-            if (steps.length === 2) return sequenceKey === steps[0] && matchesCombo(event, steps[1]);
-            return !sequenceKey && matchesCombo(event, steps[0]);
+            if (steps.length === 2) {
+                // The second key works whether or not Ctrl is still held (Ctrl+G, D or Ctrl+G, Ctrl+D).
+                return sequenceStep === steps[0] && (matchesCombo(event, steps[1]) || matchesCombo(event, `mod+${steps[1]}`));
+            }
+            return !sequenceStep && matchesCombo(event, steps[0]);
         });
         if (!hit) continue;
         const usesModifier = combos.some((combo) => /(^|\+)(mod|alt)\+/.test(combo));
@@ -264,13 +286,18 @@ const handleKeyDown = (event) => {
         }
     }
 
-    // Remember the first key of a sequence such as "g d".
-    if (!typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        const key = (event.key || '').toLowerCase();
-        const startsSequence = entries.some((entry) =>
-            (Array.isArray(entry.keys) ? entry.keys : [entry.keys]).some((combo) => combo.split(' ')[0] === key && combo.includes(' '))
-        );
-        if (startsSequence) pendingSequence = { key, at: now };
+    // Remember the first step of a sequence such as "mod+g d" (it works in fields too, since it holds Ctrl).
+    if (sequenceStep) return;
+    const firstSteps = new Set();
+    entries.forEach((entry) =>
+        (Array.isArray(entry.keys) ? entry.keys : [entry.keys]).forEach((combo) => {
+            if (combo.includes(' ')) firstSteps.add(combo.split(' ')[0]);
+        })
+    );
+    const started = Array.from(firstSteps).find((step) => matchesCombo(event, step));
+    if (started) {
+        event.preventDefault(); // Ctrl+G is the browser's "find next"
+        pendingSequence = { step: started, at: now };
     }
 };
 

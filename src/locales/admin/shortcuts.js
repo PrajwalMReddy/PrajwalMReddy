@@ -1,10 +1,10 @@
-// Keyboard shortcuts dialog (press ? on any admin page). Keys live in src/utils/adminShortcuts.js;
+// Keyboard shortcuts dialog (Ctrl+/ on any admin page). Keys live in src/utils/adminShortcuts.js;
 // every catalog id needs an `items` label here in both languages.
 export const adminShortcuts = {
     en: {
         shortcuts: {
             title: 'Keyboard shortcuts',
-            intro: 'Press ? on any admin page to open this list. Single-key shortcuts pause while you type in a field.',
+            intro: 'Press Ctrl+/ on any admin page to open this list. Every shortcut holds Ctrl (⌘ on a Mac), so they also work while you type; page actions add Alt.',
             close: 'Close',
             thisPage: 'This page',
             or: 'or',
@@ -82,7 +82,7 @@ export const adminShortcuts = {
     kn: {
         shortcuts: {
             title: 'ಕೀಲಿಮಣೆಯ ಸುಲಬ ಕೀಲಿಗಳು',
-            intro: 'ಈ ಪಟ್ಟಿಯನ್ನು ತೆರೆಯಲು ಯಾವುದೇ ಆಡಳಿತ ಪುಟದಲ್ಲಿ ? ಒತ್ತಿ. ನೀವು ಬರೆಯುತ್ತಿರುವಾಗ ಒಂಟಿ ಕೀಲಿಗಳು ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ.',
+            intro: 'ಈ ಪಟ್ಟಿಯನ್ನು ತೆರೆಯಲು ಯಾವುದೇ ಆಡಳಿತ ಪುಟದಲ್ಲಿ Ctrl+/ ಒತ್ತಿ. ಎಲ್ಲ ಸುಲಬ ಕೀಲಿಗಳಲ್ಲೂ Ctrl (ಅಥವಾ ⌘) ಇರುತ್ತದೆ, ಹಾಗಾಗಿ ಬರೆಯುತ್ತಿರುವಾಗಲೂ ಅವು ಕೆಲಸ ಮಾಡುತ್ತವೆ; ಪುಟದ ಕೆಲಸಗಳಿಗೆ Alt ಕೂಡ ಸೇರುತ್ತದೆ.',
             close: 'ಮುಚ್ಚಿ',
             thisPage: 'ಈ ಪುಟ',
             or: 'ಅಥವಾ',

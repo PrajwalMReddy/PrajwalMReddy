@@ -10,7 +10,7 @@ import {
     setShortcutAppActions,
 } from '../../utils/adminShortcuts';
 
-// Opens with ? (or the header button) and lists every admin shortcut, grouped by page,
+// Opens with Ctrl+/ and lists every admin shortcut, grouped by page,
 // with the current page first.
 export const ShortcutsDialog = ({ page, onClose }) => {
     const { t } = useContent();
@@ -20,7 +20,8 @@ export const ShortcutsDialog = ({ page, onClose }) => {
         const previous = document.activeElement;
         closeRef.current?.focus();
         const onKeyDown = (event) => {
-            if (event.key === 'Escape' || event.key === '?') {
+            const toggle = (event.ctrlKey || event.metaKey) && (event.code === 'Slash' || event.key === '/');
+            if (event.key === 'Escape' || toggle) {
                 event.preventDefault();
                 event.stopPropagation();
                 onClose();

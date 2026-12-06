@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'admin',
+        en: 'Every admin shortcut now holds Ctrl (Cmd on a Mac), so they work while typing and never fire by accident. Ctrl+/ shows the list, Ctrl+K searches the page, Ctrl+G then a letter jumps to another page, and page actions use Ctrl+Alt: N for new, [ and ] for tabs, S for dashboard settings, F for full screen in Notes. Ctrl+F is left to the browser\'s own Find.',
+        kn: 'ಆಡಳಿತದ ಎಲ್ಲ ಸುಲಬ ಕೀಲಿಗಳಲ್ಲೂ ಈಗ Ctrl (ಅಥವಾ ⌘) ಇರುತ್ತದೆ, ಹಾಗಾಗಿ ಬರೆಯುತ್ತಿರುವಾಗಲೂ ಅವು ಕೆಲಸ ಮಾಡುತ್ತವೆ ಮತ್ತು ತಪ್ಪಿ ಒತ್ತಿದರೂ ಏನೂ ಆಗುವುದಿಲ್ಲ. Ctrl+/ ಪಟ್ಟಿಯನ್ನು ತೋರಿಸುತ್ತದೆ, Ctrl+K ಪುಟದಲ್ಲಿ ಹುಡುಕುತ್ತದೆ, Ctrl+G ಆಮೇಲೆ ಒಂದು ಅಕ್ಶರ ಬೇರೆ ಪುಟಕ್ಕೆ ಕರೆದೊಯ್ಯುತ್ತದೆ, ಮತ್ತು ಪುಟದ ಕೆಲಸಗಳಿಗೆ Ctrl+Alt: ಹೊಸದಕ್ಕೆ N, ಬಾಗಗಳಿಗೆ [ ಮತ್ತು ], ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳಿಗೆ S, ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ಪೂರ್ತಿ ಪರದೆಗೆ F. Ctrl+F ಜಾಲವೀಕ್ಶಕದ ಹುಡುಕಾಟಕ್ಕೇ ಉಳಿದಿದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'admin',
         en: 'Confirmations and warnings across the admin pages now open in the site\'s own dialog instead of the browser pop-up. It matches light and dark mode, follows the site language, labels the button for what it does (Delete, Clear), starts on Cancel for deletes, and Esc closes only the dialog, not the window behind it.',
         kn: 'ಆಡಳಿತ ಪುಟಗಳಲ್ಲಿನ ಕಾತರಿ ಕೇಳುವಿಕೆಗಳು ಮತ್ತು ಎಚ್ಚರಿಕೆಗಳು ಈಗ ಜಾಲವೀಕ್ಶಕದ ಪುಟ್ಟ ಕಿಟಕಿಯ ಬದಲು ಜಾಲತಾಣದ್ದೇ ಕಿಟಕಿಯಲ್ಲಿ ತೆರೆಯುತ್ತವೆ. ಇದು ತಿಳಿ ಮತ್ತು ಕಪ್ಪು ಬಣ್ಣಕ್ಕೆ ಹೊಂದುತ್ತದೆ, ಜಾಲತಾಣದ ನುಡಿಯನ್ನೇ ಬಳಸುತ್ತದೆ, ಗುಂಡಿಯ ಮೇಲೆ ಅದು ಏನು ಮಾಡುತ್ತದೆ ಎಂದು ಬರೆದಿರುತ್ತದೆ (ಅಳಿಸಿ, ತೆರವುಗೊಳಿಸಿ), ಅಳಿಸುವಾಗ ರದ್ದುಮಾಡಿ ಗುಂಡಿಯಿಂದ ಶುರುವಾಗುತ್ತದೆ, ಮತ್ತು Esc ಹಿಂದಿನ ಕಿಟಕಿಯನ್ನಲ್ಲದೆ ಇದನ್ನು ಮಾತ್ರ ಮುಚ್ಚುತ್ತದೆ.',
     },
