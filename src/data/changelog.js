@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The sitemap now lists only each page\'s address and, for posts, when it last changed. The priority and update-frequency hints are gone, since search engines ignore them.',
+        kn: 'ಮಿಂಪುಟಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಈಗ ಪ್ರತಿ ಪುಟದ ಏ.ಸಂ.ಸ್ತ. ಮತ್ತು, ಮಿಂಬರಹಗಳಿಗೆ, ಕೊನೆಯ ಬಾರಿ ಮಾರ್ಪಾಡಾದ ದಿನ ಮಾತ್ರ ಇದೆ. ಆದ್ಯತೆ ಮತ್ತು ಎಶ್ಟು ಬಾರಿ ಮಾರ್ಪಾಡಾಗುತ್ತದೆ ಎಂಬ ಸುಳಿವುಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ, ಏಕೆಂದರೆ ಹುಡುಕುವ ಯಂತ್ರಗಳು ಅವನ್ನು ಬಳಸುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The site now has a sitemap at /sitemap.xml for search engines, listing every public page along with each public blog post and research article. A new robots.txt points to it and keeps the admin pages out of search results.',
         kn: 'ಜಾಲತಾಣದಲ್ಲಿ ಈಗ ಹುಡುಕುವ ಯಂತ್ರಗಳಿಗಾಗಿ /sitemap.xml ಇದೆ: ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಎಲ್ಲಾ ಮಿಂಪುಟಗಳು, ಹಾಗೂ ಪ್ರತಿ ಮಿಂಬರಹ ಮತ್ತು ಸಂಶೋದನೆಯ ಲೇಖನದ ಪಟ್ಟಿ. ಹೊಸ robots.txt ಈ ಪಟ್ಟಿಯ ಕಡೆ ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಆಡಳಿತದ ಪುಟಗಳನ್ನು ಹುಡುಕಾಟದಲ್ಲಿ ಬರದಂತೆ ಇಡುತ್ತದೆ.',
     },
