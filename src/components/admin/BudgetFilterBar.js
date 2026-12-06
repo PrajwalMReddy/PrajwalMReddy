@@ -24,6 +24,7 @@ const BudgetFilterBar = ({ filters, onChange, searchPlaceholder, choice }) => {
                         type="text"
                         inputMode="search"
                         className="admin-table-search-input"
+                        data-shortcut="search"
                         value={filters.query}
                         onChange={(e) => set({ query: e.target.value })}
                         placeholder={searchPlaceholder}

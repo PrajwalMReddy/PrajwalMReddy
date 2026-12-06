@@ -8,6 +8,7 @@ import { adminUi } from './ui.js';
 import { adminMessages } from './messages.js';
 import { adminChangelog } from './changelog.js';
 import { adminNotFound } from './notFound.js';
+import { adminShortcuts } from './shortcuts.js';
 
 const adminModules = [
     adminCommon,
@@ -20,6 +21,7 @@ const adminModules = [
     adminMessages,
     adminChangelog,
     adminNotFound,
+    adminShortcuts,
 ];
 
 const isPlainObject = (v) => v && typeof v === 'object' && !Array.isArray(v);

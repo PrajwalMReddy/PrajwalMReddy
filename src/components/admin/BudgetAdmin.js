@@ -79,7 +79,7 @@ const BudgetAdmin = () => {
 
     return (
         <AdminLayout title={t('admin.budgetSection.title')}>
-            <div className="admin-tabs">
+            <div className="admin-tabs" data-shortcut="tabs">
                 {tabs.map((tab) => (
                     <button
                         key={tab.id}

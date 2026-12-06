@@ -27,6 +27,7 @@ const AdminDashboard = () => {
         <button
             type="button"
             className="admin-dashboard-settings-btn"
+            data-shortcut="settings"
             onClick={() => handleOpenSettings('data')}
             title={t('admin.settings.title')}
             aria-label={t('admin.settings.title')}

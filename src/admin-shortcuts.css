@@ -1,0 +1,197 @@
+/* Admin keyboard shortcuts: header button and the shortcuts dialog (press ?) */
+
+.admin-page .admin-header-shortcuts {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-right: -0.75rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-sm, 6px);
+    background: transparent;
+    color: var(--ui-text-muted, #5e748d);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.admin-page .admin-header-shortcuts:hover,
+.admin-page .admin-header-shortcuts:focus-visible {
+    color: var(--ui-text-strong, #1e293b);
+    background: var(--ui-hover, #f1f5f9);
+}
+
+@media (hover: none), (max-width: 900px) {
+    .admin-page .admin-header-shortcuts {
+        display: none;
+    }
+}
+
+.admin-shortcuts-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 6vh 1rem 2rem;
+    background: rgba(15, 23, 42, 0.45);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+
+.admin-shortcuts-dialog {
+    width: min(860px, 100%);
+    max-height: 86vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--ui-surface, #ffffff);
+    color: var(--ui-text, #2c3e50);
+    border: 1px solid var(--ui-border, #dce4ed);
+    border-radius: var(--ui-radius-lg, 12px);
+    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
+    overflow: hidden;
+}
+
+.admin-shortcuts-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.4rem 0.9rem;
+    border-bottom: 1px solid var(--ui-border, #dce4ed);
+}
+
+.admin-shortcuts-header h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 750;
+    color: var(--ui-text-strong, #1e293b);
+}
+
+.admin-shortcuts-header p {
+    margin: 0.25rem 0 0;
+    font-size: 0.82rem;
+    color: var(--ui-text-muted, #5e748d);
+}
+
+.admin-shortcuts-close {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: var(--ui-radius-sm, 6px);
+    background: transparent;
+    color: var(--ui-text-muted, #5e748d);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.admin-shortcuts-close:hover,
+.admin-shortcuts-close:focus-visible {
+    background: var(--ui-hover, #f1f5f9);
+    color: var(--ui-text-strong, #1e293b);
+}
+
+.admin-shortcuts-body {
+    overflow-y: auto;
+    padding: 1rem 1.4rem 1.4rem;
+    columns: 2 340px;
+    column-gap: 1.75rem;
+}
+
+.admin-shortcuts-group {
+    break-inside: avoid;
+    margin: 0 0 1.25rem;
+    padding: 0.75rem 0.9rem 0.5rem;
+    border: 1px solid var(--ui-border, #dce4ed);
+    border-radius: var(--ui-radius-md, 10px);
+}
+
+.admin-shortcuts-group.is-current {
+    border-color: var(--ui-accent, #4a6b8a);
+    background: var(--ui-accent-soft, rgba(74, 107, 138, 0.1));
+}
+
+.admin-shortcuts-group h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 750;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ui-text-muted, #5e748d);
+}
+
+.admin-shortcuts-here {
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background: var(--ui-accent, #4a6b8a);
+    color: #ffffff;
+    font-size: 0.62rem;
+    letter-spacing: 0.04em;
+}
+
+.admin-shortcuts-group dl {
+    margin: 0;
+}
+
+.admin-shortcuts-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.32rem 0;
+    border-top: 1px solid var(--ui-border, #dce4ed);
+}
+
+.admin-shortcuts-row:first-child {
+    border-top: none;
+}
+
+.admin-shortcuts-row dt {
+    font-size: 0.84rem;
+    color: var(--ui-text-strong, #1e293b);
+}
+
+.admin-shortcuts-row dd {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0;
+    flex: none;
+}
+
+.admin-shortcuts-keys {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.admin-shortcuts-or,
+.admin-shortcuts-then {
+    font-size: 0.7rem;
+    color: var(--ui-text-muted, #5e748d);
+}
+
+.admin-shortcuts-row kbd {
+    display: inline-block;
+    min-width: 1.6em;
+    padding: 0.12rem 0.42rem;
+    font-family: inherit;
+    font-size: 0.74rem;
+    font-weight: 650;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--ui-text-strong, #1e293b);
+    background: var(--ui-surface-muted, #f8fafc);
+    border: 1px solid var(--ui-border-strong, #b8c6d4);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    white-space: nowrap;
+}

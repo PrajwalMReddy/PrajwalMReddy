@@ -940,6 +940,7 @@ const TodoAdmin = () => {
                                 value={newTodo}
                                 onChange={(event) => setNewTodo(event.target.value)}
                                 placeholder={t('admin.todoSection.placeholder')}
+                                data-shortcut="new"
                             />
                         </label>
 
@@ -1012,7 +1013,7 @@ const TodoAdmin = () => {
 
             <div className="admin-todo-nav-bar">
                 <div className="admin-todo-nav-main">
-                    <div className="admin-tabs">
+                    <div className="admin-tabs" data-shortcut="tabs">
                         <button
                             type="button"
                             className={`admin-tab ${activeTab === 'all' ? 'active' : ''}`}
@@ -1050,6 +1051,7 @@ const TodoAdmin = () => {
                                     }
                                 }}
                                 className="admin-todo-search-input"
+                                data-shortcut="search"
                                 aria-label={t('admin.todoSection.searchAriaLabel')}
                             />
                             {search && (

@@ -24,6 +24,7 @@ import {
 } from './notes/noteUtils';
 import { NoteBlock } from './notes/NoteWidgets';
 import NoteSidebar from './notes/NoteSidebar';
+import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 
 const NotesAdmin = () => {
     const { id } = useParams();
@@ -641,14 +642,9 @@ const NotesAdmin = () => {
 
     useEffect(() => {
         if (!isFullScreen) return undefined;
-        const handleKeyDown = (event) => {
-            if (event.key === 'Escape') setIsFullScreen(false);
-        };
         document.body.classList.add('admin-notes-full-screen-active');
-        window.addEventListener('keydown', handleKeyDown);
         return () => {
             document.body.classList.remove('admin-notes-full-screen-active');
-            window.removeEventListener('keydown', handleKeyDown);
         };
     }, [isFullScreen]);
 
@@ -1782,235 +1778,175 @@ const NotesAdmin = () => {
         setMarqueeBox(null);
     };
 
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            const isCtrlOrCmd = e.ctrlKey || e.metaKey;
-            const targetTag = e.target.tagName ? e.target.tagName.toLowerCase() : '';
-            const isInput = targetTag === 'input' || targetTag === 'textarea' || e.target.isContentEditable;
+    // Keyboard shortcuts for the board. Keys and labels live in the shared catalog
+    // (src/utils/adminShortcuts.js); a handler returning false leaves the key to the browser.
+    const hasTextSelectionIn = (target, isInput) => {
+        const tag = (target?.tagName || '').toLowerCase();
+        if (isInput && (tag === 'input' || tag === 'textarea')) {
+            return target.selectionStart !== target.selectionEnd;
+        }
+        const sel = window.getSelection();
+        return Boolean(sel && !sel.isCollapsed && sel.toString().length > 0);
+    };
 
-            const hasTextSelection = () => {
-                if (isInput && (targetTag === 'input' || targetTag === 'textarea')) {
-                    return e.target.selectionStart !== e.target.selectionEnd;
+    // Ctrl+A inside a field selects its text first; pressed again (all text selected) it
+    // selects every widget instead.
+    const isWholeFieldSelected = (target) => {
+        const tag = (target?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') {
+            return target.selectionStart === 0 && target.selectionEnd === (target.value || '').length;
+        }
+        if (target?.isContentEditable) {
+            const sel = window.getSelection();
+            if (!sel || sel.rangeCount === 0) return false;
+            const range = sel.getRangeAt(0);
+            const textLen = (target.textContent || '').length;
+            return (
+                textLen === 0 ||
+                (range.toString().length >= textLen &&
+                    (range.commonAncestorContainer === target || target.contains(range.commonAncestorContainer)))
+            );
+        }
+        return false;
+    };
+
+    const nudgeSelection = (deltaCol, deltaRow) => {
+                const current = draftRef.current;
+                const activeBlocks = (current.blocks || []).filter((b) => groupedBlockIds.has(b.id));
+                if (activeBlocks.length === 0) return;
+
+                let canMove = true;
+                activeBlocks.forEach((b) => {
+                    const nextCol = (b.position?.col || 1) + deltaCol;
+                    const span = Math.min(normalizeBlockSpan(b.span, b.type), 12);
+                    const nextRow = (b.position?.row || 1) + deltaRow;
+                    const height = b.height || BLOCK_TYPES[b.type]?.height || 4;
+                    if (nextCol < 1 || nextCol + span - 1 > 12) canMove = false;
+                    if (nextRow < 1 || nextRow + height - 1 > MAX_GRID_ROWS) canMove = false;
+                });
+
+                if (!canMove) return;
+
+                if (!arrowMoveBeforeDraftRef.current) {
+                    arrowMoveBeforeDraftRef.current = current;
                 }
-                const sel = window.getSelection();
-                return sel && !sel.isCollapsed && sel.toString().length > 0;
-            };
 
-            // Save: Ctrl+S
-            if (isCtrlOrCmd && (e.key === 's' || e.key === 'S')) {
-                e.preventDefault();
-                handleSave();
-                return;
-            }
-
-            // Select All: Ctrl+A / Cmd+A (Select all widgets on the notes interface)
-            if (isCtrlOrCmd && (e.key === 'a' || e.key === 'A')) {
-                if (!e.target.closest('.admin-notes-list')) {
-                    const blocks = draftRef.current?.blocks || [];
-                    if (blocks.length > 0) {
-                        let shouldSelectAllBlocks = !isInput;
-
-                        if (isInput) {
-                            if (targetTag === 'input' || targetTag === 'textarea') {
-                                const isAllInputTextSelected =
-                                    e.target.selectionStart === 0 &&
-                                    e.target.selectionEnd === (e.target.value || '').length;
-                                if (isAllInputTextSelected) {
-                                    shouldSelectAllBlocks = true;
-                                }
-                            } else if (e.target.isContentEditable) {
-                                const sel = window.getSelection();
-                                if (sel && sel.rangeCount > 0) {
-                                    const range = sel.getRangeAt(0);
-                                    const textLen = (e.target.textContent || '').length;
-                                    const isAllContentSelected =
-                                        textLen === 0 ||
-                                        (range.toString().length >= textLen &&
-                                            (range.commonAncestorContainer === e.target ||
-                                                e.target.contains(range.commonAncestorContainer)));
-                                    if (isAllContentSelected) {
-                                        shouldSelectAllBlocks = true;
-                                    }
-                                }
-                            }
-                        }
-
-                        if (shouldSelectAllBlocks) {
-                            e.preventDefault();
-                            if (document.activeElement && typeof document.activeElement.blur === 'function') {
-                                document.activeElement.blur();
-                            }
-                            const allIds = new Set(blocks.map((b) => b.id));
-                            setGroupedBlockIds(allIds);
-                            const count = allIds.size;
-                            const msg = count === 1
-                                ? t('admin.notesSection.singleWidgetSelected')
-                                : t('admin.notesSection.groupSelected').replace('{count}', formatNumber ? formatNumber(count) : count);
-                            showToast(msg);
-                            return;
-                        }
-                    }
-                }
-            }
-
-            // Undo: Ctrl+Z (without shift)
-            if (isCtrlOrCmd && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
-                if (!isInput) {
-                    e.preventDefault();
-                    handleUndo();
-                    return;
-                }
-            }
-
-            // Redo: Ctrl+Y OR Ctrl+Shift+Z
-            if (
-                (isCtrlOrCmd && (e.key === 'y' || e.key === 'Y')) ||
-                (isCtrlOrCmd && e.shiftKey && (e.key === 'z' || e.key === 'Z'))
-            ) {
-                if (!isInput) {
-                    e.preventDefault();
-                    handleRedo();
-                    return;
-                }
-            }
-
-            // Cut: Ctrl+X
-            if (isCtrlOrCmd && (e.key === 'x' || e.key === 'X')) {
-                if (!isInput || !hasTextSelection()) {
-                    if (groupedBlockIds.size > 0) {
-                        e.preventDefault();
-                        handleCut();
-                        return;
-                    }
-                }
-            }
-
-            // Copy: Ctrl+C
-            if (isCtrlOrCmd && (e.key === 'c' || e.key === 'C')) {
-                if (!isInput || !hasTextSelection()) {
-                    if (groupedBlockIds.size > 0) {
-                        e.preventDefault();
-                        handleCopy();
-                        return;
-                    }
-                }
-            }
-
-            // Paste: Ctrl+V
-            if (isCtrlOrCmd && (e.key === 'v' || e.key === 'V')) {
-                if (!isInput) {
-                    e.preventDefault();
-                    handlePaste();
-                    return;
-                }
-            }
-
-            // Delete / Backspace
-            if ((e.key === 'Delete' || e.key === 'Backspace') && !isInput) {
-                if (groupedBlockIds.size > 0) {
-                    e.preventDefault();
-                    handleDeleteSelectedBlocks();
-                    return;
-                }
-            }
-
-            // Escape
-            if (e.key === 'Escape') {
-                if (groupedBlockIds.size > 0) {
-                    setGroupedBlockIds(new Set());
-                    return;
-                }
-            }
-
-            // Arrow key block nudging
-            if (!isInput && groupedBlockIds.size > 0) {
-                let deltaCol = 0;
-                let deltaRow = 0;
-                if (e.key === 'ArrowLeft') deltaCol = -1;
-                else if (e.key === 'ArrowRight') deltaCol = 1;
-                else if (e.key === 'ArrowUp') deltaRow = -1;
-                else if (e.key === 'ArrowDown') deltaRow = 1;
-
-                if (deltaCol !== 0 || deltaRow !== 0) {
-                    e.preventDefault();
-                    const current = draftRef.current;
-                    const activeBlocks = (current.blocks || []).filter((b) => groupedBlockIds.has(b.id));
-                    if (activeBlocks.length === 0) return;
-
-                    let canMove = true;
-                    activeBlocks.forEach((b) => {
-                        const nextCol = (b.position?.col || 1) + deltaCol;
-                        const span = Math.min(normalizeBlockSpan(b.span, b.type), 12);
-                        const nextRow = (b.position?.row || 1) + deltaRow;
+                let neededRows = current.canvasRows || MIN_GRID_ROWS;
+                const updated = (current.blocks || []).map((b) => {
+                    if (groupedBlockIds.has(b.id)) {
+                        const newCol = (b.position?.col || 1) + deltaCol;
+                        const newRow = (b.position?.row || 1) + deltaRow;
                         const height = b.height || BLOCK_TYPES[b.type]?.height || 4;
-                        if (nextCol < 1 || nextCol + span - 1 > 12) canMove = false;
-                        if (nextRow < 1 || nextRow + height - 1 > MAX_GRID_ROWS) canMove = false;
-                    });
-
-                    if (!canMove) return;
-
-                    if (!arrowMoveBeforeDraftRef.current) {
-                        arrowMoveBeforeDraftRef.current = current;
-                    }
-
-                    let neededRows = current.canvasRows || MIN_GRID_ROWS;
-                    const updated = (current.blocks || []).map((b) => {
-                        if (groupedBlockIds.has(b.id)) {
-                            const newCol = (b.position?.col || 1) + deltaCol;
-                            const newRow = (b.position?.row || 1) + deltaRow;
-                            const height = b.height || BLOCK_TYPES[b.type]?.height || 4;
-                            if (newRow + height - 1 > neededRows) {
-                                neededRows = newRow + height - 1;
-                            }
-                            return { ...b, position: { col: newCol, row: newRow } };
+                        if (newRow + height - 1 > neededRows) {
+                            neededRows = newRow + height - 1;
                         }
-                        return b;
-                    });
-
-                    const nextDraft = {
-                        ...current,
-                        canvasRows: Math.min(MAX_GRID_ROWS, neededRows),
-                        blocks: updated,
-                    };
-
-                    if (arrowMoveTimerRef.current) {
-                        clearTimeout(arrowMoveTimerRef.current);
+                        return { ...b, position: { col: newCol, row: newRow } };
                     }
-                    arrowMoveTimerRef.current = setTimeout(() => {
-                        if (arrowMoveBeforeDraftRef.current && draftRef.current) {
-                            recordHistory(
-                                arrowMoveBeforeDraftRef.current,
-                                draftRef.current,
-                                'admin.notesSection.history.moveWidget',
-                                selectedIdRef.current,
-                                draftRef.current.title
-                            );
-                        }
-                        arrowMoveBeforeDraftRef.current = null;
-                        arrowMoveTimerRef.current = null;
-                    }, 400);
+                    return b;
+                });
 
-                    setDraft(nextDraft);
+                const nextDraft = {
+                    ...current,
+                    canvasRows: Math.min(MAX_GRID_ROWS, neededRows),
+                    blocks: updated,
+                };
+
+                if (arrowMoveTimerRef.current) {
+                    clearTimeout(arrowMoveTimerRef.current);
                 }
-            }
-        };
+                arrowMoveTimerRef.current = setTimeout(() => {
+                    if (arrowMoveBeforeDraftRef.current && draftRef.current) {
+                        recordHistory(
+                            arrowMoveBeforeDraftRef.current,
+                            draftRef.current,
+                            'admin.notesSection.history.moveWidget',
+                            selectedIdRef.current,
+                            draftRef.current.title
+                        );
+                    }
+                    arrowMoveBeforeDraftRef.current = null;
+                    arrowMoveTimerRef.current = null;
+                }, 400);
 
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [
-        groupedBlockIds,
-        handleSave,
-        handleUndo,
-        handleRedo,
-        handleCut,
-        handleCopy,
-        handlePaste,
-        handleDeleteSelectedBlocks,
-        recordHistory,
-        showToast,
-        t,
-        formatNumber,
-    ]);
+                setDraft(nextDraft);
+    };
+
+    const NUDGE_DELTAS = {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+    };
+
+    useAdminShortcuts({
+        'notes.save': () => {
+            handleSave();
+        },
+        'notes.selectAll': (event, { isInput, target }) => {
+            if (target.closest('.admin-notes-list')) return false;
+            const blocks = draftRef.current?.blocks || [];
+            if (blocks.length === 0) return false;
+            if (isInput && !isWholeFieldSelected(target)) return false;
+            if (document.activeElement && typeof document.activeElement.blur === 'function') {
+                document.activeElement.blur();
+            }
+            const allIds = new Set(blocks.map((b) => b.id));
+            setGroupedBlockIds(allIds);
+            const count = allIds.size;
+            showToast(
+                count === 1
+                    ? t('admin.notesSection.singleWidgetSelected')
+                    : t('admin.notesSection.groupSelected').replace('{count}', formatNumber ? formatNumber(count) : count)
+            );
+            return true;
+        },
+        'notes.undo': (event, { isInput }) => {
+            if (isInput) return false;
+            handleUndo();
+            return true;
+        },
+        'notes.redo': (event, { isInput }) => {
+            if (isInput) return false;
+            handleRedo();
+            return true;
+        },
+        'notes.cut': (event, { isInput, target }) => {
+            if (hasTextSelectionIn(target, isInput) || groupedBlockIds.size === 0) return false;
+            handleCut();
+            return true;
+        },
+        'notes.copy': (event, { isInput, target }) => {
+            if (hasTextSelectionIn(target, isInput) || groupedBlockIds.size === 0) return false;
+            handleCopy();
+            return true;
+        },
+        'notes.paste': (event, { isInput }) => {
+            if (isInput) return false;
+            handlePaste();
+            return true;
+        },
+        'notes.delete': () => {
+            if (groupedBlockIds.size === 0) return false;
+            handleDeleteSelectedBlocks();
+            return true;
+        },
+        'notes.nudge': (event) => {
+            if (groupedBlockIds.size === 0 || !NUDGE_DELTAS[event.key]) return false;
+            const [deltaCol, deltaRow] = NUDGE_DELTAS[event.key];
+            nudgeSelection(deltaCol, deltaRow);
+            return true;
+        },
+        'notes.deselect': () => {
+            if (groupedBlockIds.size === 0) return false;
+            setGroupedBlockIds(new Set());
+            return true;
+        },
+        'notes.exitFullScreen': () => {
+            if (!isFullScreen) return false;
+            setIsFullScreen(false);
+            return true;
+        },
+    });
 
     const lowestBlockRow = useMemo(() => {
         return (draft.blocks || []).reduce((max, b) => {
@@ -2116,6 +2052,7 @@ const NotesAdmin = () => {
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                             placeholder={t('admin.notesSection.searchPlaceholder')}
+                            data-shortcut="search"
                         />
                     </label>
                     <div className="admin-notes-toolbar-actions">
@@ -2195,6 +2132,7 @@ const NotesAdmin = () => {
                         <button
                             type="button"
                             className="admin-notes-new"
+                            data-shortcut="new"
                             onClick={() => {
                                 setNoteView('active');
                                 startNewNote('');
@@ -2555,6 +2493,7 @@ const NotesAdmin = () => {
                                         <button
                                             type="button"
                                             className="admin-notes-fullscreen"
+                                            data-shortcut="fullscreen"
                                             onClick={() =>
                                                 setIsFullScreen((current) => !current)
                                             }
@@ -2774,8 +2713,8 @@ const NotesAdmin = () => {
                                                         className="admin-note-history-btn"
                                                         onClick={handleUndo}
                                                         disabled={undoStackRef.current.length === 0}
-                                                        title={t('admin.notesSection.undoShortcut')}
-                                                        aria-label={t('admin.notesSection.undoShortcut')}
+                                                        title={`${t('admin.notesSection.undo')} (${shortcutHint('notes.undo')})`}
+                                                        aria-label={`${t('admin.notesSection.undo')} (${shortcutHint('notes.undo')})`}
                                                     >
                                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                                             <polyline points="9 14 4 9 9 4" />
@@ -2788,8 +2727,8 @@ const NotesAdmin = () => {
                                                         className="admin-note-history-btn"
                                                         onClick={handleRedo}
                                                         disabled={redoStackRef.current.length === 0}
-                                                        title={t('admin.notesSection.redoShortcut')}
-                                                        aria-label={t('admin.notesSection.redoShortcut')}
+                                                        title={`${t('admin.notesSection.redo')} (${shortcutHint('notes.redo')})`}
+                                                        aria-label={`${t('admin.notesSection.redo')} (${shortcutHint('notes.redo')})`}
                                                     >
                                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                                             <polyline points="15 14 20 9 15 4" />
@@ -2802,8 +2741,8 @@ const NotesAdmin = () => {
                                                         className="admin-note-history-btn"
                                                         onClick={handlePaste}
                                                         disabled={!hasClipboard}
-                                                        title={t('admin.notesSection.pasteShortcut')}
-                                                        aria-label={t('admin.notesSection.pasteShortcut')}
+                                                        title={`${t('admin.notesSection.paste')} (${shortcutHint('notes.paste')})`}
+                                                        aria-label={`${t('admin.notesSection.paste')} (${shortcutHint('notes.paste')})`}
                                                     >
                                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                                             <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
@@ -2942,7 +2881,7 @@ const NotesAdmin = () => {
                                                     type="button"
                                                     className="admin-note-group-bar-btn"
                                                     onClick={handleCut}
-                                                    title={t('admin.notesSection.cutShortcut')}
+                                                    title={`${t('admin.notesSection.cut')} (${shortcutHint('notes.cut')})`}
                                                 >
                                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                                         <circle cx="6" cy="6" r="3" />
@@ -2957,7 +2896,7 @@ const NotesAdmin = () => {
                                                     type="button"
                                                     className="admin-note-group-bar-btn"
                                                     onClick={handleCopy}
-                                                    title={t('admin.notesSection.copyShortcut')}
+                                                    title={`${t('admin.notesSection.copy')} (${shortcutHint('notes.copy')})`}
                                                 >
                                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                                         <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -2969,7 +2908,7 @@ const NotesAdmin = () => {
                                                     type="button"
                                                     className="admin-note-group-bar-btn admin-note-group-bar-btn-delete"
                                                     onClick={handleDeleteSelectedBlocks}
-                                                    title={t('admin.notesSection.deleteShortcut')}
+                                                    title={`${t('admin.actions.delete')} (${shortcutHint('notes.delete')})`}
                                                 >
                                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                                         <polyline points="3 6 5 6 21 6" />

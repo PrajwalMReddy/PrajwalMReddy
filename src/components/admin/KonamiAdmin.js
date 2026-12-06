@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
+import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
 
 const GRID_HEIGHT = 16;
@@ -200,41 +201,29 @@ const KonamiAdmin = () => {
         return () => window.removeEventListener('mouseup', handleMouseUp);
     }, [moveGroup]);
 
-    useEffect(() => {
-        const handleKeyDown = (e) => {
+    // Keyboard shortcuts for the selected group; keys live in src/utils/adminShortcuts.js.
+    const KONAMI_NUDGE = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    useAdminShortcuts({
+        'konami.deselect': () => {
+            if (!selectedGroupRef.current) return false;
+            setSelectedGroup(null);
+            selectedGroupRef.current = null;
+            setMarqueeSelection(null);
+            return true;
+        },
+        'konami.delete': () => {
+            if (!selectedGroupRef.current) return false;
+            handleClearSelection();
+            return true;
+        },
+        'konami.nudge': (event) => {
             const currGroup = selectedGroupRef.current;
-            if (!currGroup) return;
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-
-            if (e.key === 'Escape') {
-                setSelectedGroup(null);
-                selectedGroupRef.current = null;
-                setMarqueeSelection(null);
-                return;
-            }
-
-            if (e.key === 'Delete' || e.key === 'Backspace') {
-                e.preventDefault();
-                handleClearSelection();
-                return;
-            }
-
-            let deltaR = 0;
-            let deltaC = 0;
-            if (e.key === 'ArrowUp') deltaR = -1;
-            else if (e.key === 'ArrowDown') deltaR = 1;
-            else if (e.key === 'ArrowLeft') deltaC = -1;
-            else if (e.key === 'ArrowRight') deltaC = 1;
-
-            if (deltaR !== 0 || deltaC !== 0) {
-                e.preventDefault();
-                moveGroup(currGroup, deltaR, deltaC);
-            }
-        };
-
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [moveGroup, handleClearSelection]);
+            if (!currGroup || !KONAMI_NUDGE[event.key]) return false;
+            const [deltaR, deltaC] = KONAMI_NUDGE[event.key];
+            moveGroup(currGroup, deltaR, deltaC);
+            return true;
+        },
+    });
 
     const showToast = (message) => {
         setToast(message);
@@ -704,6 +693,7 @@ const KonamiAdmin = () => {
                         <button
                             type="button"
                             className="konami-save-btn"
+                            data-shortcut="save"
                             onClick={handleSave}
                             disabled={saving || !currentLevel}
                             title={currentLevel ? t('editor.saveLevelTitle').replace('{name}', currentLevel.name || 'this level') : t('editor.noLevelSelected')}
@@ -896,7 +886,7 @@ const KonamiAdmin = () => {
                                                 setMarqueeSelection(null);
                                                 setGroupDragPreview(null);
                                             }}
-                                            title={t('editor.deselectGroup')}
+                                            title={`${t('editor.deselectGroup')} (${shortcutHint('konami.deselect')})`}
                                         >
                                             ✕ <span>{t('editor.deselect')}</span>
                                         </button>

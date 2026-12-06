@@ -191,7 +191,7 @@ const CmsAdmin = () => {
     return (
         <AdminLayout title={t('admin.titles.cms')}>
             {/* Subtabs Bar matching Budget & Todo */}
-            <div className="admin-tabs">
+            <div className="admin-tabs" data-shortcut="tabs">
                 {TABS.map((tab) => {
                     const badge = getTabBadge(tab.id);
                     return (

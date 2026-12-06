@@ -35,6 +35,7 @@ import './konami-admin.css';
 import './admin-theme.css';
 import './admin-changelog.css';
 import './admin-note-widgets.css';
+import './admin-shortcuts.css';
 import Experience from './components/Experience';
 import {useKonami} from './utils/KonamiContext';
 import { Analytics } from '@vercel/analytics/react';

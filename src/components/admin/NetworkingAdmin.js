@@ -417,6 +417,7 @@ const NetworkingAdmin = () => {
                                 <input
                                     type="text"
                                     placeholder={t('admin.networkingSection.namePlaceholder')}
+                                    data-shortcut="new"
                                     value={formData.name}
                                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                                     required
@@ -514,6 +515,7 @@ const NetworkingAdmin = () => {
                                 }
                             }}
                             className="admin-todo-search-input"
+                            data-shortcut="search"
                             aria-label={t('admin.networkingSection.searchAriaLabel')}
                         />
                         {search && (

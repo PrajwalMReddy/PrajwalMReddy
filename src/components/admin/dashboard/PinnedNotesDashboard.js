@@ -135,7 +135,7 @@ const PinnedNotesDashboard = () => {
                                 </span>
                             </>
                         ) : (
-                            <div className="admin-events-view-toggle admin-pinned-tabs-toggle" role="tablist" aria-label={t('admin.ui.pinnedNotesDashboard.pinnedNotesSelector')}>
+                            <div className="admin-events-view-toggle admin-pinned-tabs-toggle" data-shortcut="tabs" role="tablist" aria-label={t('admin.ui.pinnedNotesDashboard.pinnedNotesSelector')}>
                                 {pinnedNotes.map((note, idx) => (
                                     <button
                                         key={note.id}

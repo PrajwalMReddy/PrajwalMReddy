@@ -186,6 +186,7 @@ const IncomeTable = ({ income = [], onRefresh }) => {
                             value={form.item}
                             onChange={(e) => setForm({ ...form, item: e.target.value })}
                             placeholder={t('admin.budgetSection.incomeItemPlaceholder')}
+                            data-shortcut="new"
                             required
                         />
                     </label>

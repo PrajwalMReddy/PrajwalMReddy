@@ -188,6 +188,7 @@ const ExpenseTable = ({ expenses = [], onRefresh }) => {
                             value={form.item}
                             onChange={(e) => setForm({ ...form, item: e.target.value })}
                             placeholder={t('admin.budgetSection.expenseItemPlaceholder')}
+                            data-shortcut="new"
                             required
                         />
                     </label>
