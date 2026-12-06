@@ -1478,7 +1478,9 @@ const NotesAdmin = () => {
             event.pointerType === 'touch' ||
             window.innerWidth <= 768 ||
             event.target.closest(
-                'a, input, textarea, select, button, label, .admin-note-todo-check-btn, .admin-note-todo-custom-check, .admin-note-flashcard, .admin-note-image-display, .admin-note-text-editor, .admin-note-table-wrap, .admin-note-block-resize'
+                // Anything a widget lets you click, type into or select stays clickable: a drag would
+                // capture the pointer and swallow the click (e.g. flipping a flashcard).
+                'a, input, textarea, select, button, label, [role="button"], [role="textbox"], [contenteditable="true"], [tabindex]:not(.admin-note-block), .admin-note-image-display, .admin-note-text-editor, .admin-note-block-resize'
             )
         ) {
             return;

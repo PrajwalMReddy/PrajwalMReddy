@@ -7,7 +7,8 @@ import {
     getTodayInputDate,
     toInputDate,
 } from '../../utils/budgetApi';
-import { matchesBudgetEntry } from '../../utils/budgetSearch';
+import { EMPTY_BUDGET_FILTERS, filterBudgetEntries, hasActiveBudgetFilters } from '../../utils/budgetSearch';
+import BudgetFilterBar from './BudgetFilterBar';
 
 const createEmptyExpense = () => ({
     serialNumber: '',
@@ -22,7 +23,7 @@ const ExpenseTable = ({ expenses = [], onRefresh }) => {
     const [form, setForm] = useState(createEmptyExpense);
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [searchQuery, setSearchQuery] = useState('');
+    const [filters, setFilters] = useState(EMPTY_BUDGET_FILTERS);
 
     const [editingId, setEditingId] = useState(null);
     const [editForm, setEditForm] = useState({
@@ -34,10 +35,21 @@ const ExpenseTable = ({ expenses = [], onRefresh }) => {
     const [inlineSubmitting, setInlineSubmitting] = useState(false);
     const [inlineError, setInlineError] = useState('');
 
-    const filteredExpenses = useMemo(() => {
-        if (!searchQuery.trim()) return expenses;
-        return expenses.filter((expense) => matchesBudgetEntry(expense, searchQuery, language));
-    }, [expenses, searchQuery, language]);
+    const categoryOptions = useMemo(() => {
+        const seen = new Map();
+        expenses.forEach((expense) => {
+            const name = String(expense.category || '').trim();
+            if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+        });
+        return [...seen.values()]
+            .sort((a, b) => a.localeCompare(b, language))
+            .map((name) => ({ value: name, label: name }));
+    }, [expenses, language]);
+
+    const filteredExpenses = useMemo(
+        () => filterBudgetEntries(expenses, filters),
+        [expenses, filters]
+    );
 
     const resetForm = () => {
         setForm(createEmptyExpense());
@@ -223,42 +235,23 @@ const ExpenseTable = ({ expenses = [], onRefresh }) => {
                 <div className="admin-budget-table-header">
                     <div className="admin-budget-table-title-group">
                         <h3 className="admin-budget-table-title">{t('admin.budgetSection.expenseHistory')}</h3>
-                        {searchQuery && filteredExpenses.length !== expenses.length && (
+                        {hasActiveBudgetFilters(filters) && filteredExpenses.length !== expenses.length && (
                             <span className="admin-budget-filter-badge">
                                 {formatNumber(filteredExpenses.length)} {t('admin.budgetSection.matching')}
                             </span>
                         )}
                     </div>
-                    <div className="admin-budget-search-area">
-                        <div className="admin-table-search-wrap">
-                            <span className="admin-table-search-icon" aria-hidden="true">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="11" cy="11" r="8" />
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                                </svg>
-                            </span>
-                            <input
-                                type="text"
-                                inputMode="search"
-                                className="admin-table-search-input"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder={t('admin.budgetSection.searchExpensesPlaceholder')}
-                                aria-label={t('admin.budgetSection.searchExpensesPlaceholder')}
-                            />
-                            {searchQuery && (
-                                <button
-                                    type="button"
-                                    className="admin-table-search-clear"
-                                    onClick={() => setSearchQuery('')}
-                                    title={t('admin.budgetSection.clearSearch')}
-                                    aria-label={t('admin.budgetSection.clearSearch')}
-                                >
-                                    ✕
-                                </button>
-                            )}
-                        </div>
-                    </div>
+                    <BudgetFilterBar
+                        filters={filters}
+                        onChange={setFilters}
+                        searchPlaceholder={t('admin.budgetSection.searchExpensesPlaceholder')}
+                        choice={{
+                            field: 'category',
+                            label: t('admin.budgetSection.category'),
+                            allLabel: t('admin.budgetSection.filters.allCategories'),
+                            options: categoryOptions,
+                        }}
+                    />
                 </div>
 
                 <div className="admin-table-scroll">

@@ -25,6 +25,18 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'budget',
+        en: 'The expense and income search boxes are now a plain text search over the item and category. Filters beside them narrow the list by category (expenses) or income type (income), a date range and an amount range, and Clear filters resets them all.',
+        kn: 'ಕರ್ಚು ಮತ್ತು ವರಮಾನದ ಹುಡುಕಾಟದ ಪೆಟ್ಟಿಗೆಗಳು ಈಗ ವಿವರ ಮತ್ತು ಬಗೆಯಲ್ಲಿ ಮಾತ್ರ ಸರಳವಾಗಿ ಹುಡುಕುತ್ತವೆ. ಅವುಗಳ ಪಕ್ಕದ ಸೋಸುವಿಕೆಗಳು ಪಟ್ಟಿಯನ್ನು ಬಗೆ (ಕರ್ಚುಗಳಿಗೆ) ಅಥವಾ ವರಮಾನದ ಮಾದರಿ (ವರಮಾನಕ್ಕೆ), ದಿನಗಳ ನಡುವಿನ ಅವದಿ ಮತ್ತು ಮೊತ್ತದ ಮಿತಿಯಿಂದ ಕಿರಿದಾಗಿಸುತ್ತವೆ; ಸೋಸುವಿಕೆ ತೆರವುಗೊಳಿಸಿ ಎಲ್ಲವನ್ನೂ ಮೊದಲಿನಂತೆ ಮಾಡುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'notes',
+        en: 'Clicking a widget's own controls works again: flashcards flip on click, and anything clickable inside a widget responds instead of only selecting the widget. Drag a widget from its frame to move it.',
+        kn: 'ತುಣುಕಿನ ಒಳಗಿನ ಗುಂಡಿಗಳನ್ನು ಒತ್ತುವುದು ಮತ್ತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ: ಒತ್ತಿದಾಗ ನೆನಪಿನ ಚೀಟಿಗಳು ತಿರುಗುತ್ತವೆ, ಮತ್ತು ತುಣುಕಿನೊಳಗೆ ಒತ್ತಬಹುದಾದ ಯಾವುದೂ ತುಣುಕನ್ನು ಆಯ್ಕೆ ಮಾಡುವುದಶ್ಟೇ ಅಲ್ಲದೆ ತನ್ನ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ತುಣುಕನ್ನು ಸರಿಸಲು ಅದರ ಅಂಚಿನಿಂದ ಎಳೆಯಿರಿ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'notes',
         en: 'The Text styling row has Left, Center and Right buttons. They align the selected text in a text widget, or a whole heading widget. Everything is left-aligned unless you change it, and headings on pinned notes are no longer centered.',
         kn: 'ಬರಹದ ಬಗೆಯ ಸಾಲಿನಲ್ಲಿ ಈಗ ಎಡ, ನಡು ಮತ್ತು ಬಲ ಗುಂಡಿಗಳಿವೆ. ಇವು ಬರಹದ ತುಣುಕಿನಲ್ಲಿ ಆಯ್ದ ಬರಹವನ್ನು ಅಥವಾ ಇಡೀ ತಲೆಬರಹದ ತುಣುಕನ್ನು ಆ ಕಡೆಗೆ ಸರಿಸುತ್ತವೆ. ನೀವು ಬದಲಿಸದಿದ್ದರೆ ಎಲ್ಲವೂ ಎಡಕ್ಕೆ ಇರುತ್ತದೆ, ಮತ್ತು ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಗಳ ತಲೆಬರಹಗಳು ಇನ್ನು ನಡುವಿನಲ್ಲಿ ಬರುವುದಿಲ್ಲ.',

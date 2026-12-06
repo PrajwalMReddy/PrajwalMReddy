@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useContent } from '../../utils/ContentContext';
 import { budgetApi, formatCurrency, formatDate, getTodayInputDate, toInputDate } from '../../utils/budgetApi';
-import { matchesBudgetEntry } from '../../utils/budgetSearch';
+import { EMPTY_BUDGET_FILTERS, filterBudgetEntries, hasActiveBudgetFilters } from '../../utils/budgetSearch';
+import BudgetFilterBar from './BudgetFilterBar';
 
 export const normalizeIncomeType = (type) => {
     if (!type) return 'repayment';
@@ -35,7 +36,7 @@ const IncomeTable = ({ income = [], onRefresh }) => {
     const [form, setForm] = useState(createEmptyIncome);
     const [error, setError] = useState('');
     const [submitting, setSubmitting] = useState(false);
-    const [searchQuery, setSearchQuery] = useState('');
+    const [filters, setFilters] = useState(EMPTY_BUDGET_FILTERS);
 
     const [editingId, setEditingId] = useState(null);
     const [editForm, setEditForm] = useState({
@@ -47,10 +48,10 @@ const IncomeTable = ({ income = [], onRefresh }) => {
     const [inlineSubmitting, setInlineSubmitting] = useState(false);
     const [inlineError, setInlineError] = useState('');
 
-    const filteredIncome = useMemo(() => {
-        if (!searchQuery.trim()) return income;
-        return income.filter((entry) => matchesBudgetEntry(entry, searchQuery, language));
-    }, [income, searchQuery, language]);
+    const filteredIncome = useMemo(
+        () => filterBudgetEntries(income, filters, (entry) => normalizeIncomeType(entry.type)),
+        [income, filters]
+    );
 
     const resetForm = () => {
         setForm(createEmptyIncome());
@@ -233,42 +234,26 @@ const IncomeTable = ({ income = [], onRefresh }) => {
                 <div className="admin-budget-table-header">
                     <div className="admin-budget-table-title-group">
                         <h3 className="admin-budget-table-title">{t('admin.budgetSection.incomeHistory')}</h3>
-                        {searchQuery && filteredIncome.length !== income.length && (
+                        {hasActiveBudgetFilters(filters) && filteredIncome.length !== income.length && (
                             <span className="admin-budget-filter-badge">
                                 {formatNumber(filteredIncome.length)} {t('admin.budgetSection.matching')}
                             </span>
                         )}
                     </div>
-                    <div className="admin-budget-search-area">
-                        <div className="admin-table-search-wrap">
-                            <span className="admin-table-search-icon" aria-hidden="true">
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                    <circle cx="11" cy="11" r="8" />
-                                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                                </svg>
-                            </span>
-                            <input
-                                type="text"
-                                inputMode="search"
-                                className="admin-table-search-input"
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                placeholder={t('admin.budgetSection.searchIncomePlaceholder')}
-                                aria-label={t('admin.budgetSection.searchIncomePlaceholder')}
-                            />
-                            {searchQuery && (
-                                <button
-                                    type="button"
-                                    className="admin-table-search-clear"
-                                    onClick={() => setSearchQuery('')}
-                                    title={t('admin.budgetSection.clearSearch')}
-                                    aria-label={t('admin.budgetSection.clearSearch')}
-                                >
-                                    ✕
-                                </button>
-                            )}
-                        </div>
-                    </div>
+                    <BudgetFilterBar
+                        filters={filters}
+                        onChange={setFilters}
+                        searchPlaceholder={t('admin.budgetSection.searchIncomePlaceholder')}
+                        choice={{
+                            field: 'type',
+                            label: t('admin.budgetSection.incomeType'),
+                            allLabel: t('admin.budgetSection.filters.allTypes'),
+                            options: ['income', 'repayment', 'injection'].map((value) => ({
+                                value,
+                                label: getIncomeTypeLabel(value, t),
+                            })),
+                        }}
+                    />
                 </div>
 
                 <div className="admin-table-scroll">
