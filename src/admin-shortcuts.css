@@ -1,32 +1,4 @@
-/* Admin keyboard shortcuts: header button and the shortcuts dialog (press ?) */
-
-.admin-page .admin-header-shortcuts {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    margin-right: -0.75rem;
-    padding: 0;
-    border: none;
-    border-radius: var(--ui-radius-sm, 6px);
-    background: transparent;
-    color: var(--ui-text-muted, #5e748d);
-    cursor: pointer;
-    transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.admin-page .admin-header-shortcuts:hover,
-.admin-page .admin-header-shortcuts:focus-visible {
-    color: var(--ui-text-strong, #1e293b);
-    background: var(--ui-hover, #f1f5f9);
-}
-
-@media (hover: none), (max-width: 900px) {
-    .admin-page .admin-header-shortcuts {
-        display: none;
-    }
-}
+/* Admin keyboard shortcuts: the shortcuts dialog (press ?) */
 
 .admin-shortcuts-overlay {
     position: fixed;

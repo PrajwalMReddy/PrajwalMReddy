@@ -4,7 +4,6 @@ import { useAuth } from '../../utils/AuthContext';
 import { useContent } from '../../utils/ContentContext';
 import AdminShortcuts from './AdminShortcuts';
 import AdminDialogHost from './AdminDialogHost';
-import { shortcutHint } from '../../utils/adminShortcuts';
 
 const AdminLayout = ({ children, title, documentTitle, actions }) => {
     const { logout } = useAuth();
@@ -139,19 +138,6 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
 
                     {/* Desktop Right Header Actions */}
                     <div className="admin-header-right">
-                        <button
-                            type="button"
-                            className="admin-header-shortcuts"
-                            onClick={() => setShortcutsOpen(true)}
-                            title={`${t('admin.shortcuts.title')} (${shortcutHint('global.help')})`}
-                            aria-label={t('admin.shortcuts.title')}
-                            aria-haspopup="dialog"
-                        >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <rect x="2" y="6" width="20" height="12" rx="2" />
-                                <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
-                            </svg>
-                        </button>
                         <Link to="/" className="admin-header-link" title={t('admin.nav.viewSite')}>
                             {t('admin.nav.site')}
                         </Link>
