@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'Opening a Substack post\'s address on this site (such as /blog/shanti) now takes you straight to the post on Substack instead of a blank page with only the title. The sitemap no longer lists these posts.',
+        kn: 'ಸಬ್‌ಸ್ಟಾಕ್ ಮಿಂಬರಹದ ಏ.ಸಂ.ಸ್ತ.ವನ್ನು ಈ ಜಾಲತಾಣದಲ್ಲಿ ತೆರೆದರೆ (/blog/shanti ಹಾಗೆ) ಈಗ ತಲೆಬರಹ ಮಾತ್ರ ಇರುವ ಕಾಲಿ ಪುಟದ ಬದಲು ನೇರವಾಗಿ ಸಬ್‌ಸ್ಟಾಕ್‌ನಲ್ಲಿರುವ ಮಿಂಬರಹಕ್ಕೆ ಕರೆದೊಯ್ಯುತ್ತದೆ. ಮಿಂಪುಟಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಈ ಮಿಂಬರಹಗಳು ಇನ್ನು ಇಲ್ಲ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The sitemap now lists only each page\'s address and, for posts, when it last changed. The priority and update-frequency hints are gone, since search engines ignore them.',
         kn: 'ಮಿಂಪುಟಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಈಗ ಪ್ರತಿ ಪುಟದ ಏ.ಸಂ.ಸ್ತ. ಮತ್ತು, ಮಿಂಬರಹಗಳಿಗೆ, ಕೊನೆಯ ಬಾರಿ ಮಾರ್ಪಾಡಾದ ದಿನ ಮಾತ್ರ ಇದೆ. ಆದ್ಯತೆ ಮತ್ತು ಎಶ್ಟು ಬಾರಿ ಮಾರ್ಪಾಡಾಗುತ್ತದೆ ಎಂಬ ಸುಳಿವುಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ, ಏಕೆಂದರೆ ಹುಡುಕುವ ಯಂತ್ರಗಳು ಅವನ್ನು ಬಳಸುವುದಿಲ್ಲ.',
     },

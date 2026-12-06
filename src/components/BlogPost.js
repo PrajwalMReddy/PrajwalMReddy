@@ -38,11 +38,22 @@ const BlogPost = () => {
 
     useEffect(() => {
         const loadBlogPost = async () => {
+            let redirecting = false;
             try {
                 setLoading(true);
 
                 // language-aware fetch
                 const post = await getBlogPostBySlug(slug, language);
+
+                // External (e.g. Substack) posts live elsewhere: send the visitor there
+                // instead of showing a page with only a header.
+                if (post.type === 'external' && post.externalUrl) {
+                    const target = /^https?:\/\//i.test(post.externalUrl) ? post.externalUrl : `https://${post.externalUrl}`;
+                    redirecting = true;
+                    window.location.replace(target);
+                    return;
+                }
+
                 setBlogData(post);
 
                 const postTitle = post.title;
@@ -51,7 +62,8 @@ const BlogPost = () => {
             } catch (err) {
                 setError(err.message);
             } finally {
-                setLoading(false);
+                // Keep the loading view up while the browser leaves for the external post.
+                if (!redirecting) setLoading(false);
             }
         };
 
