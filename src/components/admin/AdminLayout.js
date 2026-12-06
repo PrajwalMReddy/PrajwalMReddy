@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../utils/AuthContext';
 import { useContent } from '../../utils/ContentContext';
 import AdminShortcuts from './AdminShortcuts';
+import AdminDialogHost from './AdminDialogHost';
 import { shortcutHint } from '../../utils/adminShortcuts';
 
 const AdminLayout = ({ children, title, documentTitle, actions }) => {
@@ -68,6 +69,7 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
     return (
         <div className="admin-page">
             <AdminShortcuts helpOpen={shortcutsOpen} setHelpOpen={setShortcutsOpen} />
+            <AdminDialogHost />
             <header className="admin-header-bar">
                 <div className="admin-header">
                     {/* Mobile Hamburger Button */}

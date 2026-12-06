@@ -195,3 +195,147 @@
     border-radius: 5px;
     white-space: nowrap;
 }
+
+/* ==========================================================================
+   In-app confirm / alert dialog (src/utils/adminDialog.js)
+   ========================================================================== */
+
+.admin-dialog-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 4000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 18vh 1rem 2rem;
+    background: rgba(15, 23, 42, 0.45);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    animation: admin-dialog-fade 0.12s ease-out;
+}
+
+.admin-dialog {
+    width: min(440px, 100%);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.9rem 0.85rem;
+    padding: 1.25rem 1.35rem 1.1rem;
+    background: var(--ui-surface, #ffffff);
+    color: var(--ui-text, #2c3e50);
+    border: 1px solid var(--ui-border, #dce4ed);
+    border-radius: var(--ui-radius-lg, 12px);
+    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
+    animation: admin-dialog-pop 0.14s ease-out;
+}
+
+.admin-dialog-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    color: var(--ui-accent, #4a6b8a);
+    background: var(--ui-accent-soft, rgba(74, 107, 138, 0.1));
+}
+
+.admin-dialog.is-danger .admin-dialog-icon {
+    color: var(--ui-danger, #dc2626);
+    background: rgba(220, 38, 38, 0.1);
+}
+
+.admin-dialog-text {
+    align-self: center;
+    min-width: 0;
+}
+
+.admin-dialog-message {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ui-text-strong, #1e293b);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.admin-dialog-detail {
+    margin: 0.35rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--ui-text-muted, #5e748d);
+}
+
+.admin-dialog-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.admin-dialog-btn {
+    min-width: 5.5rem;
+    height: 36px;
+    padding: 0 1rem;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ui-text-strong, #1e293b);
+    background: var(--ui-surface, #ffffff);
+    border: 1px solid var(--ui-border-input, #d3dce6);
+    border-radius: var(--ui-radius, 8px);
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-dialog-btn:hover {
+    background: var(--ui-hover, #f1f5f9);
+    border-color: var(--ui-border-strong, #b8c6d4);
+}
+
+.admin-dialog-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--ui-focus-ring, 0 0 0 3px rgba(74, 107, 138, 0.18));
+}
+
+.admin-dialog-btn.is-primary {
+    color: #ffffff;
+    background: var(--ui-accent, #4a6b8a);
+    border-color: var(--ui-accent, #4a6b8a);
+}
+
+.admin-dialog-btn.is-primary:hover {
+    background: var(--ui-accent-hover, #3d5973);
+    border-color: var(--ui-accent-hover, #3d5973);
+}
+
+.admin-dialog-btn.is-danger {
+    background: var(--ui-danger, #dc2626);
+    border-color: var(--ui-danger, #dc2626);
+}
+
+.admin-dialog-btn.is-danger:hover {
+    background: #b91c1c;
+    border-color: #b91c1c;
+}
+
+.admin-dialog-btn.is-danger:focus-visible {
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.3);
+}
+
+@keyframes admin-dialog-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes admin-dialog-pop {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-dialog-overlay,
+    .admin-dialog {
+        animation: none;
+    }
+}

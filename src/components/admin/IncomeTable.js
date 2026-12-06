@@ -3,6 +3,7 @@ import { useContent } from '../../utils/ContentContext';
 import { budgetApi, formatCurrency, formatDate, getTodayInputDate, toInputDate } from '../../utils/budgetApi';
 import { EMPTY_BUDGET_FILTERS, filterBudgetEntries, hasActiveBudgetFilters } from '../../utils/budgetSearch';
 import BudgetFilterBar from './BudgetFilterBar';
+import { confirmAction } from '../../utils/adminDialog';
 
 export const normalizeIncomeType = (type) => {
     if (!type) return 'repayment';
@@ -139,7 +140,7 @@ const IncomeTable = ({ income = [], onRefresh }) => {
     };
 
     const handleDelete = async (id) => {
-        if (!window.confirm(t('admin.budgetSection.deleteConfirmIncome'))) return;
+        if (!(await confirmAction(t('admin.budgetSection.deleteConfirmIncome')))) return;
         try {
             await budgetApi.deleteIncome(id);
             if (editingId === id) handleCancelEdit();

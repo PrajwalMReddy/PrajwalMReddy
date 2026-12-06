@@ -24,6 +24,7 @@ import {
 } from './notes/noteUtils';
 import { NoteBlock } from './notes/NoteWidgets';
 import NoteSidebar from './notes/NoteSidebar';
+import { confirmAction } from '../../utils/adminDialog';
 import NotePrintView from './notes/NotePrintView';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 
@@ -845,7 +846,7 @@ const NotesAdmin = () => {
         const confirmMsg = t(
             'admin.notesSection.deleteConfirmFolder'
         ).replace('{name}', folderName);
-        if (!window.confirm(confirmMsg)) return;
+        if (!(await confirmAction(confirmMsg))) return;
 
         setCustomFolders((current) => current.filter((f) => f !== folderName));
         setExpandedFolders((current) => {
@@ -1109,9 +1110,9 @@ const NotesAdmin = () => {
     const handleDelete = async () => {
         if (
             !selectedId ||
-            !window.confirm(
+            !(await confirmAction(
                 t('admin.notesSection.deleteConfirmNote')
-            )
+            ))
         )
             return;
 

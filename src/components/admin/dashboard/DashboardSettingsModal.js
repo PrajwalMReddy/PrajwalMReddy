@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
 import DataSettingsTab from './DataSettingsTab';
+import { showAlert } from '../../../utils/adminDialog';
 
 const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettingsSaved }) => {
     const { t } = useContent();
@@ -338,7 +339,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
 
     const handleDetectGps = () => {
         if (!navigator.geolocation) {
-            alert(t('admin.settings.weather.geolocationUnsupported'));
+            showAlert(t('admin.settings.weather.geolocationUnsupported'));
             return;
         }
 
@@ -385,7 +386,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
             },
             (err) => {
                 setDetectingGps(false);
-                alert(t('admin.settings.weather.geolocationError', { message: err.message }));
+                showAlert(t('admin.settings.weather.geolocationError', { message: err.message }));
             },
             { timeout: 10000 }
         );

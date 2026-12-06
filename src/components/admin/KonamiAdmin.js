@@ -3,6 +3,7 @@ import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
+import { confirmAction } from '../../utils/adminDialog';
 
 const GRID_HEIGHT = 16;
 const DEFAULT_WIDTH = 40;
@@ -492,8 +493,8 @@ const KonamiAdmin = () => {
         });
     };
 
-    const handleClearLevel = () => {
-        if (!window.confirm(t('editor.confirmClearObstacles'))) return;
+    const handleClearLevel = async () => {
+        if (!(await confirmAction(t('editor.confirmClearObstacles'), { confirmLabel: t('admin.dialog.clear') }))) return;
         setLevels(prev => {
             const updated = [...prev];
             const level = { ...updated[activeLevelIdx] };
@@ -536,7 +537,7 @@ const KonamiAdmin = () => {
         if (!levelToDelete) return;
 
         const levelName = levelToDelete.name || `${t('editor.nameLabel')} ${idx + 1}`;
-        if (!window.confirm(t('editor.confirmDeleteLevel').replace('{name}', levelName))) return;
+        if (!(await confirmAction(t('editor.confirmDeleteLevel').replace('{name}', levelName)))) return;
 
         const updatedLocal = levels.filter((_, i) => i !== idx);
         setLevels(updatedLocal);

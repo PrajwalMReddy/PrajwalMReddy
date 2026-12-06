@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CmsSectionsModal from './CmsSectionsModal';
 import { useContent } from '../../../utils/ContentContext';
+import { confirmAction, showAlert } from '../../../utils/adminDialog';
 
 const DEFAULT_EXPERIENCE = {
     id: '',
@@ -100,7 +101,7 @@ const CmsExperiences = ({ data, onSave, saving }) => {
     const handleDelete = async (index) => {
         const item = experiences[index];
         const title = getLocalized(item.title, getLocalized(item.company, 'this item'));
-        if (!window.confirm(`${t('admin.messages.confirmDelete')} (${title})`)) return;
+        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${title})`))) return;
 
         const updated = experiences.filter((_, idx) => idx !== index);
         await onSave({ sections, experiences: updated }, t('admin.cmsToast.deleted', { name: title }));
@@ -135,7 +136,7 @@ const CmsExperiences = ({ data, onSave, saving }) => {
         const hasTitle = Boolean(editingExperience.title?.en?.trim() || editingExperience.title?.kn?.trim());
         const hasCompany = Boolean(editingExperience.company?.en?.trim() || editingExperience.company?.kn?.trim());
         if (!hasTitle && !hasCompany) {
-            alert(t('admin.cmsToast.experienceTitleRequired'));
+            showAlert(t('admin.cmsToast.experienceTitleRequired'));
             return;
         }
 

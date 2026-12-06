@@ -18,6 +18,7 @@ import {
     parseDateOnly,
     TODO_API,
 } from './todo/todoUtils';
+import { confirmAction } from '../../utils/adminDialog';
 
 const NEXT_DAYS_STORAGE_KEY = 'admin_todo_next_days_count';
 const PLANNER_OPEN_STORAGE_KEY = 'admin_todo_planner_open';
@@ -772,9 +773,9 @@ const TodoAdmin = () => {
                 setIsRecurringColumnEdit(Boolean(isRecurringTask));
                 setIsModalOpen(true);
             }}
-            onDelete={(taskItem) => {
+            onDelete={async (taskItem) => {
                 const isRecurring = isRecurringTask;
-                const confirmed = window.confirm(
+                const confirmed = await confirmAction(
                     isRecurring
                         ? t('admin.todoSection.deleteSeriesConfirm')
                         : t('admin.todoSection.deleteConfirm')

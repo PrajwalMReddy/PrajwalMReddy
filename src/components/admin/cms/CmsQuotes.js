@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
+import { confirmAction } from '../../../utils/adminDialog';
 
 const DEFAULT_QUOTE = {
     id: '',
@@ -94,7 +95,7 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
     const handleDelete = async (index) => {
         const item = quotes[index];
         const preview = item?.text || 'this quote';
-        if (!window.confirm(t('admin.ui.cmsQuotes.areYouSureYouWantTo', { p0: preview.slice(0, 40) }))) {
+        if (!(await confirmAction(t('admin.ui.cmsQuotes.areYouSureYouWantTo', { p0: preview.slice(0, 40) })))) {
             return;
         }
         const updated = quotes.filter((_, i) => i !== index);

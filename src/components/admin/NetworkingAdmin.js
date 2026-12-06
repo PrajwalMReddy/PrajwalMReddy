@@ -3,6 +3,7 @@ import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
 import PersonModal from './networking/PersonModal';
 import { getFollowUpDisplay } from './networking/followUpUtils';
+import { confirmAction, showAlert } from '../../utils/adminDialog';
 
 const NETWORKING_API = '/api/networking/people';
 function normalizeWebsiteUrl(input = '') {
@@ -367,14 +368,14 @@ const NetworkingAdmin = () => {
             setSelectedPersonForModal(null);
             await loadPeople();
         } catch (err) {
-            alert(err.message || t('admin.errors.saveFailed'));
+            showAlert(err.message || t('admin.errors.saveFailed'));
         }
     };
 
     const handleDeletePerson = async (person) => {
         if (!person) return;
         const confirmMsg = t('admin.networkingSection.deleteConfirm').replace('{name}', person.name || 'this contact');
-        if (!window.confirm(confirmMsg)) return;
+        if (!(await confirmAction(confirmMsg))) return;
 
         try {
             const res = await fetch(`${NETWORKING_API}/${person.id}`, {
@@ -390,7 +391,7 @@ const NetworkingAdmin = () => {
             setSelectedPersonForModal(null);
             await loadPeople();
         } catch (err) {
-            alert(err.message || t('admin.errors.deleteFailed'));
+            showAlert(err.message || t('admin.errors.deleteFailed'));
         }
     };
 

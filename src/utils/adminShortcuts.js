@@ -238,8 +238,8 @@ const handleKeyDown = (event) => {
     if (event.defaultPrevented || event.isComposing) return;
     const page = appActions.getPage();
     if (!page) return;
-    // While the shortcuts dialog is open it owns the keyboard (Esc closes it).
-    if (appActions.isHelpOpen()) return;
+    // While the shortcuts dialog or a confirm dialog is open, it owns the keyboard.
+    if (appActions.isHelpOpen() || document.body.hasAttribute('data-admin-dialog')) return;
 
     const typing = isTypingTarget(event.target);
     const context = { isInput: typing, target: event.target };

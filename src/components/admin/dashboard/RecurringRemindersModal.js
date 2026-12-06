@@ -7,6 +7,7 @@ import {
     DEFAULT_LEAD_DAYS,
     getNextOccurrenceKey,
 } from './reminderUtils';
+import { confirmAction } from '../../../utils/adminDialog';
 
 const PASSED_GROUP = 'passed';
 
@@ -147,7 +148,7 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
     };
 
     const handleDelete = async (reminder) => {
-        if (!window.confirm(t('admin.reminders.manage.deleteConfirm', { title: reminder.title }))) return;
+        if (!(await confirmAction(t('admin.reminders.manage.deleteConfirm', { title: reminder.title })))) return;
         try {
             const res = await fetch(`${REMINDERS_API}/${reminder.id}`, {
                 method: 'DELETE',

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import CmsMarkdownEditor from './CmsMarkdownEditor';
 import CmsImageUploader from './CmsImageUploader';
 import { useContent } from '../../../utils/ContentContext';
+import { confirmAction, showAlert } from '../../../utils/adminDialog';
 
 const DEFAULT_RESEARCH = {
     type: 'article', // 'article' | 'custom' | 'external'
@@ -236,20 +237,20 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
         e.preventDefault();
         const safeSlug = (editingItem.slug || '').trim();
         if (!safeSlug) {
-            alert(t('admin.researchAdmin.slugRequired'));
+            showAlert(t('admin.researchAdmin.slugRequired'));
             return;
         }
         const titleEn = (editingItem.en?.title || '').trim();
         const titleKn = (editingItem.kn?.title || '').trim();
         if (!titleEn && !titleKn) {
-            alert(t('admin.researchAdmin.titleRequired'));
+            showAlert(t('admin.researchAdmin.titleRequired'));
             return;
         }
 
         const isNew = editingItem._index === undefined;
 
         if (items.some((it, idx) => (isNew || idx !== editingItem._index) && it.slug?.toLowerCase() === safeSlug.toLowerCase())) {
-            alert(t('admin.researchAdmin.slugExists'));
+            showAlert(t('admin.researchAdmin.slugExists'));
             return;
         }
 
@@ -299,7 +300,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                 try {
                     itemData.customData = JSON.parse(editingItem.customDataString.trim());
                 } catch (jsonErr) {
-                    alert(t('admin.researchAdmin.jsonError').replace('{error}', jsonErr.message));
+                    showAlert(t('admin.researchAdmin.jsonError').replace('{error}', jsonErr.message));
                     return;
                 }
             } else {
@@ -328,7 +329,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
             setEditingItem(null);
         } catch (saveErr) {
             console.error(t('logs.researchSaveError'), saveErr);
-            alert(`${t('admin.messages.saveFailed')}: ${saveErr.message || ''}`);
+            showAlert(`${t('admin.messages.saveFailed')}: ${saveErr.message || ''}`);
         }
     };
 
@@ -354,7 +355,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
     const handleDelete = async (index) => {
         const item = items[index];
         const title = (language === 'kn' ? item.kn?.title : item.en?.title) || item.title || item.slug;
-        if (!window.confirm(t('admin.researchAdmin.confirmDeleteResearch').replace('{title}', title))) return;
+        if (!(await confirmAction(t('admin.researchAdmin.confirmDeleteResearch').replace('{title}', title)))) return;
 
         const updated = items.filter((_, idx) => idx !== index);
         await onSave(updated, t('admin.researchAdmin.deletedResearchEntry').replace('{title}', title));
@@ -733,7 +734,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                                                                 const parsed = JSON.parse(editingItem.customDataString);
                                                                 setEditingItem({ ...editingItem, customDataString: JSON.stringify(parsed, null, 2) });
                                                             } catch (err) {
-                                                                alert(t('admin.researchAdmin.cannotFormatInvalidJson').replace('{error}', err.message));
+                                                                showAlert(t('admin.researchAdmin.cannotFormatInvalidJson').replace('{error}', err.message));
                                                             }
                                                         }}
                                                     >

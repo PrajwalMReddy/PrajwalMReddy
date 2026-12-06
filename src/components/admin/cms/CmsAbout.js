@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { tStatic } from '../../../locales';
+import { confirmAction, showAlert } from '../../../utils/adminDialog';
 
 // Empty form shape: every string comes from the CMS, none are hardcoded here.
 const DEFAULT_ABOUT_DATA = {
@@ -158,7 +159,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
     const handleDeleteLink = async (idx) => {
         const link = formState.links[idx];
         const label = getLocalized(link.label, getLocalized(link.text, ''));
-        if (!window.confirm(`${t('admin.messages.confirmDelete')} (${label})`)) return;
+        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${label})`))) return;
 
         const updated = formState.links.filter((_, i) => i !== idx);
         const newAbout = { ...formState, links: updated };
@@ -207,7 +208,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
         const hasLabel = Boolean(linkState.label.en.trim() || linkState.label.kn.trim());
         const hasText = Boolean(linkState.text.en.trim() || linkState.text.kn.trim());
         if (!hasLabel && !hasText) {
-            alert(t('admin.cmsToast.linkTextRequired'));
+            showAlert(t('admin.cmsToast.linkTextRequired'));
             return;
         }
 

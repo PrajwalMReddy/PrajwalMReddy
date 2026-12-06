@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { RECURRENCE_DAYS } from './todoUtils';
+import { showAlert } from '../../../utils/adminDialog';
 
 const TodoModal = ({ todo, isOpen, onClose, onSave, isRecurringColumn = false }) => {
     const { t, formatNumber } = useContent();
@@ -39,7 +40,7 @@ const TodoModal = ({ todo, isOpen, onClose, onSave, isRecurringColumn = false })
 
     const handleSave = async () => {
         if (!draft.title?.trim()) {
-            alert(t('admin.todoSection.modal.alertTitleRequired'));
+            showAlert(t('admin.todoSection.modal.alertTitleRequired'));
             return;
         }
         await onSave({

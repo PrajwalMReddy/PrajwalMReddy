@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { dashboardApi } from '../../../utils/dashboardApi';
+import { confirmAction } from '../../../utils/adminDialog';
 
 const PLANNER_STORAGE_KEY = 'admin_todo_day_planner_data';
 
@@ -767,12 +768,12 @@ const TodoDayPlanner = ({
     };
 
     // Clear whole day plan (clears user blocks; leaves calendar events intact)
-    const handleClearDay = () => {
+    const handleClearDay = async () => {
         if (blocks.length === 0) return;
         const confirmMsg = t(
             'admin.todoSection.clearPlanConfirm'
         );
-        if (window.confirm(confirmMsg)) {
+        if (await confirmAction(confirmMsg, { confirmLabel: t('admin.dialog.clear') })) {
             setBlocks([]);
             setSelectedBlockId(null);
             try {

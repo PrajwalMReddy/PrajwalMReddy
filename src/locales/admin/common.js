@@ -150,6 +150,14 @@ export const commonFields = {
 
 export const adminCommon = {
     en: {
+        // In-app confirm / alert dialog (src/utils/adminDialog.js)
+        dialog: {
+            delete: 'Delete',
+            clear: 'Clear',
+            cancel: 'Cancel',
+            ok: 'OK',
+        },
+
         // Header Navigation
         nav: {
             admin: 'Admin',
@@ -453,6 +461,14 @@ export const adminCommon = {
     },
 
     kn: {
+        // In-app confirm / alert dialog (src/utils/adminDialog.js)
+        dialog: {
+            delete: 'ಅಳಿಸಿ',
+            clear: 'ತೆರವುಗೊಳಿಸಿ',
+            cancel: 'ರದ್ದುಮಾಡಿ',
+            ok: 'ಸರಿ',
+        },
+
         // Header Navigation
         nav: {
             admin: 'ಆಡಳಿತ',

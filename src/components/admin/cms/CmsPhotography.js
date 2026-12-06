@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import CmsImageUploader from './CmsImageUploader';
 import { useContent } from '../../../utils/ContentContext';
+import { confirmAction, showAlert } from '../../../utils/adminDialog';
 
 const DEFAULT_PHOTO = {
     filename: '',
@@ -126,7 +127,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
     const handleDelete = async (index) => {
         const photo = photos[index];
         const label = getLocalized(photo.title, photo.filename);
-        if (!window.confirm(`${t('admin.messages.confirmDelete')} (${label})`)) return;
+        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${label})`))) return;
 
         const updated = photos
             .filter((_, idx) => idx !== index)
@@ -163,11 +164,11 @@ const CmsPhotography = ({ data, onSave, saving }) => {
     const handleSavePhotoModal = async (e) => {
         e.preventDefault();
         if (!editingPhoto.filename.trim()) {
-            alert(t('admin.ui.cmsPhotography.pleaseSelectAVercelHostedPicture'));
+            showAlert(t('admin.ui.cmsPhotography.pleaseSelectAVercelHostedPicture'));
             return;
         }
         if (!editingPhoto.title.en.trim() && !editingPhoto.title.kn.trim()) {
-            alert(t('admin.ui.cmsPhotography.aPhotoTitleInEnglishOr'));
+            showAlert(t('admin.ui.cmsPhotography.aPhotoTitleInEnglishOr'));
             return;
         }
 

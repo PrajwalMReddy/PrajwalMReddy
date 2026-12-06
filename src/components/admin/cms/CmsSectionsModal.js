@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
+import { confirmAction, showAlert } from '../../../utils/adminDialog';
 
 const CmsSectionsModal = ({
     isOpen,
@@ -75,11 +76,11 @@ const CmsSectionsModal = ({
     const handleDeleteSection = async (sectionId) => {
         const count = items.filter((item) => item.section === sectionId).length;
         if (count > 0) {
-            alert(t('admin.messages.cannotDeleteSectionWithItems').replace('{count}', formatNumber(count)).replace('{itemLabel}', itemLabel));
+            showAlert(t('admin.messages.cannotDeleteSectionWithItems').replace('{count}', formatNumber(count)).replace('{itemLabel}', itemLabel));
             return;
         }
 
-        if (!window.confirm(`${t('admin.messages.confirmDelete')} (${sectionId})`)) return;
+        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${sectionId})`))) return;
 
         const updated = sections.filter((s) => s.id !== sectionId);
         await onSaveSections(updated, t('admin.messages.deletedSection').replace('{id}', sectionId));

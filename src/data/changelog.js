@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'admin',
+        en: 'Confirmations and warnings across the admin pages now open in the site\'s own dialog instead of the browser pop-up. It matches light and dark mode, follows the site language, labels the button for what it does (Delete, Clear), starts on Cancel for deletes, and Esc closes only the dialog, not the window behind it.',
+        kn: 'ಆಡಳಿತ ಪುಟಗಳಲ್ಲಿನ ಕಾತರಿ ಕೇಳುವಿಕೆಗಳು ಮತ್ತು ಎಚ್ಚರಿಕೆಗಳು ಈಗ ಜಾಲವೀಕ್ಶಕದ ಪುಟ್ಟ ಕಿಟಕಿಯ ಬದಲು ಜಾಲತಾಣದ್ದೇ ಕಿಟಕಿಯಲ್ಲಿ ತೆರೆಯುತ್ತವೆ. ಇದು ತಿಳಿ ಮತ್ತು ಕಪ್ಪು ಬಣ್ಣಕ್ಕೆ ಹೊಂದುತ್ತದೆ, ಜಾಲತಾಣದ ನುಡಿಯನ್ನೇ ಬಳಸುತ್ತದೆ, ಗುಂಡಿಯ ಮೇಲೆ ಅದು ಏನು ಮಾಡುತ್ತದೆ ಎಂದು ಬರೆದಿರುತ್ತದೆ (ಅಳಿಸಿ, ತೆರವುಗೊಳಿಸಿ), ಅಳಿಸುವಾಗ ರದ್ದುಮಾಡಿ ಗುಂಡಿಯಿಂದ ಶುರುವಾಗುತ್ತದೆ, ಮತ್ತು Esc ಹಿಂದಿನ ಕಿಟಕಿಯನ್ನಲ್ಲದೆ ಇದನ್ನು ಮಾತ್ರ ಮುಚ್ಚುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'admin',
         en: 'Keyboard shortcuts across the admin pages. Press ? (or the keyboard button in the header) to see them all, grouped by page with the current page first. New: / searches the page, n starts a new task, note, contact or entry, [ and ] switch tabs, g then a letter jumps to another page, f toggles full screen in Notes, s opens the dashboard settings, and Ctrl+S saves a Konami level. The existing Notes and Konami shortcuts work as before and now live in the same list.',
         kn: 'ಆಡಳಿತ ಪುಟಗಳಲ್ಲಿ ಕೀಲಿಮಣೆಯ ಸುಲಬ ಕೀಲಿಗಳು. ಎಲ್ಲವನ್ನೂ ನೋಡಲು ? ಒತ್ತಿ (ಅಥವಾ ಮೇಲಿನ ಕೀಲಿಮಣೆ ಗುಂಡಿ); ಅವು ಪುಟವಾರು ಗುಂಪಾಗಿವೆ, ಈಗಿನ ಪುಟ ಮೊದಲು. ಹೊಸವು: / ಪುಟದಲ್ಲಿ ಹುಡುಕುತ್ತದೆ, n ಹೊಸ ಕೆಲಸ, ಟಿಪ್ಪಣಿ, ನಂಟು ಅಥವಾ ದಾಕಲೆಯನ್ನು ಶುರುಮಾಡುತ್ತದೆ, [ ಮತ್ತು ] ಬಾಗಗಳನ್ನು ಬದಲಿಸುತ್ತವೆ, g ಆಮೇಲೆ ಒಂದು ಅಕ್ಶರ ಬೇರೆ ಪುಟಕ್ಕೆ ಕರೆದೊಯ್ಯುತ್ತದೆ, ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ f ಪೂರ್ತಿ ಪರದೆಯನ್ನು ತೆರೆಯುತ್ತದೆ/ಮುಚ್ಚುತ್ತದೆ, s ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳನ್ನು ತೆರೆಯುತ್ತದೆ, ಮತ್ತು Ctrl+S ಕೊನಮಿ ಹಂತವನ್ನು ಉಳಿಸುತ್ತದೆ. ಟಿಪ್ಪಣಿಗಳು ಮತ್ತು ಕೊನಮಿಯ ಹಳೆಯ ಸುಲಬ ಕೀಲಿಗಳು ಮೊದಲಿನಂತೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತವೆ, ಈಗ ಅದೇ ಪಟ್ಟಿಯಲ್ಲಿವೆ.',
     },

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { tStatic } from '../../../locales';
+import { confirmAction, showAlert } from '../../../utils/adminDialog';
 
 // Empty form shape: every string comes from the CMS, none are hardcoded here.
 const DEFAULT_HOME_DATA = {
@@ -121,7 +122,7 @@ const CmsHome = ({ data, onSave, saving }) => {
     const handleDeleteSkill = async (idx) => {
         const skill = formState.skills[idx];
         const name = getLocalized(skill.name, '');
-        if (!window.confirm(`${t('admin.messages.confirmDelete')} (${name})`)) return;
+        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${name})`))) return;
 
         const updated = formState.skills.filter((_, i) => i !== idx);
         const newHome = { ...formState, skills: updated };
@@ -152,7 +153,7 @@ const CmsHome = ({ data, onSave, saving }) => {
     const handleSaveSkillModal = async (e) => {
         e.preventDefault();
         if (!skillState.name.en.trim() && !skillState.name.kn.trim()) {
-            alert(t('admin.cmsToast.skillNameRequired'));
+            showAlert(t('admin.cmsToast.skillNameRequired'));
             return;
         }
 

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import CmsMarkdownEditor from './CmsMarkdownEditor';
 import CmsQuotes from './CmsQuotes';
+import { confirmAction, showAlert } from '../../../utils/adminDialog';
 
 const DEFAULT_POST = {
     slug: '',
@@ -158,7 +159,7 @@ const CmsBlog = ({
         const isExternal = !isCustom && (editingPost.source === 'external' || editingPost.type === 'external');
 
         if (!editingPost.title.trim()) {
-            alert(t('admin.ui.cmsBlog.titleIsRequired'));
+            showAlert(t('admin.ui.cmsBlog.titleIsRequired'));
             return;
         }
 
@@ -166,7 +167,7 @@ const CmsBlog = ({
         if (!isExternal) {
             safeSlug = (editingPost.slug || '').trim();
             if (!safeSlug) {
-                alert(t('admin.ui.cmsBlog.slugIsRequired'));
+                showAlert(t('admin.ui.cmsBlog.slugIsRequired'));
                 return;
             }
 
@@ -175,18 +176,18 @@ const CmsBlog = ({
                 isNew &&
                 posts.some((p) => p.slug && p.slug.toLowerCase() === safeSlug.toLowerCase())
             ) {
-                alert(t('admin.ui.cmsBlog.aPostWithThisSlugAlready'));
+                showAlert(t('admin.ui.cmsBlog.aPostWithThisSlugAlready'));
                 return;
             }
         }
 
         if (isExternal && !(editingPost.externalUrl || '').trim()) {
-            alert(t('admin.ui.cmsBlog.externalUrlIsRequiredForExternal'));
+            showAlert(t('admin.ui.cmsBlog.externalUrlIsRequiredForExternal'));
             return;
         }
 
         if (isCustom && !(editingPost.component || '').trim()) {
-            alert(t('admin.ui.cmsBlog.componentNameIsRequiredForCustom'));
+            showAlert(t('admin.ui.cmsBlog.componentNameIsRequiredForCustom'));
             return;
         }
 
@@ -216,7 +217,7 @@ const CmsBlog = ({
                 try {
                     postMetadata.customData = JSON.parse(editingPost.customDataString.trim());
                 } catch (jsonErr) {
-                    alert(t('admin.ui.cmsBlog.customDataMustBeValidJson', { p0: jsonErr.message }));
+                    showAlert(t('admin.ui.cmsBlog.customDataMustBeValidJson', { p0: jsonErr.message }));
                     return;
                 }
             } else {
@@ -244,7 +245,7 @@ const CmsBlog = ({
     const handleDelete = async (index) => {
         const post = posts[index];
         const postDesc = post.slug ? `"${post.title}" (${post.slug})` : `"${post.title}"`;
-        if (!window.confirm(t('admin.ui.cmsBlog.areYouSureYouWantTo', { p0: postDesc }))) return;
+        if (!(await confirmAction(t('admin.ui.cmsBlog.areYouSureYouWantTo', { p0: postDesc })))) return;
 
         const updated = posts.filter((_, idx) => idx !== index);
         await onSave(updated, t('admin.cmsToast.deleted', { name: post.title }));
@@ -722,7 +723,7 @@ const CmsBlog = ({
                                                                     const parsed = JSON.parse(editingPost.customDataString);
                                                                     setEditingPost({ ...editingPost, customDataString: JSON.stringify(parsed, null, 2) });
                                                                 } catch (err) {
-                                                                    alert(t('admin.ui.cmsBlog.cannotFormatInvalidJson', { p0: err.message }));
+                                                                    showAlert(t('admin.ui.cmsBlog.cannotFormatInvalidJson', { p0: err.message }));
                                                                 }
                                                             }}
                                                         >
