@@ -364,6 +364,31 @@ const getHostLabel = (url) => {
     }
 };
 
+// Lays a note's widgets out for a read-only view (the pinned note on the dashboard, the PDF):
+// empty widgets are left out and the grid rows they leave empty are closed up. The note is not changed.
+export const layoutReadOnlyBlocks = (sourceBlocks) => {
+    const placed = (sourceBlocks || [])
+        .map((b, index) => ({
+            ...b,
+            position: b.position || { col: (index % 3) * 4 + 1, row: Math.floor(index / 3) * 6 + 1 },
+        }))
+        .filter((b) => b && !isWidgetEmpty(b));
+    const usedRows = new Set();
+    placed.forEach((b) => {
+        const row = b.position.row || 1;
+        const height = b.height || BLOCK_TYPES[b.type]?.height || 4;
+        for (let r = row; r < row + height; r += 1) usedRows.add(r);
+    });
+    const rowMap = new Map([...usedRows].sort((a, b) => a - b).map((r, idx) => [r, idx + 1]));
+    const blocks = placed.map((b) => ({ ...b, position: { ...b.position, row: rowMap.get(b.position.row || 1) || 1 } }));
+    const lowestRow = blocks.reduce((max, b) => {
+        const row = b.position.row || 1;
+        const height = b.height || BLOCK_TYPES[b.type]?.height || 4;
+        return Math.max(max, row + height - 1);
+    }, 1);
+    return { blocks, lowestRow };
+};
+
 const TIMELINE_STATUS_CYCLE = { pending: 'in-progress', 'in-progress': 'completed', completed: 'pending' };
 const TIMELINE_STATUS_LABEL = { pending: 'notStarted', 'in-progress': 'inProgress', completed: 'done' };
 

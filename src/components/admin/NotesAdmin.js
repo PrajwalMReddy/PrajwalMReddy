@@ -24,6 +24,7 @@ import {
 } from './notes/noteUtils';
 import { NoteBlock } from './notes/NoteWidgets';
 import NoteSidebar from './notes/NoteSidebar';
+import NotePrintView from './notes/NotePrintView';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 
 const NotesAdmin = () => {
@@ -52,6 +53,7 @@ const NotesAdmin = () => {
     const [error, setError] = useState('');
     const [showMoreWidgets, setShowMoreWidgets] = useState(false);
     const [isFullScreen, setIsFullScreen] = useState(false);
+    const [isPrinting, setIsPrinting] = useState(false);
     const [editingLinkId, setEditingLinkId] = useState(null);
     const [editingNoteLinkId, setEditingNoteLinkId] = useState(null);
     const [editingEquationId, setEditingEquationId] = useState(null);
@@ -2445,6 +2447,36 @@ const NotesAdmin = () => {
                                         )}
                                     </div>
                                     <div className="admin-note-actions">
+                                        <button
+                                            type="button"
+                                            className="admin-notes-fullscreen"
+                                            data-shortcut="fullscreen"
+                                            onClick={() =>
+                                                setIsFullScreen((current) => !current)
+                                            }
+                                            aria-pressed={isFullScreen}
+                                            aria-label={
+                                                isFullScreen
+                                                    ? t('admin.notesSection.exitFullScreen')
+                                                    : t('admin.notesSection.fullScreen')
+                                            }
+                                        >
+                                            {isFullScreen
+                                                ? t('admin.notesSection.exitFullScreen')
+                                                : t('admin.notesSection.fullScreen')}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="admin-notes-fullscreen"
+                                            onClick={() => setIsPrinting(true)}
+                                            disabled={isPrinting}
+                                            title={t('admin.notesSection.downloadPdfTitle')}
+                                        >
+                                            {t('admin.notesSection.downloadPdf')}
+                                        </button>
+                                        {selectedId && (
+                                            <span className="admin-note-actions-sep" aria-hidden="true" />
+                                        )}
                                         {selectedId && (
                                             <button
                                                 type="button"
@@ -2489,25 +2521,7 @@ const NotesAdmin = () => {
                                                 {t('admin.notesSection.delete')}
                                             </button>
                                         )}
-
-                                        <button
-                                            type="button"
-                                            className="admin-notes-fullscreen"
-                                            data-shortcut="fullscreen"
-                                            onClick={() =>
-                                                setIsFullScreen((current) => !current)
-                                            }
-                                            aria-pressed={isFullScreen}
-                                            aria-label={
-                                                isFullScreen
-                                                    ? t('admin.notesSection.exitFullScreen')
-                                                    : t('admin.notesSection.fullScreen')
-                                            }
-                                        >
-                                            {isFullScreen
-                                                ? t('admin.notesSection.exitFullScreen')
-                                                : t('admin.notesSection.fullScreen')}
-                                        </button>
+                                        <span className="admin-note-actions-sep" aria-hidden="true" />
                                         <button
                                             type="submit"
                                             className="primary"
@@ -3050,6 +3064,16 @@ const NotesAdmin = () => {
                     <span className="admin-note-toast-icon">✓</span>
                     <span>{toastMessage}</span>
                 </div>
+            )}
+            {isPrinting && (
+                <NotePrintView
+                    note={{
+                        ...draft,
+                        updatedAt: notes.find((n) => n.id === selectedId)?.updatedAt,
+                    }}
+                    notes={notes}
+                    onDone={() => setIsPrinting(false)}
+                />
             )}
         </AdminLayout>
     );

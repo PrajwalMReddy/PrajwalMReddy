@@ -20197,3 +20197,106 @@ body.dark-mode .admin-budget-filter-field input {
         flex: 1 1 100%;
     }
 }
+
+/* ==========================================================================
+   NOTE PDF (print) VIEW
+   The note is drawn like the dashboard's pinned note, on white, and only
+   while printing; everything else on the page is hidden.
+   ========================================================================== */
+
+.admin-note-print-host {
+    display: none;
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 16mm 15mm 18mm;
+    }
+
+    html,
+    body.admin-note-printing {
+        background: #ffffff !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    body.admin-note-printing > *:not(.admin-note-print-host) {
+        display: none !important;
+    }
+
+    body.admin-note-printing .admin-note-print-host {
+        display: block !important;
+    }
+
+    .admin-note-print-root {
+        min-height: 0 !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        color: #0f172a;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .admin-note-print-header {
+        padding-bottom: 0.7rem;
+        margin-bottom: 1.1rem;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .admin-note-print-title {
+        margin: 0;
+        font-size: 1.6rem;
+        font-weight: 800;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+        color: #0f172a;
+    }
+
+    .admin-note-print-meta {
+        margin: 0.3rem 0 0;
+        font-size: 0.78rem;
+        color: #64748b;
+    }
+
+    .admin-note-print-blocks {
+        padding: 0 !important;
+        row-gap: 0 !important;
+        column-gap: 1.75rem !important;
+        align-items: start !important;
+    }
+
+    .admin-note-print-blocks .admin-note-block {
+        padding-bottom: 1.1rem !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .admin-note-print-root .admin-note-block-actions,
+    .admin-note-print-root .admin-note-resize-handle {
+        display: none !important;
+    }
+
+    .admin-note-print-root a {
+        color: inherit;
+        text-decoration: underline;
+    }
+}
+
+/* Note editor top bar: thin dividers between the view, organise and save groups */
+.admin-note-actions-sep {
+    align-self: center;
+    width: 1px;
+    height: 20px;
+    margin: 0 0.3rem;
+    background: #dce4ed;
+}
+
+body.dark-mode .admin-note-actions-sep {
+    background: #334155;
+}
+
+body.dark-mode .admin-notes-fullscreen:hover {
+    background: #334155;
+    color: #f8fafc;
+}

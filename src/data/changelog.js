@@ -31,6 +31,12 @@ export const CHANGELOG = [
     },
     {
         date: '2026-12-06',
+        area: 'notes',
+        en: 'Notes can be downloaded as a PDF. Download PDF lays the note out like the pinned note on the dashboard (empty widgets left out, on white, with the title, folder and last-saved time on top) and opens the print dialog to save it. The note editor\'s top bar is also tidied into groups: Full screen and Download PDF, then Pin, Archive and Delete, then Save note.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳನ್ನು ಈಗ PDF ಆಗಿ ಇಳಿಸಿಕೊಳ್ಳಬಹುದು. PDF ಇಳಿಸಿಕೊಳ್ಳಿ ಒತ್ತಿದರೆ ಟಿಪ್ಪಣಿಯು ಹಲಗೆಯ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯಂತೆಯೇ (ಕಾಲಿ ತುಣುಕುಗಳಿಲ್ಲದೆ, ಬಿಳಿ ಹಿನ್ನೆಲೆಯಲ್ಲಿ, ಮೇಲೆ ತಲೆಬರಹ, ಕೋಶ ಮತ್ತು ಕೊನೆಯ ಉಳಿಕೆಯ ಹೊತ್ತಿನೊಂದಿಗೆ) ಜೋಡಣೆಯಾಗುತ್ತದೆ, ಮತ್ತು ಅದನ್ನು ಉಳಿಸಲು ಅಚ್ಚಿನ ಕಿಟಕಿ ತೆರೆಯುತ್ತದೆ. ಟಿಪ್ಪಣಿ ಸಂಪಾದಕದ ಮೇಲಿನ ಗುಂಡಿಗಳನ್ನೂ ಗುಂಪುಗಳಾಗಿ ಓರಣಗೊಳಿಸಲಾಗಿದೆ: ಪೂರ್ತಿ ಪರದೆ ಮತ್ತು PDF ಇಳಿಸಿಕೊಳ್ಳಿ, ಬಳಿಕ ಸಿಕ್ಕಿಸಿ, ಪಕ್ಕಕ್ಕಿಡಿ ಮತ್ತು ಅಳಿಸಿ, ಬಳಿಕ ಟಿಪ್ಪಣಿ ಉಳಿಸಿ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'budget',
         en: 'The expense and income search box has a Search caption, so it lines up with the filter captions beside it.',
         kn: 'ಕರ್ಚು ಮತ್ತು ವರಮಾನದ ಹುಡುಕಾಟದ ಪೆಟ್ಟಿಗೆಗೆ ಈಗ ಹುಡುಕಾಟ ಎಂಬ ಹೆಸರಿದೆ, ಹಾಗಾಗಿ ಅದು ಪಕ್ಕದ ಸೋಸುವಿಕೆಗಳ ಹೆಸರುಗಳ ಸಾಲಿಗೆ ಹೊಂದುತ್ತದೆ.',
