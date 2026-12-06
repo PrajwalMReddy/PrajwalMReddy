@@ -376,6 +376,27 @@ try {
         assert.match(await toolError('update_cms_content', { type: 'konami', data: {} }), /array/);
     });
 
+    await test('site pages: admin pages only for admins, external posts left out', async () => {
+        await tool('update_cms_content', { type: 'blog', data: [
+            { slug: 'local-post', title: 'Local' },
+            { slug: 'sub-post', title: 'Sub', externalUrl: 'https://example.substack.com/p/x', source: 'substack' },
+        ] });
+        const pages = await tool('list_site_pages');
+        const paths = pages.map((p) => p.path);
+        assert.ok(paths.includes('/blog/local-post'));
+        assert.ok(!paths.includes('/blog/sub-post'));
+        assert.ok(pages.some((p) => p.path === '/admin/notes' && p.admin));
+        assert.ok(!(await tool('list_site_pages', { includeAdmin: false })).some((p) => p.admin));
+        const pub = await call('GET', '/api/site/pages');
+        assert.strictEqual(pub.status, 200);
+        assert.ok(!pub.data.pages.some((p) => p.admin));
+        const signedIn = await call('GET', '/api/site/pages', { headers: session });
+        assert.ok(signedIn.data.pages.some((p) => p.admin));
+        const xml = await call('GET', '/api/sitemap.xml');
+        assert.match(xml.data, /<loc>https:\/\/www\.prajwalmreddy\.com\/blog\/local-post<\/loc>/);
+        assert.doesNotMatch(xml.data, /admin/);
+    });
+
     // ----- Resources and prompts -----
     await test('resources and prompts all work', async () => {
         const { resources } = await rpc('resources/list', {});

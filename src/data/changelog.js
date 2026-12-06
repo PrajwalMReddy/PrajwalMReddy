@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'mcp',
+        en: 'The site\'s page list is now in the API and MCP: /api/site/pages returns the same pages as the sitemap as JSON (admin pages included when signed in), and the new list_site_pages tool lets AI apps look up any page\'s address.',
+        kn: 'ಜಾಲತಾಣದ ಪುಟಗಳ ಪಟ್ಟಿ ಈಗ API ಮತ್ತು MCPಯಲ್ಲೂ ಇದೆ: /api/site/pages ಮಿಂಪುಟಗಳ ಪಟ್ಟಿಯಲ್ಲಿರುವ ಪುಟಗಳನ್ನೇ JSON ಆಗಿ ಕೊಡುತ್ತದೆ (ಒಳಬಂದಿದ್ದರೆ ಆಡಳಿತದ ಪುಟಗಳೂ ಸೇರಿ), ಮತ್ತು ಹೊಸ list_site_pages ಉಪಕರಣದಿಂದ AI ಆಪ್‌ಗಳು ಯಾವುದೇ ಪುಟದ ಏ.ಸಂ.ಸ್ತ.ವನ್ನು ಹುಡುಕಬಹುದು.',
+    },
+    {
+        date: '2026-12-06',
         area: 'notes',
         en: 'Every note widget now shares one layout: an optional title on the left, its controls on the right, and content that scrolls instead of being cut off. Widgets match in light and dark mode, and blank titles or fields no longer leave odd gaps.',
         kn: 'ಟಿಪ್ಪಣಿಯ ಎಲ್ಲಾ ತುಣುಕುಗಳೂ ಈಗ ಒಂದೇ ವಿನ್ಯಾಸದಲ್ಲಿವೆ: ಎಡಕ್ಕೆ ಬೇಕಿದ್ದರೆ ತಲೆಬರಹ, ಬಲಕ್ಕೆ ಅದರ ಹಿಡಿತಗಳು, ಮತ್ತು ಒಳಗಿನದು ಕತ್ತರಿಸಿಹೋಗುವ ಬದಲು ಸರಿಯುತ್ತದೆ. ತಿಳಿ ಮತ್ತು ಕಪ್ಪು ಬಣ್ಣದಲ್ಲಿ ತುಣುಕುಗಳು ಒಂದೇ ಹಾಗೆ ಕಾಣುತ್ತವೆ, ಮತ್ತು ಕಾಲಿ ತಲೆಬರಹ ಅಥವಾ ಕಾಲಿ ಜಾಗಗಳು ಇನ್ನು ವಿಚಿತ್ರ ಕಾಲಿ ಜಾಗ ಬಿಡುವುದಿಲ್ಲ.',

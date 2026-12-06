@@ -18,7 +18,7 @@ The list of tools, resources and prompts lives in one place, [`lib/mcp/catalog.j
 | Reminders | `list_reminders`, `create_reminder`, `update_reminder`, `delete_reminder` |
 | Budget | `get_budget_summary`, `get_budget_trends`, `get_budget_stats`, `get_budget_plan`, `list_expenses`, `add_expense`, `update_expense`, `delete_expense`, `list_income`, `add_income`, `update_income`, `delete_income` |
 | Contacts | `search_contacts`, `get_contact`, `create_contact`, `update_contact`, `delete_contact`, `log_interaction`, `update_interaction`, `delete_interaction` |
-| Website content | `get_cms_content`, `update_cms_content` |
+| Website content | `list_site_pages`, `get_cms_content`, `update_cms_content` |
 
 Notes on behaviour:
 
