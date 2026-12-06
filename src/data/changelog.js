@@ -32,7 +32,7 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'notes',
-        en: 'Clicking a widget's own controls works again: flashcards flip on click, and anything clickable inside a widget responds instead of only selecting the widget. Drag a widget from its frame to move it.',
+        en: 'Clicking a widget\'s own controls works again: flashcards flip on click, and anything clickable inside a widget responds instead of only selecting the widget. Drag a widget from its frame to move it.',
         kn: 'ತುಣುಕಿನ ಒಳಗಿನ ಗುಂಡಿಗಳನ್ನು ಒತ್ತುವುದು ಮತ್ತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ: ಒತ್ತಿದಾಗ ನೆನಪಿನ ಚೀಟಿಗಳು ತಿರುಗುತ್ತವೆ, ಮತ್ತು ತುಣುಕಿನೊಳಗೆ ಒತ್ತಬಹುದಾದ ಯಾವುದೂ ತುಣುಕನ್ನು ಆಯ್ಕೆ ಮಾಡುವುದಶ್ಟೇ ಅಲ್ಲದೆ ತನ್ನ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ತುಣುಕನ್ನು ಸರಿಸಲು ಅದರ ಅಂಚಿನಿಂದ ಎಳೆಯಿರಿ.',
     },
     {
