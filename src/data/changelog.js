@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-06
+    {
+        date: '2026-12-06',
+        area: 'site',
+        en: 'The site now has a sitemap at /sitemap.xml for search engines, listing every public page along with each public blog post and research article. A new robots.txt points to it and keeps the admin pages out of search results.',
+        kn: 'ಜಾಲತಾಣದಲ್ಲಿ ಈಗ ಹುಡುಕುವ ಯಂತ್ರಗಳಿಗಾಗಿ /sitemap.xml ಇದೆ: ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಎಲ್ಲಾ ಮಿಂಪುಟಗಳು, ಹಾಗೂ ಪ್ರತಿ ಮಿಂಬರಹ ಮತ್ತು ಸಂಶೋದನೆಯ ಲೇಖನದ ಪಟ್ಟಿ. ಹೊಸ robots.txt ಈ ಪಟ್ಟಿಯ ಕಡೆ ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಆಡಳಿತದ ಪುಟಗಳನ್ನು ಹುಡುಕಾಟದಲ್ಲಿ ಬರದಂತೆ ಇಡುತ್ತದೆ.',
+    },
     // 2026-12-05
     {
         date: '2026-12-05',

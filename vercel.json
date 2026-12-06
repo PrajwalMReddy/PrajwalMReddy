@@ -31,11 +31,15 @@
       "destination": "/api/index?path=/.well-known/:path*"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/index?path=/sitemap.xml"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/index?path=/:path*"
     },
     {
-      "source": "/((?!api(?:/|$)|\\.well-known(?:/|$)).*)",
+      "source": "/((?!api(?:/|$)|\\.well-known(?:/|$)|sitemap\\.xml$|robots\\.txt$).*)",
       "destination": "/index.html"
     }
   ]

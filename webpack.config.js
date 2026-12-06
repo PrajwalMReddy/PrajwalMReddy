@@ -59,6 +59,11 @@ module.exports = {
                     noErrorOnMissing: true,
                 },
                 {
+                    from: path.resolve(__dirname, 'public/robots.txt'),
+                    to: 'robots.txt',
+                    noErrorOnMissing: true,
+                },
+                {
                     from: path.resolve(__dirname, 'public/hurricane.ico'),
                     to: 'hurricane.ico',
                     noErrorOnMissing: true,
@@ -102,6 +107,12 @@ module.exports = {
                 context: ['/api'],
                 target: 'http://localhost:3000',
                 changeOrigin: true,
+            },
+            {
+                context: ['/sitemap.xml'],
+                target: 'http://localhost:3000',
+                changeOrigin: true,
+                pathRewrite: { '^/sitemap.xml': '/api/sitemap.xml' },
             },
         ],
     },
