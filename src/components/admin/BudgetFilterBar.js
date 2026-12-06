@@ -11,34 +11,37 @@ const BudgetFilterBar = ({ filters, onChange, searchPlaceholder, choice }) => {
 
     return (
         <div className="admin-budget-filter-bar" role="search">
-            <div className="admin-table-search-wrap admin-budget-filter-search">
-                <span className="admin-table-search-icon" aria-hidden="true">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="11" cy="11" r="8" />
-                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                    </svg>
-                </span>
-                <input
-                    type="text"
-                    inputMode="search"
-                    className="admin-table-search-input"
-                    value={filters.query}
-                    onChange={(e) => set({ query: e.target.value })}
-                    placeholder={searchPlaceholder}
-                    aria-label={searchPlaceholder}
-                />
-                {filters.query && (
-                    <button
-                        type="button"
-                        className="admin-table-search-clear"
-                        onClick={() => set({ query: '' })}
-                        title={t('admin.budgetSection.clearSearch')}
-                        aria-label={t('admin.budgetSection.clearSearch')}
-                    >
-                        ✕
-                    </button>
-                )}
-            </div>
+            <label className="admin-budget-filter-field admin-budget-filter-search">
+                <span>{t('admin.budgetSection.filters.search')}</span>
+                <div className="admin-table-search-wrap">
+                    <span className="admin-table-search-icon" aria-hidden="true">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <circle cx="11" cy="11" r="8" />
+                            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        </svg>
+                    </span>
+                    <input
+                        type="text"
+                        inputMode="search"
+                        className="admin-table-search-input"
+                        value={filters.query}
+                        onChange={(e) => set({ query: e.target.value })}
+                        placeholder={searchPlaceholder}
+                        aria-label={searchPlaceholder}
+                    />
+                    {filters.query && (
+                        <button
+                            type="button"
+                            className="admin-table-search-clear"
+                            onClick={() => set({ query: '' })}
+                            title={t('admin.budgetSection.clearSearch')}
+                            aria-label={t('admin.budgetSection.clearSearch')}
+                        >
+                            ✕
+                        </button>
+                    )}
+                </div>
+            </label>
 
             {choice && (
                 <label className="admin-budget-filter-field">

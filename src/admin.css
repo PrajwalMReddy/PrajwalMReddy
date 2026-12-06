@@ -20106,7 +20106,7 @@ body .admin-page .admin-planner-spending-category {
 }
 
 .admin-budget-filter-field select,
-.admin-budget-filter-field input {
+.admin-budget-filter-field input:not(.admin-table-search-input) {
     height: 38px;
     box-sizing: border-box;
     padding: 0 0.6rem;
@@ -20143,7 +20143,7 @@ body .admin-page .admin-planner-spending-category {
 }
 
 .admin-budget-filter-field select:focus,
-.admin-budget-filter-field input:focus {
+.admin-budget-filter-field input:not(.admin-table-search-input):focus {
     outline: none;
     border-color: var(--ui-accent, #3b82f6);
     box-shadow: var(--ui-focus-ring, 0 0 0 3px rgba(59, 130, 246, 0.15));

@@ -24,6 +24,7 @@ export const adminBudget = {
             matching: 'matching',
             searchExpensesPlaceholder: 'Search expenses',
             filters: {
+                search: 'Search',
                 from: 'From',
                 to: 'To',
                 amount: 'Amount',
@@ -222,6 +223,7 @@ export const adminBudget = {
             matching: 'ಹೊಂದಿಕೆಯಾಗುವವು',
             searchExpensesPlaceholder: 'ಕರ್ಚುಗಳನ್ನು ಹುಡುಕಿ',
             filters: {
+                search: 'ಹುಡುಕಾಟ',
                 from: 'ಮೊದಲ ದಿನ',
                 to: 'ಕೊನೆಯ ದಿನ',
                 amount: 'ಮೊತ್ತ',

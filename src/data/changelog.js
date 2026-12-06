@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'budget',
+        en: 'The expense and income search box has a Search caption, so it lines up with the filter captions beside it.',
+        kn: 'ಕರ್ಚು ಮತ್ತು ವರಮಾನದ ಹುಡುಕಾಟದ ಪೆಟ್ಟಿಗೆಗೆ ಈಗ ಹುಡುಕಾಟ ಎಂಬ ಹೆಸರಿದೆ, ಹಾಗಾಗಿ ಅದು ಪಕ್ಕದ ಸೋಸುವಿಕೆಗಳ ಹೆಸರುಗಳ ಸಾಲಿಗೆ ಹೊಂದುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'budget',
         en: 'The expense and income search boxes are now a plain text search over the item and category. Filters beside them narrow the list by category (expenses) or income type (income), a date range and an amount range, and Clear filters resets them all.',
         kn: 'ಕರ್ಚು ಮತ್ತು ವರಮಾನದ ಹುಡುಕಾಟದ ಪೆಟ್ಟಿಗೆಗಳು ಈಗ ವಿವರ ಮತ್ತು ಬಗೆಯಲ್ಲಿ ಮಾತ್ರ ಸರಳವಾಗಿ ಹುಡುಕುತ್ತವೆ. ಅವುಗಳ ಪಕ್ಕದ ಸೋಸುವಿಕೆಗಳು ಪಟ್ಟಿಯನ್ನು ಬಗೆ (ಕರ್ಚುಗಳಿಗೆ) ಅಥವಾ ವರಮಾನದ ಮಾದರಿ (ವರಮಾನಕ್ಕೆ), ದಿನಗಳ ನಡುವಿನ ಅವದಿ ಮತ್ತು ಮೊತ್ತದ ಮಿತಿಯಿಂದ ಕಿರಿದಾಗಿಸುತ್ತವೆ; ಸೋಸುವಿಕೆ ತೆರವುಗೊಳಿಸಿ ಎಲ್ಲವನ್ನೂ ಮೊದಲಿನಂತೆ ಮಾಡುತ್ತದೆ.',
     },
