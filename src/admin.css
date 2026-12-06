@@ -20199,88 +20199,61 @@ body.dark-mode .admin-budget-filter-field input {
 }
 
 /* ==========================================================================
-   NOTE PDF (print) VIEW
-   The note is drawn like the dashboard's pinned note, on white, and only
-   while printing; everything else on the page is hidden.
+   NOTE PDF EXPORT
+   The note is laid out off screen like the dashboard's pinned note, on white,
+   then captured into an A4 PDF (see notes/NotePdfExport.js).
    ========================================================================== */
 
 .admin-note-print-host {
-    display: none;
+    position: fixed;
+    top: 0;
+    left: -20000px;
+    pointer-events: none;
 }
 
-@media print {
-    @page {
-        size: A4;
-        margin: 16mm 15mm 18mm;
-    }
+.admin-note-print-root {
+    box-sizing: border-box;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a;
+}
 
-    html,
-    body.admin-note-printing {
-        background: #ffffff !important;
-        height: auto !important;
-        overflow: visible !important;
-    }
+.admin-note-print-header {
+    padding-bottom: 0.7rem;
+    margin-bottom: 1.1rem;
+    border-bottom: 1px solid #e2e8f0;
+}
 
-    body.admin-note-printing > *:not(.admin-note-print-host) {
-        display: none !important;
-    }
+.admin-note-print-title {
+    margin: 0;
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    color: #0f172a;
+}
 
-    body.admin-note-printing .admin-note-print-host {
-        display: block !important;
-    }
+.admin-note-print-meta {
+    margin: 0.3rem 0 0;
+    font-size: 0.78rem;
+    color: #64748b;
+}
 
-    .admin-note-print-root {
-        min-height: 0 !important;
-        overflow: visible !important;
-        background: #ffffff !important;
-        color: #0f172a;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-    }
+.admin-note-print-blocks {
+    padding: 0 !important;
+    row-gap: 0 !important;
+    column-gap: 1.75rem !important;
+    align-items: start !important;
+}
 
-    .admin-note-print-header {
-        padding-bottom: 0.7rem;
-        margin-bottom: 1.1rem;
-        border-bottom: 1px solid #e2e8f0;
-    }
+.admin-note-print-blocks .admin-note-block {
+    padding-bottom: 1.1rem !important;
+}
 
-    .admin-note-print-title {
-        margin: 0;
-        font-size: 1.6rem;
-        font-weight: 800;
-        line-height: 1.2;
-        letter-spacing: -0.02em;
-        color: #0f172a;
-    }
-
-    .admin-note-print-meta {
-        margin: 0.3rem 0 0;
-        font-size: 0.78rem;
-        color: #64748b;
-    }
-
-    .admin-note-print-blocks {
-        padding: 0 !important;
-        row-gap: 0 !important;
-        column-gap: 1.75rem !important;
-        align-items: start !important;
-    }
-
-    .admin-note-print-blocks .admin-note-block {
-        padding-bottom: 1.1rem !important;
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
-
-    .admin-note-print-root .admin-note-block-actions,
-    .admin-note-print-root .admin-note-resize-handle {
-        display: none !important;
-    }
-
-    .admin-note-print-root a {
-        color: inherit;
-        text-decoration: underline;
-    }
+.admin-note-print-root .admin-note-block-actions,
+.admin-note-print-root .admin-note-resize-handle {
+    display: none !important;
 }
 
 /* Note editor top bar: thin dividers between the view, organise and save groups */

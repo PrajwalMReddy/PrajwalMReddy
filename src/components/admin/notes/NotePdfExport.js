@@ -1,0 +1,259 @@
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { useContent } from '../../../utils/ContentContext';
+import { renderMarkdownWithFootnotes } from '../../../utils/markdownUtils';
+import { formatUpdatedAt, generateNoteContent } from './noteUtils';
+import { NoteBlock, layoutReadOnlyBlocks } from './NoteWidgets';
+
+// A4 portrait, in millimetres.
+const PAGE_W = 210;
+const PAGE_H = 297;
+const MARGIN_X = 15;
+const MARGIN_Y = 15;
+const CONTENT_W = PAGE_W - MARGIN_X * 2;
+const CONTENT_H = PAGE_H - MARGIN_Y * 2;
+// The note is laid out at this width (CSS px) so it fits the page's content width.
+const LAYOUT_WIDTH_PX = 720;
+const RENDER_SCALE = 2;
+
+// Waits (briefly) for the note's pictures and fonts so the PDF is not drawn half-loaded.
+const waitForAssets = (root, timeoutMs = 4000) => {
+    const images = Array.from(root.querySelectorAll('img')).filter((img) => !img.complete);
+    const imagesReady = Promise.all(
+        images.map(
+            (img) =>
+                new Promise((resolve) => {
+                    img.addEventListener('load', resolve, { once: true });
+                    img.addEventListener('error', resolve, { once: true });
+                })
+        )
+    );
+    const fontsReady = document.fonts?.ready || Promise.resolve();
+    const timeout = new Promise((resolve) => setTimeout(resolve, timeoutMs));
+    return Promise.race([Promise.all([imagesReady, fontsReady]), timeout]);
+};
+
+const toFileName = (title) =>
+    (title || '')
+        .replace(/[\\/:*?"<>|]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 120) || 'note';
+
+// html2canvas cannot read modern colour functions such as color-mix(), which the
+// browser reports as color(srgb …). Each such colour is turned into plain rgba() first.
+const COLOR_PROPS = [
+    'color',
+    'backgroundColor',
+    'borderTopColor',
+    'borderRightColor',
+    'borderBottomColor',
+    'borderLeftColor',
+    'outlineColor',
+    'textDecorationColor',
+    'fill',
+    'stroke',
+];
+const isModernColor = (value) => /\b(color|oklch|oklab|lab|lch)\(/.test(value || '');
+const makeColorConverter = (doc) => {
+    const canvas = doc.createElement('canvas');
+    canvas.width = 1;
+    canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const cache = new Map();
+    return (value) => {
+        if (cache.has(value)) return cache.get(value);
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = '#000';
+        ctx.fillStyle = value;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+        const out = `rgba(${r}, ${g}, ${b}, ${Math.round((a / 255) * 1000) / 1000})`;
+        cache.set(value, out);
+        return out;
+    };
+};
+const flattenColors = (doc, root) => {
+    const view = doc.defaultView;
+    const convert = makeColorConverter(doc);
+    [root, ...root.querySelectorAll('*')].forEach((el) => {
+        const style = view.getComputedStyle(el);
+        COLOR_PROPS.forEach((prop) => {
+            const value = style[prop];
+            if (isModernColor(value)) el.style[prop] = convert(value);
+        });
+        if (isModernColor(style.boxShadow)) el.style.boxShadow = 'none';
+        if (isModernColor(style.backgroundImage)) el.style.backgroundImage = 'none';
+    });
+};
+
+// Heights (CSS px from the top of the note) where a page may end without cutting a widget in two.
+const findSafeBreaks = (root) => {
+    const top = root.getBoundingClientRect().top;
+    const spans = Array.from(
+        root.querySelectorAll('.admin-note-print-header, .admin-note-block, .admin-pinned-rendered-markdown > *')
+    ).map((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.top - top, r.bottom - top];
+    });
+    const candidates = new Set(spans.flatMap(([a, b]) => [a, b]));
+    return [...candidates]
+        .filter((y) => spans.every(([a, b]) => !(a < y - 0.5 && y + 0.5 < b)))
+        .sort((a, b) => a - b);
+};
+
+/**
+ * Lays a note out like the dashboard's pinned note (read-only, empty widgets left out),
+ * off screen, then turns it into an A4 PDF and downloads it. Calls onDone(error?) when finished.
+ */
+const NotePdfExport = ({ note, notes, onDone }) => {
+    const { t, language, formatNumber } = useContent();
+    const rootRef = useRef(null);
+    const onDoneRef = useRef(onDone);
+    onDoneRef.current = onDone;
+
+    const host = useMemo(() => {
+        const el = document.createElement('div');
+        el.className = 'admin-note-print-host';
+        el.setAttribute('aria-hidden', 'true');
+        return el;
+    }, []);
+
+    useLayoutEffect(() => {
+        document.body.appendChild(host);
+        return () => host.remove();
+    }, [host]);
+
+    // The note is captured once, when the download starts.
+    const [snapshot] = React.useState(note);
+    const { blocks, lowestRow } = useMemo(() => layoutReadOnlyBlocks(snapshot?.blocks), [snapshot]);
+    const markdown = useMemo(() => {
+        if (blocks.length) return '';
+        if (Array.isArray(snapshot?.blocks) && snapshot.blocks.length) return generateNoteContent(snapshot.blocks);
+        return snapshot?.content || '';
+    }, [blocks.length, snapshot]);
+
+    const title = snapshot?.title?.trim() || t('admin.notesSection.untitledNote');
+    const updatedLabel = snapshot?.updatedAt ? formatUpdatedAt(snapshot.updatedAt, language, formatNumber) : '';
+
+    useEffect(() => {
+        let cancelled = false;
+        const run = async () => {
+            const root = rootRef.current;
+            if (!root) return;
+            await waitForAssets(root);
+            const [{ jsPDF }, { default: html2canvas }] = await Promise.all([
+                import(/* webpackChunkName: "pdf" */ 'jspdf'),
+                import(/* webpackChunkName: "pdf" */ 'html2canvas'),
+            ]);
+            if (cancelled) return;
+
+            const breaks = findSafeBreaks(root);
+            const canvas = await html2canvas(root, {
+                scale: RENDER_SCALE,
+                backgroundColor: '#ffffff',
+                useCORS: true,
+                logging: false,
+                windowWidth: Math.max(document.documentElement.clientWidth, LAYOUT_WIDTH_PX + 40),
+                onclone: (doc) => {
+                    // Always light, like paper, whatever the screen theme.
+                    doc.body.classList.remove('dark-mode');
+                    const clone = doc.querySelector('.admin-note-print-root');
+                    if (clone) flattenColors(doc, clone);
+                },
+            });
+            if (cancelled) return;
+
+            const pxPerCss = canvas.width / root.offsetWidth;
+            const pxPerMm = canvas.width / CONTENT_W;
+            const pagePx = Math.floor(CONTENT_H * pxPerMm);
+            const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4', compress: true });
+            pdf.setProperties({ title });
+
+            const slice = document.createElement('canvas');
+            slice.width = canvas.width;
+            const sliceCtx = slice.getContext('2d');
+            let start = 0;
+            let page = 0;
+            while (start < canvas.height - 1) {
+                const limit = start + pagePx;
+                let end = Math.min(limit, canvas.height);
+                if (limit < canvas.height) {
+                    const safe = breaks
+                        .map((y) => Math.round(y * pxPerCss))
+                        .filter((y) => y > start + pagePx * 0.3 && y <= limit);
+                    if (safe.length) end = safe[safe.length - 1];
+                }
+                const height = end - start;
+                slice.height = height;
+                sliceCtx.fillStyle = '#ffffff';
+                sliceCtx.fillRect(0, 0, slice.width, height);
+                sliceCtx.drawImage(canvas, 0, start, canvas.width, height, 0, 0, canvas.width, height);
+                if (page > 0) pdf.addPage();
+                pdf.addImage(slice.toDataURL('image/png'), 'PNG', MARGIN_X, MARGIN_Y, CONTENT_W, height / pxPerMm, undefined, 'FAST');
+                start = end;
+                page += 1;
+            }
+            pdf.save(`${toFileName(title)}.pdf`);
+        };
+
+        run()
+            .then(() => !cancelled && onDoneRef.current?.())
+            .catch((err) => {
+                console.error(err);
+                if (!cancelled) onDoneRef.current?.(err);
+            });
+        return () => {
+            cancelled = true;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    return createPortal(
+        <div className="admin-page admin-note-print-root" ref={rootRef} style={{ width: LAYOUT_WIDTH_PX }}>
+            <header className="admin-note-print-header">
+                <h1 className="admin-note-print-title">{title}</h1>
+                {(snapshot?.folder || updatedLabel) && (
+                    <p className="admin-note-print-meta">
+                        {snapshot?.folder && <span>/{snapshot.folder}</span>}
+                        {snapshot?.folder && updatedLabel && <span aria-hidden="true"> · </span>}
+                        {updatedLabel && <span>{updatedLabel}</span>}
+                    </p>
+                )}
+            </header>
+            {blocks.length > 0 ? (
+                <div
+                    className="admin-note-blocks admin-pinned-blocks admin-note-print-blocks"
+                    style={{
+                        // Rows fit their content on paper: same columns and order as the
+                        // pinned view, without the empty space a widget's height leaves.
+                        gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
+                        gridTemplateRows: `repeat(${lowestRow}, auto)`,
+                        gridAutoRows: 'auto',
+                    }}
+                >
+                    {blocks.map((block, index) => (
+                        <NoteBlock
+                            key={block.id || index}
+                            block={block}
+                            index={index}
+                            readOnly={true}
+                            notes={notes}
+                            currentTime={Date.now()}
+                        />
+                    ))}
+                </div>
+            ) : markdown.trim() ? (
+                <div
+                    className="admin-pinned-rendered-markdown"
+                    dangerouslySetInnerHTML={{ __html: renderMarkdownWithFootnotes(markdown) }}
+                />
+            ) : (
+                <p className="admin-pinned-empty-text">{t('admin.notesSection.widgetsDetail.emptyBlock')}</p>
+            )}
+        </div>,
+        host
+    );
+};
+
+export default NotePdfExport;

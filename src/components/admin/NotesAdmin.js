@@ -22,11 +22,11 @@ import {
     rectanglesOverlap,
     normalizeFolder,
 } from './notes/noteUtils';
-import { NoteBlock } from './notes/NoteWidgets';
+import { NoteBlock, isWidgetEmpty } from './notes/NoteWidgets';
 import NoteSidebar from './notes/NoteSidebar';
-import { confirmAction } from '../../utils/adminDialog';
-import NotePrintView from './notes/NotePrintView';
+import NotePdfExport from './notes/NotePdfExport';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
+import { confirmAction } from '../../utils/adminDialog';
 
 const NotesAdmin = () => {
     const { id } = useParams();
@@ -54,7 +54,12 @@ const NotesAdmin = () => {
     const [error, setError] = useState('');
     const [showMoreWidgets, setShowMoreWidgets] = useState(false);
     const [isFullScreen, setIsFullScreen] = useState(false);
-    const [isPrinting, setIsPrinting] = useState(false);
+    const [isExportingPdf, setIsExportingPdf] = useState(false);
+    // Download PDF is offered only when the note has something to print.
+    const hasPrintableContent = useMemo(
+        () => (draft.blocks || []).some((b) => b && !isWidgetEmpty(b)),
+        [draft.blocks]
+    );
     const [editingLinkId, setEditingLinkId] = useState(null);
     const [editingNoteLinkId, setEditingNoteLinkId] = useState(null);
     const [editingEquationId, setEditingEquationId] = useState(null);
@@ -2466,15 +2471,23 @@ const NotesAdmin = () => {
                                                 ? t('admin.notesSection.exitFullScreen')
                                                 : t('admin.notesSection.fullScreen')}
                                         </button>
-                                        <button
-                                            type="button"
-                                            className="admin-notes-fullscreen"
-                                            onClick={() => setIsPrinting(true)}
-                                            disabled={isPrinting}
-                                            title={t('admin.notesSection.downloadPdfTitle')}
-                                        >
-                                            {t('admin.notesSection.downloadPdf')}
-                                        </button>
+                                        {hasPrintableContent && (
+                                            <button
+                                                type="button"
+                                                className="admin-notes-fullscreen"
+                                                onClick={() => {
+                                                    setError('');
+                                                    setIsExportingPdf(true);
+                                                }}
+                                                disabled={isExportingPdf}
+                                                aria-busy={isExportingPdf}
+                                                title={t('admin.notesSection.downloadPdfTitle')}
+                                            >
+                                                {isExportingPdf
+                                                    ? t('admin.notesSection.preparingPdf')
+                                                    : t('admin.notesSection.downloadPdf')}
+                                            </button>
+                                        )}
                                         {selectedId && (
                                             <span className="admin-note-actions-sep" aria-hidden="true" />
                                         )}
@@ -3066,14 +3079,17 @@ const NotesAdmin = () => {
                     <span>{toastMessage}</span>
                 </div>
             )}
-            {isPrinting && (
-                <NotePrintView
+            {isExportingPdf && (
+                <NotePdfExport
                     note={{
                         ...draft,
                         updatedAt: notes.find((n) => n.id === selectedId)?.updatedAt,
                     }}
                     notes={notes}
-                    onDone={() => setIsPrinting(false)}
+                    onDone={(err) => {
+                        setIsExportingPdf(false);
+                        if (err) setError(t('admin.notesSection.pdfError'));
+                    }}
                 />
             )}
         </AdminLayout>
