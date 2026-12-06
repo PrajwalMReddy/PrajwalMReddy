@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'When you are signed in as admin, /sitemap.xml also lists the admin pages, including each content and budget tab. Search engines and visitors still see only the public pages.',
+        kn: 'ಆಡಳಿತಗಾರರಾಗಿ ಒಳಬಂದಿದ್ದರೆ, /sitemap.xml ಈಗ ಆಡಳಿತದ ಪುಟಗಳನ್ನೂ ಪಟ್ಟಿಮಾಡುತ್ತದೆ, ಒಳವಿಶಯ ಮತ್ತು ಮುಂಗಡಪತ್ರದ ಪ್ರತಿ ಬಾಗವನ್ನೂ ಸೇರಿಸಿ. ಹುಡುಕುವ ಯಂತ್ರಗಳಿಗೆ ಮತ್ತು ನೋಡುಗರಿಗೆ ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಪುಟಗಳು ಮಾತ್ರ ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'Opening a Substack post\'s address on this site (such as /blog/shanti) now takes you straight to the post on Substack instead of a blank page with only the title. The sitemap no longer lists these posts.',
         kn: 'ಸಬ್‌ಸ್ಟಾಕ್ ಮಿಂಬರಹದ ಏ.ಸಂ.ಸ್ತ.ವನ್ನು ಈ ಜಾಲತಾಣದಲ್ಲಿ ತೆರೆದರೆ (/blog/shanti ಹಾಗೆ) ಈಗ ತಲೆಬರಹ ಮಾತ್ರ ಇರುವ ಕಾಲಿ ಪುಟದ ಬದಲು ನೇರವಾಗಿ ಸಬ್‌ಸ್ಟಾಕ್‌ನಲ್ಲಿರುವ ಮಿಂಬರಹಕ್ಕೆ ಕರೆದೊಯ್ಯುತ್ತದೆ. ಮಿಂಪುಟಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಈ ಮಿಂಬರಹಗಳು ಇನ್ನು ಇಲ್ಲ.',
     },
