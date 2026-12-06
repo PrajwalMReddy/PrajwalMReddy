@@ -25,6 +25,36 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'notes',
+        en: 'Every note widget now shares one layout: an optional title on the left, its controls on the right, and content that scrolls instead of being cut off. Widgets match in light and dark mode, and blank titles or fields no longer leave odd gaps.',
+        kn: 'ಟಿಪ್ಪಣಿಯ ಎಲ್ಲಾ ತುಣುಕುಗಳೂ ಈಗ ಒಂದೇ ವಿನ್ಯಾಸದಲ್ಲಿವೆ: ಎಡಕ್ಕೆ ಬೇಕಿದ್ದರೆ ತಲೆಬರಹ, ಬಲಕ್ಕೆ ಅದರ ಹಿಡಿತಗಳು, ಮತ್ತು ಒಳಗಿನದು ಕತ್ತರಿಸಿಹೋಗುವ ಬದಲು ಸರಿಯುತ್ತದೆ. ತಿಳಿ ಮತ್ತು ಕಪ್ಪು ಬಣ್ಣದಲ್ಲಿ ತುಣುಕುಗಳು ಒಂದೇ ಹಾಗೆ ಕಾಣುತ್ತವೆ, ಮತ್ತು ಕಾಲಿ ತಲೆಬರಹ ಅಥವಾ ಕಾಲಿ ಜಾಗಗಳು ಇನ್ನು ವಿಚಿತ್ರ ಕಾಲಿ ಜಾಗ ಬಿಡುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'notes',
+        en: 'The checklist widget can be edited again: type in items, add them with + or Enter, and remove them. It shows how many are done. The timeline widget is back, with milestones you can add, edit and mark as started or done.',
+        kn: 'ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯನ್ನು ಮತ್ತೆ ತಿದ್ದಬಹುದು: ಅಂಶಗಳನ್ನು ಬರೆಯಿರಿ, + ಅಥವಾ Enter ಒತ್ತಿ ಸೇರಿಸಿ, ಮತ್ತು ತೆಗೆದುಹಾಕಿ. ಎಶ್ಟು ಮುಗಿದಿವೆ ಎಂದು ತೋರಿಸುತ್ತದೆ. ಕಾಲರೇಕೆಯ ತುಣುಕು ಮರಳಿ ಬಂದಿದೆ: ಮೈಲಿಗಲ್ಲುಗಳನ್ನು ಸೇರಿಸಿ, ತಿದ್ದಿ, ಮತ್ತು ನಡೆಯುತ್ತಿದೆ ಅಥವಾ ಮುಗಿದಿದೆ ಎಂದು ಗುರುತಿಸಿ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'notes',
+        en: 'New quality-of-life touches for note widgets. Enter adds a list item and Backspace on an empty one removes it. Double-clicking a widget\'s resize corner fits its height to the content. Adding table rows grows the widget, and Tab indents in code. Lists, checklists and charts start at a size that fits, and code blocks and tables can have an optional title.',
+        kn: 'ಟಿಪ್ಪಣಿಯ ತುಣುಕುಗಳಿಗೆ ಹೊಸ ಅನುಕೂಲಗಳು. Enter ಒತ್ತಿದರೆ ಪಟ್ಟಿಗೆ ಹೊಸ ಅಂಶ ಸೇರುತ್ತದೆ, ಕಾಲಿ ಅಂಶದಲ್ಲಿ Backspace ಒತ್ತಿದರೆ ಅದು ತೆಗೆದುಹೋಗುತ್ತದೆ. ತುಣುಕಿನ ಅಳತೆಯ ಮೂಲೆಯನ್ನು ಎರಡು ಬಾರಿ ಒತ್ತಿದರೆ ಅದರ ಎತ್ತರ ಒಳಗಿನದಕ್ಕೆ ಹೊಂದಿಕೊಳ್ಳುತ್ತದೆ. ಕೋಶ್ಟಕಕ್ಕೆ ಅಡ್ಡಸಾಲು ಸೇರಿಸಿದರೆ ತುಣುಕು ದೊಡ್ಡದಾಗುತ್ತದೆ, ಮತ್ತು ಸಂಕೇತದಲ್ಲಿ Tab ಒಳಸರಿಸುತ್ತದೆ. ಪಟ್ಟಿ, ಪರಿಶೀಲನಾ ಪಟ್ಟಿ ಮತ್ತು ನಕ್ಶೆಗಳು ಹೊಂದುವ ಅಳತೆಯಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ, ಮತ್ತು ಸಂಕೇತದ ತುಣುಕು ಹಾಗೂ ಕೋಶ್ಟಕಕ್ಕೆ ಬೇಕಿದ್ದರೆ ತಲೆಬರಹ ಕೊಡಬಹುದು.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'notes',
+        en: 'The Widgets, Text styling and Options rows above a note now line up under one label column, and their buttons share a single size and style. Undo, Redo and Paste are no longer in capitals.',
+        kn: 'ಟಿಪ್ಪಣಿಯ ಮೇಲಿರುವ ತುಣುಕುಗಳು, ಬರಹದ ಶೈಲಿ ಮತ್ತು ಆಯ್ಕೆಗಳ ಸಾಲುಗಳು ಈಗ ಒಂದೇ ಹೆಸರಿನ ಲಂಬಸಾಲಿನ ಅಡಿಯಲ್ಲಿ ಸರಿಯಾಗಿ ಹೊಂದಿಕೊಂಡಿವೆ, ಮತ್ತು ಅವುಗಳ ಗುಂಡಿಗಳು ಒಂದೇ ಅಳತೆ ಮತ್ತು ಶೈಲಿಯಲ್ಲಿವೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'dashboard',
+        en: 'Pinned notes on the dashboard now show every widget as read-only, with no stray edit boxes, and leave out widgets that are empty, closing the space they took. Linked-note widgets show the note they point to, and code blocks show their code.',
+        kn: 'ಹಲಗೆಯಲ್ಲಿ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಗಳು ಈಗ ಎಲ್ಲಾ ತುಣುಕುಗಳನ್ನು ಓದಲು ಮಾತ್ರ ತೋರಿಸುತ್ತವೆ, ತಿದ್ದುವ ಪೆಟ್ಟಿಗೆಗಳಿಲ್ಲದೆ, ಮತ್ತು ಕಾಲಿ ತುಣುಕುಗಳನ್ನು ಬಿಟ್ಟು ಅವು ಹಿಡಿದಿದ್ದ ಜಾಗವನ್ನು ಮುಚ್ಚುತ್ತವೆ. ನಂಟಿನ ಟಿಪ್ಪಣಿಯ ತುಣುಕು ಅದು ತೋರಿಸುವ ಟಿಪ್ಪಣಿಯನ್ನು ತೋರಿಸುತ್ತದೆ, ಮತ್ತು ಸಂಕೇತದ ತುಣುಕುಗಳು ತಮ್ಮ ಸಂಕೇತವನ್ನು ತೋರಿಸುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'site',
         en: 'When you are signed in as admin, /sitemap.xml also lists the admin pages, including each content and budget tab. Search engines and visitors still see only the public pages.',
         kn: 'ಆಡಳಿತಗಾರರಾಗಿ ಒಳಬಂದಿದ್ದರೆ, /sitemap.xml ಈಗ ಆಡಳಿತದ ಪುಟಗಳನ್ನೂ ಪಟ್ಟಿಮಾಡುತ್ತದೆ, ಒಳವಿಶಯ ಮತ್ತು ಮುಂಗಡಪತ್ರದ ಪ್ರತಿ ಬಾಗವನ್ನೂ ಸೇರಿಸಿ. ಹುಡುಕುವ ಯಂತ್ರಗಳಿಗೆ ಮತ್ತು ನೋಡುಗರಿಗೆ ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಪುಟಗಳು ಮಾತ್ರ ಕಾಣುತ್ತವೆ.',

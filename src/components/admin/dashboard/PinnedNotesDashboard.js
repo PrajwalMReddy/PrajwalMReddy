@@ -9,12 +9,13 @@ import {
     blocksFromNote,
     BLOCK_TYPES,
 } from '../notes/noteUtils';
-import { NoteBlock } from '../notes/NoteWidgets';
+import { NoteBlock, isWidgetEmpty } from '../notes/NoteWidgets';
 
 const PinnedNotesDashboard = () => {
     const { t, formatNumber, language } = useContent();
     const navigate = useNavigate();
     const [pinnedNotes, setPinnedNotes] = useState([]);
+    const [allNotes, setAllNotes] = useState([]);
     const [activeIndex, setActiveIndex] = useState(0);
     const [loading, setLoading] = useState(true);
     const [isExpanded, setIsExpanded] = useState(false);
@@ -30,6 +31,7 @@ const PinnedNotesDashboard = () => {
             const data = await response.json().catch(() => []);
             if (Array.isArray(data)) {
                 const pinned = data.filter((n) => n.pinned === true && !n.archived);
+                setAllNotes(data);
                 setPinnedNotes(pinned);
             }
         } catch (err) {
@@ -48,9 +50,24 @@ const PinnedNotesDashboard = () => {
         return pinnedNotes[Math.min(activeIndex, pinnedNotes.length - 1)];
     }, [pinnedNotes, activeIndex]);
 
+    // Widgets with nothing in them are left out of this read-only view, and the grid rows
+    // they leave empty are closed up so the note reads without gaps. The note is not changed.
     const blocks = useMemo(() => {
         if (!activeNote) return [];
-        return blocksFromNote(activeNote);
+        const placed = (blocksFromNote(activeNote) || [])
+            .map((b, index) => ({
+                ...b,
+                position: b.position || { col: (index % 3) * 4 + 1, row: Math.floor(index / 3) * 6 + 1 },
+            }))
+            .filter((b) => b && !isWidgetEmpty(b));
+        const usedRows = new Set();
+        placed.forEach((b) => {
+            const row = b.position.row || 1;
+            const height = b.height || BLOCK_TYPES[b.type]?.height || 4;
+            for (let r = row; r < row + height; r += 1) usedRows.add(r);
+        });
+        const rowMap = new Map([...usedRows].sort((a, b) => a - b).map((r, idx) => [r, idx + 1]));
+        return placed.map((b) => ({ ...b, position: { ...b.position, row: rowMap.get(b.position.row || 1) || 1 } }));
     }, [activeNote]);
 
     const lowestRow = useMemo(() => {
@@ -182,6 +199,7 @@ const PinnedNotesDashboard = () => {
                                         block={block}
                                         index={index}
                                         readOnly={true}
+                                        notes={allNotes}
                                         currentTime={Date.now()}
                                     />
                                 ))}

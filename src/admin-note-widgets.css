@@ -1,0 +1,1510 @@
+/* ==========================================================================
+   NOTE WIDGETS — one layout for every widget
+   Each widget is an .admin-nw: an optional head (title + actions), a body
+   that fills the space and scrolls instead of clipping, and an optional foot.
+   Loaded after admin.css so these rules settle the older per-widget styles.
+   ========================================================================== */
+
+.admin-note-blocks {
+    --nw-text: #1f2d3d;
+    --nw-muted: #64748b;
+    --nw-faint: #94a3b8;
+    --nw-line: #dbe4ee;
+    --nw-field: #f5f8fb;
+    --nw-surface: #ffffff;
+    --nw-focus: rgba(37, 99, 235, 0.35);
+}
+
+body.dark-mode .admin-note-blocks {
+    --nw-text: #e2e8f0;
+    --nw-muted: #94a3b8;
+    --nw-faint: #64748b;
+    --nw-line: #334155;
+    --nw-field: rgba(148, 163, 184, 0.08);
+    --nw-surface: #1e242b;
+    --nw-focus: rgba(56, 189, 248, 0.4);
+}
+
+/* ---------- Accent colour per widget type ---------- */
+
+.admin-note-block { --nw-accent: #64748b; }
+.admin-note-block-heading { --nw-accent: #477eaf; }
+.admin-note-block-code { --nw-accent: #64748b; }
+.admin-note-block-table { --nw-accent: #0ea5e9; }
+.admin-note-block-image { --nw-accent: #d97706; }
+.admin-note-block-list,
+.admin-note-block-todo,
+.admin-note-block-habit { --nw-accent: #10b981; }
+.admin-note-block-progress { --nw-accent: #22a06b; }
+.admin-note-block-date { --nw-accent: #a855f7; }
+.admin-note-block-counter,
+.admin-note-block-equation { --nw-accent: #0891b2; }
+.admin-note-block-link,
+.admin-note-block-chart { --nw-accent: #3b82f6; }
+.admin-note-block-note_link { --nw-accent: #6c86ad; }
+.admin-note-block-rating { --nw-accent: #eab308; }
+.admin-note-block-countdown { --nw-accent: #f97316; }
+.admin-note-block-flashcards { --nw-accent: #8b5cf6; }
+.admin-note-block-picker { --nw-accent: #db2777; }
+.admin-note-block-quote { --nw-accent: #818cf8; }
+.admin-note-block-timeline { --nw-accent: #5686b2; }
+.admin-note-block-status { --nw-accent: #3b82f6; }
+.admin-note-block-status.admin-note-status-not-started { --nw-accent: #94a3b8; }
+.admin-note-block-status.admin-note-status-blocked { --nw-accent: #ef4444; }
+.admin-note-block-status.admin-note-status-done { --nw-accent: #10b981; }
+.admin-note-callout-block-info { --nw-accent: #3b82f6; }
+.admin-note-callout-block-tip { --nw-accent: #10b981; }
+.admin-note-callout-block-warning { --nw-accent: #f59e0b; }
+.admin-note-callout-block-danger { --nw-accent: #ef4444; }
+.admin-note-callout-block-idea { --nw-accent: #8b5cf6; }
+
+/* ---------- The widget card (editor board) ---------- */
+
+.admin-note-blocks .admin-note-block[data-block-id] {
+    padding: 0.55rem 1.7rem 0.55rem 1.35rem;
+    border: 1px solid var(--nw-line);
+    border-top: 3px solid var(--nw-accent);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--nw-accent) 4%, var(--nw-surface));
+    color: var(--nw-text);
+}
+
+body.dark-mode .admin-note-blocks .admin-note-block[data-block-id] {
+    border-color: var(--nw-line);
+    border-top-color: var(--nw-accent);
+    background: color-mix(in srgb, var(--nw-accent) 7%, var(--nw-surface));
+    color: var(--nw-text);
+}
+
+/* Plain text stays neutral; the divider stays a bare rule. */
+.admin-note-blocks .admin-note-block-text[data-block-id],
+body.dark-mode .admin-note-blocks .admin-note-block-text[data-block-id] {
+    border-top: 1px solid var(--nw-line);
+    background: var(--nw-surface);
+}
+
+.admin-note-blocks .admin-note-block-divider[data-block-id],
+body.dark-mode .admin-note-blocks .admin-note-block-divider[data-block-id] {
+    border: 1px dashed transparent;
+    background: transparent;
+    box-shadow: none;
+}
+
+.admin-note-blocks .admin-note-block-divider[data-block-id]:hover {
+    border-color: var(--nw-line);
+}
+
+.admin-note-blocks .admin-note-block[data-block-id]:hover,
+.admin-note-blocks .admin-note-block[data-block-id]:focus-within {
+    border-color: color-mix(in srgb, var(--nw-accent) 45%, var(--nw-line));
+    border-top-color: var(--nw-accent);
+}
+
+.admin-note-blocks .admin-note-block .admin-note-block-grip {
+    top: 0.7rem;
+}
+
+.admin-note-blocks .admin-note-block .admin-note-block-remove {
+    top: 0.45rem;
+    right: 0.3rem;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 6px;
+    font-size: 1rem;
+    line-height: 1;
+}
+
+/* ---------- Shell ---------- */
+
+.admin-note-block .admin-nw {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: var(--nw-text);
+}
+
+.admin-note-block .admin-nw.is-single-row {
+    justify-content: center;
+}
+
+.admin-note-block .admin-nw-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 0 0 auto;
+    min-width: 0;
+    min-height: 26px;
+}
+
+.admin-note-block .admin-nw-head-spacer {
+    flex: 1 1 auto;
+}
+
+.admin-note-block .admin-nw .admin-nw-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--nw-text);
+    font-size: 0.88rem;
+    font-weight: 650;
+    line-height: 26px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.admin-note-block .admin-nw input.admin-nw-title:hover {
+    border-bottom-color: var(--nw-line);
+}
+
+.admin-note-block .admin-nw input.admin-nw-title:focus {
+    border-bottom-color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw input.admin-nw-title::placeholder {
+    color: var(--nw-faint);
+    font-weight: 500;
+}
+
+.admin-note-block .admin-nw-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex: 0 0 auto;
+    margin-left: auto;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: thin;
+}
+
+.admin-note-block .admin-nw-body.is-centered {
+    justify-content: center;
+}
+
+.admin-note-block .admin-nw-body.is-scroll-x {
+    overflow: auto;
+}
+
+.admin-note-block .admin-nw-foot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    flex: 0 0 auto;
+    min-width: 0;
+    font-size: 0.78rem;
+}
+
+.admin-note-block .admin-nw-foot-spacer {
+    flex: 1 1 auto;
+}
+
+/* Edit actions that only show on hover (image) float over the content. */
+.admin-note-block .admin-nw.has-floating-actions .admin-nw-head {
+    position: absolute;
+    top: 0.5rem;
+    right: 1.9rem;
+    z-index: 3;
+    min-height: 0;
+}
+
+.admin-note-block .admin-nw-hover-only,
+.admin-note-block .admin-nw-card-edit,
+.admin-note-block .admin-nw-item-remove {
+    opacity: 0;
+    transition: opacity 0.12s ease;
+}
+
+.admin-note-block:hover .admin-nw-hover-only,
+.admin-note-block:focus-within .admin-nw-hover-only,
+.admin-note-block:hover .admin-nw-card-edit,
+.admin-note-block:focus-within .admin-nw-card-edit,
+.admin-note-block .admin-nw-item:hover .admin-nw-item-remove,
+.admin-note-block .admin-nw-item:focus-within .admin-nw-item-remove,
+.admin-note-block .admin-nw-milestone:hover .admin-nw-item-remove,
+.admin-note-block .admin-nw-milestone:focus-within .admin-nw-item-remove {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .admin-note-block .admin-nw-hover-only,
+    .admin-note-block .admin-nw-card-edit,
+    .admin-note-block .admin-nw-item-remove {
+        opacity: 1;
+    }
+}
+
+/* ---------- Shared controls ---------- */
+
+.admin-note-block .admin-nw .admin-nw-btn,
+.admin-note-block .admin-nw .admin-nw-icon-btn,
+.admin-note-block .admin-nw .admin-nw-select {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    height: 26px;
+    margin: 0;
+    padding: 0 0.6rem;
+    border: 1px solid var(--nw-line);
+    border-radius: 6px;
+    background: var(--nw-surface);
+    color: var(--nw-text);
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: none;
+    text-transform: none;
+    letter-spacing: 0;
+    transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.admin-note-block .admin-nw .admin-nw-select {
+    width: auto;
+    padding: 0 0.35rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-icon-btn {
+    width: 26px;
+    padding: 0;
+    font-size: 0.95rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-icon-btn.is-round {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.2rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-btn:hover:not(:disabled),
+.admin-note-block .admin-nw .admin-nw-icon-btn:hover:not(:disabled),
+.admin-note-block .admin-nw .admin-nw-select:hover {
+    border-color: var(--nw-accent);
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw .admin-nw-btn.is-primary {
+    border-color: var(--nw-accent);
+    background: var(--nw-accent);
+    color: #ffffff;
+}
+
+.admin-note-block .admin-nw .admin-nw-btn.is-primary:hover:not(:disabled) {
+    color: #ffffff;
+    filter: brightness(1.08);
+}
+
+.admin-note-block .admin-nw .admin-nw-btn:disabled,
+.admin-note-block .admin-nw .admin-nw-icon-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.admin-note-block .admin-nw .admin-nw-btn:focus-visible,
+.admin-note-block .admin-nw .admin-nw-icon-btn:focus-visible,
+.admin-note-block .admin-nw .admin-nw-select:focus-visible,
+.admin-note-block .admin-nw .admin-nw-input:focus {
+    outline: none;
+    border-color: var(--nw-accent);
+    box-shadow: 0 0 0 3px var(--nw-focus);
+}
+
+.admin-note-block .admin-nw .admin-nw-input {
+    width: 100%;
+    height: 30px;
+    min-height: 30px;
+    margin: 0;
+    padding: 0 0.55rem;
+    border: 1px solid var(--nw-line);
+    border-radius: 6px;
+    background: var(--nw-field);
+    color: var(--nw-text);
+    font: inherit;
+    font-size: 0.84rem;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color-scheme: light;
+}
+
+body.dark-mode .admin-note-block .admin-nw .admin-nw-input,
+body.dark-mode .admin-note-block .admin-nw .admin-nw-select,
+body.dark-mode .admin-note-block .admin-nw .admin-nw-btn,
+body.dark-mode .admin-note-block .admin-nw .admin-nw-icon-btn {
+    color-scheme: dark;
+    color: var(--nw-text);
+}
+
+body.dark-mode .admin-note-block .admin-nw .admin-nw-input {
+    background: var(--nw-field);
+}
+
+body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
+    color: #ffffff;
+}
+
+.admin-note-block .admin-nw .admin-nw-input::placeholder,
+.admin-note-block .admin-nw textarea::placeholder,
+.admin-note-block .admin-nw input::placeholder {
+    color: var(--nw-faint);
+}
+
+.admin-note-block .admin-nw .admin-nw-input.is-number {
+    width: 4.2rem;
+    text-align: right;
+}
+
+.admin-note-block .admin-nw .admin-nw-input.is-compact {
+    width: auto;
+    height: 26px;
+    min-height: 26px;
+    font-size: 0.76rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-input.is-mono {
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+
+.admin-note-block .admin-nw .admin-nw-textarea {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 3.6rem;
+    padding: 0.4rem 0.55rem;
+    line-height: 1.5;
+    resize: none;
+    overflow: auto;
+}
+
+.admin-note-block .admin-nw-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    width: 100%;
+}
+
+.admin-note-block .admin-nw-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+    margin: 0;
+}
+
+.admin-note-block .admin-nw-field > span,
+.admin-note-block .admin-nw-caption {
+    color: var(--nw-muted);
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.3;
+}
+
+.admin-note-block .admin-nw-caption.is-center {
+    text-align: center;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 0.78rem;
+    font-weight: 500;
+}
+
+.admin-note-block .admin-nw-field-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 0.5rem;
+    width: 100%;
+}
+
+.admin-note-block .admin-nw-inline-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    color: var(--nw-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.admin-note-block .admin-nw-inline-field .admin-nw-input {
+    height: 26px;
+    min-height: 26px;
+}
+
+.admin-note-block .admin-nw-meta {
+    color: var(--nw-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw-meta.is-strong {
+    color: var(--nw-text);
+    font-size: 0.86rem;
+}
+
+.admin-note-block .admin-nw-empty {
+    color: var(--nw-faint);
+    font-size: 0.8rem;
+    text-align: center;
+    line-height: 1.4;
+}
+
+/* ---------- Counter ---------- */
+
+.admin-note-block .admin-nw-counter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.admin-note-block .admin-nw-counter-value {
+    min-width: 3ch;
+    color: var(--nw-accent);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Step size on the left, reset on the right. */
+.admin-note-block .admin-nw-type-counter .admin-nw-foot {
+    justify-content: space-between;
+}
+
+/* ---------- Random picker ---------- */
+
+.admin-note-block .admin-nw-picker-result {
+    padding: 0.45rem 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--nw-accent) 35%, var(--nw-line));
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--nw-accent) 8%, var(--nw-surface));
+    color: var(--nw-text);
+    font-size: 1.05rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.admin-note-block .admin-nw-picker-result.is-empty {
+    border-style: dashed;
+    background: transparent;
+    color: var(--nw-faint);
+    font-size: 0.84rem;
+    font-weight: 500;
+}
+
+.admin-note-block .admin-nw-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.admin-note-block .admin-nw-chip {
+    padding: 0.12rem 0.55rem;
+    border: 1px solid var(--nw-line);
+    border-radius: 999px;
+    color: var(--nw-muted);
+    font-size: 0.76rem;
+}
+
+.admin-note-block .admin-nw-chip.is-active {
+    border-color: var(--nw-accent);
+    color: var(--nw-accent);
+    font-weight: 650;
+}
+
+/* ---------- Progress ---------- */
+
+.admin-note-block .admin-nw-progress {
+    position: relative;
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--nw-accent) 14%, var(--nw-field));
+    overflow: hidden;
+}
+
+.admin-note-block .admin-nw-progress-fill {
+    height: 100%;
+    border-radius: inherit;
+    background: var(--nw-accent);
+    transition: width 0.25s ease;
+}
+
+/* ---------- Link and linked-note cards ---------- */
+
+.admin-note-block .admin-nw-card {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0.4rem 0.5rem;
+    border: 1px solid var(--nw-line);
+    border-radius: 8px;
+    background: var(--nw-surface);
+}
+
+.admin-note-block .admin-nw-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--nw-accent) 14%, transparent);
+    color: var(--nw-accent);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.admin-note-block .admin-nw-card-text {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw-card-title {
+    overflow: hidden;
+    color: var(--nw-accent);
+    font-weight: 650;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw-card-title:hover {
+    text-decoration: underline;
+}
+
+.admin-note-block .admin-nw-card-sub {
+    overflow: hidden;
+    color: var(--nw-muted);
+    font-size: 0.74rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---------- Date ---------- */
+
+.admin-note-block .admin-nw-big-text {
+    color: var(--nw-text);
+    font-size: 1.1rem;
+    font-weight: 650;
+}
+
+/* ---------- Lists and checklists ---------- */
+
+.admin-note-block .admin-nw-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-note-block .admin-nw-item {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+    min-height: 26px;
+}
+
+.admin-note-block .admin-nw-item-marker {
+    flex: 0 0 1.1rem;
+    color: var(--nw-accent);
+    font-weight: 700;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-note-block .admin-nw-items.is-numbered .admin-nw-item-marker {
+    flex-basis: 1.6rem;
+    text-align: right;
+    font-size: 0.8rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-item-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 26px;
+    padding: 0 0.15rem;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    line-height: 26px;
+}
+
+.admin-note-block .admin-nw .admin-nw-item-input:focus {
+    border-bottom-color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-item-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.admin-note-block .admin-nw .admin-nw-item-remove {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    border-color: transparent;
+    background: transparent;
+    color: var(--nw-faint);
+}
+
+.admin-note-block .admin-nw .admin-nw-item-remove:hover:not(:disabled) {
+    border-color: transparent;
+    color: #e11d48;
+}
+
+.admin-note-block .admin-nw .admin-nw-check {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: var(--nw-accent);
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw-item.is-checked .admin-nw-item-input,
+.admin-note-block .admin-nw-item.is-checked .admin-nw-item-text {
+    color: var(--nw-muted);
+    text-decoration: line-through;
+}
+
+/* ---------- Habit ---------- */
+
+.admin-note-block .admin-nw-habit {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.admin-note-block .admin-nw-habit-weekdays,
+.admin-note-block .admin-nw-habit-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+}
+
+.admin-note-block .admin-nw-habit-weekdays span {
+    color: var(--nw-muted);
+    font-size: 0.64rem;
+    font-weight: 650;
+    text-align: center;
+    text-transform: uppercase;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw-habit-grid {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(22px, 1fr);
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 22px;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--nw-line);
+    border-radius: 5px;
+    background: var(--nw-surface);
+    color: var(--nw-muted);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-day:hover:not(:disabled) {
+    border-color: var(--nw-accent);
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-day.is-done {
+    border-color: var(--nw-accent);
+    background: color-mix(in srgb, var(--nw-accent) 22%, var(--nw-surface));
+    color: var(--nw-text);
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-day.is-today {
+    box-shadow: inset 0 0 0 1.5px var(--nw-accent);
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-day:disabled {
+    cursor: default;
+}
+
+/* ---------- Status ---------- */
+
+.admin-note-block .admin-nw .admin-nw-pill {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    height: 26px;
+    margin: 0;
+    padding: 0 0.7rem;
+    border: 1px solid color-mix(in srgb, var(--nw-accent) 50%, transparent);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--nw-accent) 14%, var(--nw-surface));
+    color: color-mix(in srgb, var(--nw-accent) 75%, var(--nw-text));
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw span.admin-nw-pill {
+    cursor: default;
+}
+
+body.dark-mode .admin-note-block .admin-nw .admin-nw-pill {
+    color-scheme: dark;
+    color: color-mix(in srgb, var(--nw-accent) 55%, #ffffff);
+}
+
+/* ---------- Countdown ---------- */
+
+.admin-note-block .admin-nw-countdown {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.5rem;
+    color: var(--nw-accent);
+    font-size: 1.65rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw-countdown-days small {
+    margin-left: 0.1rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.admin-note-block .admin-nw-countdown.is-expired {
+    color: var(--nw-muted);
+}
+
+/* ---------- Rating ---------- */
+
+.admin-note-block .admin-nw-stars {
+    display: inline-flex;
+    gap: 0.1rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-stars button {
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: 0 0.05rem;
+    border: 0;
+    background: transparent;
+    color: var(--nw-line);
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 0.1s ease, color 0.1s ease;
+}
+
+body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button {
+    color: #475569;
+}
+
+.admin-note-block .admin-nw .admin-nw-stars button.is-on,
+body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
+    color: #eab308;
+}
+
+.admin-note-block .admin-nw .admin-nw-stars button:hover:not(:disabled) {
+    transform: scale(1.15);
+}
+
+.admin-note-block .admin-nw .admin-nw-stars button:disabled {
+    cursor: default;
+}
+
+/* ---------- Flashcards ---------- */
+
+.admin-note-block .admin-nw-flashcard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    flex: 1 1 auto;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--nw-line);
+    border-radius: 9px;
+    background: var(--nw-surface);
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-note-block .admin-nw-flashcard:hover,
+.admin-note-block .admin-nw-flashcard:focus-visible {
+    outline: none;
+    border-color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-flashcard.is-flipped {
+    background: color-mix(in srgb, var(--nw-accent) 12%, var(--nw-surface));
+}
+
+.admin-note-block .admin-nw-flashcard-text {
+    color: var(--nw-text);
+    font-size: 1.05rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.admin-note-block .admin-nw-flashcard-text.is-empty {
+    color: var(--nw-faint);
+    font-size: 0.86rem;
+    font-weight: 500;
+}
+
+/* ---------- Chart ---------- */
+
+.admin-note-block .admin-nw-chart {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.admin-note-block .admin-nw-chart {
+    position: relative;
+    min-height: 80px;
+}
+
+.admin-note-block .admin-nw-chart .admin-note-chart-plot {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+}
+
+.admin-note-block .admin-nw-chart .admin-note-chart-pie {
+    width: auto;
+    height: 100%;
+    max-height: 180px;
+    min-height: 90px;
+    aspect-ratio: 1;
+    margin: 0 auto;
+}
+
+/* ---------- Equation ---------- */
+
+.admin-note-block .admin-nw .admin-nw-equation-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 2.5rem;
+    margin: 0;
+    padding: 0.25rem;
+    border: 1px dashed transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw .admin-nw-equation-button:hover {
+    border-color: var(--nw-line);
+}
+
+.admin-note-block .admin-nw-equation,
+.admin-note-block .admin-nw-equation .katex {
+    color: var(--nw-text);
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.admin-note-block .admin-nw-equation .katex-display {
+    margin: 0;
+}
+
+/* ---------- Text ---------- */
+
+.admin-note-block .admin-nw-type-text .admin-nw-body {
+    overflow: hidden;
+}
+
+.admin-note-block .admin-nw-type-text .admin-note-text-editor {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 0;
+    padding: 0.1rem 0;
+    color: var(--nw-text);
+}
+
+/* ---------- Quote ---------- */
+
+.admin-note-block .admin-nw .admin-nw-quote-text {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 1.6em;
+    margin: 0;
+    padding: 0 0 0 0.75rem;
+    border: 0;
+    border-left: 3px solid var(--nw-accent);
+    border-radius: 0;
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    font-size: 0.98rem;
+    font-style: italic;
+    line-height: 1.5;
+    resize: none;
+    overflow: auto;
+    white-space: pre-wrap;
+}
+
+.admin-note-block .admin-nw-quote-author {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: 100%;
+    margin: 0;
+    padding-left: 0.75rem;
+    color: var(--nw-muted);
+    font-size: 0.8rem;
+    font-style: normal;
+}
+
+.admin-note-block .admin-nw .admin-nw-quote-author input {
+    flex: 1 1 auto;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nw-muted);
+    font: inherit;
+    line-height: 22px;
+}
+
+/* ---------- Image ---------- */
+
+.admin-note-block .admin-nw-type-image .admin-note-image-display {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.admin-note-block .admin-nw-type-image .admin-note-image-display img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.admin-note-block .admin-nw-type-image .admin-nw-foot {
+    justify-content: center;
+}
+
+/* ---------- Code ---------- */
+
+.admin-note-block .admin-nw-type-code .admin-note-code-editor {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* ---------- Table ---------- */
+
+.admin-note-block .admin-nw-stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.admin-note-block .admin-nw-stepper strong {
+    min-width: 1.2rem;
+    color: var(--nw-text);
+    font-size: 0.78rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-note-block .admin-nw-stepper + .admin-nw-stepper {
+    margin-left: 0.35rem;
+}
+
+.admin-note-block .admin-nw-stepper-label {
+    margin-right: 0.15rem;
+    color: var(--nw-muted);
+    font-size: 0.68rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.admin-note-block .admin-nw .admin-nw-stepper .admin-nw-icon-btn {
+    width: 22px;
+    height: 22px;
+    font-size: 0.85rem;
+}
+
+.admin-note-block table.admin-nw-table {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    border: 1px solid var(--nw-line);
+    border-radius: 8px;
+    overflow: hidden;
+    table-layout: fixed;
+}
+
+.admin-note-block .admin-nw-table td {
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-right: 1px solid var(--nw-line);
+    border-bottom: 1px solid var(--nw-line);
+    background: var(--nw-surface);
+    vertical-align: middle;
+}
+
+.admin-note-block .admin-nw-table td:last-child {
+    border-right: 0;
+}
+
+.admin-note-block .admin-nw-table tr:last-child td {
+    border-bottom: 0;
+}
+
+.admin-note-block .admin-nw-table tr.is-header td {
+    background: color-mix(in srgb, var(--nw-accent) 10%, var(--nw-surface));
+    font-weight: 650;
+}
+
+.admin-note-block .admin-nw .admin-nw-table input,
+.admin-note-block .admin-nw-table td > span {
+    display: block;
+    width: 100%;
+    height: 30px;
+    padding: 0 0.55rem;
+    border: 0;
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    font-weight: inherit;
+    line-height: 30px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw .admin-nw-table input:focus {
+    box-shadow: inset 0 0 0 2px var(--nw-accent);
+}
+
+/* ---------- Timeline ---------- */
+
+.admin-note-block .admin-nw-timeline {
+    display: flex;
+    gap: 0;
+    min-width: min-content;
+    margin: 0;
+    padding: 0 0 0.25rem;
+    list-style: none;
+}
+
+.admin-note-block .admin-nw-milestone {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 170px;
+    min-width: 170px;
+    max-width: 280px;
+}
+
+.admin-note-block .admin-nw-milestone-rail {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding-left: 0.5rem;
+}
+
+.admin-note-block .admin-nw-milestone-rail::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 2px;
+    background: var(--nw-line);
+    transform: translateY(-50%);
+}
+
+.admin-note-block .admin-nw-milestone:first-child .admin-nw-milestone-rail::before {
+    left: 0.5rem;
+}
+
+.admin-note-block .admin-nw-milestone:last-child .admin-nw-milestone-rail::before {
+    right: auto;
+    width: calc(0.5rem + 13px);
+}
+
+.admin-note-block .admin-nw-milestone.is-completed .admin-nw-milestone-rail::before {
+    background: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw .admin-nw-milestone-node {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--nw-line);
+    border-radius: 50%;
+    background: var(--nw-surface);
+    color: var(--nw-muted);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw .admin-nw-milestone-node:disabled {
+    cursor: default;
+}
+
+.admin-note-block .admin-nw-milestone.is-in-progress .admin-nw-milestone-node {
+    border-color: var(--nw-accent);
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-milestone.is-completed .admin-nw-milestone-node {
+    border-color: var(--nw-accent);
+    background: var(--nw-accent);
+    color: #ffffff;
+}
+
+.admin-note-block .admin-nw-milestone-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin: 0.3rem 0.6rem 0 0;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid var(--nw-line);
+    border-radius: 8px;
+    background: var(--nw-surface);
+}
+
+.admin-note-block .admin-nw-milestone-top {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-caption-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nw-muted);
+    font: inherit;
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 20px;
+}
+
+.admin-note-block .admin-nw .admin-nw-milestone-title {
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 650;
+    line-height: 24px;
+}
+
+.admin-note-block .admin-nw .admin-nw-milestone-desc {
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nw-muted);
+    font: inherit;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    resize: none;
+    overflow: hidden;
+}
+
+/* ---------- Callout ---------- */
+
+.admin-note-block .admin-nw-callout {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.admin-note-block .admin-nw-callout-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    margin-top: 0.15rem;
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw .admin-nw-callout-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 100%;
+    min-height: 1.6em;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    resize: none;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Heading ---------- */
+
+.admin-note-block .admin-nw-type-heading {
+    justify-content: center;
+}
+
+/* ==========================================================================
+   Pinned-note dashboard (read-only): unboxed, document-style
+   ========================================================================== */
+
+.admin-pinned-blocks .admin-note-block .admin-nw {
+    height: auto;
+    gap: 0.35rem;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-body {
+    overflow: visible;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-body.is-scroll-x {
+    overflow-x: auto;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-title {
+    font-size: 0.92rem;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-habit-grid {
+    grid-auto-rows: 24px;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-chart {
+    height: 180px;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-type-image .admin-note-image-display {
+    height: auto;
+    max-height: 320px;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-type-image .admin-note-image-display img {
+    height: auto;
+    max-height: 320px;
+    object-fit: contain;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-type-code .admin-note-code-editor {
+    min-height: 0;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-flashcard {
+    min-height: 4.5rem;
+}
+
+/* Link editor: two compact fields so it fits the default two-row size. */
+.admin-note-block .admin-nw-type-link .admin-nw-stack {
+    gap: 0.3rem;
+}
+
+.admin-note-block .admin-nw-type-link .admin-nw-stack .admin-nw-input {
+    height: 27px;
+    min-height: 27px;
+    font-size: 0.8rem;
+}
+
+/* Read-only code has no textarea to give the editor height, so the highlight flows normally. */
+.admin-note-block.is-readonly .admin-note-code-editor .admin-note-code-highlight {
+    position: static;
+    height: auto;
+    max-height: 100%;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-counter,
+.admin-pinned-blocks .admin-note-block .admin-nw-countdown {
+    justify-content: flex-start;
+}
+
+.admin-pinned-blocks .admin-note-block .admin-nw-body.is-centered {
+    justify-content: flex-start;
+}
+
+/* ==========================================================================
+   Notes toolbar (Widgets / Text styling / Options): one label column and
+   one button style for all three rows
+   ========================================================================== */
+
+.admin-note-widget-palette {
+    --note-toolbar-label: 6.5rem;
+}
+
+.admin-note-widget-palette .admin-note-widget-top-row > span,
+.admin-note-widget-palette .admin-note-text-tools > span {
+    flex: 0 0 var(--note-toolbar-label);
+    width: var(--note-toolbar-label);
+    margin-right: 0;
+    line-height: 1.25;
+    white-space: normal;
+}
+
+.admin-note-widget-palette .admin-note-widget-top-row,
+.admin-note-widget-palette .admin-note-text-tools {
+    gap: 0.3rem;
+}
+
+.admin-note-widget-palette .admin-note-widget-top-row > span,
+.admin-note-widget-palette .admin-note-text-tools > span {
+    margin-right: 0.35rem;
+}
+
+.admin-note-widget-palette .admin-note-secondary-widgets {
+    padding-left: calc(var(--note-toolbar-label) + 0.65rem);
+}
+
+/* Text inside buttons is button text, not a section label. */
+.admin-note-widget-palette button span {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.admin-note-widget-palette .admin-note-widget-core button,
+.admin-note-widget-palette .admin-note-secondary-widgets button,
+.admin-note-widget-palette .admin-note-text-tools button,
+.admin-note-widget-palette .admin-note-options-tools .admin-note-history-btn {
+    min-height: 28px;
+    height: 28px;
+    padding: 0 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 550;
+    line-height: 1;
+}
+
+.admin-note-widget-palette .admin-note-font-size-control button {
+    padding: 0 !important;
+}
+
+.admin-note-widget-palette .admin-note-widget-more {
+    height: 28px;
+    min-height: 28px;
+    margin-left: auto;
+}
+
+.admin-note-widget-palette .admin-note-text-tools button:disabled,
+.admin-note-widget-palette .admin-note-options-tools .admin-note-history-btn:disabled {
+    opacity: 0.45;
+    transform: none;
+}
+
+@media (max-width: 768px) {
+    .admin-note-widget-palette .admin-note-secondary-widgets {
+        padding-left: 0;
+    }
+
+    .admin-note-widget-palette .admin-note-widget-top-row > span,
+    .admin-note-widget-palette .admin-note-text-tools > span {
+        flex-basis: 100%;
+        width: auto;
+    }
+}

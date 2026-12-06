@@ -44,7 +44,7 @@ export const BLOCK_TYPES = {
     text: { icon: 'T', span: 6, height: 3 },
     code: { icon: '</>', span: 6, height: 5 },
     heading: { icon: 'H', span: 12, height: 2 },
-    todo: { icon: '[]', span: 4, height: 3 },
+    todo: { icon: '[]', span: 4, height: 3, initialHeight: 4 },
     callout: { icon: '!', span: 6, height: 3 },
     table: { icon: '#', span: 6, height: 4 },
     link: { icon: '@', span: 4, height: 2 },
@@ -54,17 +54,17 @@ export const BLOCK_TYPES = {
     counter: { icon: '+1', span: 4, height: 3 },
     picker: { icon: '?', span: 4, height: 5 },
     date: { icon: 'D', span: 4, height: 2 },
-    list: { icon: '•', span: 4, height: 3 },
+    list: { icon: '•', span: 4, height: 3, initialHeight: 4 },
     status: { icon: '●', span: 4, height: 2 },
     countdown: { icon: '◷', span: 4, height: 3 },
     rating: { icon: '★', span: 4, height: 2 },
     flashcards: { icon: '▣', span: 4, height: 4 },
-    chart: { icon: '▥', span: 6, height: 6 },
+    chart: { icon: '▥', span: 6, height: 6, initialHeight: 9 },
     equation: { icon: 'Σ', span: 4, height: 3 },
     divider: { icon: '-', span: 12, height: 1 },
     habit: { icon: '✓︎', span: 6, height: 6 },
     note_link: { icon: '⧉', span: 4, height: 2 },
-    timeline: { icon: '⫶', span: 12, height: 6 },
+    timeline: { icon: '⫶', span: 12, height: 6, initialHeight: 5 },
 };
 
 export const CALLOUT_VARIANTS = {
@@ -167,7 +167,9 @@ export const createBlock = (type = 'text') => {
             { id: `m-2-${Date.now() + 1}`, date: '', title: '', desc: '', status: 'pending' },
         ] : undefined,
         span: config.span,
-        height: config.height,
+        // initialHeight sizes new widgets to fit their starting content; `height` stays the
+        // fallback for older blocks saved without one, so their layout never shifts.
+        height: config.initialHeight || config.height,
         rows: type === 'table' ? [['Column 1', 'Column 2'], ['', '']] : undefined,
     };
 };

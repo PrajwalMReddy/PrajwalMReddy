@@ -13,6 +13,8 @@ import {
     highlightCode,
     katex,
     normalizeBlockSpan,
+    STATUS_LABEL_KEYS,
+    stripHtml,
 } from './noteUtils';
 
 export const CalloutIcon = ({ type = 'info', size = 15, className = '' }) => {
@@ -110,7 +112,7 @@ export const getFlashcards = (block) =>
     block.cards?.length ? block.cards : [{ front: block.label || '', back: block.text || '' }];
 
 export const renderEquation = (value) =>
-    katex.renderToString(value || '\\text{Click to edit}', {
+    katex.renderToString(value || '', {
         displayMode: true,
         throwOnError: false,
     });
@@ -253,6 +255,118 @@ export const renderChart = (block, t = (k, f) => f) => {
     );
 };
 
+
+const parseChartValues = (block) =>
+    String(block.chartValues ?? '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => value !== '' && !Number.isNaN(Number(value)));
+
+// Checklist items: the `todos` array, or (for older notes) one item per line of `text`.
+export const getTodoItems = (block) => {
+    if (Array.isArray(block.todos)) return block.todos;
+    const lines = String(block.text || '').split('\n');
+    const isAllChecked = Boolean(block.checked || block.completed);
+    const items = lines
+        .map((line, idx) => {
+            const match = line.match(/^\s*-\s*\[([ xX])\]\s*(.*)$/);
+            if (match) return { id: `legacy-${idx}`, text: match[2], checked: match[1].toLowerCase() === 'x' };
+            return { id: `legacy-${idx}`, text: line.replace(/^\s*-\s*/, ''), checked: isAllChecked };
+        })
+        .filter((item, idx, all) => item.text.trim() || all.length === 1);
+    return items.length ? items : [{ id: 'legacy-0', text: '', checked: false }];
+};
+
+const hasText = (value) => Boolean(String(value ?? '').trim());
+
+// True when a widget holds nothing worth showing on a read-only page (the pinned-note
+// dashboard), so it can be left out instead of rendering empty boxes and placeholders.
+export const isWidgetEmpty = (block) => {
+    switch (block.type) {
+        case 'divider':
+        case 'status':
+            return false;
+        case 'text':
+            return !hasText(stripHtml(block.text || ''));
+        case 'heading':
+            return !hasText(block.text) && !hasText(block.label);
+        case 'quote':
+        case 'code':
+        case 'equation':
+            return !hasText(block.text);
+        case 'callout':
+            return !hasText(block.text) && !hasText(block.label);
+        case 'list':
+            return !hasText(block.label) && !String(block.text || '').split('\n').some(hasText);
+        case 'todo':
+            return !hasText(block.label) && !getTodoItems(block).some((item) => hasText(item.text));
+        case 'link':
+            return !hasText(block.label) && !hasText(block.url);
+        case 'note_link':
+            return !hasText(block.linkedNote);
+        case 'image':
+            return !hasText(block.url);
+        case 'table':
+            return !hasText(block.label) && !(block.rows || []).some((row) => (row || []).some(hasText));
+        case 'date':
+            return !hasText(block.date);
+        case 'countdown':
+            return !hasText(block.dateTime);
+        case 'chart':
+            return parseChartValues(block).length === 0;
+        case 'picker':
+            return !hasText(block.pickerChoice) && !hasText(block.pickerOptions);
+        case 'flashcards':
+            return !getFlashcards(block).some((card) => hasText(card.front) || hasText(card.back));
+        case 'timeline':
+            return !(block.timelineEvents || []).some((ev) => ev && (hasText(ev.title) || hasText(ev.date) || hasText(ev.desc)));
+        case 'habit':
+            return !hasText(block.label) && !Object.values(block.habitCompletions || {}).some(Boolean);
+        case 'progress':
+            return !hasText(block.label) && !Number(block.value);
+        case 'counter':
+            return !hasText(block.label) && !Number(block.counterValue);
+        case 'rating':
+            return !hasText(block.label) && !Number(block.rating);
+        default:
+            return !hasText(block.text) && !hasText(block.label);
+    }
+};
+
+const newItemId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+// Focuses the input at `index` inside a widget once React has rendered it.
+const focusItem = (blockId, selector, index) => {
+    window.requestAnimationFrame(() => {
+        const block = document.querySelector(`.admin-note-block[data-block-id="${blockId}"]`);
+        const inputs = block ? block.querySelectorAll(selector) : [];
+        const target = inputs[Math.max(0, Math.min(index, inputs.length - 1))];
+        if (target) {
+            target.focus();
+            const end = target.value?.length || 0;
+            try {
+                target.setSelectionRange(end, end);
+            } catch (error) {
+                // Inputs such as type=date have no selection range.
+            }
+        }
+    });
+};
+
+const getHostLabel = (url) => {
+    const value = String(url || '').trim();
+    if (!value) return '';
+    try {
+        const parsed = new URL(getLinkHref(value));
+        return `${parsed.hostname.replace(/^www\./, '')}${parsed.pathname !== '/' ? parsed.pathname : ''}`;
+    } catch (error) {
+        return value;
+    }
+};
+
+const TIMELINE_STATUS_CYCLE = { pending: 'in-progress', 'in-progress': 'completed', completed: 'pending' };
+const TIMELINE_STATUS_LABEL = { pending: 'notStarted', 'in-progress': 'inProgress', completed: 'done' };
+
 export const NoteBlock = ({
     block,
     index,
@@ -266,222 +380,1454 @@ export const NoteBlock = ({
     finishBlockResize,
     draggingBlockId,
     isGrouped = false,
-    notes,
+    notes = [],
     selectedId,
     selectNote,
     editingLinkId,
-    setEditingLinkId,
+    setEditingLinkId = () => {},
     linkClickTimerRef,
     editingFlashcardId,
-    setEditingFlashcardId,
+    setEditingFlashcardId = () => {},
     editingImageId,
-    setEditingImageId,
-    imageErrors,
-    setImageErrors,
+    setEditingImageId = () => {},
+    imageErrors = {},
+    setImageErrors = () => {},
     editingEquationId,
-    setEditingEquationId,
+    setEditingEquationId = () => {},
     editingNoteLinkId,
-    setEditingNoteLinkId,
-    currentTime,
+    setEditingNoteLinkId = () => {},
+    currentTime = Date.now(),
     unlockCountdownAudio,
     setActiveTextBlockId,
     saveTextSelection,
     readOnly = false,
 }) => {
-    const { t, formatNumber } = useContent();
+    const { t, formatNumber, formatDate, formatTime } = useContent();
+    const localTimerRef = React.useRef(null);
+    const clickTimerRef = linkClickTimerRef || localTimerRef;
+    // Read-only views (the pinned-note dashboard) flip and page flashcards locally, without saving.
+    const [localCard, setLocalCard] = React.useState({ index: 0, flipped: false });
     const type = BLOCK_TYPES[block.type] || BLOCK_TYPES.text;
     const blockPlaceholder = t(`admin.notesSection.placeholders.${block.type}`);
+    const typeName = t(`admin.notesSection.blockTypes.${block.type}`);
     const position = block.position || {
         col: (index % 3) * 4 + 1,
         row: Math.floor(index / 3) * 6 + 1,
     };
-    const statusKey =
-        block.type === 'status'
-            ? getStatusKey(block.status)
-            : '';
+    const statusKey = block.type === 'status' ? getStatusKey(block.status) : '';
+    const set = (changes) => updateBlock?.(block.id, changes);
 
-    const handleLinkPreviewClick = (event, url) => {
-        if (event) {
-            event.preventDefault();
-            event.stopPropagation();
+    /* ---------- shared building blocks ---------- */
+
+    const renderTitle = (placeholder, { value = block.label, field = 'label', ariaLabel } = {}) => {
+        if (readOnly) {
+            return String(value || '').trim() ? <div className="admin-nw-title">{value}</div> : null;
         }
-        if (!url) return;
-        window.clearTimeout(linkClickTimerRef.current);
-        linkClickTimerRef.current = window.setTimeout(() => {
-            window.open(getLinkHref(url), '_blank', 'noopener,noreferrer');
-        }, 250);
+        return (
+            <input
+                className="admin-nw-title"
+                value={value || ''}
+                placeholder={placeholder}
+                aria-label={ariaLabel || placeholder}
+                onChange={(event) => set({ [field]: event.target.value })}
+            />
+        );
     };
+
+    const renderShell = ({ title = null, actions = null, body = null, footer = null, className = '', bodyClassName = '' }) => (
+        <div className={`admin-nw admin-nw-type-${block.type}${className ? ` ${className}` : ''}`}>
+            {(title || actions) && (
+                <div className="admin-nw-head">
+                    {title || <span className="admin-nw-head-spacer" />}
+                    {actions && <div className="admin-nw-actions">{actions}</div>}
+                </div>
+            )}
+            {body !== null && body !== false && (
+                <div className={`admin-nw-body${bodyClassName ? ` ${bodyClassName}` : ''}`}>{body}</div>
+            )}
+            {footer && <div className="admin-nw-foot">{footer}</div>}
+        </div>
+    );
+
+    const iconButton = (label, glyph, onClick, { disabled = false, className = '' } = {}) => (
+        <button
+            type="button"
+            className={`admin-nw-icon-btn${className ? ` ${className}` : ''}`}
+            onClick={onClick}
+            disabled={disabled}
+            aria-label={label}
+            title={label}
+        >
+            {glyph}
+        </button>
+    );
+
+    const emptyHint = (text) => <div className="admin-nw-empty">{text}</div>;
+
+    /* ---------- helpers for individual widgets ---------- */
 
     const getCountdownParts = (dateTime) => {
         if (!dateTime) return null;
         const target = new Date(dateTime).getTime();
         if (Number.isNaN(target)) return null;
         const totalSeconds = Math.max(0, Math.floor((target - currentTime) / 1000));
-        const days = Math.floor(totalSeconds / 86400);
-        const hours = Math.floor((totalSeconds % 86400) / 3600);
-        const minutes = Math.floor((totalSeconds % 3600) / 60);
-        const seconds = totalSeconds % 60;
         return {
-            days,
-            hours: String(hours).padStart(2, '0'),
-            minutes: String(minutes).padStart(2, '0'),
-            seconds: String(seconds).padStart(2, '0'),
+            days: Math.floor(totalSeconds / 86400),
+            hours: String(Math.floor((totalSeconds % 86400) / 3600)).padStart(2, '0'),
+            minutes: String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0'),
+            seconds: String(totalSeconds % 60).padStart(2, '0'),
             isExpired: totalSeconds === 0,
         };
     };
 
-    const renderStars = () => (
-        <div className="admin-note-rating-stars" aria-label={`${formatNumber(block.rating || 0)} / ${formatNumber(5)}`}>
-            {Array.from({ length: 5 }, (_, idx) => (
-                <button
-                    type="button"
-                    key={idx}
-                    className={idx < (block.rating || 0) ? 'active' : ''}
-                    onClick={() => updateBlock(block.id, { rating: idx + 1 })}
-                    aria-label={`${formatNumber(idx + 1)} / ${formatNumber(5)}`}
-                >
-                    ★
-                </button>
-            ))}
-        </div>
-    );
-
-    const updateFlashcard = (changes) => {
-        const cards = getFlashcards(block).map((card, idx) =>
-            idx === (block.cardIndex || 0) ? { ...card, ...changes } : card
-        );
-        updateBlock(block.id, { cards });
+    const openLink = (event, url) => {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        if (!url) return;
+        window.clearTimeout(clickTimerRef.current);
+        clickTimerRef.current = window.setTimeout(() => {
+            window.open(getLinkHref(url), '_blank', 'noopener,noreferrer');
+        }, 250);
     };
 
-    const addFlashcard = () =>
-        updateBlock(block.id, {
-            cards: [...getFlashcards(block), { front: '', back: '' }],
-            cardIndex: getFlashcards(block).length,
-            flipped: false,
+    // Lists and checklists: Enter adds an item below, Backspace on an empty item removes it.
+    const handleItemKeys = (event, itemIndex, count, { add, remove, selector }) => {
+        if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            add(itemIndex + 1);
+            focusItem(block.id, selector, itemIndex + 1);
+        } else if (event.key === 'Backspace' && event.currentTarget.value === '' && count > 1) {
+            event.preventDefault();
+            remove(itemIndex);
+            focusItem(block.id, selector, itemIndex - 1);
+        }
+    };
+
+    /* ---------- widgets ---------- */
+
+    const renderCounter = () =>
+        renderShell({
+            title: renderTitle(blockPlaceholder),
+            body: (
+                <div className="admin-nw-counter" aria-label={t('admin.ui.noteWidgets.counterControls')}>
+                    {!readOnly &&
+                        iconButton(t('admin.ui.noteWidgets.decreaseCounter'), '−', () =>
+                            set({ counterValue: (block.counterValue || 0) - (block.counterStep || 1) }),
+                            { className: 'is-round' }
+                        )}
+                    <div className="admin-nw-counter-value" aria-live="polite">
+                        {formatNumber(block.counterValue ?? 0)}
+                    </div>
+                    {!readOnly &&
+                        iconButton(t('admin.ui.noteWidgets.increaseCounter'), '+', () =>
+                            set({ counterValue: (block.counterValue || 0) + (block.counterStep || 1) }),
+                            { className: 'is-round' }
+                        )}
+                </div>
+            ),
+            bodyClassName: 'is-centered',
+            footer: readOnly ? null : (
+                <>
+                    <label className="admin-nw-inline-field">
+                        <span>{t('admin.notesSection.widgetsDetail.stepSize')}</span>
+                        <input
+                            type="number"
+                            min="1"
+                            className="admin-nw-input is-number"
+                            value={block.counterStep || 1}
+                            aria-label={t('admin.ui.noteWidgets.counterStepSize')}
+                            onChange={(event) => set({ counterStep: Math.max(1, Number(event.target.value) || 1) })}
+                        />
+                    </label>
+                    <button
+                        type="button"
+                        className="admin-nw-btn"
+                        onClick={() => set({ counterValue: 0 })}
+                        disabled={!block.counterValue}
+                    >
+                        {t('admin.notesSection.widgetsDetail.reset')}
+                    </button>
+                </>
+            ),
         });
 
-    const getListItems = () => (block.text ? block.text.split('\n') : ['']);
-
-    const updateListItem = (itemIndex, value) => {
-        const items = getListItems();
-        items[itemIndex] = value;
-        updateBlock(block.id, { text: items.join('\n') });
-    };
-
-    const addListItem = () =>
-        updateBlock(block.id, { text: `${block.text}${block.text ? '\n' : ''}` });
-
-    const removeListItem = (itemIndex) => {
-        const items = getListItems();
-        if (items.length === 1) return updateBlock(block.id, { text: '' });
-        items.splice(itemIndex, 1);
-        updateBlock(block.id, { text: items.join('\n') });
-    };
-
-    const renderListWidget = () => {
-        const numbered = block.listStyle === 'numbered';
-        if (readOnly) {
-            return (
-                <div className={`admin-note-list-wrap is-readonly${numbered ? ' is-numbered' : ''}`}>
-                    {block.label && (
-                        <div className="admin-note-list-label-display">{block.label}</div>
+    const renderPicker = () => {
+        const options = String(block.pickerOptions || '')
+            .split('\n')
+            .map((opt) => opt.trim())
+            .filter(Boolean);
+        return renderShell({
+            title: renderTitle(blockPlaceholder),
+            actions: readOnly ? null : (
+                <button
+                    type="button"
+                    className="admin-nw-btn is-primary"
+                    disabled={!options.length}
+                    onClick={() => set({ pickerChoice: options[Math.floor(Math.random() * options.length)] })}
+                >
+                    {t('admin.notesSection.widgetsDetail.pick')}
+                </button>
+            ),
+            body: (
+                <>
+                    <div className="admin-nw-caption">{t('admin.notesSection.widgetsDetail.result')}</div>
+                    <div className={`admin-nw-picker-result${block.pickerChoice ? '' : ' is-empty'}`} aria-live="polite">
+                        {block.pickerChoice || t('admin.notesSection.widgetsDetail.noChoiceYet')}
+                    </div>
+                    {(!readOnly || options.length > 0) && (
+                        <div className="admin-nw-caption">{t('admin.notesSection.widgetsDetail.options')}</div>
                     )}
-                    <div className="admin-note-list-items">
-                        {getListItems().map((item, itemIndex) => (
-                            <div
-                                className="admin-note-bullet-item is-readonly"
-                                key={`${block.id}-item-${itemIndex}`}
-                            >
-                                <span className="admin-note-list-marker" aria-hidden="true">
-                                    {numbered ? `${formatNumber(itemIndex + 1)}.` : '•'}
-                                </span>
-                                <span className="admin-note-list-item-text">{item}</span>
+                    {readOnly ? (
+                        options.length > 0 && (
+                            <div className="admin-nw-chips">
+                                {options.map((opt, idx) => (
+                                    <span key={`${opt}-${idx}`} className={`admin-nw-chip${opt === block.pickerChoice ? ' is-active' : ''}`}>
+                                        {opt}
+                                    </span>
+                                ))}
                             </div>
-                        ))}
+                        )
+                    ) : (
+                        <textarea
+                            className="admin-nw-input admin-nw-textarea"
+                            value={block.pickerOptions || ''}
+                            placeholder={t('admin.notesSection.widgetsDetail.oneOptionPerLine')}
+                            aria-label={t('admin.ui.noteWidgets.pickerOptions')}
+                            onChange={(event) => set({ pickerOptions: event.target.value })}
+                        />
+                    )}
+                </>
+            ),
+        });
+    };
+
+    const renderProgress = () => {
+        const value = Math.max(0, Math.min(100, Number(block.value) || 0));
+        return renderShell({
+            title: renderTitle(blockPlaceholder),
+            actions: readOnly ? (
+                <span className="admin-nw-meta is-strong">{formatNumber(value)}%</span>
+            ) : (
+                <label className="admin-nw-inline-field">
+                    <input
+                        className="admin-nw-input is-number"
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={block.value ?? 0}
+                        aria-label={t('admin.ui.noteWidgets.progressPercentage')}
+                        onChange={(event) => set({ value: Math.max(0, Math.min(100, Number(event.target.value) || 0)) })}
+                    />
+                    <span>%</span>
+                </label>
+            ),
+            body: (
+                <div
+                    className={`admin-nw-progress${value >= 100 ? ' is-complete' : ''}`}
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={value}
+                    aria-label={`${block.label || typeName}: ${formatNumber(value)}%`}
+                >
+                    <div className="admin-nw-progress-fill" style={{ width: `${value}%` }} />
+                </div>
+            ),
+            bodyClassName: 'is-centered',
+        });
+    };
+
+    const renderLink = () => {
+        const hasContent = Boolean(String(block.label || '').trim() || String(block.url || '').trim());
+        const isEditing = !readOnly && (editingLinkId === block.id || !hasContent);
+        if (isEditing) {
+            return (
+                <div
+                    className="admin-nw admin-nw-type-link"
+                    onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setEditingLinkId(null);
+                    }}
+                >
+                    <div className="admin-nw-body admin-nw-stack">
+                        <input
+                            className="admin-nw-input"
+                            value={block.label || ''}
+                            placeholder={blockPlaceholder}
+                            aria-label={blockPlaceholder}
+                            onChange={(event) => {
+                                setEditingLinkId(block.id);
+                                set({ label: event.target.value });
+                            }}
+                        />
+                        <input
+                            className="admin-nw-input"
+                            type="url"
+                            value={block.url || ''}
+                            placeholder="https://example.com"
+                            aria-label={t('admin.ui.noteWidgets.linkUrl')}
+                            onChange={(event) => {
+                                setEditingLinkId(block.id);
+                                set({ url: event.target.value });
+                            }}
+                        />
                     </div>
                 </div>
             );
         }
-        return (
-            <div className={`admin-note-list-wrap${numbered ? ' is-numbered' : ''}`}>
-                <div className="admin-note-list-controls" aria-label={t('admin.ui.noteWidgets.listControls')}>
-                    <input
-                        className="admin-note-list-label"
-                        value={block.label}
-                        placeholder={t('admin.notesSection.widgetsDetail.listLabel')}
-                        aria-label={t('admin.notesSection.widgetsDetail.listLabel')}
-                        onChange={(event) => updateBlock?.(block.id, { label: event.target.value })}
-                    />
+        if (!hasContent) return renderShell({ body: emptyHint(typeName) });
+        const title = String(block.label || '').trim() || getHostLabel(block.url);
+        const subtitle = String(block.label || '').trim() ? getHostLabel(block.url) : '';
+        return renderShell({
+            body: (
+                <div className="admin-nw-card">
+                    <span className="admin-nw-card-icon" aria-hidden="true">↗</span>
+                    <div className="admin-nw-card-text">
+                        {block.url ? (
+                            <a
+                                className="admin-nw-card-title"
+                                href={getLinkHref(block.url)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={readOnly ? undefined : (event) => openLink(event, block.url)}
+                                onDoubleClick={
+                                    readOnly
+                                        ? undefined
+                                        : (event) => {
+                                            event.preventDefault();
+                                            window.clearTimeout(clickTimerRef.current);
+                                            setEditingLinkId(block.id);
+                                        }
+                                }
+                                title={block.url}
+                            >
+                                {title}
+                            </a>
+                        ) : (
+                            <span className="admin-nw-card-title">{title}</span>
+                        )}
+                        {subtitle && <span className="admin-nw-card-sub">{subtitle}</span>}
+                    </div>
+                    {!readOnly &&
+                        iconButton(t('admin.actions.edit'), '✎', () => setEditingLinkId(block.id), { className: 'admin-nw-card-edit' })}
+                </div>
+            ),
+            bodyClassName: 'is-centered',
+        });
+    };
+
+    const renderDate = () =>
+        renderShell({
+            title: renderTitle(blockPlaceholder),
+            body: readOnly ? (
+                block.date ? (
+                    <div className="admin-nw-big-text">{formatDate(block.date, { month: 'long' })}</div>
+                ) : (
+                    emptyHint('—')
+                )
+            ) : (
+                <input
+                    className="admin-nw-input"
+                    type="date"
+                    value={block.date || ''}
+                    aria-label={t('admin.ui.noteWidgets.noteDate')}
+                    onChange={(event) => set({ date: event.target.value })}
+                />
+            ),
+            bodyClassName: 'is-centered',
+        });
+
+    const renderList = () => {
+        const numbered = block.listStyle === 'numbered';
+        const items = block.text ? String(block.text).split('\n') : [''];
+        const writeItems = (next) => set({ text: next.join('\n') });
+        const addItem = (at) => writeItems([...items.slice(0, at), '', ...items.slice(at)]);
+        const removeItem = (at) => (items.length === 1 ? writeItems(['']) : writeItems(items.filter((_, idx) => idx !== at)));
+        const visible = readOnly ? items.filter((item) => item.trim()) : items;
+        const marker = (idx) => (numbered ? `${formatNumber(idx + 1)}.` : '•');
+        return renderShell({
+            title: renderTitle(t('admin.notesSection.widgetsDetail.listLabel')),
+            actions: readOnly ? null : (
+                <>
                     <select
-                        className="admin-note-list-style"
+                        className="admin-nw-select"
                         value={block.listStyle || 'bulleted'}
                         aria-label={t('admin.ui.noteWidgets.listStyle')}
-                        onChange={(event) => updateBlock?.(block.id, { listStyle: event.target.value })}
+                        onChange={(event) => set({ listStyle: event.target.value })}
                     >
                         <option value="bulleted">{t('admin.notesSection.widgetsDetail.bulleted')}</option>
                         <option value="numbered">{t('admin.notesSection.widgetsDetail.numbered')}</option>
                     </select>
-                    <button
-                        type="button"
-                        onClick={addListItem}
-                        aria-label={t('admin.notesSection.widgetsDetail.addListItem')}
-                        title={t('admin.notesSection.widgetsDetail.addListItem')}
-                    >
-                        +
-                    </button>
-                </div>
-                <div className="admin-note-list-items">
-                    {getListItems().map((item, itemIndex) => (
-                        <div
-                            className="admin-note-bullet-item"
-                            key={`${block.id}-item-${itemIndex}`}
-                        >
-                            <span className="admin-note-list-marker" aria-hidden="true">
-                                {numbered ? `${formatNumber(itemIndex + 1)}.` : '•'}
-                            </span>
+                    {iconButton(t('admin.notesSection.widgetsDetail.addListItem'), '+', () => {
+                        addItem(items.length);
+                        focusItem(block.id, '.admin-nw-item-input', items.length);
+                    })}
+                </>
+            ),
+            body: visible.length ? (
+                <ul className={`admin-nw-items${numbered ? ' is-numbered' : ''}`}>
+                    {visible.map((item, itemIndex) => (
+                        <li className="admin-nw-item" key={`${block.id}-item-${itemIndex}`}>
+                            <span className="admin-nw-item-marker" aria-hidden="true">{marker(itemIndex)}</span>
+                            {readOnly ? (
+                                <span className="admin-nw-item-text">{item}</span>
+                            ) : (
+                                <>
+                                    <input
+                                        className="admin-nw-item-input"
+                                        value={item}
+                                        placeholder={itemIndex === 0 ? blockPlaceholder : t('admin.notesSection.widgetsDetail.listItem')}
+                                        aria-label={`${t('admin.notesSection.widgetsDetail.listItem')} ${formatNumber(itemIndex + 1)}`}
+                                        onChange={(event) => {
+                                            const next = [...items];
+                                            next[itemIndex] = event.target.value;
+                                            writeItems(next);
+                                        }}
+                                        onKeyDown={(event) =>
+                                            handleItemKeys(event, itemIndex, items.length, {
+                                                add: addItem,
+                                                remove: removeItem,
+                                                selector: '.admin-nw-item-input',
+                                            })
+                                        }
+                                    />
+                                    {iconButton(
+                                        `${t('admin.notesSection.widgetsDetail.removeListItem')} ${formatNumber(itemIndex + 1)}`,
+                                        '×',
+                                        () => removeItem(itemIndex),
+                                        { className: 'admin-nw-item-remove' }
+                                    )}
+                                </>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            ) : null,
+            bodyClassName: 'is-scroll',
+        });
+    };
+
+    const renderTodo = () => {
+        const items = getTodoItems(block);
+        const writeItems = (next) => set({ todos: next });
+        const addItem = (at) =>
+            writeItems([...items.slice(0, at), { id: newItemId('todo'), text: '', checked: false }, ...items.slice(at)]);
+        const removeItem = (at) =>
+            writeItems(items.length === 1 ? [{ ...items[0], text: '', checked: false }] : items.filter((_, idx) => idx !== at));
+        const visible = readOnly ? items.filter((item) => String(item.text || '').trim()) : items;
+        const doneCount = items.filter((item) => item.checked && String(item.text || '').trim()).length;
+        const totalCount = items.filter((item) => String(item.text || '').trim()).length;
+        return renderShell({
+            title: renderTitle(t('admin.notesSection.widgetsDetail.checklistTitle')),
+            actions: (
+                <>
+                    {totalCount > 0 && (
+                        <span className="admin-nw-meta">
+                            {formatNumber(doneCount)}/{formatNumber(totalCount)}
+                        </span>
+                    )}
+                    {!readOnly &&
+                        iconButton(t('admin.notesSection.widgetsDetail.addListItem'), '+', () => {
+                            addItem(items.length);
+                            focusItem(block.id, '.admin-nw-item-input', items.length);
+                        })}
+                </>
+            ),
+            body: visible.length ? (
+                <ul className="admin-nw-items is-checklist">
+                    {visible.map((item, idx) => (
+                        <li key={item.id || idx} className={`admin-nw-item${item.checked ? ' is-checked' : ''}`}>
                             <input
-                                value={item}
-                                placeholder={itemIndex === 0 ? blockPlaceholder : t('admin.notesSection.widgetsDetail.listItem')}
-                                aria-label={`${numbered ? t('admin.notesSection.widgetsDetail.numbered') : t('admin.notesSection.widgetsDetail.bulleted')} ${t('admin.notesSection.widgetsDetail.listItem')} ${formatNumber(itemIndex + 1)}`}
-                                onChange={(event) => updateListItem(itemIndex, event.target.value)}
+                                type="checkbox"
+                                className="admin-nw-check"
+                                checked={Boolean(item.checked)}
+                                disabled={readOnly}
+                                aria-label={item.text || blockPlaceholder}
+                                onChange={(event) => {
+                                    const next = [...items];
+                                    next[idx] = { ...item, checked: event.target.checked };
+                                    writeItems(next);
+                                }}
                             />
-                            <button
-                                type="button"
-                                onClick={() => removeListItem(itemIndex)}
-                                aria-label={`${t('admin.notesSection.widgetsDetail.removeListItem')} ${formatNumber(itemIndex + 1)}`}
-                                title={t('admin.notesSection.widgetsDetail.removeListItem')}
-                            >
-                                -
-                            </button>
-                        </div>
+                            {readOnly ? (
+                                <span className="admin-nw-item-text">{item.text}</span>
+                            ) : (
+                                <>
+                                    <input
+                                        className="admin-nw-item-input"
+                                        value={item.text || ''}
+                                        placeholder={blockPlaceholder}
+                                        aria-label={`${t('admin.notesSection.widgetsDetail.listItem')} ${formatNumber(idx + 1)}`}
+                                        onChange={(event) => {
+                                            const next = [...items];
+                                            next[idx] = { ...item, text: event.target.value };
+                                            writeItems(next);
+                                        }}
+                                        onKeyDown={(event) =>
+                                            handleItemKeys(event, idx, items.length, {
+                                                add: addItem,
+                                                remove: removeItem,
+                                                selector: '.admin-nw-item-input',
+                                            })
+                                        }
+                                    />
+                                    {iconButton(
+                                        `${t('admin.notesSection.widgetsDetail.removeListItem')} ${formatNumber(idx + 1)}`,
+                                        '×',
+                                        () => removeItem(idx),
+                                        { className: 'admin-nw-item-remove' }
+                                    )}
+                                </>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            ) : null,
+            bodyClassName: 'is-scroll',
+        });
+    };
+
+    const renderHabit = () => {
+        const month = block.habitMonth || getCurrentMonthValue();
+        const today = new Date();
+        const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        const completedCount = Object.entries(block.habitCompletions || {}).filter(
+            ([date, completed]) => date.startsWith(`${month}-`) && completed
+        ).length;
+        return renderShell({
+            title: renderTitle(blockPlaceholder),
+            actions: readOnly ? (
+                <span className="admin-nw-meta">{formatDate(month, { month: 'long', day: false })}</span>
+            ) : (
+                <input
+                    className="admin-nw-input is-compact"
+                    type="month"
+                    value={month}
+                    aria-label={t('admin.ui.noteWidgets.habitMonth')}
+                    onChange={(event) => set({ habitMonth: event.target.value })}
+                />
+            ),
+            body: (
+                <div className="admin-nw-habit">
+                    <div className="admin-nw-habit-weekdays" aria-hidden="true">
+                        {['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((dayKey) => (
+                            <span key={dayKey}>{t(`admin.todoSection.modal.weekdays.${dayKey}`)}</span>
+                        ))}
+                    </div>
+                    <div className="admin-nw-habit-grid" aria-label={t('admin.ui.noteWidgets.habitCalendar')}>
+                        {getHabitCalendarDays(block.habitMonth).map((day, dayIndex) => {
+                            if (!day) return <span className="admin-nw-habit-blank" key={`blank-${dayIndex}`} />;
+                            const completionKey = `${month}-${String(day).padStart(2, '0')}`;
+                            const completed = Boolean(block.habitCompletions?.[completionKey]);
+                            return (
+                                <button
+                                    type="button"
+                                    key={completionKey}
+                                    className={`admin-nw-habit-day${completed ? ' is-done' : ''}${completionKey === todayKey ? ' is-today' : ''}`}
+                                    disabled={readOnly}
+                                    title={formatDate(completionKey, { month: 'long' })}
+                                    aria-pressed={completed}
+                                    aria-label={`${formatDate(completionKey, { month: 'long' })}: ${t(
+                                        completed ? 'admin.notesSection.widgetsDetail.done' : 'admin.notesSection.widgetsDetail.notStarted'
+                                    )}`}
+                                    onClick={() =>
+                                        set({
+                                            habitCompletions: {
+                                                ...(block.habitCompletions || {}),
+                                                [completionKey]: !completed,
+                                            },
+                                        })
+                                    }
+                                >
+                                    {formatNumber(day)}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            ),
+            footer: (
+                <span className="admin-nw-meta">
+                    {formatNumber(completedCount)} {t('admin.notesSection.widgetsDetail.daysComplete')}
+                </span>
+            ),
+        });
+    };
+
+    const renderStatus = () =>
+        renderShell({
+            title: renderTitle(blockPlaceholder),
+            actions: readOnly ? (
+                <span className={`admin-nw-pill is-${statusKey}`}>
+                    {t(`admin.notesSection.widgetsDetail.${STATUS_LABEL_KEYS[statusKey]}`)}
+                </span>
+            ) : (
+                <select
+                    className={`admin-nw-pill is-${statusKey}`}
+                    value={block.status || 'In progress'}
+                    aria-label={t('admin.notesSection.placeholders.status')}
+                    onChange={(event) => set({ status: event.target.value })}
+                >
+                    <option value="Not started">{t('admin.notesSection.widgetsDetail.notStarted')}</option>
+                    <option value="In progress">{t('admin.notesSection.widgetsDetail.inProgress')}</option>
+                    <option value="Blocked">{t('admin.notesSection.widgetsDetail.blocked')}</option>
+                    <option value="Done">{t('admin.notesSection.widgetsDetail.done')}</option>
+                </select>
+            ),
+            className: 'is-single-row',
+        });
+
+    const renderCountdown = () => {
+        const parts = getCountdownParts(block.dateTime);
+        const target = block.dateTime ? new Date(block.dateTime) : null;
+        const hasTarget = target && !Number.isNaN(target.getTime());
+        return renderShell({
+            title: renderTitle(blockPlaceholder),
+            body: parts ? (
+                <strong className={`admin-nw-countdown${parts.isExpired ? ' is-expired' : ''}`} aria-live="off">
+                    {parts.days > 0 && (
+                        <span className="admin-nw-countdown-days">
+                            {formatNumber(parts.days)}
+                            <small>{t('admin.notesSection.widgetsDetail.daysShort')}</small>
+                        </span>
+                    )}
+                    {formatNumber(parts.hours)}:{formatNumber(parts.minutes)}:{formatNumber(parts.seconds)}
+                </strong>
+            ) : (
+                emptyHint(t('admin.notesSection.widgetsDetail.chooseDateTime'))
+            ),
+            bodyClassName: 'is-centered',
+            footer: readOnly ? (
+                hasTarget ? (
+                    <span className="admin-nw-meta">
+                        {formatDate(target, { month: 'long' })} · {formatTime(target)}
+                    </span>
+                ) : null
+            ) : (
+                <input
+                    className="admin-nw-input is-compact"
+                    type="datetime-local"
+                    value={block.dateTime || ''}
+                    aria-label={t('admin.ui.noteWidgets.countdownDateAndTime')}
+                    onFocus={unlockCountdownAudio}
+                    onChange={(event) => set({ dateTime: event.target.value })}
+                />
+            ),
+        });
+    };
+
+    const renderRating = () =>
+        renderShell({
+            title: renderTitle(blockPlaceholder),
+            actions: (
+                <div className="admin-nw-stars" aria-label={`${formatNumber(block.rating || 0)} / ${formatNumber(5)}`}>
+                    {Array.from({ length: 5 }, (_, idx) => (
+                        <button
+                            type="button"
+                            key={idx}
+                            className={idx < (block.rating || 0) ? 'is-on' : ''}
+                            disabled={readOnly}
+                            onClick={() => set({ rating: block.rating === idx + 1 ? 0 : idx + 1 })}
+                            aria-label={`${formatNumber(idx + 1)} / ${formatNumber(5)}`}
+                        >
+                            ★
+                        </button>
                     ))}
                 </div>
-            </div>
-        );
+            ),
+            className: 'is-single-row',
+        });
+
+    const renderFlashcards = () => {
+        const cards = getFlashcards(block);
+        const savedIndex = Math.min(block.cardIndex || 0, cards.length - 1);
+        const cardIndex = readOnly ? Math.min(localCard.index, cards.length - 1) : savedIndex;
+        const flipped = readOnly ? localCard.flipped : Boolean(block.flipped);
+        const card = cards[cardIndex] || { front: '', back: '' };
+        const goTo = (next) =>
+            readOnly ? setLocalCard({ index: next, flipped: false }) : set({ cardIndex: next, flipped: false });
+        const flip = () => (readOnly ? setLocalCard((cur) => ({ ...cur, flipped: !cur.flipped })) : set({ flipped: !block.flipped }));
+        const updateCard = (changes) =>
+            set({ cards: cards.map((c, idx) => (idx === cardIndex ? { ...c, ...changes } : c)) });
+        const isEditing = !readOnly && editingFlashcardId === block.id;
+        return renderShell({
+            title: renderTitle(t('admin.notesSection.widgetsDetail.flashcardTitle')),
+            actions: (
+                <span className="admin-nw-meta">
+                    {formatNumber(cardIndex + 1)} {t('admin.notesSection.widgetsDetail.of')} {formatNumber(cards.length)}
+                </span>
+            ),
+            body: isEditing ? (
+                <div
+                    className="admin-nw-stack"
+                    onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setEditingFlashcardId(null);
+                    }}
+                >
+                    <label className="admin-nw-field">
+                        <span>{t('admin.notesSection.widgetsDetail.front')}</span>
+                        <input
+                            autoFocus
+                            className="admin-nw-input"
+                            value={card.front || ''}
+                            placeholder={blockPlaceholder}
+                            aria-label={t('admin.ui.noteWidgets.flashcardFront')}
+                            onChange={(event) => updateCard({ front: event.target.value })}
+                        />
+                    </label>
+                    <label className="admin-nw-field">
+                        <span>{t('admin.notesSection.widgetsDetail.back')}</span>
+                        <input
+                            className="admin-nw-input"
+                            value={card.back || ''}
+                            placeholder={t('admin.notesSection.widgetsDetail.addAnswerBelow')}
+                            aria-label={t('admin.ui.noteWidgets.flashcardBack')}
+                            onChange={(event) => updateCard({ back: event.target.value })}
+                        />
+                    </label>
+                </div>
+            ) : (
+                <div
+                    className={`admin-nw-flashcard${flipped ? ' is-flipped' : ''}`}
+                    role="button"
+                    tabIndex="0"
+                    onClick={flip}
+                    onDoubleClick={readOnly ? undefined : () => setEditingFlashcardId(block.id)}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            flip();
+                        }
+                    }}
+                    title={t('admin.notesSection.widgetsDetail.clickToFlip')}
+                    aria-label={`${t('admin.notesSection.widgetsDetail.clickToFlip')}${readOnly ? '' : `; ${t('admin.notesSection.widgetsDetail.doubleClickToEdit')}`}`}
+                >
+                    <span className="admin-nw-caption">
+                        {t(`admin.notesSection.widgetsDetail.${flipped ? 'back' : 'front'}`)}
+                    </span>
+                    <span className={`admin-nw-flashcard-text${(flipped ? card.back : card.front) ? '' : ' is-empty'}`}>
+                        {flipped
+                            ? card.back || t('admin.notesSection.widgetsDetail.addAnswerBelow')
+                            : card.front || blockPlaceholder}
+                    </span>
+                </div>
+            ),
+            footer: (
+                <>
+                    {iconButton(t('admin.notesSection.widgetsDetail.previous'), '‹', () => goTo(Math.max(0, cardIndex - 1)), {
+                        disabled: cardIndex === 0,
+                    })}
+                    {iconButton(t('admin.notesSection.widgetsDetail.next'), '›', () => goTo(Math.min(cards.length - 1, cardIndex + 1)), {
+                        disabled: cardIndex >= cards.length - 1,
+                    })}
+                    {!readOnly && (
+                        <>
+                            <span className="admin-nw-foot-spacer" />
+                            <button type="button" className="admin-nw-btn" onClick={() => setEditingFlashcardId(isEditing ? null : block.id)}>
+                                {t('admin.actions.edit')}
+                            </button>
+                            <button
+                                type="button"
+                                className="admin-nw-btn"
+                                onClick={() => {
+                                    set({ cards: [...cards, { front: '', back: '' }], cardIndex: cards.length, flipped: false });
+                                    setEditingFlashcardId(block.id);
+                                }}
+                            >
+                                + {t('admin.notesSection.widgetsDetail.newCard')}
+                            </button>
+                        </>
+                    )}
+                </>
+            ),
+        });
     };
+
+    const renderChartWidget = () => {
+        const hasValues = parseChartValues(block).length > 0;
+        const chartField = (field, captionKey, ariaKey, placeholder) => (
+            <label className="admin-nw-field">
+                <span>{t(captionKey)}</span>
+                <input
+                    className="admin-nw-input"
+                    value={block[field] ?? ''}
+                    placeholder={placeholder}
+                    aria-label={t(ariaKey)}
+                    onChange={(event) => set({ [field]: event.target.value })}
+                />
+            </label>
+        );
+        return renderShell({
+            title: renderTitle(blockPlaceholder),
+            actions: readOnly ? null : (
+                <select
+                    className="admin-nw-select"
+                    value={block.chartStyle || 'bar'}
+                    aria-label={t('admin.ui.noteWidgets.chartType')}
+                    onChange={(event) => set({ chartStyle: event.target.value })}
+                >
+                    <option value="bar">{t('admin.notesSection.widgetsDetail.bar')}</option>
+                    <option value="line">{t('admin.notesSection.widgetsDetail.line')}</option>
+                    <option value="pie">{t('admin.notesSection.widgetsDetail.pie')}</option>
+                </select>
+            ),
+            body: hasValues ? (
+                <div className="admin-nw-chart">{renderChart(block, t)}</div>
+            ) : (
+                emptyHint(t('admin.notesSection.widgetsDetail.chartNeedsValues'))
+            ),
+            bodyClassName: 'is-centered',
+            footer: readOnly ? null : (
+                <div className="admin-nw-field-grid">
+                    {chartField('chartValues', 'admin.notesSection.widgetsDetail.values', 'admin.ui.noteWidgets.chartValues', '25, 50, 35, 70')}
+                    {chartField('chartLabels', 'admin.notesSection.widgetsDetail.categories', 'admin.ui.noteWidgets.chartCategoryLabels', 'A, B, C, D')}
+                    {block.chartStyle !== 'pie' &&
+                        chartField('chartXAxis', 'admin.notesSection.widgetsDetail.xAxis', 'admin.ui.noteWidgets.xAxisLabel', t('admin.notesSection.widgetsDetail.category'))}
+                    {block.chartStyle !== 'pie' &&
+                        chartField('chartYAxis', 'admin.notesSection.widgetsDetail.yAxis', 'admin.ui.noteWidgets.yAxisLabel', t('admin.notesSection.widgetsDetail.value'))}
+                </div>
+            ),
+        });
+    };
+
+    const renderEquationWidget = () => {
+        const isEditing = !readOnly && editingEquationId === block.id;
+        const hasText = Boolean(String(block.text || '').trim());
+        const rendered = hasText ? (
+            <span className="admin-nw-equation" dangerouslySetInnerHTML={{ __html: renderEquation(block.text) }} />
+        ) : (
+            emptyHint(blockPlaceholder)
+        );
+        return renderShell({
+            title: renderTitle(t('admin.notesSection.widgetsDetail.equationLabel')),
+            body: readOnly ? (
+                rendered
+            ) : (
+                <button
+                    type="button"
+                    className="admin-nw-equation-button"
+                    onClick={() => setEditingEquationId(block.id)}
+                    title={t('admin.actions.edit')}
+                    aria-label={`${typeName}: ${t('admin.actions.edit')}`}
+                >
+                    {rendered}
+                </button>
+            ),
+            bodyClassName: 'is-centered',
+            footer: isEditing ? (
+                <input
+                    autoFocus
+                    className="admin-nw-input is-mono"
+                    value={block.text || ''}
+                    placeholder="\frac{a}{b}"
+                    aria-label={t('admin.ui.noteWidgets.equationLatex')}
+                    onChange={(event) => set({ text: event.target.value })}
+                    onBlur={() => setEditingEquationId(null)}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === 'Escape') setEditingEquationId(null);
+                    }}
+                />
+            ) : null,
+        });
+    };
+
+    const renderNoteLink = () => {
+        const linkedNote = block.linkedNote ? (notes || []).find((n) => n.id === block.linkedNote) : null;
+        const isPicking = !readOnly && (!block.linkedNote || editingNoteLinkId === block.id);
+        if (isPicking) {
+            return (
+                <div
+                    className="admin-nw admin-nw-type-note_link"
+                    onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setEditingNoteLinkId(null);
+                    }}
+                >
+                    <div className="admin-nw-body is-centered">
+                        <label className="admin-nw-field">
+                            <span>{t('admin.notesSection.widgetsDetail.linkToNote')}</span>
+                            <select
+                                className="admin-nw-input"
+                                value={block.linkedNote || ''}
+                                onChange={(event) => {
+                                    set({ linkedNote: event.target.value });
+                                    if (event.target.value) setEditingNoteLinkId(null);
+                                }}
+                            >
+                                <option value="">{t('admin.notesSection.widgetsDetail.chooseNote')}</option>
+                                {(notes || [])
+                                    .filter((n) => n.id !== selectedId)
+                                    .map((note) => (
+                                        <option key={note.id} value={note.id}>
+                                            {note.title || t('admin.notesSection.untitledNote')}
+                                            {note.folder ? ` · /${note.folder}` : ''}
+                                        </option>
+                                    ))}
+                            </select>
+                        </label>
+                    </div>
+                </div>
+            );
+        }
+        if (!block.linkedNote) return renderShell({ body: emptyHint(typeName) });
+        if (!linkedNote) {
+            return renderShell({
+                body: (
+                    <div className="admin-nw-stack">
+                        {emptyHint(t('admin.notesSection.widgetsDetail.linkedUnavailable'))}
+                        {!readOnly && (
+                            <button type="button" className="admin-nw-btn" onClick={() => setEditingNoteLinkId(block.id)}>
+                                {t('admin.notesSection.widgetsDetail.chooseAnother')}
+                            </button>
+                        )}
+                    </div>
+                ),
+                bodyClassName: 'is-centered',
+            });
+        }
+        const preview = getNotePreview(linkedNote);
+        const open = (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            window.clearTimeout(clickTimerRef.current);
+            clickTimerRef.current = window.setTimeout(() => selectNote?.(linkedNote), 250);
+        };
+        return renderShell({
+            body: (
+                <div className="admin-nw-card">
+                    <span className="admin-nw-card-icon" aria-hidden="true">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" /></svg>
+                    </span>
+                    <div className="admin-nw-card-text">
+                        <a
+                            className="admin-nw-card-title"
+                            href={`/admin/notes/${linkedNote.id}`}
+                            onClick={readOnly ? undefined : open}
+                            onDoubleClick={
+                                readOnly
+                                    ? undefined
+                                    : (event) => {
+                                        event.preventDefault();
+                                        window.clearTimeout(clickTimerRef.current);
+                                        setEditingNoteLinkId(block.id);
+                                    }
+                            }
+                            title={t('admin.notesSection.widgetsDetail.openLinkedNote')}
+                        >
+                            {linkedNote.title || t('admin.notesSection.untitledNote')}
+                        </a>
+                        <span className="admin-nw-card-sub">
+                            {linkedNote.folder ? `/${linkedNote.folder}` : t('admin.notesSection.rootFolder')}
+                            {preview ? ` · ${preview}` : ''}
+                        </span>
+                    </div>
+                    {!readOnly &&
+                        iconButton(t('admin.actions.edit'), '✎', () => setEditingNoteLinkId(block.id), { className: 'admin-nw-card-edit' })}
+                </div>
+            ),
+            bodyClassName: 'is-centered',
+        });
+    };
+
+    const renderText = () =>
+        renderShell({
+            body: (
+                <div
+                    className={`admin-note-text-editor${readOnly ? ' is-readonly' : ''}`}
+                    contentEditable={!readOnly}
+                    suppressContentEditableWarning
+                    ref={(element) => {
+                        if (!element || (!readOnly && document.activeElement === element)) return;
+                        const html = getTextEditorHtml(block.text);
+                        if (element.innerHTML !== html) element.innerHTML = html;
+                    }}
+                    data-text-editor-id={block.id}
+                    onFocus={readOnly ? undefined : () => {
+                        setActiveTextBlockId?.(block.id);
+                        saveTextSelection?.(block.id);
+                    }}
+                    onKeyUp={readOnly ? undefined : saveTextSelection}
+                    onMouseUp={readOnly ? undefined : saveTextSelection}
+                    onInput={readOnly ? undefined : (event) => set({ text: event.currentTarget.innerHTML })}
+                    role="textbox"
+                    aria-label={typeName}
+                    data-placeholder={readOnly ? '' : blockPlaceholder}
+                />
+            ),
+        });
+
+    const renderQuote = () =>
+        renderShell({
+            body: readOnly ? (
+                <blockquote className="admin-nw-quote-text">{block.text}</blockquote>
+            ) : (
+                <textarea
+                    className="admin-nw-quote-text"
+                    value={block.text || ''}
+                    placeholder={blockPlaceholder}
+                    aria-label={typeName}
+                    onChange={(event) => set({ text: event.target.value })}
+                />
+            ),
+            bodyClassName: 'is-scroll',
+            footer: readOnly ? (
+                String(block.author || '').trim() ? <cite className="admin-nw-quote-author">— {block.author}</cite> : null
+            ) : (
+                <label className="admin-nw-quote-author">
+                    <span aria-hidden="true">—</span>
+                    <input
+                        value={block.author || ''}
+                        placeholder={t('admin.notesSection.widgetsDetail.authorship')}
+                        aria-label={t('admin.notesSection.widgetsDetail.authorship')}
+                        onChange={(event) => set({ author: event.target.value })}
+                    />
+                </label>
+            ),
+        });
+
+    const renderImage = () => {
+        const isEditing = !readOnly && editingImageId === block.id;
+        if (isEditing) {
+            return (
+                <div
+                    className="admin-nw admin-nw-type-image"
+                    onBlur={(event) => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setEditingImageId(null);
+                    }}
+                >
+                    <div className="admin-nw-body admin-nw-stack is-centered">
+                        <label className="admin-nw-field">
+                            <span>{t('admin.notesSection.widgetsDetail.imageUrl')}</span>
+                            <input
+                                autoFocus
+                                className="admin-nw-input"
+                                type="url"
+                                value={block.url || ''}
+                                placeholder="https://example.com/image.jpg"
+                                aria-label={t('admin.ui.noteWidgets.imageUrl')}
+                                onChange={(event) => {
+                                    setImageErrors((current) => ({ ...current, [block.id]: false }));
+                                    set({ url: event.target.value });
+                                }}
+                            />
+                        </label>
+                        <label className="admin-nw-field">
+                            <span>{t('admin.notesSection.widgetsDetail.caption')}</span>
+                            <input
+                                className="admin-nw-input"
+                                value={block.alt || ''}
+                                placeholder={t('admin.notesSection.widgetsDetail.caption')}
+                                aria-label={t('admin.ui.noteWidgets.imageLabel')}
+                                onChange={(event) => set({ alt: event.target.value })}
+                            />
+                        </label>
+                    </div>
+                </div>
+            );
+        }
+        const showImage = block.url && !imageErrors[block.id];
+        return renderShell({
+            actions: readOnly ? null : iconButton(t('admin.actions.edit'), '✎', () => setEditingImageId(block.id), { className: 'admin-nw-hover-only' }),
+            className: 'has-floating-actions',
+            body: (
+                <div
+                    className="admin-note-image-display"
+                    role={readOnly ? undefined : 'button'}
+                    tabIndex={readOnly ? undefined : '0'}
+                    onDoubleClick={readOnly ? undefined : () => setEditingImageId(block.id)}
+                    onKeyDown={readOnly ? undefined : (event) => {
+                        if (event.key === 'Enter') setEditingImageId(block.id);
+                    }}
+                    aria-label={readOnly ? undefined : `${typeName}; ${t('admin.notesSection.widgetsDetail.doubleClickToEdit')}`}
+                >
+                    {showImage ? (
+                        <img
+                            src={block.url}
+                            alt={block.alt || typeName}
+                            referrerPolicy="no-referrer"
+                            onLoad={() => setImageErrors((current) => (current[block.id] ? { ...current, [block.id]: false } : current))}
+                            onError={() => setImageErrors((current) => ({ ...current, [block.id]: true }))}
+                        />
+                    ) : (
+                        emptyHint(
+                            imageErrors[block.id]
+                                ? t('admin.notesSection.widgetsDetail.couldNotLoadImage')
+                                : readOnly
+                                    ? typeName
+                                    : t('admin.notesSection.widgetsDetail.doubleClickToAddImage')
+                        )
+                    )}
+                </div>
+            ),
+            footer: String(block.alt || '').trim() ? <figcaption className="admin-nw-caption is-center">{block.alt}</figcaption> : null,
+        });
+    };
+
+    const renderCode = () => {
+        const language = block.language || 'plain';
+        return renderShell({
+            title: renderTitle(t('admin.notesSection.widgetsDetail.codeTitle')),
+            actions: readOnly ? (
+                language !== 'plain' ? <span className="admin-nw-meta">{t(`admin.notesSection.codeLanguages.${language}`)}</span> : null
+            ) : (
+                <select
+                    className="admin-nw-select"
+                    value={language}
+                    aria-label={t('admin.ui.noteWidgets.codeLanguage')}
+                    onChange={(event) => set({ language: event.target.value })}
+                >
+                    {CODE_LANGUAGES.map((value) => (
+                        <option key={value} value={value}>
+                            {t(`admin.notesSection.codeLanguages.${value}`)}
+                        </option>
+                    ))}
+                </select>
+            ),
+            body: (
+                <div className="admin-note-code-editor">
+                    <pre className="admin-note-code-highlight" aria-hidden={!readOnly}>
+                        <code dangerouslySetInnerHTML={{ __html: `${highlightCode(block.text, language)}\n` }} />
+                    </pre>
+                    {!readOnly && (
+                        <textarea
+                            value={block.text || ''}
+                            placeholder={blockPlaceholder}
+                            aria-label={typeName}
+                            spellCheck="false"
+                            onChange={(event) => set({ text: event.target.value })}
+                            onKeyDown={(event) => {
+                                // Tab inserts four spaces instead of leaving the editor.
+                                if (event.key !== 'Tab' || event.shiftKey) return;
+                                event.preventDefault();
+                                const el = event.currentTarget;
+                                const { selectionStart, selectionEnd, value } = el;
+                                const next = `${value.slice(0, selectionStart)}    ${value.slice(selectionEnd)}`;
+                                set({ text: next });
+                                window.requestAnimationFrame(() => el.setSelectionRange(selectionStart + 4, selectionStart + 4));
+                            }}
+                            onScroll={(event) => {
+                                const highlight = event.currentTarget.previousElementSibling;
+                                if (!highlight) return;
+                                highlight.scrollTop = event.currentTarget.scrollTop;
+                                highlight.scrollLeft = event.currentTarget.scrollLeft;
+                            }}
+                        />
+                    )}
+                </div>
+            ),
+        });
+    };
+
+    const renderTable = () => {
+        const rows = Array.isArray(block.rows) && block.rows.length ? block.rows : [['', ''], ['', '']];
+        const columnCount = Math.max(1, rows[0]?.length || 1);
+        const setRows = (nextRows, extra = {}) => set({ rows: nextRows, ...extra });
+        const changeColumns = (count) => {
+            const next = Math.max(1, Math.min(8, count));
+            setRows(rows.map((row) => Array.from({ length: next }, (_, idx) => row[idx] || '')));
+        };
+        const changeRows = (count) => {
+            const next = Math.max(2, Math.min(40, count));
+            const nextRows = Array.from({ length: next }, (_, idx) => rows[idx] || Array.from({ length: columnCount }, () => ''));
+            // Grow the widget with the table so new rows are never hidden.
+            const neededHeight = next + 2;
+            setRows(nextRows, (block.height || type.height || 4) < neededHeight ? { height: Math.min(30, neededHeight) } : {});
+        };
+        const stepper = (labelKey, value, onMinus, onPlus, minusLabel, plusLabel, min, max) => (
+            <span className="admin-nw-stepper">
+                <span className="admin-nw-stepper-label">{t(labelKey)}</span>
+                {iconButton(t(minusLabel), '−', onMinus, { disabled: value <= min })}
+                <strong>{formatNumber(value)}</strong>
+                {iconButton(t(plusLabel), '+', onPlus, { disabled: value >= max })}
+            </span>
+        );
+        return renderShell({
+            title: renderTitle(t('admin.notesSection.widgetsDetail.tableTitle')),
+            actions: readOnly ? null : (
+                <>
+                    {stepper('admin.notesSection.widgetsDetail.columns', columnCount, () => changeColumns(columnCount - 1), () => changeColumns(columnCount + 1), 'admin.notesSection.widgetsDetail.removeColumn', 'admin.notesSection.widgetsDetail.addColumn', 1, 8)}
+                    {stepper('admin.notesSection.widgetsDetail.rows', rows.length, () => changeRows(rows.length - 1), () => changeRows(rows.length + 1), 'admin.notesSection.widgetsDetail.removeRow', 'admin.notesSection.widgetsDetail.addRow', 2, 40)}
+                </>
+            ),
+            body: (
+                <table className="admin-nw-table">
+                    <tbody>
+                        {rows.map((row, rowIndex) => (
+                            <tr key={`${block.id}-${rowIndex}`} className={rowIndex === 0 ? 'is-header' : ''}>
+                                {row.map((cell, cellIndex) => (
+                                    <td key={`${block.id}-${rowIndex}-${cellIndex}`}>
+                                        {readOnly ? (
+                                            <span>{cell}</span>
+                                        ) : (
+                                            <input
+                                                value={cell || ''}
+                                                aria-label={`${t('admin.notesSection.widgetsDetail.rows')} ${formatNumber(rowIndex + 1)}, ${t('admin.notesSection.widgetsDetail.columns')} ${formatNumber(cellIndex + 1)}`}
+                                                onChange={(event) => {
+                                                    const next = rows.map((currentRow) => [...currentRow]);
+                                                    next[rowIndex][cellIndex] = event.target.value;
+                                                    setRows(next);
+                                                }}
+                                            />
+                                        )}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            ),
+            bodyClassName: 'is-scroll',
+        });
+    };
+
+    const renderTimeline = () => {
+        const events = Array.isArray(block.timelineEvents) ? block.timelineEvents : [];
+        const visible = readOnly ? events.filter((ev) => ev && (ev.title || ev.date || ev.desc)) : events;
+        const writeEvents = (next) => set({ timelineEvents: next });
+        const updateEvent = (idx, changes) => writeEvents(events.map((ev, i) => (i === idx ? { ...ev, ...changes } : ev)));
+        const addEvent = () =>
+            writeEvents([...events, { id: newItemId('m'), date: '', title: '', desc: '', status: 'pending' }]);
+        return renderShell({
+            title: renderTitle(blockPlaceholder),
+            actions: readOnly || !events.length ? null : iconButton(t('admin.notesSection.widgetsDetail.addMilestone'), '+', addEvent),
+            body: visible.length ? (
+                <ol className="admin-nw-timeline">
+                    {visible.map((ev, evIdx) => {
+                        const status = TIMELINE_STATUS_CYCLE[ev.status] ? ev.status : 'pending';
+                        const statusLabel = t(`admin.notesSection.widgetsDetail.${TIMELINE_STATUS_LABEL[status]}`);
+                        return (
+                            <li key={ev.id || evIdx} className={`admin-nw-milestone is-${status}`}>
+                                <div className="admin-nw-milestone-rail">
+                                    <button
+                                        type="button"
+                                        className="admin-nw-milestone-node"
+                                        disabled={readOnly}
+                                        onClick={() => updateEvent(evIdx, { status: TIMELINE_STATUS_CYCLE[status] })}
+                                        title={`${statusLabel}${readOnly ? '' : ` · ${t('admin.notesSection.widgetsDetail.changeMilestoneStatus')}`}`}
+                                        aria-label={`${t('admin.notesSection.widgetsDetail.changeMilestoneStatus')}: ${statusLabel}`}
+                                    >
+                                        {status === 'completed' ? '✓' : status === 'in-progress' ? '◐' : formatNumber(evIdx + 1)}
+                                    </button>
+                                </div>
+                                <div className="admin-nw-milestone-card">
+                                    {readOnly ? (
+                                        <>
+                                            {ev.date && <span className="admin-nw-caption">{ev.date}</span>}
+                                            {ev.title && <strong className="admin-nw-milestone-title">{ev.title}</strong>}
+                                            {ev.desc && <p className="admin-nw-milestone-desc">{ev.desc}</p>}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="admin-nw-milestone-top">
+                                                <input
+                                                    className="admin-nw-caption-input"
+                                                    value={ev.date || ''}
+                                                    placeholder={t('admin.notesSection.widgetsDetail.milestoneWhen')}
+                                                    aria-label={t('admin.notesSection.widgetsDetail.milestoneWhen')}
+                                                    onChange={(e) => updateEvent(evIdx, { date: e.target.value })}
+                                                />
+                                                {iconButton(t('admin.notesSection.widgetsDetail.removeMilestone'), '×', () =>
+                                                    writeEvents(events.filter((_, i) => i !== evIdx)),
+                                                    { className: 'admin-nw-item-remove' }
+                                                )}
+                                            </div>
+                                            <input
+                                                className="admin-nw-milestone-title"
+                                                value={ev.title || ''}
+                                                placeholder={t('admin.notesSection.widgetsDetail.milestoneTitle')}
+                                                aria-label={t('admin.notesSection.widgetsDetail.milestoneTitle')}
+                                                onChange={(e) => updateEvent(evIdx, { title: e.target.value })}
+                                            />
+                                            <textarea
+                                                className="admin-nw-milestone-desc"
+                                                value={ev.desc || ''}
+                                                placeholder={t('admin.notesSection.widgetsDetail.milestoneNotes')}
+                                                aria-label={t('admin.notesSection.widgetsDetail.milestoneNotes')}
+                                                rows={2}
+                                                onChange={(e) => updateEvent(evIdx, { desc: e.target.value })}
+                                            />
+                                        </>
+                                    )}
+                                </div>
+                            </li>
+                        );
+                    })}
+                </ol>
+            ) : readOnly ? (
+                emptyHint('—')
+            ) : (
+                <button type="button" className="admin-nw-btn" onClick={addEvent}>
+                    + {t('admin.notesSection.widgetsDetail.addMilestone')}
+                </button>
+            ),
+            bodyClassName: visible.length ? 'is-scroll-x' : 'is-centered',
+        });
+    };
+
+    const renderCallout = () => {
+        const variant = CALLOUT_VARIANTS[block.calloutType] ? block.calloutType : 'info';
+        return renderShell({
+            title: renderTitle(t('admin.notesSection.widgetsDetail.calloutLabel')),
+            actions: readOnly ? null : (
+                <select
+                    className="admin-nw-select"
+                    value={variant}
+                    aria-label={t('admin.ui.noteWidgets.calloutType')}
+                    onChange={(event) => set({ calloutType: event.target.value })}
+                >
+                    {Object.keys(CALLOUT_VARIANTS).map((variantKey) => (
+                        <option key={variantKey} value={variantKey}>
+                            {t(`admin.notesSection.calloutTypes.${variantKey}`)}
+                        </option>
+                    ))}
+                </select>
+            ),
+            body: (
+                <div className="admin-nw-callout">
+                    <span className={`admin-nw-callout-icon is-${variant}`} aria-hidden="true">
+                        <CalloutIcon type={variant} size={16} />
+                    </span>
+                    {readOnly ? (
+                        <div className="admin-nw-callout-text">{block.text || ''}</div>
+                    ) : (
+                        <textarea
+                            className="admin-nw-callout-text"
+                            value={block.text || ''}
+                            placeholder={blockPlaceholder}
+                            aria-label={typeName}
+                            onChange={(event) => set({ text: event.target.value })}
+                        />
+                    )}
+                </div>
+            ),
+            bodyClassName: 'is-scroll',
+        });
+    };
+
+    const renderHeading = () => (
+        <div className="admin-nw admin-nw-type-heading admin-note-heading-wrap">
+            {readOnly ? (
+                <h2 className="admin-note-heading-display">{block.text || block.label || ''}</h2>
+            ) : (
+                <textarea
+                    className="admin-note-heading-input"
+                    value={block.text || block.label || ''}
+                    onChange={(event) => set({ text: fitTextareaValue(event) })}
+                    placeholder={blockPlaceholder}
+                    aria-label={typeName}
+                    rows={1}
+                />
+            )}
+        </div>
+    );
+
+    const renderFallback = () =>
+        renderShell({
+            body: readOnly ? (
+                <div className="admin-nw-callout-text">{block.text}</div>
+            ) : (
+                <textarea
+                    className="admin-nw-callout-text"
+                    value={block.text || ''}
+                    onChange={(event) => set({ text: event.target.value })}
+                    placeholder={blockPlaceholder}
+                    aria-label={typeName}
+                />
+            ),
+            bodyClassName: 'is-scroll',
+        });
+
+    const renderers = {
+        divider: () => <hr />,
+        counter: renderCounter,
+        picker: renderPicker,
+        progress: renderProgress,
+        link: renderLink,
+        date: renderDate,
+        list: renderList,
+        todo: renderTodo,
+        habit: renderHabit,
+        status: renderStatus,
+        countdown: renderCountdown,
+        rating: renderRating,
+        flashcards: renderFlashcards,
+        chart: renderChartWidget,
+        equation: renderEquationWidget,
+        note_link: renderNoteLink,
+        text: renderText,
+        quote: renderQuote,
+        image: renderImage,
+        code: renderCode,
+        table: renderTable,
+        timeline: renderTimeline,
+        callout: renderCallout,
+        heading: renderHeading,
+    };
+
+    // Double-clicking the resize handle sets the widget's height to fit what it holds.
+    const fitHeightToContent = (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const blockEl = event.currentTarget.closest('.admin-note-block');
+        const shell = blockEl?.querySelector('.admin-nw');
+        const board = blockEl?.parentElement;
+        if (!blockEl || !shell || !board) return;
+        const scrollers = shell.querySelectorAll('.admin-nw-body, .admin-note-code-editor, .admin-note-code-editor textarea');
+        const saved = [];
+        const prevShellHeight = shell.style.height;
+        const prevShellAlign = shell.style.alignSelf;
+        // The card stretches its content to the current height; measure it unstretched.
+        shell.style.height = 'auto';
+        shell.style.alignSelf = 'flex-start';
+        scrollers.forEach((el) => {
+            saved.push([el, el.style.flex, el.style.height, el.style.overflow]);
+            el.style.flex = '0 0 auto';
+            el.style.height = 'auto';
+            el.style.overflow = 'visible';
+        });
+        const textareas = shell.querySelectorAll('textarea');
+        const savedTextareas = [];
+        textareas.forEach((el) => {
+            savedTextareas.push([el, el.style.height]);
+            el.style.height = 'auto';
+            el.style.height = `${el.scrollHeight}px`;
+        });
+        const blockStyles = window.getComputedStyle(blockEl);
+        const chrome =
+            (parseFloat(blockStyles.paddingTop) || 0) +
+            (parseFloat(blockStyles.paddingBottom) || 0) +
+            (parseFloat(blockStyles.borderTopWidth) || 0) +
+            (parseFloat(blockStyles.borderBottomWidth) || 0);
+        const needed = shell.scrollHeight + chrome;
+        shell.style.height = prevShellHeight;
+        shell.style.alignSelf = prevShellAlign;
+        saved.forEach(([el, flex, height, overflow]) => {
+            el.style.flex = flex;
+            el.style.height = height;
+            el.style.overflow = overflow;
+        });
+        savedTextareas.forEach(([el, height]) => {
+            el.style.height = height;
+        });
+        const boardStyles = window.getComputedStyle(board);
+        const rowGap = parseFloat(boardStyles.rowGap) || 10;
+        const rows = Math.max(2, Math.min(30, Math.ceil((needed + rowGap) / (38 + rowGap))));
+        if (rows !== block.height) set({ height: rows });
+    };
+
+    if (readOnly && isWidgetEmpty(block)) return null;
 
     const span = normalizeBlockSpan(block.span, block.type);
     const col = Math.max(1, Math.min(position.col || 1, 13 - span));
-    const height = Math.max(
-        1,
-        block.height ||
-            type.height ||
-            type.defaultHeight ||
-            4
-    );
+    const height = Math.max(1, block.height || type.height || type.defaultHeight || 4);
 
     return (
         <div
             className={`admin-note-block admin-note-block-${block.type}${
                 statusKey ? ` admin-note-status-${statusKey}` : ''
             }${
-                block.type === 'callout'
-                    ? ` admin-note-callout-block-${block.calloutType || 'info'}`
-                    : ''
-            }${
-                draggingBlockId === block.id ? ' is-dragging' : ''
-            }${isGrouped ? ' is-grouped' : ''
-            }${readOnly ? ' is-readonly' : ''}`}
+                block.type === 'callout' ? ` admin-note-callout-block-${CALLOUT_VARIANTS[block.calloutType] ? block.calloutType : 'info'}` : ''
+            }${draggingBlockId === block.id ? ' is-dragging' : ''}${isGrouped ? ' is-grouped' : ''}${readOnly ? ' is-readonly' : ''}`}
             key={block.id}
             data-block-id={block.id}
             style={{
@@ -501,992 +1847,7 @@ export const NoteBlock = ({
                 </span>
             )}
 
-            {block.type === 'divider' ? (
-                <hr />
-            ) : block.type === 'counter' ? (
-                <div className="admin-note-counter-wrap">
-                    {readOnly ? (
-                        block.label && <div className="admin-note-widget-label-static">{block.label}</div>
-                    ) : (
-                        <input
-                            value={block.label}
-                            placeholder={blockPlaceholder}
-                            aria-label={t('admin.notesSection.placeholders.counter')}
-                            onChange={(event) => updateBlock?.(block.id, { label: event.target.value })}
-                        />
-                    )}
-                    <div className="admin-note-counter-main" aria-label={t('admin.ui.noteWidgets.counterControls')}>
-                        {!readOnly && (
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    updateBlock?.(block.id, {
-                                        counterValue: (block.counterValue || 0) - (block.counterStep || 1),
-                                    })
-                                }
-                                aria-label={t('admin.ui.noteWidgets.decreaseCounter')}
-                            >
-                                -
-                            </button>
-                        )}
-                        <div className="admin-note-counter-value" aria-live="polite">
-                            {formatNumber(block.counterValue ?? 0)}
-                        </div>
-                        {!readOnly && (
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    updateBlock?.(block.id, {
-                                        counterValue: (block.counterValue || 0) + (block.counterStep || 1),
-                                    })
-                                }
-                                aria-label={t('admin.ui.noteWidgets.increaseCounter')}
-                            >
-                                +
-                            </button>
-                        )}
-                    </div>
-                    {!readOnly && (
-                        <div className="admin-note-counter-controls">
-                            <div className="admin-note-counter-adjust">
-                                <label className="admin-note-counter-step">
-                                    <span>{t('admin.notesSection.widgetsDetail.stepSize')}</span>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        value={block.counterStep || 1}
-                                        aria-label={t('admin.ui.noteWidgets.counterStepSize')}
-                                        onChange={(event) =>
-                                            updateBlock?.(block.id, {
-                                                counterStep: Math.max(1, Number(event.target.value) || 1),
-                                            })
-                                        }
-                                    />
-                                </label>
-                            </div>
-                            <button
-                                type="button"
-                                className="admin-note-counter-reset"
-                                onClick={() => updateBlock?.(block.id, { counterValue: 0 })}
-                                aria-label={t('admin.notesSection.widgetsDetail.reset')}
-                            >
-                                {t('admin.notesSection.widgetsDetail.reset')}
-                            </button>
-                        </div>
-                    )}
-                </div>
-            ) : block.type === 'picker' ? (
-                <div className="admin-note-picker-wrap">
-                    <input
-                        value={block.label}
-                        placeholder={blockPlaceholder}
-                        aria-label={t('admin.notesSection.placeholders.picker')}
-                        onChange={(event) => updateBlock(block.id, { label: event.target.value })}
-                    />
-                    <label className="admin-note-picker-field">
-                        <span>{t('admin.notesSection.widgetsDetail.options')}</span>
-                        <textarea
-                            value={block.pickerOptions || ''}
-                            placeholder={t('admin.notesSection.widgetsDetail.oneOptionPerLine')}
-                            aria-label={t('admin.ui.noteWidgets.pickerOptions')}
-                            onChange={(event) =>
-                                updateBlock(block.id, { pickerOptions: event.target.value })
-                            }
-                        />
-                    </label>
-                    <div className="admin-note-picker-result-label">{t('admin.notesSection.widgetsDetail.result')}</div>
-                    <div className="admin-note-picker-result">
-                        <span aria-live="polite">{block.pickerChoice || t('admin.notesSection.widgetsDetail.noChoiceYet')}</span>
-                        <button
-                            type="button"
-                            className="admin-note-picker-choice"
-                            onClick={() => {
-                                const options = String(block.pickerOptions || '')
-                                    .split('\n')
-                                    .map((opt) => opt.trim())
-                                    .filter(Boolean);
-                                if (!options.length) return;
-                                updateBlock(block.id, {
-                                    pickerChoice: options[Math.floor(Math.random() * options.length)],
-                                });
-                            }}
-                        >
-                            {t('admin.notesSection.widgetsDetail.pick')}
-                        </button>
-                    </div>
-                </div>
-            ) : block.type === 'progress' ? (
-                <div className="admin-note-progress-wrap">
-                    <div className="admin-note-progress-header">
-                        {readOnly ? (
-                            <span className="admin-note-widget-label-static">{block.label || t('admin.notesSection.blockTypes.progress')}</span>
-                        ) : (
-                            <input
-                                value={block.label}
-                                placeholder={blockPlaceholder}
-                                aria-label={t('admin.notesSection.placeholders.progress')}
-                                onChange={(event) => updateBlock?.(block.id, { label: event.target.value })}
-                            />
-                        )}
-                        {readOnly ? (
-                            <span className="admin-note-progress-val">{formatNumber(block.value || 0)}%</span>
-                        ) : (
-                            <>
-                                <input
-                                    className="admin-note-progress-value"
-                                    type="number"
-                                    min="0"
-                                    max="100"
-                                    value={block.value}
-                                    aria-label={t('admin.ui.noteWidgets.progressPercentage')}
-                                    onChange={(event) =>
-                                        updateBlock?.(block.id, {
-                                            value: Math.max(0, Math.min(100, Number(event.target.value) || 0)),
-                                        })
-                                    }
-                                />
-                                <span>%</span>
-                            </>
-                        )}
-                    </div>
-                    <progress
-                        max="100"
-                        value={block.value}
-                        aria-label={`${block.label || t('admin.notesSection.blockTypes.progress')}: ${formatNumber(block.value)}%`}
-                    />
-                </div>
-            ) : block.type === 'link' ? (
-                <div
-                    className="admin-note-link-wrap"
-                    onBlur={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget)) setEditingLinkId(null);
-                    }}
-                >
-                    {(block.label || block.url) && editingLinkId !== block.id ? (
-                        <div
-                            className="admin-note-link-compact"
-                            onClick={(event) => handleLinkPreviewClick(event, block.url)}
-                            onDoubleClick={(event) => {
-                                event.stopPropagation();
-                                window.clearTimeout(linkClickTimerRef.current);
-                                setEditingLinkId(block.id);
-                            }}
-                            title={t('admin.notesSection.widgetsDetail.openLinkOrEdit')}
-                        >
-                            <span className="admin-note-link-icon" aria-hidden="true">
-                                ↗
-                            </span>
-                            <div className="admin-note-link-details">
-                                <a
-                                    className="admin-note-link-preview"
-                                    href={getLinkHref(block.url)}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    onClick={(event) => handleLinkPreviewClick(event, block.url)}
-                                    title={block.label || block.url}
-                                >
-                                    {block.label || block.url}
-                                </a>
-                                {block.url && (
-                                    <span className="admin-note-link-url-preview">
-                                        {block.url}
-                                    </span>
-                                )}
-                            </div>
-                        </div>
-                    ) : (
-                        <>
-                            <input
-                                value={block.label}
-                                placeholder={blockPlaceholder}
-                                aria-label={t('admin.notesSection.placeholders.link')}
-                                onChange={(event) => {
-                                    setEditingLinkId(block.id);
-                                    updateBlock(block.id, { label: event.target.value });
-                                }}
-                            />
-                            <input
-                                value={block.url}
-                                placeholder="https://example.com"
-                                aria-label={t('admin.ui.noteWidgets.linkUrl')}
-                                onChange={(event) => {
-                                    setEditingLinkId(block.id);
-                                    updateBlock(block.id, { url: event.target.value });
-                                }}
-                            />
-                        </>
-                    )}
-                </div>
-            ) : block.type === 'date' ? (
-                <div className="admin-note-date-wrap">
-                    <input
-                        value={block.label}
-                        placeholder={blockPlaceholder}
-                        aria-label={t('admin.notesSection.placeholders.date')}
-                        onChange={(event) => updateBlock(block.id, { label: event.target.value })}
-                    />
-                    <input
-                        type="date"
-                        value={block.date}
-                        aria-label={t('admin.ui.noteWidgets.noteDate')}
-                        onChange={(event) => updateBlock(block.id, { date: event.target.value })}
-                    />
-                </div>
-            ) : block.type === 'list' ? (
-                renderListWidget()
-            ) : block.type === 'habit' ? (
-                <div className="admin-note-habit-wrap">
-                    <div className="admin-note-habit-header">
-                        <input
-                            value={block.label}
-                            placeholder={blockPlaceholder}
-                            aria-label={t('admin.notesSection.placeholders.habit')}
-                            onChange={(event) => updateBlock(block.id, { label: event.target.value })}
-                        />
-                        <input
-                            type="month"
-                            value={block.habitMonth || getCurrentMonthValue()}
-                            aria-label={t('admin.ui.noteWidgets.habitMonth')}
-                            onChange={(event) => updateBlock(block.id, { habitMonth: event.target.value })}
-                        />
-                    </div>
-                    <div className="admin-note-habit-weekdays" aria-hidden="true">
-                        {['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((dayKey) => (
-                            <span key={dayKey}>{t(`admin.todoSection.modal.weekdays.${dayKey}`)}</span>
-                        ))}
-                    </div>
-                    <div className="admin-note-habit-calendar" aria-label={t('admin.ui.noteWidgets.habitCalendar')}>
-                        {getHabitCalendarDays(block.habitMonth).map((day, dayIndex) => {
-                            if (!day)
-                                return <span className="admin-note-habit-blank" key={`blank-${dayIndex}`} />;
-                            const completionKey = `${
-                                block.habitMonth || getCurrentMonthValue()
-                            }-${String(day).padStart(2, '0')}`;
-                            const completed = Boolean(block.habitCompletions?.[completionKey]);
-                            return (
-                                <button
-                                    type="button"
-                                    key={completionKey}
-                                    className={completed ? 'active' : ''}
-                                    title={completionKey}
-                                    onClick={() =>
-                                        updateBlock(block.id, {
-                                            habitCompletions: {
-                                                ...(block.habitCompletions || {}),
-                                                [completionKey]: !completed,
-                                            },
-                                        })
-                                    }
-                                    aria-label={`${completionKey}: ${completed ? 'complete' : 'incomplete'}`}
-                                >
-                                    {formatNumber(day)}
-                                </button>
-                            );
-                        })}
-                    </div>
-                    <span className="admin-note-habit-progress">
-                        {formatNumber(
-                            Object.entries(block.habitCompletions || {}).filter(
-                                ([date, completed]) =>
-                                    date.startsWith(`${block.habitMonth || getCurrentMonthValue()}-`) &&
-                                    completed
-                            ).length
-                        )}{' '}
-                        {t('admin.notesSection.widgetsDetail.daysComplete')}
-                    </span>
-                </div>
-            ) : block.type === 'status' ? (
-                <div className={`admin-note-status-wrap admin-note-status-wrap-${statusKey}`}>
-                    <input
-                        value={block.label}
-                        placeholder={blockPlaceholder}
-                        aria-label={t('admin.notesSection.placeholders.status')}
-                        onChange={(event) => updateBlock(block.id, { label: event.target.value })}
-                    />
-                    <select
-                        value={block.status || 'In progress'}
-                        aria-label={t('admin.notesSection.placeholders.status')}
-                        onChange={(event) => updateBlock(block.id, { status: event.target.value })}
-                    >
-                        <option value="Not started">{t('admin.notesSection.widgetsDetail.notStarted')}</option>
-                        <option value="In progress">{t('admin.notesSection.widgetsDetail.inProgress')}</option>
-                        <option value="Blocked">{t('admin.notesSection.widgetsDetail.blocked')}</option>
-                        <option value="Done">{t('admin.notesSection.widgetsDetail.done')}</option>
-                    </select>
-                </div>
-            ) : block.type === 'countdown' ? (
-                <div className="admin-note-countdown-wrap">
-                    <input
-                        value={block.label}
-                        placeholder={blockPlaceholder}
-                        aria-label={t('admin.notesSection.placeholders.countdown')}
-                        onChange={(event) => updateBlock(block.id, { label: event.target.value })}
-                    />
-                    <input
-                        type="datetime-local"
-                        value={block.dateTime}
-                        aria-label={t('admin.ui.noteWidgets.countdownDateAndTime')}
-                        onFocus={unlockCountdownAudio}
-                        onChange={(event) => updateBlock(block.id, { dateTime: event.target.value })}
-                    />
-                    {getCountdownParts(block.dateTime) ? (
-                        <strong className="admin-note-countdown-value">
-                            {getCountdownParts(block.dateTime).days > 0 ? `${formatNumber(getCountdownParts(block.dateTime).days)}d ` : ''}
-                            {formatNumber(getCountdownParts(block.dateTime).hours)}:
-                            {formatNumber(getCountdownParts(block.dateTime).minutes)}:
-                            {formatNumber(getCountdownParts(block.dateTime).seconds)}
-                        </strong>
-                    ) : (
-                        <strong>{t('admin.notesSection.widgetsDetail.chooseDateTime')}</strong>
-                    )}
-                </div>
-            ) : block.type === 'rating' ? (
-                <div className="admin-note-rating-wrap">
-                    <input
-                        value={block.label}
-                        placeholder={blockPlaceholder}
-                        aria-label={t('admin.notesSection.placeholders.rating')}
-                        onChange={(event) => updateBlock(block.id, { label: event.target.value })}
-                    />
-                    {renderStars()}
-                </div>
-            ) : block.type === 'flashcards' ? (
-                <div className="admin-note-flashcard-wrap">
-                    <div className="admin-note-flashcard-controls" aria-label={t('admin.ui.noteWidgets.flashcardControls')}>
-                        <input
-                            className="admin-note-flashcard-title"
-                            value={block.label}
-                            placeholder={t('admin.notesSection.widgetsDetail.flashcardTitle')}
-                            aria-label={t('admin.notesSection.widgetsDetail.flashcardTitle')}
-                            onChange={(event) => updateBlock(block.id, { label: event.target.value })}
-                        />
-                        <span className="admin-note-table-label">
-                            {t('admin.notesSection.widgetsDetail.card')} {formatNumber((block.cardIndex || 0) + 1)} {t('admin.notesSection.widgetsDetail.of')} {formatNumber(getFlashcards(block).length)}
-                        </span>
-                        <button
-                            type="button"
-                            onClick={() =>
-                                updateBlock(block.id, {
-                                    cardIndex: Math.max(0, (block.cardIndex || 0) - 1),
-                                    flipped: false,
-                                })
-                            }
-                            disabled={!block.cardIndex}
-                            aria-label={t('admin.notesSection.widgetsDetail.previous')}
-                            title={t('admin.notesSection.widgetsDetail.previous')}
-                        >
-                            {t('admin.notesSection.widgetsDetail.previous')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() =>
-                                updateBlock(block.id, {
-                                    cardIndex: Math.min(getFlashcards(block).length - 1, (block.cardIndex || 0) + 1),
-                                    flipped: false,
-                                })
-                            }
-                            disabled={(block.cardIndex || 0) === getFlashcards(block).length - 1}
-                            aria-label={t('admin.notesSection.widgetsDetail.next')}
-                            title={t('admin.notesSection.widgetsDetail.next')}
-                        >
-                            {t('admin.notesSection.widgetsDetail.next')}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={addFlashcard}
-                            aria-label={t('admin.notesSection.widgetsDetail.newCard')}
-                            title={t('admin.notesSection.widgetsDetail.newCard')}
-                        >
-                            {t('admin.notesSection.widgetsDetail.newCard')}
-                        </button>
-                    </div>
-                    {editingFlashcardId === block.id ? (
-                        <div
-                            className="admin-note-flashcard-edit"
-                            onBlur={(event) => {
-                                if (!event.currentTarget.contains(event.relatedTarget))
-                                    setEditingFlashcardId(null);
-                            }}
-                        >
-                            <label className="admin-note-flashcard-edit-field">
-                                <span>{t('admin.notesSection.widgetsDetail.front')}</span>
-                                <input
-                                    autoFocus
-                                    value={getFlashcards(block)[block.cardIndex || 0].front}
-                                    placeholder={t('admin.notesSection.placeholders.flashcards')}
-                                    aria-label={t('admin.ui.noteWidgets.flashcardFront')}
-                                    onChange={(event) => updateFlashcard({ front: event.target.value })}
-                                />
-                            </label>
-                            <label className="admin-note-flashcard-edit-field">
-                                <span>{t('admin.notesSection.widgetsDetail.back')}</span>
-                                <input
-                                    value={getFlashcards(block)[block.cardIndex || 0].back}
-                                    placeholder={t('admin.notesSection.widgetsDetail.addAnswerBelow')}
-                                    aria-label={t('admin.ui.noteWidgets.flashcardBack')}
-                                    onChange={(event) => updateFlashcard({ back: event.target.value })}
-                                />
-                            </label>
-                        </div>
-                    ) : (
-                        <div
-                            className="admin-note-flashcard"
-                            role="button"
-                            tabIndex="0"
-                            onClick={() => updateBlock(block.id, { flipped: !block.flipped })}
-                            onDoubleClick={() => setEditingFlashcardId(block.id)}
-                            onKeyDown={(event) => {
-                                if (event.key === 'Enter' || event.key === ' ') {
-                                    event.preventDefault();
-                                    updateBlock(block.id, { flipped: !block.flipped });
-                                }
-                            }}
-                            aria-label={`${t('admin.notesSection.widgetsDetail.clickToFlip')}; ${t('admin.notesSection.widgetsDetail.doubleClickToEdit')}`}
-                        >
-                            <span>
-                                {block.flipped
-                                    ? getFlashcards(block)[block.cardIndex || 0].back || t('admin.notesSection.widgetsDetail.addAnswerBelow')
-                                    : getFlashcards(block)[block.cardIndex || 0].front || blockPlaceholder}
-                            </span>
-                        </div>
-                    )}
-                </div>
-            ) : block.type === 'chart' ? (
-                <div className="admin-note-chart-wrap">
-                    <div className="admin-note-chart-heading">
-                        <label className="admin-note-chart-field">
-                            <span>{t('admin.notesSection.widgetsDetail.chartTitle')}</span>
-                            <input
-                                value={block.label}
-                                placeholder={blockPlaceholder}
-                                aria-label={t('admin.notesSection.widgetsDetail.chartTitle')}
-                                onChange={(event) => updateBlock(block.id, { label: event.target.value })}
-                            />
-                        </label>
-                        <label className="admin-note-chart-field chart-type">
-                            <span>{t('admin.notesSection.widgetsDetail.chartType')}</span>
-                            <select
-                                value={block.chartStyle || 'bar'}
-                                aria-label={t('admin.ui.noteWidgets.chartType')}
-                                onChange={(event) => updateBlock(block.id, { chartStyle: event.target.value })}
-                            >
-                                <option value="bar">{t('admin.notesSection.widgetsDetail.bar')}</option>
-                                <option value="line">{t('admin.notesSection.widgetsDetail.line')}</option>
-                                <option value="pie">{t('admin.notesSection.widgetsDetail.pie')}</option>
-                            </select>
-                        </label>
-                    </div>
-                    <div className="admin-note-chart-data-inputs">
-                        <label className="admin-note-chart-field">
-                            <span>{t('admin.notesSection.widgetsDetail.values')}</span>
-                            <input
-                                value={block.chartValues || '25, 50, 35, 70'}
-                                placeholder="25, 50, 35, 70"
-                                aria-label={t('admin.ui.noteWidgets.chartValues')}
-                                onChange={(event) => updateBlock(block.id, { chartValues: event.target.value })}
-                            />
-                        </label>
-                        <label className="admin-note-chart-field">
-                            <span>{t('admin.notesSection.widgetsDetail.categories')}</span>
-                            <input
-                                value={block.chartLabels || 'A, B, C, D'}
-                                placeholder="A, B, C, D"
-                                aria-label={t('admin.ui.noteWidgets.chartCategoryLabels')}
-                                onChange={(event) => updateBlock(block.id, { chartLabels: event.target.value })}
-                            />
-                        </label>
-                    </div>
-                    <div className="admin-note-chart-axis-inputs">
-                        <label className="admin-note-chart-field">
-                            <span>{t('admin.notesSection.widgetsDetail.xAxis')}</span>
-                            <input
-                                value={block.chartXAxis || ''}
-                                placeholder={t('admin.notesSection.widgetsDetail.category')}
-                                aria-label={t('admin.ui.noteWidgets.xAxisLabel')}
-                                onChange={(event) => updateBlock(block.id, { chartXAxis: event.target.value })}
-                            />
-                        </label>
-                        <label className="admin-note-chart-field">
-                            <span>{t('admin.notesSection.widgetsDetail.yAxis')}</span>
-                            <input
-                                value={block.chartYAxis || ''}
-                                placeholder={t('admin.notesSection.widgetsDetail.value')}
-                                aria-label={t('admin.ui.noteWidgets.yAxisLabel')}
-                                onChange={(event) => updateBlock(block.id, { chartYAxis: event.target.value })}
-                            />
-                        </label>
-                    </div>
-                    {renderChart(block, t)}
-                </div>
-            ) : block.type === 'equation' ? (
-                <div className="admin-note-equation-wrap">
-                    {editingEquationId === block.id ? (
-                        <div
-                            className="admin-note-equation-edit"
-                            onBlur={(event) => {
-                                if (!event.currentTarget.contains(event.relatedTarget)) setEditingEquationId(null);
-                            }}
-                        >
-                            <input
-                                value={block.label}
-                                placeholder={t('admin.notesSection.widgetsDetail.equationLabel')}
-                                aria-label={t('admin.notesSection.widgetsDetail.equationLabel')}
-                                onChange={(event) => updateBlock(block.id, { label: event.target.value })}
-                            />
-                            <input
-                                autoFocus
-                                value={block.text}
-                                placeholder="\frac{a}{b}"
-                                aria-label={t('admin.ui.noteWidgets.equationLatex')}
-                                onChange={(event) => updateBlock(block.id, { text: event.target.value })}
-                            />
-                        </div>
-                    ) : (
-                        <button
-                            type="button"
-                            className="admin-note-equation-display"
-                            onClick={() => setEditingEquationId(block.id)}
-                            aria-label={t('admin.notesSection.widgetsDetail.doubleClickToEdit')}
-                        >
-                            {block.label && <small>{block.label}</small>}
-                            <span dangerouslySetInnerHTML={{ __html: renderEquation(block.text) }} />
-                        </button>
-                    )}
-                </div>
-            ) : block.type === 'note_link' ? (
-                <div
-                    className="admin-note-linked-notes-wrap"
-                    onBlur={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget)) setEditingNoteLinkId(null);
-                    }}
-                >
-                    {block.linkedNote && editingNoteLinkId !== block.id ? (
-                        (() => {
-                            const linkedNote = notes.find((n) => n.id === block.linkedNote);
-                            return linkedNote ? (
-                                <div
-                                    className="admin-note-linked-note-item"
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        window.clearTimeout(linkClickTimerRef.current);
-                                        linkClickTimerRef.current = window.setTimeout(() => {
-                                            selectNote(linkedNote);
-                                        }, 250);
-                                    }}
-                                    onDoubleClick={(event) => {
-                                        event.stopPropagation();
-                                        window.clearTimeout(linkClickTimerRef.current);
-                                        setEditingNoteLinkId(block.id);
-                                    }}
-                                    title={t('admin.notesSection.widgetsDetail.openLinkedNote')}
-                                >
-                                    <span className="admin-note-link-icon" aria-hidden="true">
-                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
-                                    </span>
-                                    <div className="admin-note-linked-note-details">
-                                        <button
-                                            type="button"
-                                            className="admin-note-linked-note-link"
-                                            onClick={(event) => {
-                                                event.stopPropagation();
-                                                window.clearTimeout(linkClickTimerRef.current);
-                                                linkClickTimerRef.current = window.setTimeout(() => {
-                                                    selectNote(linkedNote);
-                                                }, 250);
-                                            }}
-                                            title={t('admin.notesSection.widgetsDetail.openLinkedNote')}
-                                        >
-                                            {linkedNote.title || t('admin.notesSection.untitledNote')}
-                                        </button>
-                                        <span className="admin-note-linked-note-meta">
-                                            {linkedNote.folder ? `/${linkedNote.folder}` : t('admin.notesSection.rootFolder')}
-                                        </span>
-                                        <span className="admin-note-linked-note-preview">
-                                            {getNotePreview(linkedNote)}
-                                        </span>
-                                    </div>
-                                </div>
-                            ) : (
-                                <div className="admin-note-linked-note-missing">
-                                    <span>{t('admin.notesSection.widgetsDetail.linkedUnavailable')}</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => updateBlock(block.id, { linkedNote: '' })}
-                                    >
-                                        {t('admin.notesSection.widgetsDetail.chooseAnother')}
-                                    </button>
-                                </div>
-                            );
-                        })()
-                    ) : (
-                        <label className="admin-note-linked-note-picker">
-                            <span>{t('admin.notesSection.widgetsDetail.linkToNote')}</span>
-                            <select
-                                className="admin-note-linked-notes-select"
-                                value={block.linkedNote || ''}
-                                onChange={(event) => {
-                                    updateBlock(block.id, { linkedNote: event.target.value });
-                                    if (event.target.value) {
-                                        setEditingNoteLinkId(null);
-                                    }
-                                }}
-                            >
-                                <option value="">{t('admin.notesSection.widgetsDetail.chooseNote')}</option>
-                                {notes
-                                    .filter((n) => n.id !== selectedId)
-                                    .map((note) => (
-                                        <option key={note.id} value={note.id}>
-                                            {note.title || t('admin.notesSection.untitledNote')}
-                                            {note.folder ? ` · /${note.folder}` : ''}
-                                        </option>
-                                    ))}
-                            </select>
-                        </label>
-                    )}
-                </div>
-            ) : block.type === 'text' ? (
-                <div className="admin-note-text-wrap">
-                    <div
-                        className={`admin-note-text-editor${readOnly ? ' is-readonly' : ''}`}
-                        contentEditable={!readOnly}
-                        suppressContentEditableWarning
-                        ref={(element) => {
-                            if (!element || (!readOnly && document.activeElement === element)) return;
-                            const html = getTextEditorHtml(block.text);
-                            if (element.innerHTML !== html) element.innerHTML = html;
-                        }}
-                        data-text-editor-id={block.id}
-                        onFocus={readOnly ? undefined : () => {
-                            setActiveTextBlockId?.(block.id);
-                            saveTextSelection?.(block.id);
-                        }}
-                        onKeyUp={readOnly ? undefined : saveTextSelection}
-                        onMouseUp={readOnly ? undefined : saveTextSelection}
-                        onInput={readOnly ? undefined : (event) => updateBlock?.(block.id, { text: event.currentTarget.innerHTML })}
-                        role="textbox"
-                        aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
-                        data-placeholder={readOnly ? '' : blockPlaceholder}
-                    />
-                </div>
-            ) : block.type === 'quote' ? (
-                <div className="admin-note-quote-wrap">
-                    <textarea
-                        value={block.text}
-                        placeholder={blockPlaceholder}
-                        aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
-                        onChange={(event) => updateBlock(block.id, { text: fitTextareaValue(event) })}
-                    />
-                    <div className={`admin-note-quote-author${block.author ? ' has-author' : ''}`}>
-                        <span className="admin-note-quote-dash" aria-hidden="true">
-                            —
-                        </span>
-                        <input
-                            value={block.author || ''}
-                            placeholder={t('admin.notesSection.widgetsDetail.authorship')}
-                            aria-label={t('admin.notesSection.widgetsDetail.authorship')}
-                            onChange={(event) => updateBlock(block.id, { author: event.target.value })}
-                        />
-                    </div>
-                </div>
-            ) : block.type === 'image' ? (
-                <div className="admin-note-image-wrap">
-                    {editingImageId === block.id ? (
-                        <div
-                            className="admin-note-image-edit"
-                            onBlur={(event) => {
-                                if (!event.currentTarget.contains(event.relatedTarget)) setEditingImageId(null);
-                            }}
-                        >
-                            <label className="admin-note-image-edit-field">
-                                <span>{t('admin.notesSection.widgetsDetail.imageUrl')}</span>
-                                <input
-                                    autoFocus
-                                    value={block.url}
-                                    placeholder="https://example.com/image.jpg"
-                                    aria-label={t('admin.ui.noteWidgets.imageUrl')}
-                                    onChange={(event) => {
-                                        setImageErrors((current) => ({ ...current, [block.id]: false }));
-                                        updateBlock(block.id, { url: event.target.value });
-                                    }}
-                                />
-                            </label>
-                            <label className="admin-note-image-edit-field">
-                                <span>{t('admin.notesSection.widgetsDetail.caption')}</span>
-                                <input
-                                    value={block.alt}
-                                    placeholder={t('admin.notesSection.widgetsDetail.caption')}
-                                    aria-label={t('admin.ui.noteWidgets.imageLabel')}
-                                    onChange={(event) => updateBlock(block.id, { alt: event.target.value })}
-                                />
-                            </label>
-                        </div>
-                    ) : (
-                        <div className="admin-note-image-view">
-                            <div
-                                className="admin-note-image-display"
-                                role="button"
-                                tabIndex="0"
-                                onDoubleClick={() => setEditingImageId(block.id)}
-                                onKeyDown={(event) => {
-                                    if (event.key === 'Enter') setEditingImageId(block.id);
-                                }}
-                                aria-label={`${t('admin.notesSection.blockTypes.image')}; ${t('admin.notesSection.widgetsDetail.doubleClickToEdit')}`}
-                            >
-                                {block.url && !imageErrors[block.id] ? (
-                                    <img
-                                        src={block.url}
-                                        alt={block.alt || t('admin.notesSection.blockTypes.image')}
-                                        referrerPolicy="no-referrer"
-                                        onLoad={() =>
-                                            setImageErrors((current) => ({
-                                                ...current,
-                                                [block.id]: false,
-                                            }))
-                                        }
-                                        onError={() =>
-                                            setImageErrors((current) => ({
-                                                ...current,
-                                                [block.id]: true,
-                                            }))
-                                        }
-                                    />
-                                ) : (
-                                    <div className="admin-note-image-placeholder">
-                                        {imageErrors[block.id]
-                                            ? t('admin.notesSection.widgetsDetail.couldNotLoadImage')
-                                            : t('admin.notesSection.widgetsDetail.doubleClickToAddImage')}
-                                    </div>
-                                )}
-                            </div>
-                            {block.alt?.trim() ? (
-                                <figcaption className="admin-note-image-label">{block.alt}</figcaption>
-                            ) : null}
-                        </div>
-                    )}
-                </div>
-            ) : block.type === 'code' ? (
-                <div className="admin-note-code-wrap">
-                    {!readOnly && (
-                        <div className="admin-note-code-controls" aria-label={t('admin.ui.noteWidgets.codeBlockControls')}>
-                            <span className="admin-note-table-label">{t('admin.notesSection.widgetsDetail.code')}</span>
-                            <select
-                                value={block.language || 'plain'}
-                                aria-label={t('admin.ui.noteWidgets.codeLanguage')}
-                                onChange={(event) => updateBlock?.(block.id, { language: event.target.value })}
-                            >
-                                {CODE_LANGUAGES.map((value) => (
-                                    <option key={value} value={value}>
-                                        {t(`admin.notesSection.codeLanguages.${value}`)}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                    <div className="admin-note-code-editor">
-                        <pre className="admin-note-code-highlight" aria-hidden={!readOnly}>
-                            <code
-                                dangerouslySetInnerHTML={{
-                                    __html: `${highlightCode(block.text, block.language || 'plain')}\n`,
-                                }}
-                            />
-                        </pre>
-                        {!readOnly && (
-                            <textarea
-                                value={block.text}
-                                placeholder={blockPlaceholder}
-                                aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
-                                spellCheck="false"
-                                onChange={(event) => updateBlock?.(block.id, { text: event.target.value })}
-                                onScroll={(event) => {
-                                    const highlight = event.currentTarget.previousElementSibling;
-                                    if (!highlight) return;
-                                    highlight.scrollTop = event.currentTarget.scrollTop;
-                                    highlight.scrollLeft = event.currentTarget.scrollLeft;
-                                }}
-                            />
-                        )}
-                    </div>
-                </div>
-            ) : block.type === 'table' ? (
-                <div className="admin-note-table-wrap">
-                    {!readOnly && (
-                        <div className="admin-note-table-controls" aria-label={t('admin.ui.noteWidgets.tableControls')}>
-                            <span className="admin-note-table-label">{t('admin.notesSection.widgetsDetail.table')}</span>
-                            <span className="admin-note-table-control-label">{t('admin.notesSection.widgetsDetail.columns')}</span>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    resizeTableColumns(block, getTableColumnCount(block) - 1, updateBlock)
-                                }
-                                disabled={getTableColumnCount(block) === 1}
-                                aria-label={t('admin.notesSection.widgetsDetail.removeColumn')}
-                                title={t('admin.notesSection.widgetsDetail.removeColumn')}
-                            >
-                                -
-                            </button>
-                            <strong>{formatNumber(getTableColumnCount(block))}</strong>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    resizeTableColumns(block, getTableColumnCount(block) + 1, updateBlock)
-                                }
-                                disabled={getTableColumnCount(block) === 8}
-                                aria-label={t('admin.notesSection.widgetsDetail.addColumn')}
-                                title={t('admin.notesSection.widgetsDetail.addColumn')}
-                            >
-                                +
-                            </button>
-                            <span className="admin-note-table-control-label">{t('admin.notesSection.widgetsDetail.rows')}</span>
-                            <button
-                                type="button"
-                                onClick={() => resizeTableRows(block, block.rows.length - 1, updateBlock)}
-                                disabled={block.rows.length === 2}
-                                aria-label={t('admin.notesSection.widgetsDetail.removeRow')}
-                                title={t('admin.notesSection.widgetsDetail.removeRow')}
-                            >
-                                -
-                            </button>
-                            <strong>{formatNumber(block.rows.length)}</strong>
-                            <button
-                                type="button"
-                                onClick={() => resizeTableRows(block, block.rows.length + 1, updateBlock)}
-                                disabled={block.rows.length === getTableRowCapacity(block)}
-                                aria-label={t('admin.notesSection.widgetsDetail.addRow')}
-                                title={t('admin.notesSection.widgetsDetail.addRow')}
-                            >
-                                +
-                            </button>
-                        </div>
-                    )}
-                    <table>
-                        <tbody>
-                            {block.rows.map((row, rowIndex) => (
-                                <tr key={`${block.id}-${rowIndex}`}>
-                                    {row.map((cell, cellIndex) => (
-                                        <td key={`${block.id}-${rowIndex}-${cellIndex}`}>
-                                            {readOnly ? (
-                                                <span className="admin-note-table-cell-static">{cell}</span>
-                                            ) : (
-                                                <input
-                                                    value={cell}
-                                                    aria-label={`${t('admin.notesSection.widgetsDetail.rows')} ${formatNumber(rowIndex + 1)}, ${t('admin.notesSection.widgetsDetail.columns')} ${formatNumber(cellIndex + 1)}`}
-                                                    placeholder={blockPlaceholder}
-                                                    onChange={(event) => {
-                                                        const rows = block.rows.map((currentRow) => [
-                                                            ...currentRow,
-                                                        ]);
-                                                        rows[rowIndex][cellIndex] = event.target.value;
-                                                        updateBlock?.(block.id, { rows });
-                                                    }}
-                                                />
-                                            )}
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </div>
-            ) : block.type === 'callout' ? (
-                <div className="admin-note-callout-wrap">
-                    {readOnly ? (
-                        block.label ? (
-                            <div className="admin-note-callout-controls is-readonly">
-                                <span className="admin-note-widget-label-static">{block.label}</span>
-                            </div>
-                        ) : null
-                    ) : (
-                        <div className="admin-note-callout-controls" aria-label={t('admin.ui.noteWidgets.calloutControls')}>
-                            <input
-                                className="admin-note-callout-label"
-                                value={block.label || ''}
-                                placeholder={t('admin.notesSection.blockTypes.callout')}
-                                aria-label={t('admin.notesSection.widgetsDetail.calloutLabel')}
-                                onChange={(event) => updateBlock?.(block.id, { label: event.target.value })}
-                            />
-                            <select
-                                className="admin-note-callout-type"
-                                value={block.calloutType || 'info'}
-                                aria-label={t('admin.ui.noteWidgets.calloutType')}
-                                onChange={(event) => updateBlock?.(block.id, { calloutType: event.target.value })}
-                            >
-                                {Object.entries(CALLOUT_VARIANTS).map(([variantKey, variantConfig]) => (
-                                    <option key={variantKey} value={variantKey}>
-                                        {t(`admin.notesSection.calloutTypes.${variantKey}`)}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                    )}
-                    <div className="admin-note-callout-body">
-                        <span className={`admin-note-callout-icon admin-note-callout-icon-${block.calloutType || 'info'}`} aria-hidden="true">
-                            <CalloutIcon type={block.calloutType || 'info'} size={16} />
-                        </span>
-                        {readOnly ? (
-                            <div className="admin-note-callout-text">{block.text || ''}</div>
-                        ) : (
-                            <textarea
-                                value={block.text || ''}
-                                placeholder={blockPlaceholder}
-                                aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
-                                onChange={(event) => updateBlock?.(block.id, { text: fitTextareaValue(event) })}
-                            />
-                        )}
-                    </div>
-                </div>
-            ) : block.type === 'heading' ? (
-                <div className="admin-note-heading-wrap">
-                    {readOnly ? (
-                        <h2 className="admin-note-heading-display">
-                            {block.text || block.label || ''}
-                        </h2>
-                    ) : (
-                        <textarea
-                            className="admin-note-heading-input"
-                            value={block.text || block.label || ''}
-                            onChange={(event) => updateBlock?.(block.id, { text: fitTextareaValue(event) })}
-                            placeholder={blockPlaceholder}
-                            aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
-                            rows={1}
-                        />
-                    )}
-                </div>
-            ) : block.type === 'todo' ? (
-                <div className="admin-note-todo-wrap">
-                    {block.label && <div className="admin-note-todo-label">{block.label}</div>}
-                    <div className="admin-note-todo-items">
-                        {(Array.isArray(block.todos) ? block.todos : [{ text: block.text, checked: block.checked }]).map((item, idx) => (
-                            <div key={item.id || idx} className={`admin-note-todo-row${item.checked ? ' is-checked' : ''}`}>
-                                <input
-                                    type="checkbox"
-                                    checked={Boolean(item.checked)}
-                                    disabled={readOnly}
-                                    onChange={readOnly ? undefined : (e) => {
-                                        const newTodos = [...(block.todos || [])];
-                                        newTodos[idx] = { ...item, checked: e.target.checked };
-                                        updateBlock?.(block.id, { todos: newTodos });
-                                    }}
-                                />
-                                <span className="admin-note-todo-text">{item.text}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            ) : (
-                readOnly ? (
-                    <div className="admin-note-static-fallback">
-                        {block.text}
-                    </div>
-                ) : (
-                    <textarea
-                        value={block.text}
-                        onChange={(event) => updateBlock?.(block.id, { text: fitTextareaValue(event) })}
-                        placeholder={blockPlaceholder}
-                        aria-label={t(`admin.notesSection.blockTypes.${block.type}`)}
-                        rows={block.type === 'text' ? 3 : 1}
-                    />
-                )
-            )}
+            {(renderers[block.type] || renderFallback)()}
 
             {!readOnly && (
                 <button
@@ -1496,7 +1857,7 @@ export const NoteBlock = ({
                     aria-label={t('admin.notesSection.widgetsDetail.removeBlock')}
                     title={t('admin.notesSection.widgetsDetail.removeBlock')}
                 >
-                    x
+                    ×
                 </button>
             )}
             {!readOnly && block.type !== 'divider' && (
@@ -1504,11 +1865,12 @@ export const NoteBlock = ({
                     type="button"
                     className="admin-note-block-resize"
                     aria-label={t('admin.notesSection.widgetsDetail.resizeWidget')}
-                    title={t('admin.notesSection.widgetsDetail.resizeWidget')}
+                    title={t('admin.notesSection.widgetsDetail.resizeOrFit')}
                     onPointerDown={(event) => startBlockResize?.(event, block)}
                     onPointerMove={(event) => updateBlockResize?.(event, block)}
                     onPointerUp={finishBlockResize}
                     onPointerCancel={finishBlockResize}
+                    onDoubleClick={fitHeightToContent}
                 >
                     ⤢
                 </button>
