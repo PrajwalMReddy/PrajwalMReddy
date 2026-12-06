@@ -1350,6 +1350,11 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
 
 .admin-note-block .admin-nw-type-heading {
     justify-content: center;
+    align-items: stretch;
+}
+
+.admin-note-block .admin-nw-type-heading .admin-note-heading-display {
+    width: 100%;
 }
 
 /* ==========================================================================
@@ -1489,6 +1494,17 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     height: 28px;
     min-height: 28px;
     margin-left: auto;
+}
+
+.admin-note-widget-palette .admin-note-text-tools button.is-active:not(:disabled) {
+    border-color: rgba(71, 126, 175, 0.55);
+    background: rgba(71, 126, 175, 0.12);
+    color: #2f5f8a;
+}
+
+body.dark-mode .admin-note-widget-palette .admin-note-text-tools button.is-active:not(:disabled) {
+    background: rgba(125, 170, 210, 0.18);
+    color: #cfe2f3;
 }
 
 .admin-note-widget-palette .admin-note-text-tools button:disabled,

@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'notes',
+        en: 'The Text styling row has Left, Center and Right buttons. They align the selected text in a text widget, or a whole heading widget. Everything is left-aligned unless you change it, and headings on pinned notes are no longer centered.',
+        kn: 'ಬರಹದ ಬಗೆಯ ಸಾಲಿನಲ್ಲಿ ಈಗ ಎಡ, ನಡು ಮತ್ತು ಬಲ ಗುಂಡಿಗಳಿವೆ. ಇವು ಬರಹದ ತುಣುಕಿನಲ್ಲಿ ಆಯ್ದ ಬರಹವನ್ನು ಅಥವಾ ಇಡೀ ತಲೆಬರಹದ ತುಣುಕನ್ನು ಆ ಕಡೆಗೆ ಸರಿಸುತ್ತವೆ. ನೀವು ಬದಲಿಸದಿದ್ದರೆ ಎಲ್ಲವೂ ಎಡಕ್ಕೆ ಇರುತ್ತದೆ, ಮತ್ತು ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಗಳ ತಲೆಬರಹಗಳು ಇನ್ನು ನಡುವಿನಲ್ಲಿ ಬರುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'mcp',
         en: 'The site\'s page list is now in the API and MCP: /api/site/pages returns the same pages as the sitemap as JSON (admin pages included when signed in), and the new list_site_pages tool lets AI apps look up any page\'s address.',
         kn: 'ಜಾಲತಾಣದ ಪುಟಗಳ ಪಟ್ಟಿ ಈಗ API ಮತ್ತು MCPಯಲ್ಲೂ ಇದೆ: /api/site/pages ಮಿಂಪುಟಗಳ ಪಟ್ಟಿಯಲ್ಲಿರುವ ಪುಟಗಳನ್ನೇ JSON ಆಗಿ ಕೊಡುತ್ತದೆ (ಒಳಬಂದಿದ್ದರೆ ಆಡಳಿತದ ಪುಟಗಳೂ ಸೇರಿ), ಮತ್ತು ಹೊಸ list_site_pages ಉಪಕರಣದಿಂದ AI ಆಪ್‌ಗಳು ಯಾವುದೇ ಪುಟದ ಏ.ಸಂ.ಸ್ತ.ವನ್ನು ಹುಡುಕಬಹುದು.',

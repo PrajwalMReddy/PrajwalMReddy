@@ -1704,14 +1704,17 @@ export const NoteBlock = ({
         });
     };
 
+    const headingAlign = ['left', 'center', 'right'].includes(block.align) ? block.align : 'left';
     const renderHeading = () => (
         <div className="admin-nw admin-nw-type-heading admin-note-heading-wrap">
             {readOnly ? (
-                <h2 className="admin-note-heading-display">{block.text || block.label || ''}</h2>
+                <h2 className="admin-note-heading-display" style={{ textAlign: headingAlign }}>{block.text || block.label || ''}</h2>
             ) : (
                 <textarea
                     className="admin-note-heading-input"
+                    style={{ textAlign: headingAlign }}
                     value={block.text || block.label || ''}
+                    onFocus={() => setActiveTextBlockId?.(block.id)}
                     onChange={(event) => set({ text: fitTextareaValue(event) })}
                     placeholder={blockPlaceholder}
                     aria-label={typeName}

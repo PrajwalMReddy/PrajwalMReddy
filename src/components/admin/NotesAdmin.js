@@ -9,6 +9,7 @@ import {
     NOTES_API,
     TEXT_STYLES,
     TEXT_LIST_STYLES,
+    TEXT_ALIGN_OPTIONS,
     TEXT_SIZE_OPTIONS,
     blocksFromNote,
     createBlock,
@@ -1270,6 +1271,19 @@ const NotesAdmin = () => {
         updateBlock(editor.dataset.textEditorId, { text: editor.innerHTML });
     };
 
+    const applyTextAlign = (option) => {
+        const activeBlock = draftRef.current.blocks.find((b) => b.id === activeTextBlockId);
+        if (activeBlock?.type === 'heading') {
+            updateBlock(activeBlock.id, { align: option.value });
+            return;
+        }
+        const editor = getActiveTextEditor();
+        if (!editor) return;
+        restoreTextSelection(editor);
+        document.execCommand(option.command, false);
+        updateBlock(editor.dataset.textEditorId, { text: editor.innerHTML });
+    };
+
     const applyTextSize = (nextSize) => {
         const editor = getActiveTextEditor();
         if (!editor) return;
@@ -2077,10 +2091,14 @@ const NotesAdmin = () => {
         }
     };
 
-    const isTextActive = Boolean(
-        activeTextBlockId &&
-        draft.blocks.some((b) => b.id === activeTextBlockId && b.type === 'text')
-    );
+    const activeTextBlock = activeTextBlockId
+        ? draft.blocks.find((b) => b.id === activeTextBlockId)
+        : null;
+    const isTextActive = activeTextBlock?.type === 'text';
+    const isAlignActive = isTextActive || activeTextBlock?.type === 'heading';
+    const activeHeadingAlign = activeTextBlock?.type === 'heading'
+        ? activeTextBlock.align || 'left'
+        : null;
 
     return (
         <AdminLayout title={t('admin.notesSection.title')}>
@@ -2670,6 +2688,22 @@ const NotesAdmin = () => {
                                                         disabled={!isTextActive}
                                                     >
                                                         {t(`admin.notesSection.textStyles.${style.command}`)}
+                                                    </button>
+                                                ))}
+                                                {TEXT_ALIGN_OPTIONS.map((option) => (
+                                                    <button
+                                                        type="button"
+                                                        key={option.value}
+                                                        className={activeHeadingAlign === option.value ? 'is-active' : undefined}
+                                                        aria-pressed={activeHeadingAlign ? activeHeadingAlign === option.value : undefined}
+                                                        onMouseDown={(event) => {
+                                                            event.preventDefault();
+                                                            if (isTextActive) saveTextSelection();
+                                                        }}
+                                                        onClick={() => applyTextAlign(option)}
+                                                        disabled={!isAlignActive}
+                                                    >
+                                                        {t(`admin.notesSection.textAlign.${option.value}`)}
                                                     </button>
                                                 ))}
                                                 <div

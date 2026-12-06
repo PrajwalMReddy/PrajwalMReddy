@@ -116,6 +116,11 @@ export const adminNotes = {
                 insertUnorderedList: 'Bullets',
                 insertOrderedList: 'Numbered',
             },
+            textAlign: {
+                left: 'Left',
+                center: 'Center',
+                right: 'Right',
+            },
             placeholders: {
                 text: 'Write something...',
                 code: 'Paste code here...',
@@ -335,6 +340,11 @@ export const adminNotes = {
                 strikeThrough: 'ಅಡ್ಡಗೆರೆ',
                 insertUnorderedList: 'ಗುಂಡುಗಳು',
                 insertOrderedList: 'ಅಂಕೆಗಳು',
+            },
+            textAlign: {
+                left: 'ಎಡ',
+                center: 'ನಡು',
+                right: 'ಬಲ',
             },
             placeholders: {
                 text: 'ಏನನ್ನಾದರೂ ಬರೆಯಿರಿ...',

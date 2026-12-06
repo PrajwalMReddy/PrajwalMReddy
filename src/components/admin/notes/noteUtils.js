@@ -122,6 +122,13 @@ export const TEXT_LIST_STYLES = [
     { command: 'insertOrderedList' },
 ];
 
+// Display names live in admin.notesSection.textAlign.<value>. Left is the default everywhere.
+export const TEXT_ALIGN_OPTIONS = [
+    { value: 'left', command: 'justifyLeft' },
+    { value: 'center', command: 'justifyCenter' },
+    { value: 'right', command: 'justifyRight' },
+];
+
 export const getCurrentMonthValue = () => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
