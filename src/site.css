@@ -9,22 +9,24 @@
    ============================================================ */
 
 body {
-    /* Shared palette for the public site and the admin (light: monsoon mist over the Ghats).
-       Cool mist-white ground, wet laterite, forest green links, brass kept for small touches. */
-    --g-bg: #F1F4F1;
-    --g-surface: #E3EAE6;
-    --g-raised: #F8FAF8;
-    --g-ink: #15303A;
-    --g-ink-rgb: 21, 48, 58;
-    --g-mute: #4D6468;
-    --g-line: #C9D6CF;
-    --g-laterite: #7E2F22;
-    --g-brass: #8A6A1E;
-    --g-link: #2F5D3A;
-    --g-moss: #4F6E45;
-    --g-mist: #DCE5E2;
-    --g-accent: #2F5D3A;
-    --g-accent-hover: #244A2E;
+    /* Shared palette for the public site and the admin (light: a bright Malnad morning).
+       Lime-wash white ground, red-oxide floors for headings and buttons, areca-green links,
+       a clear sky blue for focus rings, brass kept for small touches. */
+    --g-bg: #FAFAF6;
+    --g-surface: #F0EEE7;
+    --g-raised: #FFFFFF;
+    --g-ink: #1C2A2A;
+    --g-ink-rgb: 28, 42, 42;
+    --g-mute: #55625F;
+    --g-line: #E3DFD4;
+    --g-laterite: #8C2A1E;
+    --g-brass: #8F6410;
+    --g-link: #2D6A2B;
+    --g-moss: #3B7A2C;
+    --g-mist: #D3E5EE;
+    --g-sky: #3B7EA1;
+    --g-accent: #8C2A1E;
+    --g-accent-hover: #74221A;
     --g-danger: #B42318;
     --g-night: #11201F;
 }
@@ -1596,4 +1598,21 @@ body.dark-mode #app-root .footer-logo {
 /* Section headings carry the moss green of the palette, so the page reads green, not sand */
 #app-root :is(.featured-section-heading, .section-heading, #skill-heading, .project-type-heading, .experience-type-heading) {
     color: var(--g-moss);
+}
+
+/* ---------- Light mode only: Malnad morning accents ----------
+   Section headings in red oxide, the home bio rule and focus rings in sky blue.
+   Dark mode keeps moss headings and brass rings. */
+
+body:not(.dark-mode) #app-root :is(.featured-section-heading, .section-heading, #skill-heading, .project-type-heading, .experience-type-heading) {
+    color: var(--g-laterite);
+}
+
+body:not(.dark-mode) #app-root #home .home-text-sub {
+    border-left-color: var(--g-sky);
+}
+
+body:not(.dark-mode) #app-root :focus-visible,
+body:not(.dark-mode) #app-root .theme-switch input:focus-visible + .slider {
+    outline-color: var(--g-sky);
 }

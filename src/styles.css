@@ -281,25 +281,25 @@ body.dark-mode .nav-language-select, body.dark-mode .nav-language-option {
 /* Same stops as colorStopsLight/Dark in utils/colorUtils.js: the site palette */
 @keyframes home-heading-cycle-light {
     0% {
-        color: #15303A;
+        color: #1C2A2A;
     }
     16% {
-        color: #2F5D3A;
+        color: #2D6A2B;
     }
     33% {
-        color: #4F6E45;
+        color: #3B7A2C;
     }
     50% {
-        color: #8A6A1E;
+        color: #8F6410;
     }
     66% {
-        color: #7E2F22;
+        color: #8C2A1E;
     }
     83% {
-        color: #4D6468;
+        color: #55625F;
     }
     100% {
-        color: #15303A;
+        color: #1C2A2A;
     }
 }
 

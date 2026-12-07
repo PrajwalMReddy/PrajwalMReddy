@@ -3,9 +3,9 @@
 // The hover cycle on the home heading walks through the site palette (see site.css):
 // ink, forest, moss, brass, laterite, mute, and back to ink.
 export const colorStopsLight = [
-    {pct: 0, color: '#15303A'}, {pct: 0.16, color: '#2F5D3A'}, {pct: 0.33, color: '#4F6E45'},
-    {pct: 0.5, color: '#8A6A1E'}, {pct: 0.66, color: '#7E2F22'}, {pct: 0.83, color: '#4D6468'},
-    {pct: 1, color: '#15303A'},
+    {pct: 0, color: '#1C2A2A'}, {pct: 0.16, color: '#2D6A2B'}, {pct: 0.33, color: '#3B7A2C'},
+    {pct: 0.5, color: '#8F6410'}, {pct: 0.66, color: '#8C2A1E'}, {pct: 0.83, color: '#55625F'},
+    {pct: 1, color: '#1C2A2A'},
 ];
 
 export const colorStopsDark = [
