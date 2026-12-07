@@ -1,5 +1,7 @@
 export const konami = {
     en: {
+        // Typed on any public page, in either language, to make it rain
+        rainWord: "rain",
         gameTitle: "PRAJWAL'S 8-BIT QUEST",
         gameSubtitle: "The Secret Konami Code Run",
         startPrompt: "PRESS SPACE, ENTER OR TAP TO PLAY",
@@ -135,6 +137,8 @@ export const konami = {
         }
     },
     kn: {
+        // ಮಳೆ, typed on an English keyboard
+        rainWord: "male",
         gameTitle: "ಪ್ರಜ್ವಲನ ೮-ಬಿಟ್ ಸಾಹಸ",
         gameSubtitle: "ರಹಸ್ಯ ಕೊನಮಿ ಕೋಡ್ ಆಟ",
         startPrompt: "ಆಡಲು ಸ್ಪೇಸ್, ಎಂಟರ್ ಅಥವಾ ಪರದೆಯನ್ನು ಮುಟ್ಟಿ",

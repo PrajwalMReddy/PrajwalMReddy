@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-07',
         area: 'site',
+        en: 'A new easter egg: type “rain” or “male” on any page of the site, in either language, and a short Malenadu shower falls for a few seconds. It stays still for visitors who ask their device for less motion.',
+        kn: 'ಹೊಸ ಗುಟ್ಟು: ಜಾಲತಾಣದ ಯಾವುದೇ ಪುಟದಲ್ಲಿ, ಯಾವ ನುಡಿಯಲ್ಲಾದರೂ “rain” ಅತವಾ “male” ಎಂದು ಬರೆದರೆ ಕೆಲವು ಗಳಿಗೆ ಮಲೆನಾಡಿನ ಮಳೆ ಸುರಿಯುತ್ತದೆ. ಕಡಿಮೆ ಚಲನೆ ಬೇಕೆಂದು ಸಾದನದಲ್ಲಿ ಹೇಳಿದವರಿಗೆ ಮಳೆ ಬರುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'site',
         en: 'Collections is now a snapshot at /collections/now: only the current picks, under their section headings, with each note read as the reason it mattered. The filters and view switch are gone. Older picks move to /collections/archive, a month-by-month page that is not in the menu and is linked only from the bottom of Collections. /collections still opens the current page.',
         kn: 'ಸಂಗ್ರಹಗಳು ಈಗ /collections/now ನಲ್ಲಿರುವ ಒಂದು ಚಿತ್ರಣ: ಈಗಿನ ಆಯ್ಕೆಗಳು ಮಾತ್ರ, ಬಾಗಗಳ ತಲೆಬರಹಗಳ ಕೆಳಗೆ, ಪ್ರತಿಯೊಂದರ ಟಿಪ್ಪಣಿ ಅದು ಏಕೆ ಮುಕ್ಯವಾಯಿತು ಎಂದು ಹೇಳುತ್ತದೆ. ಸೋಸುವ ಮತ್ತು ನೋಟ ಬದಲಿಸುವ ಆಯ್ಕೆಗಳು ಇನ್ನಿಲ್ಲ. ಹಳೆಯ ಆಯ್ಕೆಗಳು /collections/archive ಗೆ ಹೋಗುತ್ತವೆ; ಅದು ತಿಂಗಳ ಪ್ರಕಾರದ ಪುಟ, ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ, ಸಂಗ್ರಹಗಳ ಕೆಳಗಿನ ಕೊಂಡಿಯಿಂದ ಮಾತ್ರ ಸಿಗುತ್ತದೆ. /collections ಈಗಲೂ ಈಗಿನ ಪುಟವನ್ನೇ ತೆರೆಯುತ್ತದೆ.',
     },
@@ -34,6 +40,12 @@ export const CHANGELOG = [
         area: 'cms',
         en: 'Each Collections item in the CMS has a “Past” box: ticking it moves the item to the archive page instead of deleting it. The API, the MCP tools and backups (format version 5) carry the new past flag; items saved before it count as current picks.',
         kn: 'ಒಳವಿಶಯದಲ್ಲಿ ಸಂಗ್ರಹಗಳ ಪ್ರತಿಯೊಂದು ಅಂಶಕ್ಕೂ “ಹಿಂದಿನದು” ಎಂಬ ಗುರುತು ಇದೆ: ಅದನ್ನು ಗುರುತಿಸಿದರೆ ಅಂಶ ಅಳಿಯುವ ಬದಲು ಹಿಂದಿನ ಆಯ್ಕೆಗಳ ಪುಟಕ್ಕೆ ಹೋಗುತ್ತದೆ. ಏ.ಪಿ.ಐ., ಎಮ್.ಸಿ.ಪಿ. ಉಪಕರಣಗಳು ಮತ್ತು ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಗಳು (ಆವೃತ್ತಿ ೫) ಈ ಹೊಸ ಗುರುತನ್ನು ಹೊತ್ತೊಯ್ಯುತ್ತವೆ; ಅದಕ್ಕಿಂತ ಮೊದಲು ಉಳಿಸಿದ ಅಂಶಗಳು ಈಗಿನ ಆಯ್ಕೆಗಳಾಗಿಯೇ ಉಳಿಯುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'site',
+        en: 'The name in the menu is a plain link to the home page again: tapping it three times or holding it no longer opens the admin sign-in, and its text can be selected.',
+        kn: 'ಪಟ್ಟಿಯಲ್ಲಿನ ಹೆಸರು ಮತ್ತೆ ಮನೆಪುಟಕ್ಕೆ ಸರಳ ಕೊಂಡಿಯಾಗಿದೆ: ಮೂರು ಸಲ ಒತ್ತಿದರೆ ಅತವಾ ಒತ್ತಿ ಹಿಡಿದರೆ ಆಡಳಿತದ ಒಳಬರುವ ಪುಟ ತೆರೆಯುವುದಿಲ್ಲ, ಮತ್ತು ಅದರ ಬರಹವನ್ನು ಆರಿಸಬಹುದು.',
     },
     {
         date: '2026-12-07',
@@ -135,8 +147,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
-        en: 'The name easter egg now cycles through nine languages, in this order on both sites: Kannada, Telugu, Tamil, Malayalam, Sanskrit, Sinhala, Javanese, Thai and English.',
-        kn: 'ಹೆಸರಿನ ಗುಟ್ಟು ಈಗ ಒಂಬತ್ತು ನುಡಿಗಳನ್ನು ಸುತ್ತುತ್ತದೆ, ಜಾಲತಾಣದ ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ ಇದೇ ಸಾಲಿನಲ್ಲಿ: ಕನ್ನಡ, ತೆಲುಗು, ತಮಿಳು, ಮಲಯಾಳ, ಸಂಸ್ಕ್ರುತ, ಸಿಂಹಳ, ಜಾವಾ, ತಾಯ್ ಮತ್ತು ಇಂಗ್ಲೀಶ್.',
+        en: 'The name easter egg now cycles through nine languages, in this order on both sites: Kannada, Telugu, Tamil, Malayalam, Sanskrit, Sinhala, Javanese, Thai and English, where the name is written in IPA.',
+        kn: 'ಹೆಸರಿನ ಗುಟ್ಟು ಈಗ ಒಂಬತ್ತು ನುಡಿಗಳನ್ನು ಸುತ್ತುತ್ತದೆ, ಜಾಲತಾಣದ ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ ಇದೇ ಸಾಲಿನಲ್ಲಿ: ಕನ್ನಡ, ತೆಲುಗು, ತಮಿಳು, ಮಲಯಾಳ, ಸಂಸ್ಕ್ರುತ, ಸಿಂಹಳ, ಜಾವಾ, ತಾಯ್ ಮತ್ತು ಆಂಗ್ಲ; ಆಂಗ್ಲದಲ್ಲಿ ಹೆಸರು IPA ಲಿಪಿಯಲ್ಲಿ ಮೂಡುತ್ತದೆ.',
     },
     {
         date: '2026-12-06',

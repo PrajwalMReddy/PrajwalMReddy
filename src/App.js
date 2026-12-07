@@ -28,6 +28,7 @@ import './styles.css';
 import NotFound from "./components/NotFound";
 import Konami from './components/Konami';
 import KonamiListener from './components/KonamiListener';
+import RainEasterEgg from './components/RainEasterEgg';
 import './blog.css';
 import './research.css';
 import './admin.css';
@@ -90,6 +91,7 @@ function App() {
                 <AuthProvider>
                 <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                     <KonamiListener/>
+                    <RainEasterEgg/>
                     <Routes>
                         <Route path="/" element={<Home/>}/>
                         <Route path="/projects" element={<Projects/>}/>
