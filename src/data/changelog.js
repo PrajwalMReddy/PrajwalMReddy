@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-07',
         area: 'site',
+        en: 'In light mode the line beside the home page bio is red oxide, like the section headings and the band under the menu, instead of sky blue.',
+        kn: 'ತಿಳಿ ಬಣ್ಣದಲ್ಲಿ ಮನೆಪುಟದ ಪರಿಚಯದ ಪಕ್ಕದ ಗೆರೆ ಬಾನಿನ ನೀಲಿಯ ಬದಲು ಕೆಂಪು ಕಾವಿ ಬಣ್ಣದಲ್ಲಿದೆ, ಬಾಗದ ತಲೆಬರಹಗಳು ಮತ್ತು ಪಟ್ಟಿಯ ಕೆಳಗಿನ ಪಟ್ಟೆಯಂತೆ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'site',
         en: 'In light mode the squares behind project and research pictures are a warm lime-wash beige instead of pale blue, so they match the rest of the page.',
         kn: 'ತಿಳಿ ಬಣ್ಣದಲ್ಲಿ ಯೋಜನೆ ಮತ್ತು ಸಂಶೋದನೆಯ ಚಿತ್ರಗಳ ಹಿಂದಿನ ಚೌಕಗಳು ಮಸುಕು ನೀಲಿಯ ಬದಲು ಬೆಚ್ಚನೆಯ ಸುಣ್ಣದ ಬಣ್ಣದಲ್ಲಿವೆ, ಹಾಗಾಗಿ ಅವು ಪುಟದ ಉಳಿದ ಬಾಗಕ್ಕೆ ಹೊಂದುತ್ತವೆ.',
     },

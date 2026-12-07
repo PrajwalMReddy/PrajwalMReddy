@@ -1601,7 +1601,7 @@ body.dark-mode #app-root .footer-logo {
 }
 
 /* ---------- Light mode only: Malnad morning accents ----------
-   Section headings in red oxide, the home bio rule and focus rings in sky blue.
+   Section headings and the home bio rule in red oxide, focus rings in sky blue.
    Dark mode keeps moss headings and brass rings. */
 
 body:not(.dark-mode) #app-root :is(.featured-section-heading, .section-heading, #skill-heading, .project-type-heading, .experience-type-heading) {
@@ -1609,7 +1609,7 @@ body:not(.dark-mode) #app-root :is(.featured-section-heading, .section-heading, 
 }
 
 body:not(.dark-mode) #app-root #home .home-text-sub {
-    border-left-color: var(--g-sky);
+    border-left-color: var(--g-laterite);
 }
 
 body:not(.dark-mode) #app-root :focus-visible,
