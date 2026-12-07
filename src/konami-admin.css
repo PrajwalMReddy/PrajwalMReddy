@@ -12,7 +12,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    background: var(--card-bg, #ffffff);
+    background: var(--card-bg, #FBF8F0);
     border: 1px solid var(--card-border, var(--ui-border));
     border-radius: var(--ui-radius);
     padding: 12px 18px;
@@ -174,7 +174,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 }
 
 .konami-toolbar-panel {
-    background: var(--card-bg, #ffffff);
+    background: var(--card-bg, #FBF8F0);
     border: 1px solid var(--card-border, var(--ui-border));
     border-radius: var(--ui-radius);
     padding: 14px 18px;

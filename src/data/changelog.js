@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'admin',
+        en: 'The last white and blue-grey panels in admin (the notes board, the expense history, the monthly plan, the Konami toolbar and others) now use the same warm paper tones as the rest.',
+        kn: 'ಆಡಳಿತದಲ್ಲಿ ಉಳಿದಿದ್ದ ಬಿಳಿ ಮತ್ತು ನೀಲಿ-ಬೂದು ತುಣುಕುಗಳೂ (ಟಿಪ್ಪಣಿಗಳ ಹಾಳೆ, ಹಿಂದಿನ ಕರ್ಚುಗಳು, ತಿಂಗಳ ಯೋಜನೆ, ಕೊನಾಮಿಯ ಗುಂಡಿಗಳ ಪಟ್ಟಿ ಮತ್ತು ಇತರವು) ಈಗ ಉಳಿದವುಗಳಂತೆಯೇ ಬೆಚ್ಚನೆಯ ಹಾಳೆಯ ಬಣ್ಣದಲ್ಲಿವೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
+        en: 'On phones, the menu button sits in a slim strip at the top so the page scrolls under it instead of beside it, and the programming skills wrap as small chips instead of a tall column.',
+        kn: 'ಸಣ್ಣ ಪರದೆಗಳಲ್ಲಿ ಪಟ್ಟಿಯ ಗುಂಡಿ ಮೇಲ್ಗಡೆಯ ತೆಳುವಾದ ಪಟ್ಟಿಯಲ್ಲಿ ಕೂರುತ್ತದೆ, ಹಾಗಾಗಿ ಪುಟ ಅದರ ಪಕ್ಕದಲ್ಲಲ್ಲ, ಕೆಳಗೆ ಸರಿಯುತ್ತದೆ; ಹಮ್ಮುಗಾರಿಕೆಯ ಕಲಿಕೆಗಳು ಉದ್ದನೆಯ ಕಂಬದ ಬದಲು ಸಣ್ಣ ಚೀಟಿಗಳಾಗಿ ಸಾಲುಗಟ್ಟುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'admin',
         en: 'The admin pages take on the new site colors and font: misty-teal buttons, warm paper surfaces in light mode, deep forest greens in dark mode, a laterite mark on the open tab and the red-and-brass band under the header. Layouts are unchanged.',
         kn: 'ಆಡಳಿತ ಪುಟಗಳು ಜಾಲತಾಣದ ಹೊಸ ಬಣ್ಣ ಮತ್ತು ಅಕ್ಕರಗಳನ್ನು ಪಡೆದಿವೆ: ಮಂಜಿನ ಹಸಿರುನೀಲಿ ಗುಂಡಿಗಳು, ತಿಳಿ ಬಣ್ಣದಲ್ಲಿ ಬೆಚ್ಚನೆಯ ಹಾಳೆಯಂತಹ ಹಿನ್ನೆಲೆ, ಕಪ್ಪು ಬಣ್ಣದಲ್ಲಿ ದಟ್ಟ ಕಾಡಿನ ಹಸಿರು, ತೆರೆದ ಪುಟದ ಮೇಲೆ ಕೆಂಪುಕಲ್ಲಿನ ಗುರುತು ಮತ್ತು ತಲೆಪಟ್ಟಿಯ ಕೆಳಗೆ ಕೆಂಪು-ಹಿತ್ತಾಳೆಯ ಅಂಚು. ಜೋಡಣೆ ಬದಲಾಗಿಲ್ಲ.',
     },

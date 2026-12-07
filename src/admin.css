@@ -12,8 +12,8 @@
     --text: #15303A;
     --text-muted: #4D6468;
     --gray: #ECE7D9;
-    --card-bg: #FFFFFF;
-    --card-border: rgba(125, 155, 166, 0.22);
+    --card-bg: #FBF8F0;
+    --card-border: rgba(150, 125, 80, 0.24);
     --card-shadow: 0 4px 20px -2px rgba(21, 48, 58, 0.05);
     --hover-bg: rgba(47, 107, 110, 0.08);
     --label-color: #4D6468;
@@ -60,7 +60,7 @@ body.dark-mode .admin-page,
 }
 
 .admin-login-card {
-    background: var(--card-bg, #ffffff);
+    background: var(--card-bg, #FBF8F0);
     border: 1px solid var(--card-border);
     border-radius: var(--ui-radius-lg);
     padding: 2.5rem 2.25rem;
@@ -142,7 +142,7 @@ body.dark-mode .admin-page,
 
 .admin-header-bar {
     width: 100%;
-    background-color: var(--gray, #eef2f6);
+    background-color: var(--gray, #F6F1E8);
     border-bottom: 1px solid rgba(21, 48, 58, 0.08);
     position: sticky;
     top: 0;
@@ -228,7 +228,7 @@ body.dark-mode .admin-page,
     left: 0;
     bottom: 0;
     width: min(80vw, 300px);
-    background: var(--card-bg, #ffffff);
+    background: var(--card-bg, #FBF8F0);
     z-index: 9999;
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.15);
     display: flex;
@@ -314,7 +314,7 @@ body.dark-mode .admin-page,
 
 .admin-mobile-nav-divider {
     height: 1px;
-    background: var(--card-border, #dce4ed);
+    background: var(--card-border, #EDE5D6);
     margin: 0.5rem 0;
 }
 
@@ -666,7 +666,7 @@ body.dark-mode .admin-mobile-logout:hover,
 .admin-todo-top-dashboard .admin-todo-form {
     margin: 0;
     min-width: 0;
-    background-color: var(--card-bg, #eaeff4);
+    background-color: var(--card-bg, #F4EEE4);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     box-shadow: none;
@@ -716,7 +716,7 @@ body.dark-mode .admin-mobile-logout:hover,
     min-height: 38px;
     height: 38px;
     box-sizing: border-box;
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     color: #1B3133;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
@@ -785,7 +785,7 @@ body.dark-mode .admin-mobile-logout:hover,
 
 .admin-todo-stat {
     min-width: 0;
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 0.85rem 1rem;
@@ -837,7 +837,7 @@ body.dark-mode .admin-mobile-logout:hover,
    ============================================================ */
 
 .admin-form {
-    background-color: var(--card-bg, #eaeff4);
+    background-color: var(--card-bg, #F4EEE4);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 0.85rem 1.15rem 0.95rem;
@@ -866,7 +866,7 @@ body.dark-mode .admin-mobile-logout:hover,
     height: 38px;
     min-height: 38px;
     box-sizing: border-box;
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     color: #1B3133;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
@@ -899,7 +899,7 @@ body.dark-mode .admin-mobile-logout:hover,
     padding: 1.25rem 1.5rem;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
-    background: var(--card-bg, #eaeff4);
+    background: var(--card-bg, #F4EEE4);
 }
 
 .admin-notes-fullscreen {
@@ -935,7 +935,7 @@ body.admin-notes-full-screen-active {
     min-height: 0;
     overflow: auto;
     border-radius: 0;
-    background: #ffffff;
+    background: #FBF8F0;
 }
 
 .admin-notes-workspace.is-full-screen .admin-note-editor form {
@@ -961,7 +961,7 @@ body.admin-notes-full-screen-active {
 
 .admin-note-block-note_link {
     border-left: 3px solid #6c86ad;
-    background: #f5f8fd;
+    background: #FDF8EF;
     container: linked-note / size;
 }
 
@@ -983,7 +983,7 @@ body.admin-notes-full-screen-active {
     padding: 0.45rem 0.75rem;
     min-height: 38px;
     height: 38px;
-    background: #ffffff;
+    background: #FBF8F0;
     color: #1B3133;
     font: inherit;
     font-size: 0.85rem;
@@ -1050,7 +1050,7 @@ body.dark-mode .admin-notes-search input:focus {
     padding: 0 1rem;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
-    background: #ffffff;
+    background: #FBF8F0;
     color: var(--label-color, #4D6468);
     cursor: pointer;
     font: inherit;
@@ -1087,7 +1087,7 @@ body.dark-mode .admin-notes-new-folder-btn:hover {
     padding: 0.25rem 0.5rem !important;
     border: 1.5px solid var(--secondary-color, #2F6B6E);
     border-radius: var(--ui-radius-sm);
-    background: #fff;
+    background: #FBF8F0;
     box-shadow: 0 2px 8px rgba(38, 74, 110, 0.12);
 }
 
@@ -1163,7 +1163,7 @@ body.dark-mode .admin-notes-new-folder-btn:hover {
 
 .admin-notes-list {
     min-width: 0;
-    background: var(--card-bg, #eaeff4);
+    background: var(--card-bg, #F4EEE4);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 1.25rem 1rem;
@@ -1182,7 +1182,7 @@ body.dark-mode .admin-notes-list {
     min-width: 0;
     border: 1px solid rgba(21, 48, 58, 0.08);
     border-radius: var(--ui-radius-lg);
-    background: #ffffff;
+    background: #FBF8F0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     overflow: hidden;
 }
@@ -1245,7 +1245,7 @@ body.dark-mode .admin-notes-list-title {
 }
 
 .admin-note-view-toggle button.active {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #1B3133;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
@@ -1337,7 +1337,7 @@ body.dark-mode .admin-note-view-toggle button.active {
     font-size: 0.78rem;
     border: 1px solid #c7d8e8;
     border-radius: var(--ui-radius-sm);
-    background: #fff;
+    background: #FBF8F0;
     color: var(--text, #15303A);
 }
 
@@ -1346,7 +1346,7 @@ body.dark-mode .admin-note-view-toggle button.active {
     padding: 0.2rem 0.35rem;
     border: 1px solid #c7d8e8;
     border-radius: var(--ui-radius-sm);
-    background: #fff;
+    background: #FBF8F0;
     font-size: 0.75rem;
     cursor: pointer;
     line-height: 1;
@@ -1540,7 +1540,7 @@ body.dark-mode .admin-note-view-toggle button.active {
 }
 
 .admin-note-list-item.active {
-    background: #ffffff;
+    background: #FBF8F0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
@@ -1664,7 +1664,7 @@ body.dark-mode .admin-note-list-item p {
     gap: 0.75rem;
     padding: 0.85rem 1.25rem;
     border-bottom: 1px solid var(--ui-border);
-    background: #ffffff;
+    background: #FBF8F0;
 }
 
 .admin-note-title-wrap {
@@ -1688,7 +1688,7 @@ body.dark-mode .admin-note-list-item p {
     gap: 0.35rem;
     padding: 0.28rem 0.65rem;
     border-radius: var(--ui-radius-pill);
-    background: #fff;
+    background: #FBF8F0;
     border: 1px solid #c8d8e8;
     box-shadow: 0 1px 3px rgba(38, 74, 110, 0.08);
     font-size: 0.76rem;
@@ -1738,8 +1738,8 @@ body.dark-mode .admin-note-list-item p {
     z-index: 120;
     min-width: 230px;
     max-width: 300px;
-    background: #ffffff;
-    border: 1px solid #d5e2ef;
+    background: #FBF8F0;
+    border: 1px solid #EFE4CF;
     border-radius: var(--ui-radius);
     box-shadow: 0 10px 28px rgba(38, 74, 110, 0.16), 0 2px 6px rgba(0, 0, 0, 0.04);
     overflow: hidden;
@@ -1765,7 +1765,7 @@ body.dark-mode .admin-note-list-item p {
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--secondary-color, #708ea8);
-    border-bottom: 1px solid #edf3f8;
+    border-bottom: 1px solid #F8F2E7;
 }
 
 .admin-note-folder-menu-items {
@@ -1826,8 +1826,8 @@ body.dark-mode .admin-note-list-item p {
 
 .admin-note-folder-menu-footer {
     padding: 0.35rem 0.45rem;
-    border-top: 1px solid #edf3f8;
-    background: #f9fbfe;
+    border-top: 1px solid #F8F2E7;
+    background: #FEF9F0;
 }
 
 .admin-note-folder-menu-add {
@@ -1858,7 +1858,7 @@ body.dark-mode .admin-note-list-item p {
     align-items: center !important;
     gap: 0.3rem !important;
     padding: 0.3rem 0.45rem !important;
-    background: #fff;
+    background: #FBF8F0;
     border: 1px solid #c7d8e8;
     border-radius: var(--ui-radius-sm);
     box-sizing: border-box;
@@ -1960,8 +1960,8 @@ body.dark-mode .admin-note-list-item p {
     flex: 1;
     min-height: 420px;
     padding: 0.85rem 0.85rem 1.75rem;
-    background-color: #f5f8fc;
-    background-image: radial-gradient(circle, rgba(64, 104, 145, 0.38) 1.25px, transparent 1.9px);
+    background-color: #FCF7EE;
+    background-image: radial-gradient(circle, rgba(47, 107, 110, 0.30) 1.25px, transparent 1.9px);
     background-size: 28px 38px;
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -2150,7 +2150,7 @@ body.dark-mode .admin-note-widget-palette b {
     align-items: center;
     justify-content: center;
     padding: 0.75rem 1rem;
-    background: rgba(248, 250, 252, 0.88);
+    background: rgba(252, 247, 238, 0.88);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     border-top: 1px solid rgba(47, 107, 110, 0.14);
@@ -2171,7 +2171,7 @@ body.dark-mode .admin-note-canvas-footer {
     align-items: center;
     gap: 0.4rem;
     padding: 0.3rem 0.45rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid rgba(47, 107, 110, 0.18);
     border-radius: var(--ui-radius-pill);
     box-shadow: 0 2px 10px rgba(17, 32, 31, 0.06), 0 1px 3px rgba(17, 32, 31, 0.04);
@@ -2223,7 +2223,7 @@ body.dark-mode .admin-note-canvas-controls:hover {
 }
 
 .admin-note-canvas-btn:hover:not(:disabled) {
-    background: #ffffff;
+    background: #FBF8F0;
     border-color: var(--secondary-color, #2F6B6E);
     color: #1e3a8a;
     transform: translateY(-1px);
@@ -2248,7 +2248,7 @@ body.dark-mode .admin-note-canvas-controls:hover {
 .admin-note-canvas-btn:disabled {
     opacity: 0.45;
     cursor: not-allowed;
-    background: rgba(241, 245, 249, 0.5);
+    background: rgba(249, 244, 235, 0.5);
     border-color: rgba(47, 107, 110, 0.08);
     color: #93A39E;
     box-shadow: none;
@@ -2374,7 +2374,7 @@ body.dark-mode .admin-note-canvas-btn.admin-note-canvas-btn-trim:hover:not(:disa
     min-width: 0;
     padding: 0.75rem 1.25rem;
     border-bottom: 1px solid var(--ui-border);
-    background: #ffffff;
+    background: #FBF8F0;
 }
 
 .admin-note-widget-top-row {
@@ -2469,7 +2469,7 @@ body.dark-mode .admin-note-canvas-btn.admin-note-canvas-btn-trim:hover:not(:disa
     gap: 0.45rem;
     min-width: 0;
     padding: 0.5rem;
-    border: 1px solid #dce5ef;
+    border: 1px solid #EFE6D6;
     border-radius: var(--ui-radius-sm);
     background: rgba(255, 255, 255, 0.36);
 }
@@ -2623,7 +2623,7 @@ body.dark-mode .admin-note-habit-header input[type="text"]:hover {
 .admin-note-habit-header input[type="month"]:hover,
 .admin-note-habit-header input[type="month"]:focus {
     border-color: #93A39E;
-    background: #ffffff;
+    background: #FBF8F0;
 }
 
 body.dark-mode .admin-note-habit-header input[type="month"] {
@@ -2768,9 +2768,9 @@ body.dark-mode .admin-note-habit-progress {
     padding: 0.4rem 1.7rem 0.4rem 1.35rem;
     height: 100%;
     box-sizing: border-box;
-    border: 1px solid #d8e2ed;
+    border: 1px solid #EDE3D2;
     border-radius: var(--ui-radius);
-    background: #ffffff;
+    background: #FBF8F0;
     box-shadow: 0 3px 9px rgba(38, 74, 110, 0.1);
     z-index: 2;
     min-height: 0;
@@ -2970,8 +2970,8 @@ body.dark-mode .admin-note-block-resize {
     font-size: 0.78rem;
     font-weight: 500;
     border-radius: var(--ui-radius-sm);
-    border: 1px solid #d8e2ed;
-    background: #ffffff;
+    border: 1px solid #EDE3D2;
+    background: #FBF8F0;
     color: #30474B;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -3141,7 +3141,7 @@ body.dark-mode .admin-note-options-tools .admin-note-history-btn:disabled {
 
 .admin-note-block-heading {
     border-top: 3px solid #477eaf;
-    background: #f7fbff;
+    background: #FFFAF1;
 }
 
 .admin-note-block-heading .admin-note-block-grip {
@@ -3151,16 +3151,16 @@ body.dark-mode .admin-note-options-tools .admin-note-history-btn:disabled {
 
 .admin-note-block-code {
     border-top: 3px solid #566b7f;
-    background: #f3f6f8;
+    background: #F8F3EA;
 }
 
 .admin-note-block-table {
     border-top: 3px solid #6e9fc7;
-    background: #f7fbff;
+    background: #FFFAF1;
 }
 
 .admin-note-block-quote {
-    background: #f4f8fc;
+    background: #FCF7EE;
 }
 
 .admin-note-block-image {
@@ -3170,12 +3170,12 @@ body.dark-mode .admin-note-options-tools .admin-note-history-btn:disabled {
 
 .admin-note-block-callout {
     border-left: 3px solid #2F6B6E;
-    background: #f0f7ff;
+    background: #FFF7EA;
 }
 
 .admin-note-callout-block-info {
     border-left-color: #2F6B6E;
-    background: #f0f7ff;
+    background: #FFF7EA;
 }
 
 .admin-note-callout-block-tip {
@@ -3624,7 +3624,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
 .admin-note-text-editor code {
     padding: 0.08rem 0.25rem;
     border-radius: var(--ui-radius-sm);
-    background: #e7eef5;
+    background: #F5EEE1;
     color: #31516d;
     font-family:  var(--ui-font-mono);
     font-size: 0.88em;
@@ -3688,7 +3688,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
-    border: 1px solid #cbd6df;
+    border: 1px solid #DFD6C5;
     border-radius: var(--ui-radius-sm);
     background: #282c34;
 }
@@ -3725,7 +3725,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     z-index: 1;
     resize: none;
     color: transparent;
-    caret-color: #eef4f7;
+    caret-color: #F7F1E8;
     background: transparent;
 }
 
@@ -3799,7 +3799,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     padding: 0.42rem 0.55rem;
     border: 1px solid rgba(139, 122, 93, 0.28);
     border-radius: var(--ui-radius-sm);
-    background: #fff;
+    background: #FBF8F0;
     color: var(--text, inherit);
     font: inherit;
     font-size: 0.82rem;
@@ -3881,7 +3881,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
 
 .admin-note-block-counter {
     border-top: 3px solid #477eaf;
-    background: #f4f8fc;
+    background: #FCF7EE;
 }
 
 .admin-note-counter-wrap,
@@ -3912,7 +3912,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
 .admin-note-picker-wrap textarea:focus {
     border-color: rgba(var(--primary-color-rgb, 44, 62, 80), 0.22);
     outline: none;
-    background: var(--gray, #fff);
+    background: var(--gray, #FBF8F0);
 }
 
 .admin-note-counter-main {
@@ -3928,7 +3928,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     padding: 0;
     border: 1px solid rgba(53, 107, 154, 0.25);
     border-radius: 50%;
-    background: #fff;
+    background: #FBF8F0;
     color: #356b9a;
     cursor: pointer;
     font: inherit;
@@ -3938,7 +3938,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
 
 .admin-note-counter-main button:hover {
     border-color: #356b9a;
-    background: #edf5fb;
+    background: #FBF4E7;
 }
 
 .admin-note-counter-value {
@@ -4061,7 +4061,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     padding: 0.3rem 0.4rem 0.3rem 0.65rem;
     border: 1px solid rgba(192, 139, 54, 0.24);
     border-radius: var(--ui-radius-sm);
-    background: #fff;
+    background: #FBF8F0;
     color: #6f511c;
 }
 
@@ -4148,7 +4148,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
 .admin-note-date-wrap input:focus {
     border-color: rgba(var(--primary-color-rgb, 44, 62, 80), 0.22);
     outline: none;
-    background: var(--gray, #fff);
+    background: var(--gray, #FBF8F0);
 }
 
 .admin-note-progress-wrap progress {
@@ -4159,7 +4159,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
 
 .admin-note-block-link {
     border-left: 3px solid #6c86ad;
-    background: #f5f8fd;
+    background: #FDF8EF;
 }
 
 .admin-note-link-wrap input:last-of-type {
@@ -4197,7 +4197,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     box-sizing: border-box;
     border: 1px solid rgba(108, 134, 173, 0.28);
     border-radius: var(--ui-radius-sm);
-    background: #fafdff;
+    background: #FFFAF1;
     cursor: pointer;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -4216,7 +4216,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     box-sizing: border-box;
     border: 1px solid rgba(108, 134, 173, 0.28);
     border-radius: var(--ui-radius-sm);
-    background: #fafdff;
+    background: #FFFAF1;
     cursor: pointer;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
@@ -4235,7 +4235,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     width: 1.75rem;
     height: 1.75rem;
     border-radius: var(--ui-radius-sm);
-    background: #dcecf8;
+    background: #F8ECD6;
     color: #285f92;
     font-size: 1rem;
     font-weight: 700;
@@ -4319,7 +4319,7 @@ body.dark-mode .admin-note-linked-note-link {
     padding: 0.45rem 0.6rem;
     border: 1px solid rgba(108, 134, 173, 0.3);
     border-radius: var(--ui-radius-sm);
-    background: #fafdff;
+    background: #FFFAF1;
     color: var(--secondary-color, #2F6B6E);
     font: inherit;
     font-size: 0.82rem;
@@ -4328,7 +4328,7 @@ body.dark-mode .admin-note-linked-note-link {
 }
 
 .admin-note-linked-notes-wrap select option {
-    background: var(--background, #fff);
+    background: var(--background, #FBF8F0);
     color: var(--text, #333);
 }
 
@@ -4413,7 +4413,7 @@ body.dark-mode .admin-note-linked-note-link {
     padding: 0.2rem 0.35rem;
     border: 1px solid rgba(108, 134, 173, 0.28);
     border-radius: var(--ui-radius-sm);
-    background: #fff;
+    background: #FBF8F0;
     color: #285f92;
     cursor: pointer;
     font: inherit;
@@ -4423,7 +4423,7 @@ body.dark-mode .admin-note-linked-note-link {
 
 .admin-note-linked-note-missing button:hover {
     border-color: rgba(53, 107, 154, 0.5);
-    background: #eef6fc;
+    background: #FCF5E8;
 }
 
 .admin-note-linked-note-missing {
@@ -4673,7 +4673,7 @@ body.dark-mode .admin-note-block-todo {
 .admin-note-bullet-item input:focus {
     border-color: rgba(var(--primary-color-rgb, 44, 62, 80), 0.22);
     outline: none;
-    background: var(--gray, #fff);
+    background: var(--gray, #FBF8F0);
 }
 
 .admin-note-bullet-item button {
@@ -4701,7 +4701,7 @@ body.dark-mode .admin-note-block-todo {
 
 .admin-note-block-countdown {
     border-top: 3px solid #6f8eaa;
-    background: #f4f8fc;
+    background: #FCF7EE;
 }
 
 .admin-note-countdown-wrap,
@@ -4738,7 +4738,7 @@ body.dark-mode .admin-note-block-todo {
 .admin-note-flashcard-wrap input:focus {
     border-color: rgba(var(--primary-color-rgb, 44, 62, 80), 0.22);
     outline: none;
-    background: var(--gray, #fff);
+    background: var(--gray, #FBF8F0);
 }
 
 .admin-note-countdown-wrap {
@@ -4774,7 +4774,7 @@ body.dark-mode .admin-note-block-todo {
     padding: 0 0.1rem;
     border: 0;
     background: transparent;
-    color: #cbd2d8;
+    color: #D8D1C5;
     cursor: pointer;
     font-size: 1.35rem;
     line-height: 1;
@@ -4808,7 +4808,7 @@ body.dark-mode .admin-note-block-todo {
     padding: 0.75rem;
     border: 1px dashed #bba9c2;
     border-radius: var(--ui-radius-sm);
-    background: #fff;
+    background: #FBF8F0;
     color: #765d7d;
     cursor: pointer;
     font: inherit;
@@ -4958,7 +4958,7 @@ body.dark-mode .admin-note-block-todo {
     padding: 1.25rem 1.4rem;
     border: 1px solid rgba(0, 0, 0, 0.08);
     border-radius: var(--ui-radius-lg);
-    background: #ffffff;
+    background: #FBF8F0;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
     max-width: 480px;
     box-sizing: border-box;
@@ -5125,7 +5125,7 @@ body.dark-mode .admin-markdown-chart-legend-val {
 
 .admin-note-block-equation {
     border-top: 3px solid #6c86ad;
-    background: #f5f8fd;
+    background: #FDF8EF;
 }
 
 .admin-note-equation-display {
@@ -5175,7 +5175,7 @@ body.dark-mode .admin-markdown-chart-legend-val {
 
 .admin-note-block-status {
     border-left: 3px solid #6689a6;
-    background: #f4f8fb;
+    background: #FBF6ED;
 }
 
 .admin-note-status-wrap {
@@ -5200,15 +5200,15 @@ body.dark-mode .admin-markdown-chart-legend-val {
 .admin-note-status-wrap input:focus {
     border-color: rgba(var(--primary-color-rgb, 44, 62, 80), 0.22);
     outline: none;
-    background: var(--gray, #fff);
+    background: var(--gray, #FBF8F0);
 }
 
 .admin-note-status-wrap select {
     max-width: 8rem;
     padding: 0.3rem 0.55rem;
-    border: 1px solid #cbd8e5;
+    border: 1px solid #E5DAC5;
     border-radius: var(--ui-radius-pill);
-    background: #eaf2f8;
+    background: #F8F1E4;
     color: #45627c;
     font: inherit;
     font-size: 0.75rem;
@@ -5217,7 +5217,7 @@ body.dark-mode .admin-markdown-chart-legend-val {
 
 .admin-note-status-not-started {
     border-left-color: #8b98a5;
-    background: #f5f7f9;
+    background: #F9F4EB;
 }
 
 .admin-note-status-in-progress {
@@ -5237,7 +5237,7 @@ body.dark-mode .admin-markdown-chart-legend-val {
 
 .admin-note-status-wrap-not-started select {
     border-color: #c7d0d9;
-    background: #e9eef2;
+    background: #F2ECE3;
     color: #5b6873;
 }
 
@@ -5565,7 +5565,7 @@ body.dark-mode .admin-markdown-spoiler.is-revealed {
 .admin-note-block table input:focus {
     border-color: rgba(var(--primary-color-rgb, 44, 62, 80), 0.22);
     outline: none;
-    background: var(--gray, #fff);
+    background: var(--gray, #FBF8F0);
 }
 
 .admin-note-heading-wrap {
@@ -6045,7 +6045,7 @@ body.dark-mode .admin-todo-column-header:hover .admin-todo-column-count {
     left: 0;
     z-index: 10001 !important;
     min-width: 165px;
-    background: #ffffff !important;
+    background: #FBF8F0 !important;
     opacity: 1 !important;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
@@ -6206,7 +6206,7 @@ body.dark-mode .admin-todo-days-dropdown-check {
 }
 
 .admin-todo-card.tone-done {
-    background-color: #eef2f5;
+    background-color: #F5F0E7;
     opacity: 0.75;
 }
 
@@ -6662,7 +6662,7 @@ body.dark-mode .admin-tab.active .admin-tab-badge {
 .admin-stats-section {
     margin: 0;
     padding: 1.35rem 1.5rem;
-    background: var(--card-bg, #ffffff);
+    background: var(--card-bg, #FBF8F0);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -6797,7 +6797,7 @@ body.dark-mode .admin-stats-overview .admin-stats-section h3 {
     min-height: 48px;
     box-sizing: border-box;
     justify-content: center;
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
     padding: 0.45rem 0.65rem;
@@ -6878,7 +6878,7 @@ body.dark-mode .admin-stat-card.negative .admin-stat-value {
 
 .admin-stats-columns .admin-stats-section {
     padding: 1.35rem 1.5rem;
-    background: var(--card-bg, #ffffff);
+    background: var(--card-bg, #FBF8F0);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -6901,7 +6901,7 @@ body.dark-mode .admin-stat-card.negative .admin-stat-value {
 
 /* Ergonomic Budget Form Card */
 .admin-budget-form-card {
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 1.15rem 1.4rem 1.25rem;
@@ -7008,7 +7008,7 @@ body.dark-mode .admin-stat-card.negative .admin-stat-value {
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     color: #1B3133;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
@@ -7092,7 +7092,7 @@ body.dark-mode .admin-stat-card.negative .admin-stat-value {
 
 /* Ergonomic Budget Table Card */
 .admin-budget-table-card {
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
@@ -7132,7 +7132,7 @@ body.dark-mode .admin-stat-card.negative .admin-stat-value {
     font-size: 0.725rem;
     font-weight: 600;
     color: #0284c7;
-    background: #e0f2fe;
+    background: #FEF1DA;
     border: 1px solid #bae6fd;
     border-radius: 20px;
 }
@@ -7167,7 +7167,7 @@ body.dark-mode .admin-stat-card.negative .admin-stat-value {
     height: 38px;
     min-height: 38px;
     box-sizing: border-box;
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     color: #1B3133;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
@@ -7302,7 +7302,7 @@ td.admin-table-actions-cell {
     padding: 0.3rem 0.6rem;
     font-size: 0.825rem;
     border: 1px solid var(--ui-border);
-    background: #ffffff;
+    background: #FBF8F0;
     border-radius: var(--ui-radius-sm);
     cursor: pointer;
     color: #465E63;
@@ -7331,14 +7331,14 @@ td.admin-table-actions-cell {
 
 /* Table Inline Editing */
 .admin-inline-edit-row td {
-    background-color: #f0f7ff !important;
+    background-color: #FFF7EA !important;
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
     vertical-align: middle;
 }
 
 .admin-table tbody tr.admin-inline-edit-row:hover td {
-    background-color: #e6f1fe !important;
+    background-color: #FEF3E0 !important;
 }
 
 .admin-inline-input,
@@ -7346,7 +7346,7 @@ td.admin-table-actions-cell {
     height: 34px;
     min-height: 34px;
     box-sizing: border-box;
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     color: #1B3133;
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius-sm);
@@ -7425,7 +7425,7 @@ td.admin-table-actions-cell {
 }
 
 .admin-table-actions button.admin-inline-cancel-btn {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #465E63;
     border-color: var(--ui-border-input);
 }
@@ -7804,7 +7804,7 @@ body.dark-mode .admin-trend-filter-btn:hover {
 }
 
 .admin-trend-filter-btn.active {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #11201F;
     border-color: rgba(0, 0, 0, 0.08);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
@@ -7823,7 +7823,7 @@ body.dark-mode .admin-trend-filter-btn.active {
     min-height: 285px;
     height: auto;
     padding: 1.75rem 1.25rem 1.25rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
     overflow-x: auto;
@@ -7975,7 +7975,7 @@ body.dark-mode .admin-monthly-year {
 
 .admin-comparison-chart {
     padding: 1.2rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
     display: flex;
@@ -8084,7 +8084,7 @@ body.dark-mode .admin-comparison-bar span {
     --planner-border: rgba(21, 48, 58, 0.08);
     --planner-border-strong: rgba(21, 48, 58, 0.15);
     --planner-muted: var(--label-color, #4D6468);
-    --planner-surface: var(--card-bg, #e2eaf1);
+    --planner-surface: var(--card-bg, #F1E9DC);
     --planner-subtle: #ffffff;
     --planner-green: #278b5a;
     --planner-red: #b33a2f;
@@ -8278,7 +8278,7 @@ body.dark-mode .admin-comparison-bar span {
     align-items: end;
     margin-bottom: 1.5rem;
     padding: 1.25rem 1.5rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid rgba(21, 48, 58, 0.1);
     border-radius: var(--ui-radius-lg);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
@@ -8328,7 +8328,7 @@ body.dark-mode .admin-comparison-bar span {
 
 .admin-planner-money-input:focus-within {
     border-color: #2F6B6E;
-    background: #ffffff;
+    background: #FBF8F0;
     box-shadow: 0 0 0 3px rgba(47, 107, 110, 0.12);
 }
 
@@ -8736,7 +8736,7 @@ body.dark-mode .admin-comparison-bar span {
     box-sizing: border-box;
     padding: 0 0.7rem;
 
-    background: #fff;
+    background: #FBF8F0;
     color: var(--text, #15303A);
 
     border: 1px solid var(--planner-border-strong);
@@ -8762,7 +8762,7 @@ body.dark-mode .admin-comparison-bar span {
 .admin-planner-add-expense .admin-planner-money-input {
     height: 40px;
 
-    background: #fff;
+    background: #FBF8F0;
 }
 
 .admin-planner-add-expense .admin-planner-money-input input {
@@ -9216,7 +9216,7 @@ body.dark-mode .admin-comparison-bar span {
 }
 
 .admin-todo-modal-card {
-    background: var(--gray, #fff);
+    background: var(--gray, #FBF8F0);
     color: var(--text, #15303A);
     width: 100%;
     max-width: 600px;
@@ -9315,7 +9315,7 @@ body.dark-mode .admin-comparison-bar span {
     border-radius: var(--ui-radius);
     font-size: 1rem;
     font-family: inherit;
-    background: var(--background, #fff);
+    background: var(--background, #FBF8F0);
     color: var(--text, inherit);
 }
 
@@ -9426,7 +9426,7 @@ body.dark-mode .admin-comparison-bar span {
     padding: 0.35rem 0.5rem;
     border: 1px solid rgba(var(--primary-color-rgb, 44, 62, 80), 0.12);
     border-radius: var(--ui-radius-sm);
-    background: var(--background, #fff);
+    background: var(--background, #FBF8F0);
 }
 
 .admin-todo-subtask-row input[type="text"] {
@@ -9765,7 +9765,7 @@ body.dark-mode .admin-todo-card-recurrence-icon,
 .dark-mode .admin-todo-card-recurrence-icon,
 body.dark-mode .admin-todo-card-due,
 .dark-mode .admin-todo-card-due {
-    color: rgba(226, 232, 240, 0.65);
+    color: rgba(240, 233, 220, 0.65);
 }
 
 .admin-todo-card-subtasks {
@@ -9832,7 +9832,7 @@ body.dark-mode .admin-todo-card-description-link:hover,
 body.dark-mode .admin-todo-card-description,
 .dark-mode .admin-todo-card-description {
     background: rgba(17, 32, 31, 0.35);
-    color: rgba(226, 232, 240, 0.85);
+    color: rgba(240, 233, 220, 0.85);
 }
 
 .admin-todo-card-subtask {
@@ -9916,7 +9916,7 @@ body.dark-mode .admin-todo-card-description,
     border: 1px solid var(--ui-border-input);
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    background: #ffffff;
+    background: #FBF8F0;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
@@ -9927,7 +9927,7 @@ body.dark-mode .admin-todo-card-description,
     margin: 0;
     font-size: 0.825rem;
     line-height: 1.5;
-    background: #ffffff;
+    background: #FBF8F0;
 }
 
 .ai-table th {
@@ -10255,7 +10255,7 @@ body.dark-mode .admin-nav-divider,
     padding: 0 2rem 0 2.25rem;
     font-size: 0.85rem;
     color: #1B3133;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
     outline: none;
@@ -10374,7 +10374,7 @@ body.dark-mode .admin-todo-search-clear:hover,
     border: 1px solid rgba(var(--primary-color-rgb, 44, 62, 80), 0.2);
     border-radius: var(--ui-radius);
     font-size: 0.9rem;
-    background: var(--background, #ffffff);
+    background: var(--background, #FBF8F0);
     color: var(--text, #1B3133);
     outline: none;
     font-family: inherit;
@@ -10589,7 +10589,7 @@ body.dark-mode .admin-todo-card-subtask span.completed,
     font-size: 0.82rem;
     font-weight: 550;
     color: #465E63;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius);
     cursor: pointer;
@@ -10675,7 +10675,7 @@ body.dark-mode .admin-todo-card-subtask span.completed,
     right: 0;
     width: 260px;
     max-width: 90vw;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.12), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
@@ -10720,7 +10720,7 @@ body.dark-mode .admin-todo-card-subtask span.completed,
 }
 
 .admin-todo-tag-dropdown-search-input:focus {
-    background: #ffffff;
+    background: #FBF8F0;
     border-color: #3A7F82;
     box-shadow: 0 0 0 2px rgba(58, 127, 130, 0.15);
 }
@@ -10787,7 +10787,7 @@ body.dark-mode .admin-todo-card-subtask span.completed,
     height: 16px;
     border-radius: var(--ui-radius-sm);
     border: 1.5px solid var(--ui-border-input);
-    background: #ffffff;
+    background: #FBF8F0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -11005,7 +11005,7 @@ body.dark-mode .admin-todo-tag-dropdown-clear-btn:hover {
     border: 1px solid rgba(21, 48, 58, 0.2);
     border-radius: var(--ui-radius-sm);
     font-size: 0.85rem;
-    background: var(--background, #ffffff);
+    background: var(--background, #FBF8F0);
     color: var(--text, #1B3133);
     font-family: inherit;
 }
@@ -11086,7 +11086,7 @@ body.dark-mode .admin-note-backlinks-bar {
     gap: 0.35rem;
     padding: 0.2rem 0.55rem;
     border-radius: var(--ui-radius-pill);
-    background: var(--card-bg, #ffffff);
+    background: var(--card-bg, #FBF8F0);
     border: 1px solid rgba(47, 107, 110, 0.25);
     color: var(--text, #15303A);
     font-size: 0.78rem;
@@ -11135,7 +11135,7 @@ body.dark-mode .admin-note-backlink-chip:hover {
 /* Horizontal Timeline & Milestones */
 .admin-note-block-timeline {
     border-top: 3px solid #5686b2;
-    background: #f7fafe;
+    background: #FEF9F0;
 }
 
 body.dark-mode .admin-note-block-timeline {
@@ -11186,7 +11186,7 @@ body.dark-mode .admin-note-block-timeline {
 }
 
 .briefing-memo-document {
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 2.25rem 2.5rem;
@@ -11458,7 +11458,7 @@ body.dark-mode .memo-news-flat-item {
     font-size: 0.84rem;
     font-weight: 650;
     color: #11201F;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius);
     cursor: pointer;
@@ -11507,7 +11507,7 @@ body.dark-mode .memo-see-more-btn {
 }
 
 .admin-networking-form-card {
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 1.25rem 1.5rem;
@@ -11563,7 +11563,7 @@ body.dark-mode .memo-see-more-btn {
     border-radius: var(--ui-radius);
     padding: 0.55rem 0.75rem;
     font-size: 0.875rem;
-    background: #ffffff;
+    background: #FBF8F0;
     color: #1B3133;
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
     width: 100%;
@@ -11680,8 +11680,8 @@ body.dark-mode .memo-see-more-btn {
 
 
 .admin-networking-card {
-    background: #ffffff;
-    border: 1.5px solid #d0dbe7;
+    background: #FBF8F0;
+    border: 1.5px solid #E7DDCA;
     border-radius: var(--ui-radius-lg);
     padding: 1rem;
     display: flex;
@@ -11972,7 +11972,7 @@ body.dark-mode .admin-todo-card-sync-badge {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
     padding: 0.3rem 0.6rem;
@@ -12118,7 +12118,7 @@ body.dark-mode .admin-todo-card-sync-badge {
     padding: 0.45rem 0.6rem;
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius-sm);
-    background: #ffffff;
+    background: #FBF8F0;
     color: #1B3133;
     outline: none;
     transition: border-color 0.15s ease;
@@ -12135,7 +12135,7 @@ body.dark-mode .admin-todo-card-sync-badge {
     padding: 0.45rem 0.6rem;
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius-sm);
-    background: #ffffff;
+    background: #FBF8F0;
     color: #1B3133;
     outline: none;
     transition: border-color 0.15s ease;
@@ -12182,7 +12182,7 @@ body.dark-mode .admin-todo-card-sync-badge {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
     padding: 0.4rem 0.6rem;
@@ -12609,7 +12609,7 @@ body.dark-mode .admin-networking-interactions-empty {
 }
 
 .admin-event-row:hover {
-    background: #ffffff;
+    background: #FBF8F0;
     border-color: var(--ui-border-input);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
@@ -12796,7 +12796,7 @@ body.dark-mode .admin-networking-interactions-empty {
 .admin-event-desc-content {
     margin-top: 0.35rem;
     padding: 0.6rem 0.75rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
     font-size: 0.8rem;
@@ -12946,7 +12946,7 @@ body.dark-mode .admin-event-category-tag {
 }
 
 .admin-view-toggle-btn.active {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #24585B;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
@@ -13010,7 +13010,7 @@ body.dark-mode .admin-event-category-tag {
     max-height: 520px;
     overflow-y: auto;
     overflow-x: auto;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
     padding: 0.75rem 0.5rem 0.75rem 0;
@@ -13240,7 +13240,7 @@ body.dark-mode .admin-event-category-tag {
 .admin-timetable-event-preview-popover .preview-description {
     margin-top: 0.5rem;
     padding: 0.6rem 0.75rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
     font-size: 0.8rem;
@@ -13413,7 +13413,7 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
 }
 
 .admin-settings-modal-card {
-    background: #ffffff;
+    background: #FBF8F0;
     border-radius: var(--ui-radius-lg);
     width: 100%;
     max-width: 780px;
@@ -13478,7 +13478,7 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
     display: flex;
     gap: 1.5rem;
     padding: 0 1.5rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border-bottom: 1px solid var(--ui-border);
     flex-shrink: 0;
     min-height: 48px;
@@ -13608,7 +13608,7 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
     font-weight: 600;
     padding: 0.2rem 0.55rem;
     border-radius: var(--ui-radius-pill);
-    background: #e0f2fe;
+    background: #FEF1DA;
     color: #0369a1;
     display: inline-flex;
     align-items: center;
@@ -13638,7 +13638,7 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
     border-radius: var(--ui-radius);
     font-size: 0.82rem;
     color: #11201F;
-    background: #ffffff;
+    background: #FBF8F0;
     outline: none;
     transition: all 0.15s ease;
     box-sizing: border-box;
@@ -13691,7 +13691,7 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
     align-items: center;
     gap: 0.45rem;
     padding: 0.45rem 0.85rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius);
     font-size: 0.78rem;
@@ -13852,7 +13852,7 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
 
 .admin-settings-btn-secondary {
     padding: 0.55rem 1rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border-input);
     color: #30474B;
     border-radius: var(--ui-radius);
@@ -14101,7 +14101,7 @@ body.dark-mode .admin-settings-modal-footer {
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius);
     font-size: 0.8rem;
-    background: #ffffff;
+    background: #FBF8F0;
     color: #11201F;
     outline: none;
     transition: all 0.15s ease;
@@ -14147,7 +14147,7 @@ body.dark-mode .admin-settings-modal-footer {
 }
 
 .admin-settings-tag-count-badge.has-active {
-    background: #f0f9ff;
+    background: #FFF7EA;
     border-color: #bae6fd;
     color: #0369a1;
 }
@@ -14169,7 +14169,7 @@ body.dark-mode .admin-settings-modal-footer {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border-input);
     font-size: 0.74rem;
     font-weight: 600;
@@ -14218,7 +14218,7 @@ body.dark-mode .admin-settings-modal-footer {
     width: 38px;
     height: 38px;
     border-radius: var(--ui-radius);
-    background: #f0f9ff;
+    background: #FFF7EA;
     color: #0284c7;
     border: 1px solid #bae6fd;
     flex-shrink: 0;
@@ -14256,7 +14256,7 @@ body.dark-mode .admin-settings-tag-empty-state {
     max-height: 240px;
     overflow-y: auto;
     padding: 0.85rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     margin-bottom: 0.85rem;
@@ -14284,14 +14284,14 @@ body.dark-mode .admin-settings-tag-empty-state {
 }
 
 .admin-settings-tag-chip.is-active {
-    background: #f0f9ff;
+    background: #FFF7EA;
     border-color: #7dd3fc;
     color: #0284c7;
     box-shadow: 0 1px 3px rgba(2, 132, 199, 0.12);
 }
 
 .admin-settings-tag-chip.is-active:hover {
-    background: #e0f2fe;
+    background: #FEF1DA;
     border-color: #38bdf8;
 }
 
@@ -14381,7 +14381,7 @@ body.dark-mode .admin-settings-tag-empty-state {
     border-radius: var(--ui-radius);
     font-size: 0.8rem;
     color: #11201F;
-    background: #ffffff;
+    background: #FBF8F0;
     outline: none;
     transition: all 0.15s ease;
     box-sizing: border-box;
@@ -14436,7 +14436,7 @@ body.dark-mode .admin-settings-tag-empty-state {
     align-items: center;
     justify-content: space-between;
     padding: 0.65rem 0.85rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
     transition: border-color 0.15s ease;
@@ -15115,7 +15115,7 @@ body.dark-mode .admin-dashboard-settings-btn:active {
    ========================================================================== */
 
 .admin-pinned-note-widget {
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
@@ -15167,7 +15167,7 @@ body.dark-mode .admin-dashboard-settings-btn:active {
 }
 
 .admin-pinned-tab-btn.active {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #11201F;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     font-weight: 600;
@@ -16551,7 +16551,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
 }
 
 .admin-data-card {
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 1.25rem;
@@ -16663,7 +16663,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
 }
 
 .admin-data-stat-card {
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 0.85rem 1rem;
@@ -16763,7 +16763,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
 .admin-data-dropzone:hover,
 .admin-data-dropzone.is-dragover {
     border-color: #0284c7;
-    background: #f0f9ff;
+    background: #FFF7EA;
 }
 
 .admin-data-dropzone-icon {
@@ -16826,7 +16826,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
 }
 
 .admin-data-preview-card {
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius-lg);
     padding: 1.15rem;
@@ -16928,7 +16928,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
     padding: 0.3rem 0.65rem;
     border-radius: var(--ui-radius-sm);
     font-size: 0.75rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border-input);
     color: #465E63;
     cursor: pointer;
@@ -16987,7 +16987,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius);
     cursor: pointer;
-    background: #ffffff;
+    background: #FBF8F0;
     transition: all 0.15s ease;
 }
 
@@ -16997,7 +16997,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
 
 .admin-data-mode-card.is-active {
     border-color: #0284c7;
-    background: #f0f9ff;
+    background: #FFF7EA;
 }
 
 .admin-data-mode-card.is-active.is-replace {
@@ -17113,7 +17113,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
 }
 
 .admin-data-th-sortable.is-sorted {
-    background: #f0f9ff;
+    background: #FFF7EA;
     color: #0284c7;
 }
 
@@ -17191,7 +17191,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
 }
 
 .admin-data-cat-tag.is-content {
-    background: #e0f2fe;
+    background: #FEF1DA;
     color: #0369a1;
 }
 
@@ -17491,7 +17491,7 @@ body.dark-mode .admin-data-sort-icon-neutral {
     font-weight: 550;
     border-radius: var(--ui-radius);
     border: 1px solid var(--ui-border-input);
-    background: #ffffff;
+    background: #FBF8F0;
     color: #465E63;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -17592,7 +17592,7 @@ body.dark-mode .admin-todo-planner-toggle-btn.is-active svg {
 /* Horizontal Day Planner Container */
 .admin-todo-planner-horizontal {
     width: 100%;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
@@ -17633,7 +17633,7 @@ body.dark-mode .admin-todo-planner-horizontal {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    background: #ffffff;
+    background: #FBF8F0;
     box-sizing: border-box;
     flex-shrink: 0;
 }
@@ -17727,7 +17727,7 @@ body.dark-mode .admin-todo-planner-all-day-label {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border-input);
     padding: 0.12rem 0.45rem;
     border-radius: var(--ui-radius-pill);
@@ -17753,7 +17753,7 @@ body.dark-mode .admin-todo-planner-all-day-pill {
     overflow-x: auto;
     overflow-y: hidden;
     position: relative;
-    background: #ffffff;
+    background: #FBF8F0;
     user-select: none !important;
     -webkit-user-select: none !important;
     scrollbar-width: thin;
@@ -17867,7 +17867,7 @@ body.dark-mode .admin-todo-planner-h-grid-line.is-midnight {
     top: 0;
     bottom: 0;
     width: 1px;
-    border-left: 1px dashed rgba(226, 232, 240, 0.65);
+    border-left: 1px dashed rgba(240, 233, 220, 0.65);
     pointer-events: none;
 }
 
@@ -18062,7 +18062,7 @@ body.dark-mode .admin-todo-planner-block-cal-icon {
 /* Calendar Event Blocks (Synced Read-Only) */
 .admin-todo-planner-block.is-calendar-event {
     cursor: pointer;
-    background: #f0f9ff;
+    background: #FFF7EA;
     border: 1px solid #bae6fd;
     border-left: 3.5px solid #0284c7;
     color: #0369a1;
@@ -18070,7 +18070,7 @@ body.dark-mode .admin-todo-planner-block-cal-icon {
 }
 
 .admin-todo-planner-block.is-calendar-event:hover {
-    background: #e0f2fe;
+    background: #FEF1DA;
     border-color: #7dd3fc;
     box-shadow: 0 3px 10px rgba(2, 132, 199, 0.18);
     transform: translateY(-1px);
@@ -18142,7 +18142,7 @@ body.dark-mode .admin-todo-planner-block.is-calendar-event .admin-todo-planner-b
 }
 
 .admin-todo-planner-resize-handle-h:hover .admin-todo-planner-resize-grip-pill-v {
-    background: #ffffff;
+    background: #FBF8F0;
     height: 22px;
 }
 
@@ -18251,7 +18251,7 @@ body.dark-mode .admin-todo-planner-block.is-calendar-event .admin-todo-planner-b
     justify-content: center;
     min-height: 48px;
     padding: 0.45rem 1rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border-top: 1px solid var(--ui-border);
     box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.04);
     flex-shrink: 0;
@@ -18342,7 +18342,7 @@ body.dark-mode .admin-todo-planner-bottom-heading {
 .admin-todo-planner-bottom-title-box:focus-within {
     border-color: #004e8c;
     box-shadow: 0 0 0 2px rgba(0, 78, 140, 0.15);
-    background: #ffffff;
+    background: #FBF8F0;
 }
 
 body.dark-mode .admin-todo-planner-bottom-title-box {
@@ -18451,7 +18451,7 @@ body.dark-mode .admin-todo-planner-bottom-label {
     padding: 0 0.5rem;
     border-radius: var(--ui-radius-sm);
     border: 1px solid var(--ui-border-input);
-    background: #ffffff;
+    background: #FBF8F0;
     color: #11201F;
     font-size: 0.76rem;
     font-weight: 600;
@@ -18576,7 +18576,7 @@ body.dark-mode .admin-todo-planner-meeting-btn:hover {
     font-weight: 600;
     border-radius: var(--ui-radius-sm);
     border: 1px solid var(--ui-border-input);
-    background: #ffffff;
+    background: #FBF8F0;
     color: #465E63;
     cursor: pointer;
     transition: all 0.14s ease;
@@ -18638,7 +18638,7 @@ body.dark-mode .admin-todo-planner-bottom-btn-save:hover {
     align-items: center;
     justify-content: center;
     border: 1px solid var(--ui-border-input);
-    background: #ffffff;
+    background: #FBF8F0;
     border-radius: var(--ui-radius-sm);
     color: #63787A;
     cursor: pointer;
@@ -18820,7 +18820,7 @@ body.dark-mode .admin-todo-planner-bottom-trash-btn:hover {
     display: flex;
     align-items: flex-start;
     gap: 0.5rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
     padding: 0.35rem 0.55rem;
@@ -18845,7 +18845,7 @@ body.dark-mode .admin-todo-planner-bottom-trash-btn:hover {
 }
 
 body.dark-mode .admin-networking-card-name.is-expandable:hover {
-    text-decoration-color: rgba(248, 250, 252, 0.35);
+    text-decoration-color: rgba(252, 247, 238, 0.35);
 }
 
 body.dark-mode .admin-networking-card-btn-history.is-open {
@@ -19588,7 +19588,7 @@ body.dark-mode .admin-reminders-empty.is-clear { color: #4ade80; }
     font-size: 0.8rem;
     font-weight: 700;
     color: #30474B;
-    background: #ffffff;
+    background: #FBF8F0;
     border-bottom: 1px solid var(--ui-border);
 }
 
@@ -19702,7 +19702,7 @@ body.dark-mode .admin-recurring-error { color: #fca5a5; }
     padding: 0;
     border-radius: 50%;
     border: 1.5px solid var(--ui-border-input);
-    background: #ffffff;
+    background: #FBF8F0;
     color: transparent;
     display: inline-flex;
     align-items: center;
@@ -20113,7 +20113,7 @@ body .admin-page .admin-planner-spending-category {
     font: inherit;
     font-size: 0.82rem;
     color: var(--ui-text-strong, #1B3133);
-    background: var(--ui-input-bg, #ffffff);
+    background: var(--ui-input-bg, #FBF8F0);
     border: 1px solid var(--ui-border-input, var(--ui-border));
     border-radius: var(--ui-radius);
 }
@@ -20156,7 +20156,7 @@ body .admin-page .admin-planner-spending-category {
     font-size: 0.8rem;
     font-weight: 600;
     color: var(--ui-text-strong, #30474B);
-    background: var(--ui-input-bg, #ffffff);
+    background: var(--ui-input-bg, #FBF8F0);
     border: 1px solid var(--ui-border-input, var(--ui-border));
     border-radius: var(--ui-radius);
     cursor: pointer;
@@ -20215,7 +20215,7 @@ body.dark-mode .admin-budget-filter-field input {
     box-sizing: border-box;
     min-height: 0 !important;
     overflow: visible !important;
-    background: #ffffff !important;
+    background: #FBF8F0 !important;
     color: #11201F;
 }
 
@@ -20262,7 +20262,7 @@ body.dark-mode .admin-budget-filter-field input {
     width: 1px;
     height: 20px;
     margin: 0 0.3rem;
-    background: #dce4ed;
+    background: #EDE5D6;
 }
 
 body.dark-mode .admin-note-actions-sep {

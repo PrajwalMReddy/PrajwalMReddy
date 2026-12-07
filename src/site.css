@@ -249,6 +249,7 @@ body.dark-mode:has(#app-root) {
 
     #app-root .overlay {
         display: block;
+        z-index: 999;
         background-color: rgba(10, 20, 22, 0.45);
     }
 
@@ -333,6 +334,26 @@ body.dark-mode:has(#app-root) {
 
     #app-root .skill-info {
         flex: 0 0 auto !important;
+        min-width: 0 !important;
+        width: auto !important;
+        font-size: 0.95rem !important;
+        padding: 0.3rem 0.75rem !important;
+        margin: 0 !important;
+    }
+
+    /* Phone top strip behind the menu button, so text scrolls under it, not beside it */
+    #app-root::before {
+        content: '';
+        position: fixed;
+        inset: 0 0 auto 0;
+        height: 68px;
+        background-color: var(--g-bg);
+        box-shadow: 0 2px 0 var(--g-laterite), 0 3px 0 var(--g-brass);
+        z-index: 998;
+    }
+
+    #app-root .hamburger-menu {
+        top: 10px !important;
     }
 }
 
@@ -470,6 +491,10 @@ body:not(.dark-mode) #app-root .home-text + .home-text {
     border-radius: 4px;
     padding: 0.3rem 0.75rem;
     color: var(--g-ink);
+}
+
+#app-root .skill-line + .skill-line {
+    margin-top: 0.5rem !important;
 }
 
 #app-root .skill-info:hover {

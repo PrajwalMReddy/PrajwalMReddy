@@ -540,7 +540,7 @@ body.dark-mode .admin-page .admin-todo-card-title {
 
 body.dark-mode .admin-page .admin-todo-card-edit,
 body.dark-mode .admin-page .admin-todo-card-delete {
-    color: rgba(226, 232, 240, 0.45);
+    color: rgba(240, 233, 220, 0.45);
 }
 
 body.dark-mode .admin-page .admin-todo-card-edit:hover,
@@ -694,9 +694,9 @@ body .admin-page .bs {
     --bs-bad: #d03b3b;
     --bs-bad-soft: rgba(208, 59, 59, 0.08);
     --bs-good-soft: rgba(12, 163, 12, 0.09);
-    --bs-grid: #e6ebf0;
+    --bs-grid: #F0EAE0;
     --bs-axis: #c3ccd6;
-    --bs-track: #edf1f5;
+    --bs-track: #F5F0E7;
 
     display: flex;
     flex-direction: column;

@@ -61,7 +61,7 @@
     font-size: 0.875rem;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
-    background: #ffffff;
+    background: #FBF8F0;
     color: #11201F;
     outline: none;
     transition: all 0.15s ease;
@@ -84,7 +84,7 @@
     font-weight: 500;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
-    background: #ffffff url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") no-repeat right 0.65rem center / 14px 14px;
+    background: #FBF8F0 url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") no-repeat right 0.65rem center / 14px 14px;
     color: #30474B;
     outline: none;
     cursor: pointer;
@@ -108,7 +108,7 @@
     font-weight: 600;
     border-radius: var(--ui-radius);
     border: 1px solid var(--ui-border);
-    background: #ffffff;
+    background: #FBF8F0;
     color: #465E63;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -166,7 +166,7 @@
 }
 
 .cms-btn-secondary {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #30474B;
     border-color: var(--ui-border);
 }
@@ -178,7 +178,7 @@
 }
 
 .cms-btn-danger {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #b91c1c;
     border-color: var(--ui-border);
 }
@@ -190,7 +190,7 @@
 }
 
 .cms-btn-view {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #30474B;
     border-color: var(--ui-border-input);
     display: inline-flex;
@@ -218,7 +218,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
     color: #63787A;
@@ -259,7 +259,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 0.85rem 1.15rem;
@@ -412,7 +412,7 @@
     font-weight: 600;
     border-radius: var(--ui-radius-sm);
     border: 1px solid var(--ui-border);
-    background: #ffffff;
+    background: #FBF8F0;
     color: #93A39E;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -491,7 +491,7 @@ button.cms-tag:disabled {
 }
 
 .cms-tag-external {
-    background: #f0f9ff;
+    background: #FFF7EA;
     color: #0369a1;
     border-color: #bae6fd;
 }
@@ -540,7 +540,7 @@ button.cms-tag:disabled {
 .cms-empty-state {
     text-align: center;
     padding: 3.5rem 1.5rem;
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px dashed var(--ui-border-input);
     border-radius: var(--ui-radius-lg);
 }
@@ -583,7 +583,7 @@ button.cms-tag:disabled {
 }
 
 .cms-modal-content {
-    background: #ffffff;
+    background: #FBF8F0;
     border-radius: var(--ui-radius-lg);
     width: 100%;
     max-width: 600px;
@@ -719,7 +719,7 @@ button.cms-tag:disabled {
 }
 
 .cms-lang-pill-btn.active {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #11201F;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
@@ -787,7 +787,7 @@ button.cms-tag:disabled {
     font-size: 0.875rem;
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius);
-    background: #ffffff;
+    background: #FBF8F0;
     color: #11201F;
     outline: none;
     transition: all 0.15s ease;
@@ -989,7 +989,7 @@ button.cms-tag:disabled {
 
 .cms-markdown-large-textarea:focus {
     border-color: #3A7F82;
-    background-color: #ffffff;
+    background-color: #FBF8F0;
     box-shadow: 0 0 0 3px rgba(58, 127, 130, 0.15);
 }
 
@@ -1047,7 +1047,7 @@ body.dark-mode .cms-markdown-large-textarea:focus {
 }
 
 .cms-subnav-btn.active {
-    background: #ffffff;
+    background: #FBF8F0;
     color: #11201F;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
@@ -1193,7 +1193,7 @@ body.dark-mode .cms-help-inline {
 
 /* Form Cards */
 .cms-form-card {
-    background: #ffffff;
+    background: #FBF8F0;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     padding: 1.25rem 1.5rem;
