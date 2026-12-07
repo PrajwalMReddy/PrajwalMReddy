@@ -897,3 +897,83 @@ body.dark-mode #app-root .footer-logo {
     margin: 0;
     color: var(--g-mute);
 }
+
+/* ---------- Wide screens: page headers use both columns ---------- */
+
+@media (min-width: 900px) {
+    /* Blog: title and intro on the left, the quote on the right,
+       on the same two columns as the post list below */
+    #app-root main:has(> #blog-notice-div) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 2.5rem;
+        align-content: start;
+    }
+
+    #app-root main:has(> #blog-notice-div) > * {
+        grid-column: 1 / -1;
+    }
+
+    #app-root main:has(> #blog-notice-div) > #blog-heading {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    #app-root main:has(> #blog-notice-div) > #blog-subtitle {
+        grid-column: 1;
+        grid-row: 2;
+        max-width: none;
+        margin-bottom: 2rem;
+    }
+
+    #app-root main:has(> #blog-notice-div) > #blog-notice-div {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: end;
+        margin-bottom: 2rem;
+    }
+
+    #app-root main:has(> #blog-notice-div) .blog-notice {
+        max-width: none;
+    }
+
+    /* Home: name and tagline on the left, the description beside them */
+    #app-root #home {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 2.5rem;
+        align-items: end;
+    }
+
+    #app-root #home-info {
+        display: contents;
+    }
+
+    #app-root #home-heading {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    #app-root #home .home-text {
+        grid-column: 1;
+        margin-top: 0;
+    }
+
+    #app-root #home .home-text:first-of-type {
+        grid-row: 2;
+        margin-top: 1.1rem;
+    }
+
+    #app-root #home .home-text + .home-text {
+        grid-row: 3;
+    }
+
+    #app-root #home .home-text-sub {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        align-self: end;
+        margin: 0;
+        padding-left: 1.25rem !important;
+        border-left: 2px solid var(--g-moss);
+    }
+}

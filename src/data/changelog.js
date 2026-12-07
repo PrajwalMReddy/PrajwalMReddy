@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'On wider screens, the top of the home page and the blog page now use the full width: the title and intro sit on the left, with the description (home) or the quote (blog) beside them on the right, lined up with the two-column lists below. Phones are unchanged.',
+        kn: 'ಅಗಲವಾದ ಪರದೆಗಳಲ್ಲಿ ಮನೆಪುಟ ಮತ್ತು ಮಿಂಬರಹ ಪುಟದ ಮೇಲ್ಬಾಗ ಈಗ ಪೂರ್ತಿ ಅಗಲವನ್ನು ಬಳಸುತ್ತದೆ: ತಲೆಬರಹ ಮತ್ತು ಪರಿಚಯ ಎಡಕ್ಕೆ, ಅದರ ಪಕ್ಕ ಬಲಕ್ಕೆ ವಿವರಣೆ (ಮನೆಪುಟ) ಅಥವಾ ನುಡಿಮುತ್ತು (ಮಿಂಬರಹ), ಕೆಳಗಿನ ಎರಡು ಕಂಬಸಾಲಿನ ಪಟ್ಟಿಗಳಿಗೆ ಹೊಂದಿಕೊಂಡು. ದೂರವಾಣಿಗಳಲ್ಲಿ ಏನೂ ಬದಲಾಗಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The top menu is tidier: your name sits on the left, the page links are grouped on the right, and the light/dark switch and language choice sit together after a thin divider. The page you are on is underlined instead of bold, so the links no longer shift. On medium screens the settings move to a neat second row instead of squeezing the links.',
         kn: 'ಮೇಲ್ಗಡೆಯ ಪಟ್ಟಿ ಈಗ ಅಚ್ಚುಕಟ್ಟಾಗಿದೆ: ಹೆಸರು ಎಡಕ್ಕೆ, ಪುಟಗಳ ಕೊಂಡಿಗಳು ಬಲಕ್ಕೆ ಒಟ್ಟಾಗಿ, ಮತ್ತು ತಿಳಿ/ಕಪ್ಪು ಬಣ್ಣದ ಗುಂಡಿ ಹಾಗೂ ನುಡಿಯ ಆಯ್ಕೆ ಒಂದು ತೆಳು ಗೆರೆಯ ನಂತರ ಜೊತೆಯಾಗಿ ಇವೆ. ನೀವಿರುವ ಪುಟ ದಪ್ಪ ಅಕ್ಶರಗಳ ಬದಲು ಅಡಿಗೆರೆಯಿಂದ ಗುರುತಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಕೊಂಡಿಗಳು ಸರಿದಾಡುವುದಿಲ್ಲ. ನಡುಗಾತ್ರದ ಪರದೆಗಳಲ್ಲಿ ಅಳವಡಿಕೆಗಳು ಕೊಂಡಿಗಳನ್ನು ಒತ್ತದೆ ಕೆಳಗಿನ ಸಾಲಿಗೆ ಹೋಗುತ್ತವೆ.',
     },
