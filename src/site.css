@@ -1338,11 +1338,18 @@ body.dark-mode #app-root .footer-logo {
     outline-offset: 2px;
 }
 
+/* At most two sections side by side; one column when there isn't room */
+#app-root .now-sections {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(320px, calc((100% - 2.5rem) / 2))), 1fr));
+    max-width: 1000px;
+}
+
+/* The date sits under the title, so long titles get the full width */
 #app-root .now-item-main {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 1rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
 }
 
 #app-root .now-item-text { min-width: 0; overflow-wrap: anywhere; }
