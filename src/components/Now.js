@@ -6,9 +6,9 @@ import {useContent} from '../utils/ContentContext';
 
 // The Collections pages, edited in Admin → CMS → Collections (stored as "now").
 // /collections/now is a snapshot: the current picks under their section headings, each with its note.
-// /collections/archive (archive prop) lists past items by month: an item moves there on its own once
-// the month of its date is over. It is not in the menu or the
-// sitemap; a quiet line at the bottom of the snapshot links to it.
+// Each section shows only its CURRENT_LIMIT newest items; adding one more moves the oldest to
+// /collections/archive (archive prop), which lists past items by month. The archive is not in the menu
+// or the sitemap; a quiet line at the bottom of the snapshot links to it.
 const pick = (field, language) => {
     if (!field) return '';
     if (typeof field === 'string') return field;
@@ -20,12 +20,8 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 // Newest first; items without a date keep their place after the dated ones.
 const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '');
 
-// The visitor's current month as YYYY-MM; an item dated in an earlier month is a past pick.
-const currentMonth = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-};
-const isPast = (date, month) => Boolean(date) && date.slice(0, 7) < month;
+// How many picks a section keeps on the current page. Keep in step with CmsNow.js.
+const CURRENT_LIMIT = 10;
 
 const Now = ({archive = false}) => {
     const {t, language, formatDate} = useContent();
@@ -60,20 +56,15 @@ const Now = ({archive = false}) => {
     // Each page keeps only its own items: current picks here, past ones in the archive.
     const {sections, hasPast} = useMemo(() => {
         const fallbackDate = DATE_RE.test(data?.updatedAt || '') ? data.updatedAt.slice(0, 10) : '';
-        const month = currentMonth();
         let anyPast = false;
         const kept = (data?.sections || [])
-            .map((s) => ({
-                ...s,
-                items: (Array.isArray(s.items) ? s.items : [])
+            .map((s) => {
+                const items = (Array.isArray(s.items) ? s.items : [])
                     .map((item) => ({...item, date: DATE_RE.test(item.date || '') ? item.date.slice(0, 10) : fallbackDate}))
-                    .filter((item) => {
-                        const past = isPast(item.date, month);
-                        if (past) anyPast = true;
-                        return past === archive;
-                    })
-                    .sort(byDateDesc),
-            }))
+                    .sort(byDateDesc);
+                if (items.length > CURRENT_LIMIT) anyPast = true;
+                return {...s, items: archive ? items.slice(CURRENT_LIMIT) : items.slice(0, CURRENT_LIMIT)};
+            })
             .filter((s) => s.items.length > 0);
         return {sections: kept, hasPast: anyPast};
     }, [data, archive]);

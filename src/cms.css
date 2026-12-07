@@ -1545,7 +1545,7 @@ body.dark-mode .cms-section-item {
     white-space: nowrap;
 }
 
-/* Past picks (dated before this month) stay editable but read as set aside */
+/* Past picks (beyond a section's newest 10) stay editable but read as set aside */
 .cms-now-item.is-past > .cms-form-group {
     opacity: 0.6;
 }

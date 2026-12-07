@@ -32,8 +32,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-07',
         area: 'cms',
-        en: 'Collections picks move to /collections/archive on their own once the month of their date is over, so the CMS no longer has a “Past” box; an archived item shows a small “Archived” tag instead. The MCP description says the same, and the old past flag in saved data is ignored.',
-        kn: 'ಸಂಗ್ರಹಗಳ ಆಯ್ಕೆಗಳು ಅವುಗಳ ದಿನದ ತಿಂಗಳು ಮುಗಿದ ಮೇಲೆ ತಾನಾಗಿಯೇ /collections/archive ಗೆ ಹೋಗುತ್ತವೆ; ಹಾಗಾಗಿ ಒಳವಿಶಯದಲ್ಲಿ “ಹಿಂದಿನದು” ಗುರುತು ಇನ್ನಿಲ್ಲ, ಹಿಂದಿನ ಆಯ್ಕೆಯ ಪಕ್ಕ “ಹಿಂದಿನದು” ಎಂಬ ಸಣ್ಣ ಹೆಸರು ಕಾಣುತ್ತದೆ. ಎಮ್.ಸಿ.ಪಿ. ವಿವರಣೆಯೂ ಇದನ್ನೇ ಹೇಳುತ್ತದೆ, ಮತ್ತು ಉಳಿಸಿದ ಮಾಹಿತಿಯಲ್ಲಿನ ಹಳೆಯ ಗುರುತನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ.',
+        en: 'Each Collections section keeps its 10 newest picks on the current page; adding an 11th moves the oldest to /collections/archive on its own, so the CMS no longer has a “Past” box. An archived item shows a small “Archived” tag instead. The MCP description says the same, and the old past flag in saved data is ignored.',
+        kn: 'ಸಂಗ್ರಹಗಳ ಪ್ರತಿ ಬಾಗವು ಹೊಸ ೧೦ ಆಯ್ಕೆಗಳನ್ನು ಮಾತ್ರ ಈಗಿನ ಪುಟದಲ್ಲಿ ಇಡುತ್ತದೆ; ೧೧ನೆಯದನ್ನು ಸೇರಿಸಿದರೆ ಅತ್ಯಂತ ಹಳೆಯದು ತಾನಾಗಿಯೇ /collections/archive ಗೆ ಹೋಗುತ್ತದೆ; ಹಾಗಾಗಿ ಒಳವಿಶಯದಲ್ಲಿ “ಹಿಂದಿನದು” ಗುರುತು ಇನ್ನಿಲ್ಲ, ಹಿಂದಿನ ಆಯ್ಕೆಯ ಪಕ್ಕ “ಹಿಂದಿನದು” ಎಂಬ ಸಣ್ಣ ಹೆಸರು ಕಾಣುತ್ತದೆ. ಎಮ್.ಸಿ.ಪಿ. ವಿವರಣೆಯೂ ಇದನ್ನೇ ಹೇಳುತ್ತದೆ, ಮತ್ತು ಉಳಿಸಿದ ಮಾಹಿತಿಯಲ್ಲಿನ ಹಳೆಯ ಗುರುತನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ.',
     },
     {
         date: '2026-12-07',

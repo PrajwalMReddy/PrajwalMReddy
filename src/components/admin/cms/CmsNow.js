@@ -3,8 +3,8 @@ import { useContent } from '../../../utils/ContentContext';
 
 // The Collections pages (stored as "now"): a title, a line under it, and sections of short items.
 // Every string is stored in both languages; saving stamps today's date as updatedAt.
-// Each item has a date and an optional note. Items dated this month show on /collections/now; once
-// their month is over they move to /collections/archive on their own.
+// Each item has a date and an optional note. A section shows its CURRENT_LIMIT newest items on
+// /collections/now; adding one more moves the oldest to /collections/archive on its own.
 const emptyText = () => ({ en: '', kn: '' });
 const newId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
@@ -38,8 +38,9 @@ function todayIso() {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-// Same rule as the public page: an item dated before this month is in the archive.
-const isPast = (date) => Boolean(date) && date.slice(0, 7) < todayIso().slice(0, 7);
+// Same rule as the public page (src/components/Now.js): each section keeps its newest 10 current.
+const CURRENT_LIMIT = 10;
+const pastIds = (items) => new Set([...items].sort(byDateDesc).slice(CURRENT_LIMIT).map((it) => it.id));
 
 const move = (list, idx, dir) => {
     const target = idx + dir;
@@ -173,8 +174,10 @@ const CmsNow = ({ data, onSave, saving }) => {
                         <p className="cms-form-card-sub">{t('admin.now.emptySection')}</p>
                     )}
 
-                    {section.items.map((item, iIdx) => (
-                        <div key={item.id} className={`cms-now-item${isPast(item.date) ? ' is-past' : ''}`}>
+                    {section.items.map((item, iIdx, items) => {
+                        const past = pastIds(items).has(item.id);
+                        return (
+                        <div key={item.id} className={`cms-now-item${past ? ' is-past' : ''}`}>
                             <div className="cms-form-group" style={{ flex: 2 }}>
                                 <label className="cms-form-label">{t('admin.now.itemText')}</label>
                                 <input type="text" className="cms-input" value={item.text[langTab] || ''}
@@ -193,7 +196,7 @@ const CmsNow = ({ data, onSave, saving }) => {
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, url: e.target.value }))} />
                             </div>
                             <div className="cms-now-actions">
-                                {isPast(item.date) && (
+                                {past && (
                                     <span className="cms-now-past" title={t('admin.now.pastHint')}>{t('admin.now.past')}</span>
                                 )}
                                 <button type="button" className="cms-btn cms-btn-sm cms-btn-danger" title={t('admin.now.remove')} aria-label={t('admin.now.remove')}
@@ -206,7 +209,8 @@ const CmsNow = ({ data, onSave, saving }) => {
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, note: { ...emptyText(), ...it.note, [langTab]: e.target.value } }))} />
                             </div>
                         </div>
-                    ))}
+                        );
+                    })}
 
                     <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary"
                         onClick={() => updateSection(sIdx, (s) => ({ ...s, items: [{ id: newId('item'), text: emptyText(), note: emptyText(), url: '', date: todayIso() }, ...s.items] }))}>
