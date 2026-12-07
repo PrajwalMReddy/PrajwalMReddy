@@ -277,7 +277,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
                                                 background: '#f1f5f9',
-                                                color: '#64748b',
+                                                color: 'var(--ui-text-muted)',
                                                 fontSize: '0.75rem',
                                                 textAlign: 'center',
                                             }}
@@ -312,7 +312,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="cms-item-desc" style={{ fontFamily: 'monospace', fontSize: '0.8rem', color: '#64748b' }}>
+                                        <p className="cms-item-desc" style={{ fontFamily: 'monospace', fontSize: '0.8rem', color: 'var(--ui-text-muted)' }}>
                                             {photo.filename}
                                         </p>
                                     </div>

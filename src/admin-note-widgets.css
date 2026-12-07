@@ -12,7 +12,7 @@
     --nw-line: #EEE5D5;
     --nw-field: #FBF6ED;
     --nw-surface: #ffffff;
-    --nw-focus: rgba(47, 107, 110, 0.35);
+    --nw-focus: color-mix(in srgb, var(--ui-accent) 35%, transparent);
 }
 
 body.dark-mode .admin-note-blocks {
@@ -40,7 +40,7 @@ body.dark-mode .admin-note-blocks {
 .admin-note-block-counter,
 .admin-note-block-equation { --nw-accent: #0891b2; }
 .admin-note-block-link,
-.admin-note-block-chart { --nw-accent: #3A7F82; }
+.admin-note-block-chart { --nw-accent: var(--ui-accent); }
 .admin-note-block-note_link { --nw-accent: #6c86ad; }
 .admin-note-block-rating { --nw-accent: #eab308; }
 .admin-note-block-countdown { --nw-accent: #f97316; }
@@ -48,11 +48,11 @@ body.dark-mode .admin-note-blocks {
 .admin-note-block-picker { --nw-accent: #db2777; }
 .admin-note-block-quote { --nw-accent: #818cf8; }
 .admin-note-block-timeline { --nw-accent: #5686b2; }
-.admin-note-block-status { --nw-accent: #3A7F82; }
+.admin-note-block-status { --nw-accent: var(--ui-accent); }
 .admin-note-block-status.admin-note-status-not-started { --nw-accent: #93A39E; }
 .admin-note-block-status.admin-note-status-blocked { --nw-accent: #ef4444; }
 .admin-note-block-status.admin-note-status-done { --nw-accent: #10b981; }
-.admin-note-callout-block-info { --nw-accent: #3A7F82; }
+.admin-note-callout-block-info { --nw-accent: var(--ui-accent); }
 .admin-note-callout-block-tip { --nw-accent: #10b981; }
 .admin-note-callout-block-warning { --nw-accent: #f59e0b; }
 .admin-note-callout-block-danger { --nw-accent: #ef4444; }
@@ -858,7 +858,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-pill {
 }
 
 body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button {
-    color: #465E63;
+    color: var(--ui-text-muted);
 }
 
 .admin-note-block .admin-nw .admin-nw-stars button.is-on,

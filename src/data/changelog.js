@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-07
     {
         date: '2026-12-07',
+        area: 'site',
+        en: 'One theme for the whole site. Light mode is now monsoon mist instead of sand: a cool mist-white ground, darker wet laterite, forest green links and moss green section headings, with brass kept for small touches. The admin reads the same palette as the public pages in both modes, so its old teal buttons are forest green and its leftover grey dark mode is gone, and the colour cycle on “Hello World!” walks through the site’s own colours instead of a rainbow.',
+        kn: 'ಇಡೀ ಜಾಲತಾಣಕ್ಕೆ ಒಂದೇ ಬಣ್ಣದ ಹೊದಿಕೆ. ತಿಳಿ ಬಣ್ಣ ಈಗ ಮರಳಿನ ಬದಲು ಮಳೆಗಾಲದ ಮಂಜು: ತಣ್ಣನೆಯ ಮಂಜು-ಬಿಳುಪಿನ ನೆಲ, ಒದ್ದೆಯಾದ ಗಾಡ ಕೆಂಪು ಮಣ್ಣು, ಕಾಡು-ಹಸಿರು ಕೊಂಡಿಗಳು ಮತ್ತು ಪಾಚಿ-ಹಸಿರು ಬಾಗದ ತಲೆಬರಹಗಳು; ಹಿತ್ತಾಳೆ ಬಣ್ಣ ಸಣ್ಣ ಕಡೆಗಳಲ್ಲಿ ಮಾತ್ರ. ಆಡಳಿತದ ಪುಟಗಳೂ ಎರಡೂ ಬಣ್ಣಗಳಲ್ಲಿ ಇದೇ ಬಣ್ಣಗಳನ್ನು ಬಳಸುತ್ತವೆ: ಹಳೆಯ ನೀಲಿ-ಹಸಿರು ಗುಂಡಿಗಳು ಈಗ ಕಾಡು-ಹಸಿರು, ಉಳಿದಿದ್ದ ಬೂದು ಕಪ್ಪು ಬಣ್ಣ ಇನ್ನಿಲ್ಲ. “Hello World!” ಮೇಲಿನ ಬಣ್ಣಗಳ ಸುತ್ತು ಕಾಮನಬಿಲ್ಲಿನ ಬದಲು ಜಾಲತಾಣದ ಬಣ್ಣಗಳಲ್ಲೇ ಸಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-07',
         area: 'cms',
         en: 'The Collections editor has more room again: each item has space above and below, the remove button sits right after the link, and the note is a quiet “↳” line under the item that only shows a border when you point at it or type in it. An archived item’s badge sits beside its note.',
         kn: 'ಸಂಗ್ರಹಗಳ ಸಂಪಾದಕದಲ್ಲಿ ಮತ್ತೆ ಹೆಚ್ಚು ಜಾಗವಿದೆ: ಪ್ರತಿಯೊಂದು ಅಂಶದ ಮೇಲೆ ಕೆಳಗೆ ಜಾಗವಿದೆ, ತೆಗೆಯುವ ಗುಂಡಿ ಕೊಂಡಿಯ ಪಕ್ಕದಲ್ಲೇ ಇದೆ, ಮತ್ತು ಟಿಪ್ಪಣಿ ಅಂಶದ ಕೆಳಗಿನ ಸದ್ದಿಲ್ಲದ “↳” ಸಾಲು; ಅದರ ಮೇಲೆ ಮೌಸ್ ಇಟ್ಟಾಗ ಅತವಾ ಬರೆಯುವಾಗ ಮಾತ್ರ ಗೆರೆ ಕಾಣುತ್ತದೆ. ಹಿಂದಿನ ಅಂಶದ ಗುರುತು ಅದರ ಟಿಪ್ಪಣಿಯ ಪಕ್ಕದಲ್ಲಿದೆ.',

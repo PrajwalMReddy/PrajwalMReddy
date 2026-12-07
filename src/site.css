@@ -8,21 +8,48 @@
    render, so the admin pages keep their own look. Loaded last.
    ============================================================ */
 
-#app-root {
-    /* Palette (light: lime-wash and ink) */
-    --g-bg: #F5F1E6;
-    --g-surface: #ECE7D9;
-    --g-raised: #FBF8F0;
+body {
+    /* Shared palette for the public site and the admin (light: monsoon mist over the Ghats).
+       Cool mist-white ground, wet laterite, forest green links, brass kept for small touches. */
+    --g-bg: #F1F4F1;
+    --g-surface: #E3EAE6;
+    --g-raised: #F8FAF8;
     --g-ink: #15303A;
     --g-ink-rgb: 21, 48, 58;
     --g-mute: #4D6468;
-    --g-line: #D8CDB5;
-    --g-laterite: #94392A;
-    --g-brass: #A87A1E;
-    --g-link: #82590C;
+    --g-line: #C9D6CF;
+    --g-laterite: #7E2F22;
+    --g-brass: #8A6A1E;
+    --g-link: #2F5D3A;
     --g-moss: #4F6E45;
     --g-mist: #DCE5E2;
+    --g-accent: #2F5D3A;
+    --g-accent-hover: #244A2E;
+    --g-danger: #B42318;
+    --g-night: #11201F;
+}
 
+body.dark-mode {
+    /* Palette (dark: monsoon dusk over the hills) */
+    --g-bg: #11201F;
+    --g-surface: #162927;
+    --g-raised: #1B3133;
+    --g-ink: #E4ECE7;
+    --g-ink-rgb: 228, 236, 231;
+    --g-mute: #9AB2AD;
+    --g-line: #26403F;
+    --g-laterite: #C9644B;
+    --g-brass: #E0B04E;
+    --g-link: #E0B04E;
+    --g-moss: #8DB07A;
+    --g-mist: #B9C8C4;
+    --g-accent: #3F6E48;
+    --g-accent-hover: #4C8056;
+    --g-danger: #F87171;
+    --g-night: #0B1716;
+}
+
+#app-root {
     /* Layout */
     --g-wrap: 1080px;
     --g-gutter: clamp(20px, 5vw, 56px);
@@ -48,29 +75,13 @@
     -webkit-font-smoothing: antialiased;
 }
 
-body.dark-mode #app-root {
-    /* Palette (dark: monsoon dusk over the hills) */
-    --g-bg: #11201F;
-    --g-surface: #162927;
-    --g-raised: #1B3133;
-    --g-ink: #E4ECE7;
-    --g-ink-rgb: 228, 236, 231;
-    --g-mute: #9AB2AD;
-    --g-line: #26403F;
-    --g-laterite: #C9644B;
-    --g-brass: #E0B04E;
-    --g-link: #E0B04E;
-    --g-moss: #8DB07A;
-    --g-mist: #B9C8C4;
-}
-
 body:has(#app-root),
 body.dark-mode:has(#app-root) {
-    background-color: #F5F1E6 !important;
+    background-color: var(--g-bg) !important;
 }
 
 body.dark-mode:has(#app-root) {
-    background-color: #11201F !important;
+    background-color: var(--g-bg) !important;
 }
 
 #app-root ::selection {
@@ -1580,4 +1591,9 @@ body.dark-mode #app-root .footer-logo {
     #app-root .page-blocks {
         display: block;
     }
+}
+
+/* Section headings carry the moss green of the palette, so the page reads green, not sand */
+#app-root :is(.featured-section-heading, .section-heading, #skill-heading, .project-type-heading, .experience-type-heading) {
+    color: var(--g-moss);
 }

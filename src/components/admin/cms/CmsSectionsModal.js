@@ -107,7 +107,7 @@ const CmsSectionsModal = ({
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
                         <label className="cms-form-label">{t('admin.labels.existingSections')}</label>
                         {sections.length === 0 ? (
-                            <p style={{ color: '#64748b', fontSize: '0.85rem' }}>
+                            <p style={{ color: 'var(--ui-text-muted)', fontSize: '0.85rem' }}>
                                 {t('admin.messages.noSections')}
                             </p>
                         ) : (
@@ -119,7 +119,7 @@ const CmsSectionsModal = ({
                                             <strong>
                                                 {getLocalized(s.title, s.id)}
                                             </strong>
-                                            <span style={{ color: '#64748b', fontSize: '0.8rem', marginLeft: '0.45rem' }}>
+                                            <span style={{ color: 'var(--ui-text-muted)', fontSize: '0.8rem', marginLeft: '0.45rem' }}>
                                                 ({s.id}) &bull; {formatNumber(count)} {itemLabel}
                                             </span>
                                         </div>

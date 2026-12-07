@@ -299,7 +299,7 @@ const CmsHome = ({ data, onSave, saving }) => {
                             onChange={(e) => handleTextChange('skillsTitle', langTab, e.target.value)}
                             placeholder={tStatic('admin.examples.skillsTitle', langTab)}
                         />
-                        <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--ui-text-muted)', marginTop: '0.25rem', display: 'block' }}>
                             {t('admin.home.skillsSectionHeadingHelp')}
                         </span>
                     </div>

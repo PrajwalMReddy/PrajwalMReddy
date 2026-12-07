@@ -60,7 +60,7 @@ table {
     --primary-color: #2C3E50;
     --primary-color-rgb: 44, 62, 80;
     --secondary-color: #4A6B8A;
-    --accent-color: #7D9BA6;
+    --accent-color: var(--ui-text-muted);
     --highlight-color: #95A5A6;
     --background: #F5F7FA;
     --text: #2C3E50;
@@ -69,14 +69,14 @@ table {
 }
 
 body.dark-mode {
-    --background: #181A1B;
+    --background: var(--ui-page-bg);
     --text: #F5F7FA;
-    --gray: #23272A;
+    --gray: var(--ui-chrome);
     --primary-color: #F5F7FA;
     --primary-color-rgb: 245, 247, 250;
-    --secondary-color: #AAB7B8;
+    --secondary-color: var(--ui-text-muted);
     --accent-color: #4A6B8A;
-    --highlight-color: #7D9BA6;
+    --highlight-color: var(--ui-text-muted);
     background-color: var(--background) !important;
     color: var(--text) !important;
 }
@@ -278,51 +278,52 @@ body.dark-mode .nav-language-select, body.dark-mode .nav-language-option {
 }
 
 /* Color cycling for homeTitle with contrast for light/dark mode */
+/* Same stops as colorStopsLight/Dark in utils/colorUtils.js: the site palette */
 @keyframes home-heading-cycle-light {
     0% {
-        color: #2C3E50;
+        color: #15303A;
     }
     16% {
-        color: #0074D9;
+        color: #2F5D3A;
     }
     33% {
-        color: #2ECC40;
+        color: #4F6E45;
     }
     50% {
-        color: #FFDC00;
+        color: #8A6A1E;
     }
     66% {
-        color: #FF4136;
+        color: #7E2F22;
     }
     83% {
-        color: #F012BE;
+        color: #4D6468;
     }
     100% {
-        color: #2C3E50;
+        color: #15303A;
     }
 }
 
 @keyframes home-heading-cycle-dark {
     0% {
-        color: #F5F7FA;
+        color: #E4ECE7;
     }
     16% {
-        color: #39CCCC;
+        color: #B9C8C4;
     }
     33% {
-        color: #FF851B;
+        color: #8DB07A;
     }
     50% {
-        color: #FFDC00;
+        color: #E0B04E;
     }
     66% {
-        color: #FF4136;
+        color: #C9644B;
     }
     83% {
-        color: #F012BE;
+        color: #9AB2AD;
     }
     100% {
-        color: #F5F7FA;
+        color: #E4ECE7;
     }
 }
 
@@ -1008,7 +1009,7 @@ footer {
         background: rgba(255, 255, 255, 0.95);
         border-radius: 12px;
         box-shadow: 0 4px 16px rgba(44, 62, 80, 0.12);
-        border: 1.5px solid var(--accent-color, #7D9BA6);
+        border: 1.5px solid var(--accent-color, var(--ui-text-muted));
         cursor: pointer;
         padding: 10px;
         flex-direction: column;
@@ -1033,7 +1034,7 @@ footer {
     }
 
     .hamburger-menu:active span {
-        background-color: var(--accent-color, #7D9BA6);
+        background-color: var(--accent-color, var(--ui-text-muted));
         width: 32px;
     }
 
@@ -1552,7 +1553,7 @@ img {
     background: rgba(255, 255, 255, 0.95);
     border-radius: 12px;
     box-shadow: 0 4px 16px rgba(44, 62, 80, 0.12);
-    border: 1.5px solid var(--accent-color, #7D9BA6);
+    border: 1.5px solid var(--accent-color, var(--ui-text-muted));
     cursor: pointer;
     padding: 10px;
     flex-direction: column;
@@ -1583,7 +1584,7 @@ img {
 }
 
 .hamburger-menu:active span {
-    background-color: var(--accent-color, #7D9BA6);
+    background-color: var(--accent-color, var(--ui-text-muted));
     width: 32px;
 }
 
@@ -2333,12 +2334,12 @@ body:not(.dark-mode) .fullscreen-location a:hover {
 
 body.dark-mode .hamburger-menu {
     background: rgba(44, 62, 80, 0.95);
-    border: 1.5px solid var(--accent-color, #7D9BA6);
+    border: 1.5px solid var(--accent-color, var(--ui-text-muted));
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
 }
 
 body.dark-mode .hamburger-menu:hover {
-    background: #23272A;
+    background: var(--ui-chrome);
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
 }
 
@@ -2347,5 +2348,5 @@ body.dark-mode .hamburger-menu span {
 }
 
 body.dark-mode .hamburger-menu:active span {
-    background-color: var(--accent-color, #7D9BA6);
+    background-color: var(--accent-color, var(--ui-text-muted));
 }

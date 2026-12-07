@@ -1,16 +1,18 @@
 // Utility functions for color switching and interpolation
 
-export const colorStopsLight = [{pct: 0, color: '#2C3E50'}, {pct: 0.16, color: '#0074D9'}, {
-    pct: 0.33, color: '#2ECC40'
-}, {pct: 0.5, color: '#FFDC00'}, {pct: 0.66, color: '#FF4136'}, {pct: 0.83, color: '#F012BE'}, {
-    pct: 1, color: '#2C3E50'
-}];
+// The hover cycle on the home heading walks through the site palette (see site.css):
+// ink, forest, moss, brass, laterite, mute, and back to ink.
+export const colorStopsLight = [
+    {pct: 0, color: '#15303A'}, {pct: 0.16, color: '#2F5D3A'}, {pct: 0.33, color: '#4F6E45'},
+    {pct: 0.5, color: '#8A6A1E'}, {pct: 0.66, color: '#7E2F22'}, {pct: 0.83, color: '#4D6468'},
+    {pct: 1, color: '#15303A'},
+];
 
-export const colorStopsDark = [{pct: 0, color: '#F5F7FA'}, {pct: 0.16, color: '#39CCCC'}, {
-    pct: 0.33, color: '#FF851B'
-}, {pct: 0.5, color: '#FFDC00'}, {pct: 0.66, color: '#FF4136'}, {pct: 0.83, color: '#F012BE'}, {
-    pct: 1, color: '#F5F7FA'
-}];
+export const colorStopsDark = [
+    {pct: 0, color: '#E4ECE7'}, {pct: 0.16, color: '#B9C8C4'}, {pct: 0.33, color: '#8DB07A'},
+    {pct: 0.5, color: '#E0B04E'}, {pct: 0.66, color: '#C9644B'}, {pct: 0.83, color: '#9AB2AD'},
+    {pct: 1, color: '#E4ECE7'},
+];
 
 export const isDarkMode = () => document.body.classList.contains('dark-mode');
 

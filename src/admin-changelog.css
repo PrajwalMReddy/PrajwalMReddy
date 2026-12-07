@@ -151,7 +151,7 @@ body .admin-page .changelog-dot {
     background: var(--ui-text-muted);
 }
 
-body .admin-page .changelog-dot-site { background: #3A7F82; }
+body .admin-page .changelog-dot-site { background: var(--ui-accent); }
 body .admin-page .changelog-dot-admin { background: #63787A; }
 body .admin-page .changelog-dot-dashboard { background: #8b5cf6; }
 body .admin-page .changelog-dot-todo { background: #10b981; }

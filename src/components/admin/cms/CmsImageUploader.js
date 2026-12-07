@@ -329,11 +329,11 @@ const CmsImageUploader = ({
 
                     {/* Grid of Hosted Images */}
                     {loadingLibrary ? (
-                        <p style={{ fontSize: '0.85rem', color: '#64748b', textAlign: 'center', padding: '1rem' }}>
+                        <p style={{ fontSize: '0.85rem', color: 'var(--ui-text-muted)', textAlign: 'center', padding: '1rem' }}>
                             {t('admin.ui.cmsImageUploader.loadingImages')}
                         </p>
                     ) : filteredImages.length === 0 ? (
-                        <div style={{ textAlign: 'center', padding: '1.25rem', color: '#64748b', fontSize: '0.85rem' }}>
+                        <div style={{ textAlign: 'center', padding: '1.25rem', color: 'var(--ui-text-muted)', fontSize: '0.85rem' }}>
                             <p style={{ margin: 0 }}>{t('admin.ui.cmsImageUploader.noImagesFoundIn').split('{p0}').map((part, i, arr) => (<React.Fragment key={i}>{part}{i < arr.length - 1 && <code>{`public/${activeFolderTab}/`}</code>}</React.Fragment>))}</p>
                             <p style={{ margin: '0.25rem 0 0', fontSize: '0.78rem', color: 'var(--ui-text-muted, #5e748d)' }}>
                                 {t('admin.ui.cmsImageUploader.addImagesHelp').split('{p0}').map((part, i, arr) => (<React.Fragment key={i}>{part}{i < arr.length - 1 && <code>{`public/${activeFolderTab}/`}</code>}</React.Fragment>))}
@@ -432,7 +432,7 @@ const CmsImageUploader = ({
             )}
 
             {helpText && (
-                <p className="cms-form-help" style={{ margin: '0.35rem 0 0', fontSize: '0.8rem', color: '#64748b' }}>
+                <p className="cms-form-help" style={{ margin: '0.35rem 0 0', fontSize: '0.8rem', color: 'var(--ui-text-muted)' }}>
                     {helpText}
                 </p>
             )}

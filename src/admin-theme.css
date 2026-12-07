@@ -18,27 +18,29 @@
    palette, radius scale, shadow set and type scale. */
 
 body {
-    --ui-surface: #FBF8F0;
-    --ui-surface-muted: #F7F4EC;
-    --ui-border: #DDD3BF;
-    --ui-border-input: #D3C8B2;
-    --ui-border-strong: #B9AD94;
-    --ui-text-strong: #1B3133;
-    --ui-text: #15303A;
-    --ui-text-muted: #4D6468;
-    --ui-placeholder: #93A39E;
-    --ui-accent: #2F6B6E;
-    --ui-accent-hover: #24585B;
-    --ui-accent-text: #2F6B6E;
-    --ui-accent-soft: rgba(47, 107, 110, 0.1);
-    --ui-hover: #EFEBE0;
-    --ui-danger: #dc2626;
-    --ui-input-bg: #FFFDF8;
-    --ui-header-bg: rgba(245, 241, 230, 0.92);
-    --ui-focus-ring: 0 0 0 3px rgba(47, 107, 110, 0.18);
-    --ui-shadow: 0 1px 2px rgba(17, 32, 31, 0.04), 0 1px 3px rgba(17, 32, 31, 0.03);
-    --ui-shadow-hover: 0 6px 16px -6px rgba(17, 32, 31, 0.12);
-    --ui-btn-shadow: 0 1px 2px rgba(21, 48, 58, 0.14);
+    /* Admin tokens read the site palette (--g-*, defined in site.css), so the admin
+       and the public pages are one theme in both modes. */
+    --ui-surface: var(--g-raised);
+    --ui-surface-muted: color-mix(in srgb, var(--g-raised) 55%, var(--g-bg));
+    --ui-border: var(--g-line);
+    --ui-border-input: color-mix(in srgb, var(--g-line) 85%, var(--g-ink));
+    --ui-border-strong: color-mix(in srgb, var(--g-line) 65%, var(--g-ink));
+    --ui-text-strong: var(--g-ink);
+    --ui-text: var(--g-ink);
+    --ui-text-muted: var(--g-mute);
+    --ui-placeholder: color-mix(in srgb, var(--g-mute) 60%, var(--g-bg));
+    --ui-accent: var(--g-accent);
+    --ui-accent-hover: var(--g-accent-hover);
+    --ui-accent-text: var(--g-link);
+    --ui-accent-soft: color-mix(in srgb, var(--g-accent) 10%, transparent);
+    --ui-hover: color-mix(in srgb, var(--g-surface) 70%, var(--g-raised));
+    --ui-danger: var(--g-danger);
+    --ui-input-bg: color-mix(in srgb, var(--g-raised) 60%, #FFFFFF);
+    --ui-header-bg: color-mix(in srgb, var(--g-bg) 92%, transparent);
+    --ui-focus-ring: 0 0 0 3px color-mix(in srgb, var(--g-accent) 18%, transparent);
+    --ui-shadow: 0 1px 2px rgba(var(--g-ink-rgb), 0.04), 0 1px 3px rgba(var(--g-ink-rgb), 0.03);
+    --ui-shadow-hover: 0 6px 16px -6px rgba(var(--g-ink-rgb), 0.12);
+    --ui-btn-shadow: 0 1px 2px rgba(var(--g-ink-rgb), 0.14);
     --ui-radius-sm: 6px;
     --ui-radius: 8px;
     --ui-radius-md: 10px;
@@ -46,9 +48,9 @@ body {
     --ui-radius-pill: 999px;
     --ui-control-h: 38px;
     --ui-card-pad: 1.25rem 1.5rem;
-    --ui-page-bg: #F5F1E6;
-    --ui-chrome: #ECE7D9;
-    --ui-surface-raised: #EFEBE0;
+    --ui-page-bg: var(--g-bg);
+    --ui-chrome: var(--g-surface);
+    --ui-surface-raised: color-mix(in srgb, var(--g-surface) 70%, var(--g-raised));
     --ui-font: 'Anek Latin', 'Anek Kannada', 'Noto Sans Kannada', -apple-system, BlinkMacSystemFont, "Segoe UI", "Nirmala UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --ui-title-size: clamp(1.875rem, 1.45rem + 1.1vw, 2.375rem);
@@ -60,30 +62,30 @@ body {
 }
 
 body.dark-mode {
-    --ui-surface: #172A29;
-    --ui-surface-muted: #142524;
-    --ui-border: rgba(228, 236, 231, 0.09);
-    --ui-border-input: rgba(228, 236, 231, 0.14);
-    --ui-border-strong: rgba(228, 236, 231, 0.24);
-    --ui-text-strong: #EEF3EF;
-    --ui-text: #E4ECE7;
-    --ui-text-muted: #9AB2AD;
-    --ui-placeholder: #6E8582;
-    --ui-accent: #3A7F82;
-    --ui-accent-hover: #4A9396;
-    --ui-accent-text: #8CC4BF;
-    --ui-accent-soft: rgba(140, 196, 191, 0.14);
-    --ui-hover: rgba(228, 236, 231, 0.06);
-    --ui-danger: #f87171;
-    --ui-input-bg: #11201F;
-    --ui-header-bg: rgba(17, 32, 31, 0.92);
-    --ui-focus-ring: 0 0 0 3px rgba(140, 196, 191, 0.28);
+    --ui-surface: color-mix(in srgb, var(--g-surface) 60%, var(--g-raised));
+    --ui-surface-muted: var(--g-surface);
+    --ui-border: rgba(var(--g-ink-rgb), 0.09);
+    --ui-border-input: rgba(var(--g-ink-rgb), 0.14);
+    --ui-border-strong: rgba(var(--g-ink-rgb), 0.24);
+    --ui-text-strong: color-mix(in srgb, var(--g-ink) 70%, #FFFFFF);
+    --ui-text: var(--g-ink);
+    --ui-text-muted: var(--g-mute);
+    --ui-placeholder: color-mix(in srgb, var(--g-mute) 65%, var(--g-bg));
+    --ui-accent: var(--g-accent);
+    --ui-accent-hover: var(--g-accent-hover);
+    --ui-accent-text: var(--g-link);
+    --ui-accent-soft: color-mix(in srgb, var(--g-link) 14%, transparent);
+    --ui-hover: rgba(var(--g-ink-rgb), 0.06);
+    --ui-danger: var(--g-danger);
+    --ui-input-bg: var(--g-bg);
+    --ui-header-bg: color-mix(in srgb, var(--g-bg) 92%, transparent);
+    --ui-focus-ring: 0 0 0 3px color-mix(in srgb, var(--g-link) 28%, transparent);
     --ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     --ui-shadow-hover: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
     --ui-btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --ui-page-bg: #11201F;
-    --ui-chrome: #162927;
-    --ui-surface-raised: #1B3133;
+    --ui-page-bg: var(--g-bg);
+    --ui-chrome: var(--g-surface);
+    --ui-surface-raised: var(--g-raised);
 }
 
 @media (max-width: 768px) {
@@ -100,12 +102,9 @@ body .admin-page .admin-header-bar {
     backdrop-filter: saturate(160%) blur(10px);
     border-bottom: 0;
     /* The same laterite-and-brass band as the public menu */
-    box-shadow: 0 3px 0 #94392A, 0 4.5px 0 #A87A1E;
+    box-shadow: 0 3px 0 var(--g-laterite), 0 4.5px 0 var(--g-brass);
 }
 
-body.dark-mode .admin-page .admin-header-bar {
-    box-shadow: 0 3px 0 #C9644B, 0 4.5px 0 #E0B04E;
-}
 
 body .admin-page .admin-nav-item,
 body .admin-page .admin-header-link {
@@ -118,14 +117,10 @@ body .admin-page .admin-header-link:hover {
 }
 
 body .admin-page .admin-nav-item.active {
-    color: #94392A;
-    border-bottom-color: #94392A;
+    color: var(--g-laterite);
+    border-bottom-color: var(--g-laterite);
 }
 
-body.dark-mode .admin-page .admin-nav-item.active {
-    color: #C9644B;
-    border-bottom-color: #C9644B;
-}
 
 body .admin-page .admin-header-logout {
     color: var(--ui-text-strong);

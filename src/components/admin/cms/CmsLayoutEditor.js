@@ -237,7 +237,7 @@ const CmsLayoutEditor = ({ page, layout, onSaveLayout, saving }) => {
                                         value={textModal.draft.body[textModal.lang] || ''}
                                         onChange={(e) => setDraft('body', e.target.value)}
                                     />
-                                    <span style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
+                                    <span style={{ fontSize: '0.75rem', color: 'var(--ui-text-muted)', marginTop: '0.25rem', display: 'block' }}>
                                         {t('admin.layout.textBodyHelp')}
                                     </span>
                                 </div>
