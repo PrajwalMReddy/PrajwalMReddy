@@ -164,7 +164,8 @@ const CmsAdmin = () => {
     };
 
     const getTabBadge = (tabId) => {
-        if (!contentData[tabId]) return null;
+        // The Collections tab's content is stored as "now"
+        if (!contentData[tabId === 'collections' ? 'now' : tabId]) return null;
         if (tabId === 'home') {
             const count = contentData.home?.skills?.length || 0;
             return count;

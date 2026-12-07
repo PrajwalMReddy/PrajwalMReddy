@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'admin',
+        en: 'The Collections tab in the CMS shows how many items it holds, like the other tabs.',
+        kn: 'ಒಳವಿಶಯದಲ್ಲಿ ಸಂಗ್ರಹಗಳ ಬಾಗವೂ ಉಳಿದ ಬಾಗಗಳಂತೆ ಅದರಲ್ಲಿ ಎಶ್ಟು ಅಂಶಗಳಿವೆ ಎಂದು ತೋರಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'site',
         en: 'Collections reads as a running account: every item keeps the date it was added and can carry a short note. The page still shows sections, and adds a Timeline view grouped by month plus filters by section. Older backups are upgraded to give their items the page date.',
         kn: 'ಸಂಗ್ರಹಗಳು ಈಗ ನಡೆಯುತ್ತಿರುವ ದಾಕಲೆಯಂತೆ ಓದುತ್ತದೆ: ಪ್ರತಿಯೊಂದು ಅಂಶವೂ ಅದನ್ನು ಸೇರಿಸಿದ ದಿನವನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ, ಅದಕ್ಕೆ ಸಣ್ಣ ಟಿಪ್ಪಣಿಯನ್ನೂ ಸೇರಿಸಬಹುದು. ಪುಟ ಬಾಗಗಳನ್ನು ಹಾಗೆಯೇ ತೋರಿಸುತ್ತದೆ; ತಿಂಗಳುಗಳಾಗಿ ಹೊಂದಿಸಿದ ಕಾಲರೇಕೆಯ ನೋಟ ಮತ್ತು ಬಾಗಗಳ ಸೋಸಿಗಳು ಹೊಸದಾಗಿ ಬಂದಿವೆ. ಹಳೆಯ ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಗಳನ್ನು ಮರಳಿ ತಂದಾಗ ಅವುಗಳ ಅಂಶಗಳಿಗೆ ಪುಟದ ದಿನವೇ ಸಿಗುತ್ತದೆ.',
