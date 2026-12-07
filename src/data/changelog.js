@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The Now page is renamed Collections and moves to /collections (old /now links still work). It is linked from About Me, and the CMS tab, page title and storage label follow the new name.',
+        kn: 'ಈಗ ಪುಟದ ಹೆಸರು ಸಂಗ್ರಹಗಳು ಎಂದಾಗಿದೆ, ಅದು /collections ಗೆ ಹೋಗಿದೆ (ಹಳೆಯ /now ಕೊಂಡಿಗಳೂ ನಡೆಯುತ್ತವೆ). ನನ್ನ ಬಗ್ಗೆ ಪುಟದಲ್ಲಿ ಅದರ ಕೊಂಡಿ ಇದೆ; ಒಳವಿಶಯದ ಬಾಗ, ಪುಟದ ಹೆಸರು ಮತ್ತು ಸಂಗ್ರಹಣೆಯ ಹೆಸರೂ ಹೊಸ ಹೆಸರನ್ನೇ ಬಳಸುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The Now page is linked from About Me instead of the top menu.',
         kn: 'ಈಗ ಪುಟದ ಕೊಂಡಿ ಮೇಲ್ಗಡೆಯ ಪಟ್ಟಿಯ ಬದಲು ನನ್ನ ಬಗ್ಗೆ ಪುಟದಲ್ಲಿದೆ.',
     },

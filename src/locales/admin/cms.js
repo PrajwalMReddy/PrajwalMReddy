@@ -10,7 +10,7 @@ export const adminCms = {
             quotes: 'Quotes',
             research: 'Research',
             photography: 'Photography',
-            now: 'Now',
+            now: 'Collections',
         },
 
         // Common Actions & Buttons
@@ -158,8 +158,8 @@ export const adminCms = {
         now: {
             pageTitle: 'Page title',
             introLabel: 'Line under the title',
-            pageCardTitle: 'Now page',
-            pageCardDesc: 'What you are reading, learning and building. Saving stamps today’s date as “last updated”.',
+            pageCardTitle: 'Collections page',
+            pageCardDesc: 'Interesting things you have come across or read, in sections. Saving stamps today’s date as “last updated”.',
             lastUpdated: 'Last updated: {date}',
             neverUpdated: 'Not saved yet',
             sectionTitle: 'Section title',
@@ -256,7 +256,7 @@ export const adminCms = {
             quotes: 'ನುಡಿಮುತ್ತುಗಳು',
             research: 'ಸಂಶೋದನೆ',
             photography: 'ಚಿತ್ರಶಾಲೆ',
-            now: 'ಈಗ',
+            now: 'ಸಂಗ್ರಹಗಳು',
         },
 
         // Common Actions & Buttons
@@ -404,8 +404,8 @@ export const adminCms = {
         now: {
             pageTitle: 'ಪುಟದ ತಲೆಬರಹ',
             introLabel: 'ತಲೆಬರಹದ ಕೆಳಗಿನ ಸಾಲು',
-            pageCardTitle: 'ಈಗ ಪುಟ',
-            pageCardDesc: 'ನೀವು ಓದುತ್ತಿರುವುದು, ಕಲಿಯುತ್ತಿರುವುದು ಮತ್ತು ಕಟ್ಟುತ್ತಿರುವುದು. ಉಳಿಸಿದಾಗ ಇಂದಿನ ದಿನವನ್ನು “ಕೊನೆಯದಾಗಿ ಬದಲಿಸಿದ್ದು” ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತದೆ.',
+            pageCardTitle: 'ಸಂಗ್ರಹಗಳ ಪುಟ',
+            pageCardDesc: 'ನಿಮಗೆ ಸಿಕ್ಕ ಇಲ್ಲವೇ ನೀವು ಓದಿದ ಸ್ವಾರಸ್ಯದ ವಿಶಯಗಳು, ಬಾಗಗಳಾಗಿ. ಉಳಿಸಿದಾಗ ಇಂದಿನ ದಿನವನ್ನು “ಕೊನೆಯದಾಗಿ ಬದಲಿಸಿದ್ದು” ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತದೆ.',
             lastUpdated: 'ಕೊನೆಯದಾಗಿ ಬದಲಿಸಿದ್ದು: {date}',
             neverUpdated: 'ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ',
             sectionTitle: 'ಬಾಗದ ತಲೆಬರಹ',

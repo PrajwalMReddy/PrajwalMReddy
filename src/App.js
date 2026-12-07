@@ -102,7 +102,8 @@ function App() {
                         <Route path="/research/bengaluru-telugu-dictionary" element={<BengaluruTeluguDictionary/>}/>
                         <Route path="/research/:slug" element={<ResearchPost/>}/>
                         <Route path="/photography" element={<Photography/>}/>
-                        <Route path="/now" element={<Now/>}/>
+                        <Route path="/collections" element={<Now/>}/>
+                        <Route path="/now" element={<Navigate to="/collections" replace/>}/>
                         <Route path="/experience" element={<Experience/>}/>
 
                         <Route path="/konami/:code" element={<KonamiValidator />}/>
