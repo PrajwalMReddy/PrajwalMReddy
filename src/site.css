@@ -1214,8 +1214,8 @@ body.dark-mode #app-root .footer-logo {
 }
 
 #app-root :is(.now-intro, .now-updated, .now-empty) {
-    text-align: center;
-    margin: 0 auto;
+    text-align: left;
+    margin: 0;
     max-width: 640px;
 }
 
@@ -1274,12 +1274,4 @@ body.dark-mode #app-root .footer-logo {
 
 #app-root .now-item a:hover {
     text-decoration-color: currentColor;
-}
-
-@media (max-width: 768px) {
-    #app-root #main-content :is(.now-intro, .now-updated, .now-empty),
-    #app-root :is(.now-intro, .now-updated, .now-empty) {
-        text-align: left;
-        margin-left: 0;
-    }
 }
