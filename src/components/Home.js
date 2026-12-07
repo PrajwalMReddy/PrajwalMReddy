@@ -12,31 +12,15 @@ import {chunkArray, getImage} from '../utils/componentUtils';
 // "I'm Prajwal Reddy" in other languages and scripts. Clicking the line on the home page
 // steps through them in this order, whichever language the site is in.
 const NAME_CYCLE = [
-    {lang: 'en', lead: "I'm ", name: '[ˈprɐ.dʒʋəl ˈrɛ.ɖːi]'},
     {lang: 'kn', lead: 'ನಾನು ', name: 'ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ'},
     {lang: 'te', lead: 'నేను ', name: 'ప్రజ్వల్ రెడ్డి'},
     {lang: 'ta', lead: 'நான் ', name: 'பிரஜ்வல் ரெட்டி'},
     {lang: 'ml', lead: 'ഞാൻ ', name: 'പ്രജ്വൽ റെഡ്ഡി'},
-    {lang: 'hi', lead: 'मैं ', name: 'प्रज्वल रेड्डी', trail: ' हूँ'},
-    {lang: 'mr', lead: 'मी ', name: 'प्रज्वल रेड्डी', trail: ' आहे'},
-    {lang: 'gu', lead: 'હું ', name: 'પ્રજ્વલ રેડ્ડી', trail: ' છું'},
-    {lang: 'pa', lead: 'ਮੈਂ ', name: 'ਪ੍ਰਜਵਲ ਰੈੱਡੀ', trail: ' ਹਾਂ'},
-    {lang: 'bn', lead: 'আমি ', name: 'প্রজ্বল রেড্ডি'},
-    {lang: 'or', lead: 'ମୁଁ ', name: 'ପ୍ରଜ୍ୱଳ ରେଡ୍ଡି'},
-    {lang: 'ur', dir: 'rtl', lead: 'میں ', name: 'پرجول ریڈی', trail: ' ہوں'},
+    {lang: 'sa', lead: 'अहं ', name: 'प्रज्वलः रेड्डी', trail: ' अस्मि'},
     {lang: 'si', lead: 'මම ', name: 'ප්‍රජ්වල් රෙඩ්ඩි'},
     {lang: 'jv', lead: 'ꦄꦏꦸ ', name: 'ꦥꦿꦗ꧀ꦮꦭ ꦫꦺꦝ꧀ꦝꦶ'},
     {lang: 'th', lead: 'ผมชื่อ', name: 'ปรัชวัล เรดดี'},
-    {lang: 'zh', lead: '我是', name: '普拉杰瓦尔·雷迪'},
-    {lang: 'ja', lead: '私は', name: 'プラジュワル・レッディ', trail: 'です'},
-    {lang: 'ko', lead: '저는 ', name: '프라즈왈 레디', trail: '입니다'},
-    {lang: 'ru', lead: 'Я — ', name: 'Праджвал Редди'},
-    {lang: 'el', lead: 'Είμαι ο ', name: 'Πράτζβαλ Ρέντι'},
-    {lang: 'ar', dir: 'rtl', lead: 'أنا ', name: 'براجوال ريدي'},
-    {lang: 'he', dir: 'rtl', lead: 'אני ', name: 'פרג׳וואל רדי'},
-    {lang: 'es', lead: 'Soy ', name: 'Prajwal Reddy'},
-    {lang: 'fr', lead: 'Je suis ', name: 'Prajwal Reddy'},
-    {lang: 'de', lead: 'Ich bin ', name: 'Prajwal Reddy'},
+    {lang: 'en', lead: "I'm ", name: '[ˈprɐ.dʒʋəl ˈrɛ.ɖːi]'},
 ];
 
 const Home = () => {
