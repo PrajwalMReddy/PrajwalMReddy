@@ -78,9 +78,6 @@ const Home = () => {
     const featuredExperienceCards = experiences.filter(exp => Boolean(exp.featured));
 
     const skills = homeContent?.skills || [];
-    const midSkills = Math.ceil(skills.length / 2);
-    const skillRow1 = skills.slice(0, midSkills);
-    const skillRow2 = skills.slice(midSkills);
 
     return (
         <div id="app-root">
@@ -186,17 +183,10 @@ const Home = () => {
                     <div id="skill-div">
                         <h2 id="skill-heading">{homeContent?.skillsTitle || t('skillsTitle')}</h2>
                         <div className="skill-line">
-                            {skillRow1.map((skill, idx) => (
+                            {skills.map((skill, idx) => (
                                 <p key={skill.id || idx} className="skill-info">{skill.name}</p>
                             ))}
                         </div>
-                        {skillRow2.length > 0 && (
-                            <div className="skill-line">
-                                {skillRow2.map((skill, idx) => (
-                                    <p key={skill.id || idx} className="skill-info">{skill.name}</p>
-                                ))}
-                            </div>
-                        )}
                     </div>
                 )}
 

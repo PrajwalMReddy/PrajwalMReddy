@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The programming skills on the home page flow as one row that wraps to the screen width, instead of two fixed half-rows that left the right side empty.',
+        kn: 'ಮನೆಪುಟದ ಹಮ್ಮುಗಾರಿಕೆಯ ಕಲಿಕೆಗಳು ಈಗ ಒಂದೇ ಸಾಲಾಗಿ ಹರಿದು ಪರದೆಯ ಅಗಲಕ್ಕೆ ತಕ್ಕಂತೆ ಕೆಳಗಿನ ಸಾಲಿಗೆ ಇಳಿಯುತ್ತವೆ; ಬಲಬದಿಯನ್ನು ಕಾಲಿ ಬಿಡುತ್ತಿದ್ದ ಎರಡು ಅರೆ ಸಾಲುಗಳು ಇನ್ನಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'Every public page now lines up the same way: titles, the line under them, the About and 404 pages and single entries (like the one on Research) are left-aligned and start at the same edge, on phones and wide screens alike. The dictionary no longer sits further in than other pages, and no text is centered or justified any more.',
         kn: 'ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಪುಟಗಳು ಈಗ ಒಂದೇ ತರಹ ಸಾಲುಗೊಂಡಿವೆ: ತಲೆಬರಹಗಳು, ಅವುಗಳ ಕೆಳಗಿನ ಸಾಲು, ನನ್ನ ಬಗ್ಗೆ ಮತ್ತು ೪೦೪ ಪುಟಗಳು, ಹಾಗೂ ಒಂದೇ ಬರಹವಿರುವ ಪಟ್ಟಿಗಳು (ಅರಕೆ ಪುಟದಂತೆ) ಎಡಕ್ಕಿದ್ದು ಒಂದೇ ಅಂಚಿನಿಂದ ಶುರುವಾಗುತ್ತವೆ, ದೂರವಾಣಿಗಳಲ್ಲೂ ಅಗಲವಾದ ಪರದೆಗಳಲ್ಲೂ. ಪದನೆರಕೆ ಇನ್ನು ಉಳಿದ ಪುಟಗಳಿಗಿಂತ ಒಳಗೆ ಸರಿದಿಲ್ಲ, ಮತ್ತು ಯಾವ ಬರಹವೂ ಇನ್ನು ನಡುವಿನಲ್ಲಿಲ್ಲ.',
     },
