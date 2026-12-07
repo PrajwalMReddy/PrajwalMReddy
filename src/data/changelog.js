@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The public pages go back to their earlier look: the side menu, text sizes, cards, buttons and colors are as they were before today. What stays: every link and button shows a clear outline when reached with the keyboard, animations calm down when the device asks for less motion, dropdowns and scrollbars follow light and dark mode, the side menu settings never spill out of the menu, and on phones the menu button no longer covers the name. The admin pages keep their shared look.',
+        kn: 'ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಪುಟಗಳು ಮೊದ�ಲಿನಂತೆಯೇ ಕಾಣುತ್ತವೆ: ಪಕ್ಕದ ಪಟ್ಟಿ, ಬರಹದ ಗಾತ್ರ, ಚೀಟಿಗಳು, ಗುಂಡಿಗಳು ಮತ್ತು ಬಣ್ಣಗಳು ಇಂದಿಗಿಂತ ಮೊದಲು ಇದ್ದಂತೆಯೇ ಇವೆ. ಉಳಿದಿರುವವು: ಕೀಲಿಮಣೆಯಿಂದ ತಲುಪಿದಾಗ ಎಲ್ಲ ಕೊಂಡಿಗಳು ಮತ್ತು ಗುಂಡಿಗಳ ಸುತ್ತ ಎದ್ದುಕಾಣುವ ಗೆರೆ ಮೂಡುತ್ತದೆ, ಸಾದನವು ಕಡಿಮೆ ಚಲನೆ ಕೇಳಿದರೆ ಚಲನೆಗಳು ತಣ್ಣಗಾಗುತ್ತವೆ, ಆಯ್ಕೆಪಟ್ಟಿಗಳು ಮತ್ತು ಸರಿಸುಪಟ್ಟಿಗಳು ತಿಳಿ ಮತ್ತು ಕಪ್ಪು ಬಣ್ಣಕ್ಕೆ ಹೊಂದುತ್ತವೆ, ಪಕ್ಕದ ಪಟ್ಟಿಯ ಅಳವಡಿಕೆಗಳು ಪಟ್ಟಿಯಿಂದ ಹೊರಚೆಲ್ಲುವುದಿಲ್ಲ, ಮತ್ತು ಅಲೆಯುಲಿಗಳಲ್ಲಿ ಪಟ್ಟಿಯ ಗುಂಡಿ ಇನ್ನು ಹೆಸರನ್ನು ಮುಚ್ಚುವುದಿಲ್ಲ. ಆಡಳಿತ ಪುಟಗಳು ತಮ್ಮ ಒಂದೇ ತರಹದ ನೋಟವನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The public pages and the admin pages now share one look. Both use the same colors in light and dark mode (the admin pages drop their bluish dark grays), the same cards, the same title and heading sizes, the same corner rounding, buttons and fields. Text on the public pages is left-aligned and easier to read, the side menu marks the page you are on, its settings no longer get cut off, and every link and button shows a clear outline when reached with the keyboard. Animations calm down when the device asks for less motion.',
         kn: 'ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಪುಟಗಳು ಮತ್ತು ಆಡಳಿತ ಪುಟಗಳು ಈಗ ಒಂದೇ ತರಹ ಕಾಣುತ್ತವೆ. ಎರಡೂ ತಿಳಿ ಮತ್ತು ಕಪ್ಪು ಬಣ್ಣದಲ್ಲಿ ಒಂದೇ ಬಣ್ಣಗಳನ್ನು ಬಳಸುತ್ತವೆ (ಆಡಳಿತ ಪುಟಗಳ ನೀಲಿಗಪ್ಪು ಬೂದು ಬಣ್ಣಗಳು ಇನ್ನಿಲ್ಲ), ಒಂದೇ ತರಹದ ಚೀಟಿಗಳು, ತಲೆಬರಹಗಳ ಒಂದೇ ಗಾತ್ರ, ಮೂಲೆಗಳ ಒಂದೇ ದುಂಡಗೆ, ಗುಂಡಿಗಳು ಮತ್ತು ಬರೆಯುವ ಪೆಟ್ಟಿಗೆಗಳು. ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಪುಟಗಳ ಬರಹ ಈಗ ಎಡಕ್ಕೆ ಹೊಂದಿಸಿದ್ದು ಓದಲು ಸುಲಬ, ಪಕ್ಕದ ಪಟ್ಟಿ ನೀವಿರುವ ಪುಟವನ್ನು ಗುರುತಿಸುತ್ತದೆ, ಅದರ ಅಳವಡಿಕೆಗಳು ಇನ್ನು ಕತ್ತರಿಸಿಹೋಗುವುದಿಲ್ಲ, ಮತ್ತು ಕೀಲಿಮಣೆಯಿಂದ ತಲುಪಿದಾಗ ಎಲ್ಲ ಕೊಂಡಿಗಳು ಮತ್ತು ಗುಂಡಿಗಳ ಸುತ್ತ ಎದ್ದುಕಾಣುವ ಗೆರೆ ಮೂಡುತ್ತದೆ. ಸಾದನವು ಕಡಿಮೆ ಚಲನೆ ಕೇಳಿದರೆ ಚಲನೆಗಳು ತಣ್ಣಗಾಗುತ್ತವೆ.',
     },

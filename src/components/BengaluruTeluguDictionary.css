@@ -9,7 +9,7 @@
 .dictionary-entry {
     background-color: var(--gray);
     border: 2px solid var(--accent-color);
-    border-radius: var(--ui-radius);
+    border-radius: 8px;
     padding: 1rem 2rem 1.5rem 2rem;
     margin-bottom: 1.5rem;
     box-shadow: 0 2px 8px rgba(44, 62, 80, 0.06);
@@ -105,7 +105,7 @@
     padding: 0.7em 1.2em;
     font-size: 1.1rem;
     border: 2px solid var(--accent-color);
-    border-radius: var(--ui-radius-lg);
+    border-radius: 10px;
     outline: none;
     transition: border 0.2s;
     background: var(--gray);
