@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'admin',
+        en: 'Saving in the CMS no longer reloads every tab: the page stays where it is and only the saved part updates.',
+        kn: 'ಒಳವಿಶಯದಲ್ಲಿ ಉಳಿಸಿದಾಗ ಎಲ್ಲಾ ಬಾಗಗಳೂ ಮತ್ತೆ ತುಂಬುವುದಿಲ್ಲ: ಪುಟ ಇದ್ದಲ್ಲೇ ಇರುತ್ತದೆ, ಉಳಿಸಿದ ಬಾಗ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'site',
         en: 'Collections shows at most two sections side by side, and each date sits under its title so long titles have room.',
         kn: 'ಸಂಗ್ರಹಗಳಲ್ಲಿ ಒಂದು ಸಾಲಿನಲ್ಲಿ ಹೆಚ್ಚೆಂದರೆ ಎರಡು ಬಾಗಗಳು ಕಾಣುತ್ತವೆ, ಮತ್ತು ದಿನಾಂಕ ತಲೆಬರಹದ ಕೆಳಗೆ ಇರುವುದರಿಂದ ಉದ್ದದ ತಲೆಬರಹಗಳಿಗೆ ಜಾಗ ಸಿಗುತ್ತದೆ.',

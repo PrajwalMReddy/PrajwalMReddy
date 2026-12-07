@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from './AdminLayout';
 import CmsHome from './cms/CmsHome';
@@ -28,6 +28,10 @@ const VALID_TAB_IDS = TABS.map((t) => t.id);
 
 const CmsAdmin = () => {
     const { t, formatNumber } = useContent();
+    // t is a new function whenever the site's content reloads (which a save triggers).
+    // Loading reads it through a ref so a save doesn't reload every tab and reset the editor.
+    const tRef = useRef(t);
+    tRef.current = t;
     const { tab: urlTab } = useParams();
     const navigate = useNavigate();
 
@@ -89,12 +93,12 @@ const CmsAdmin = () => {
                 now,
             });
         } catch (err) {
-            console.error(t('logs.cmsLoadError'), err);
-            setError(t('admin.ui.cmsAdmin.couldNotLoadCmsContent', { p0: err.message }));
+            console.error(tRef.current('logs.cmsLoadError'), err);
+            setError(tRef.current('admin.ui.cmsAdmin.couldNotLoadCmsContent', { p0: err.message }));
         } finally {
             setLoading(false);
         }
-    }, [t]);
+    }, []);
 
     useEffect(() => {
         document.title = t('pageTitles.adminCms');
