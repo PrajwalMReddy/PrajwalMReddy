@@ -169,7 +169,20 @@ export const ContentProvider = ({ children }) => {
         return DEFAULT_LANGUAGE;
     });
 
-    const [darkMode, setDarkMode] = useState(() => readStoredDarkMode());
+    const [darkMode, setDarkModeState] = useState(() => readStoredDarkMode());
+
+    // The device's light/dark setting is the default; a visitor's own choice is remembered.
+    const setDarkMode = useCallback((next) => {
+        setDarkModeState((prev) => {
+            const value = Boolean(typeof next === 'function' ? next(prev) : next);
+            try {
+                localStorage.setItem('darkMode', String(value));
+            } catch {
+                /* ignore */
+            }
+            return value;
+        });
+    }, []);
 
     const [rawContent, setRawContent] = useState({
         home: null,
@@ -261,8 +274,23 @@ export const ContentProvider = ({ children }) => {
 
     useEffect(() => {
         applyDarkModeClass(darkMode);
-        localStorage.setItem('darkMode', String(darkMode));
     }, [darkMode]);
+
+    // Until the visitor picks a mode, follow the device when it switches.
+    useEffect(() => {
+        if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+        const query = window.matchMedia('(prefers-color-scheme: dark)');
+        const onChange = (event) => {
+            try {
+                if (localStorage.getItem('darkMode') !== null) return;
+            } catch {
+                /* ignore */
+            }
+            setDarkModeState(event.matches);
+        };
+        query.addEventListener?.('change', onChange);
+        return () => query.removeEventListener?.('change', onChange);
+    }, []);
 
     const toggleLanguage = (targetLang) => {
         if (targetLang && SUPPORTED_LANGUAGES.includes(targetLang)) {

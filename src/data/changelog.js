@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The public pages have a new look drawn from the Western Ghats: misty blue-green hills, lime-washed walls, laterite red and brass. The side menu is now a bar along the top (phones keep the slide-out menu), text is set in a new typeface made for both Kannada and English, and projects, research and blog posts are laid out as calm lists. Light or dark mode follows your device until you pick one yourself. No words on the pages have changed. On phones, tapping outside the open menu now closes it.',
+        kn: 'ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಪುಟಗಳಿಗೆ ಪಡುವಣ ಗಟ್ಟಗಳಿಂದ ಪಡೆದ ಹೊಸ ನೋಟ: ಮಂಜು ಕವಿದ ನೀಲಿ-ಹಸಿರು ಬೆಟ್ಟಗಳು, ಸುಣ್ಣ ಬಳಿದ ಗೋಡೆಗಳು, ಕೆಂಪುಕಲ್ಲಿನ ಕೆಂಪು ಮತ್ತು ಹಿತ್ತಾಳೆಯ ಬಣ್ಣ. ಪಕ್ಕದ ಪಟ್ಟಿ ಈಗ ಮೇಲ್ಗಡೆಯ ಪಟ್ಟಿಯಾಗಿದೆ (ದೂರವಾಣಿಗಳಲ್ಲಿ ಜಾರುವ ಪಟ್ಟಿಯೇ ಉಳಿದಿದೆ), ಬರಹ ಕನ್ನಡ ಮತ್ತು ಆಂಗ್ಲ ಎರಡಕ್ಕೂ ಮಾಡಿದ ಹೊಸ ಅಕ್ಶರಗಳಲ್ಲಿದೆ, ಮತ್ತು ಯೋಜನೆಗಳು, ಸಂಶೋದನೆ ಮತ್ತು ಮಿಂಬರಹಗಳು ಶಾಂತವಾದ ಪಟ್ಟಿಗಳಾಗಿ ಕಾಣುತ್ತವೆ. ನೀವೇ ಆರಿಸುವವರೆಗೂ ತಿಳಿ ಅಥವಾ ಕಪ್ಪು ಬಣ್ಣ ನಿಮ್ಮ ಸಾದನವನ್ನು ಅನುಸರಿಸುತ್ತದೆ. ಪುಟಗಳ ಯಾವ ಪದವೂ ಬದಲಾಗಿಲ್ಲ. ದೂರವಾಣಿಗಳಲ್ಲಿ ತೆರೆದ ಪಟ್ಟಿಯ ಹೊರಗೆ ಒತ್ತಿದರೆ ಅದು ಮುಚ್ಚುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The public pages go back to their earlier look: the side menu, text sizes, cards, buttons and colors are as they were before today. What stays: every link and button shows a clear outline when reached with the keyboard, animations calm down when the device asks for less motion, dropdowns and other built-in controls follow light and dark mode, the side menu settings never spill out of the menu, and on small screens the menu button no longer covers the name. The admin pages keep their shared look.',
         kn: 'ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಪುಟಗಳು ಮೊದಲಿನಂತೆಯೇ ಕಾಣುತ್ತವೆ: ಪಕ್ಕದ ಪಟ್ಟಿ, ಬರಹದ ಗಾತ್ರ, ಚೀಟಿಗಳು, ಗುಂಡಿಗಳು ಮತ್ತು ಬಣ್ಣಗಳು ಇಂದಿಗಿಂತ ಮೊದಲು ಇದ್ದಂತೆಯೇ ಇವೆ. ಉಳಿದಿರುವವು: ಕೀಲಿಮಣೆಯಿಂದ ತಲುಪಿದಾಗ ಎಲ್ಲ ಕೊಂಡಿಗಳು ಮತ್ತು ಗುಂಡಿಗಳ ಸುತ್ತ ಎದ್ದುಕಾಣುವ ಗೆರೆ ಮೂಡುತ್ತದೆ, ಸಾದನವು ಕಡಿಮೆ ಚಲನೆ ಕೇಳಿದರೆ ಚಲನೆಗಳು ತಣ್ಣಗಾಗುತ್ತವೆ, ಆಯ್ಕೆಗಳ ಪಟ್ಟಿಗಳು ಮತ್ತು ಜಾಲವೀಕ್ಶಕದ ಇತರ ಅಂಶಗಳು ತಿಳಿ ಮತ್ತು ಕಪ್ಪು ಬಣ್ಣಕ್ಕೆ ಹೊಂದುತ್ತವೆ, ಪಕ್ಕದ ಪಟ್ಟಿಯ ಅಳವಡಿಕೆಗಳು ಪಟ್ಟಿಯಿಂದ ಹೊರಚೆಲ್ಲುವುದಿಲ್ಲ, ಮತ್ತು ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಪಟ್ಟಿಯ ಗುಂಡಿ ಇನ್ನು ಹೆಸರನ್ನು ಮುಚ್ಚುವುದಿಲ್ಲ. ಆಡಳಿತ ಪುಟಗಳು ತಮ್ಮ ಒಂದೇ ತರಹದ ನೋಟವನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ.',
     },
