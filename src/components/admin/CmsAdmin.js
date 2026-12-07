@@ -20,7 +20,7 @@ const TABS = [
     { id: 'research', labelKey: 'admin.tabs.research' },
     { id: 'blog', labelKey: 'admin.tabs.blog' },
     { id: 'photography', labelKey: 'admin.tabs.photography' },
-    { id: 'now', labelKey: 'admin.tabs.now' },
+    { id: 'collections', labelKey: 'admin.tabs.now' },
     { id: 'about', labelKey: 'admin.tabs.about' },
 ];
 
@@ -187,7 +187,7 @@ const CmsAdmin = () => {
         if (tabId === 'research') {
             return Array.isArray(contentData.research) ? contentData.research.length : 0;
         }
-        if (tabId === 'now') {
+        if (tabId === 'collections') {
             return (contentData.now?.sections || []).reduce((sum, s) => sum + (s.items?.length || 0), 0);
         }
         if (tabId === 'photography') {
@@ -302,7 +302,7 @@ const CmsAdmin = () => {
                             saving={saving}
                         />
                     )}
-                    {activeTab === 'now' && (
+                    {activeTab === 'collections' && (
                         <CmsNow
                             data={contentData.now}
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'now')}

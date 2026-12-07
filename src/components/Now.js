@@ -3,7 +3,7 @@ import SideNav from './SideNav';
 import Footer from './Footer';
 import {useContent} from '../utils/ContentContext';
 
-// /now: what I'm reading, learning and building, edited in Admin → CMS → Now.
+// /collections: interesting things I've come across, edited in Admin → CMS → Collections (stored as "now").
 const pick = (field, language) => {
     if (!field) return '';
     if (typeof field === 'string') return field;

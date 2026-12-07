@@ -103,7 +103,6 @@ function App() {
                         <Route path="/research/:slug" element={<ResearchPost/>}/>
                         <Route path="/photography" element={<Photography/>}/>
                         <Route path="/collections" element={<Now/>}/>
-                        <Route path="/now" element={<Navigate to="/collections" replace/>}/>
                         <Route path="/experience" element={<Experience/>}/>
 
                         <Route path="/konami/:code" element={<KonamiValidator />}/>

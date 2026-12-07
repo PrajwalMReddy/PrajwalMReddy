@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 
-// The /now page: a title, a line under it, and sections (Reading, Learning, Building…) of short items.
+// The Collections page (/collections, stored as "now"): a title, a line under it, and sections of short items.
 // Every string is stored in both languages; saving stamps today's date as updatedAt.
 const emptyText = () => ({ en: '', kn: '' });
 const newId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
