@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The Research page is tidier: its single entry sits centered under the title, with some room between them.',
+        kn: 'ಅರಕೆ ಪುಟ ಈಗ ಅಚ್ಚುಕಟ್ಟಾಗಿದೆ: ಅದರ ಒಂದೇ ಬರಹ ತಲೆಬರಹದ ಕೆಳಗೆ ನಡುವಿನಲ್ಲಿದೆ, ಎರಡರ ನಡುವೆ ತುಸು ಜಾಗವಿದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The little airplane is back in the browser console on the home page.',
         kn: 'ಮನೆಪುಟವನ್ನು ತೆರೆದಾಗ ಜಾಲವೀಕ್ಶಕದ ಒಳನೋಟದಲ್ಲಿ ಪುಟ್ಟ ಬಾನೋಡ ಮತ್ತೆ ಕಾಣಿಸುತ್ತದೆ.',
     },

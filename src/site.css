@@ -1134,7 +1134,7 @@ body.dark-mode #app-root .footer-logo {
 }
 
 /* A list with a single entry sits centered under its title */
-#app-root :is(.project-grid, .project-line):has(> :only-child) {
+#app-root :is(.project-grid, .project-line, #featured-projects .project-line):has(> :only-child) {
     grid-template-columns: minmax(0, 560px) !important;
     justify-content: center !important;
 }
@@ -1168,4 +1168,9 @@ body.dark-mode #app-root .footer-logo {
 
 #app-root :is(.dictionary-ipa, .dictionary-pos) {
     color: var(--g-mute);
+}
+
+/* Research: leave room between the title and the first card */
+#app-root :is(.project-grid, #featured-projects .project-line):has(> .research-card) {
+    margin-top: 1.75rem !important;
 }
