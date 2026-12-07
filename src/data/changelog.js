@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'site',
+        en: 'The Now page is linked from About Me instead of the top menu.',
+        kn: 'ಈಗ ಪುಟದ ಕೊಂಡಿ ಮೇಲ್ಗಡೆಯ ಪಟ್ಟಿಯ ಬದಲು ನನ್ನ ಬಗ್ಗೆ ಪುಟದಲ್ಲಿದೆ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'cms',
         en: 'The CMS tabs follow the order of the site’s menu: Home, Projects, Experiences, Research, Blog, Photography, Now, About.',
         kn: 'ಒಳವಿಶಯದ ಬಾಗಗಳು ಈಗ ಜಾಲತಾಣದ ಪಟ್ಟಿಯ ಸಾಲನ್ನೇ ಅನುಸರಿಸುತ್ತವೆ: ಮನೆ, ಯೋಜನೆಗಳು, ಅನುಬವಗಳು, ಸಂಶೋದನೆ, ಮಿಂಬರಹ, ಚಿತ್ರಶಾಲೆ, ಈಗ, ನನ್ನ ಬಗ್ಗೆ.',

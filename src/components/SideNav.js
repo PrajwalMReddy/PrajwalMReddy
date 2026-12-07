@@ -126,8 +126,6 @@ const SideNav = () => {
                     onClick={() => setIsOpen(false)}>{t('blog')}</NavLink></li>
                 <li className="nav-element"><NavLink to="/photography" className="nav-link"
                     onClick={() => setIsOpen(false)}>{t('photography')}</NavLink></li>
-                <li className="nav-element"><NavLink to="/now" className="nav-link"
-                    onClick={() => setIsOpen(false)}>{t('now')}</NavLink></li>
                 <li className="nav-element"><NavLink to="/about" className="nav-link"
                     onClick={() => setIsOpen(false)}>{t('contact')}</NavLink></li>
                 {authenticated && (
