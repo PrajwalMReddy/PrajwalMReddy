@@ -15,6 +15,17 @@ const FADE_MS = 1500;
 const isTypingTarget = (el) =>
     el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName));
 
+// Where the rain starts: just under the menu's laterite and brass band, so drops fall
+// out of that line rather than out of the top of the window. Phones draw the band on
+// a fixed strip (68px plus a 3px band, see site.css).
+const BAND_PX = 5;
+const PHONE_STRIP_PX = 71;
+const rainTop = () => {
+    if (window.innerWidth <= 768) return PHONE_STRIP_PX;
+    const nav = document.getElementById('nav-div');
+    return nav ? Math.max(0, nav.getBoundingClientRect().bottom) + BAND_PX : 0;
+};
+
 const prefersReducedMotion = () =>
     typeof window !== 'undefined' &&
     window.matchMedia &&
@@ -55,19 +66,25 @@ const RainEasterEgg = () => {
         let height = 0;
         const resize = () => {
             const dpr = window.devicePixelRatio || 1;
+            const top = rainTop();
+            canvas.style.top = `${top}px`;
+            canvas.style.height = `${window.innerHeight - top}px`;
             width = window.innerWidth;
-            height = window.innerHeight;
+            height = window.innerHeight - top;
             canvas.width = width * dpr;
             canvas.height = height * dpr;
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         };
         resize();
         window.addEventListener('resize', resize);
+        // The menu is sticky, so its line only moves while the page scrolls up to it.
+        const onScroll = () => { if (Math.abs(rainTop() - parseFloat(canvas.style.top)) > 0.5) resize(); };
+        window.addEventListener('scroll', onScroll, {passive: true});
 
         const count = Math.round(Math.min(220, (width * height) / 6000));
         const drops = Array.from({length: count}, () => ({
             x: Math.random() * (width + 200) - 100,
-            y: Math.random() * -height,
+            y: Math.random() * -height * 0.6,
             len: 10 + Math.random() * 16,
             speed: 9 + Math.random() * 8,
             alpha: 0.15 + Math.random() * 0.3,
@@ -105,6 +122,7 @@ const RainEasterEgg = () => {
         return () => {
             cancelAnimationFrame(frame);
             window.removeEventListener('resize', resize);
+            window.removeEventListener('scroll', onScroll);
         };
     }, [raining]);
 
@@ -113,7 +131,7 @@ const RainEasterEgg = () => {
         <canvas
             ref={canvasRef}
             aria-hidden="true"
-            style={{position: 'fixed', inset: 0, width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 9999}}
+            style={{position: 'fixed', left: 0, top: 0, width: '100vw', height: '100vh', pointerEvents: 'none', zIndex: 9999}}
         />
     );
 };

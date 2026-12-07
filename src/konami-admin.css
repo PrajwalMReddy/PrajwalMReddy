@@ -51,7 +51,7 @@
 .konami-tab-delete {
     background: transparent;
     border: none;
-    color: var(--text-muted, #93A39E);
+    color: var(--text-muted, var(--g-mute));
     font-size: 16px;
     line-height: 1;
     padding: 6px 10px 6px 4px;
@@ -93,7 +93,7 @@
 .konami-add-level-btn {
     background: transparent;
     border: 1px dashed var(--card-border, var(--ui-border-input));
-    color: var(--text-muted, #63787A);
+    color: var(--text-muted, var(--g-mute));
     padding: 6px 12px;
     border-radius: var(--ui-radius-sm);
     font-size: 13px;
@@ -256,7 +256,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--text-muted, #63787A);
+    color: var(--text-muted, var(--g-mute));
     white-space: nowrap;
 }
 
@@ -289,7 +289,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 
 .konami-bulk-btn:hover {
     background: var(--hover-bg, #E2DDCE);
-    border-color: #93A39E;
+    border-color: var(--ui-border-strong);
     transform: translateY(-1px);
 }
 
@@ -328,9 +328,9 @@ body.dark-mode .konami-bulk-btn:hover {
 
 body.dark-mode .konami-bulk-btn.active {
     background: rgba(58, 127, 130, 0.25);
-    border-color: #7FB8B4;
-    color: #A9D1CD;
-    box-shadow: 0 0 0 1px #7FB8B4;
+    border-color: var(--g-link);
+    color: var(--g-link);
+    box-shadow: 0 0 0 1px var(--g-link);
 }
 
 body.dark-mode .konami-bulk-btn-danger {
@@ -448,7 +448,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     width: 32px;
     font-size: 10px;
     font-family: monospace;
-    color: #63787A;
+    color: var(--g-mute);
     text-align: center;
 }
 
@@ -573,7 +573,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
 }
 
 .konami-group-pill-hint {
-    color: #93A39E;
+    color: var(--g-mute);
     font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
@@ -597,7 +597,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     gap: 0.35rem;
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #EFEBE0;
+    color: var(--g-ink);
     font-size: 11px;
     font-weight: 600;
     padding: 0.28rem 0.65rem;
@@ -633,7 +633,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
 .konami-group-action-btn.konami-group-action-close {
     background: transparent;
     border-color: transparent;
-    color: #93A39E;
+    color: var(--g-mute);
     padding: 0.28rem 0.5rem;
 }
 

@@ -7,8 +7,8 @@
 
 .admin-note-blocks {
     --nw-text: #1f2d3d;
-    --nw-muted: #63787A;
-    --nw-faint: #93A39E;
+    --nw-muted: var(--g-mute);
+    --nw-faint: var(--g-mute);
     --nw-line: #EEE5D5;
     --nw-field: #FBF6ED;
     --nw-surface: #ffffff;
@@ -17,8 +17,8 @@
 
 body.dark-mode .admin-note-blocks {
     --nw-text: #E2DDCE;
-    --nw-muted: #93A39E;
-    --nw-faint: #63787A;
+    --nw-muted: var(--g-mute);
+    --nw-faint: var(--g-mute);
     --nw-line: #30474B;
     --nw-field: rgba(147, 163, 158, 0.08);
     --nw-surface: #1e242b;
@@ -27,9 +27,9 @@ body.dark-mode .admin-note-blocks {
 
 /* ---------- Accent colour per widget type ---------- */
 
-.admin-note-block { --nw-accent: #63787A; }
+.admin-note-block { --nw-accent: var(--g-mute); }
 .admin-note-block-heading { --nw-accent: #477eaf; }
-.admin-note-block-code { --nw-accent: #63787A; }
+.admin-note-block-code { --nw-accent: var(--g-mute); }
 .admin-note-block-table { --nw-accent: #0ea5e9; }
 .admin-note-block-image { --nw-accent: #d97706; }
 .admin-note-block-list,
@@ -49,7 +49,7 @@ body.dark-mode .admin-note-blocks {
 .admin-note-block-quote { --nw-accent: #818cf8; }
 .admin-note-block-timeline { --nw-accent: #5686b2; }
 .admin-note-block-status { --nw-accent: var(--ui-accent); }
-.admin-note-block-status.admin-note-status-not-started { --nw-accent: #93A39E; }
+.admin-note-block-status.admin-note-status-not-started { --nw-accent: var(--g-mute); }
 .admin-note-block-status.admin-note-status-blocked { --nw-accent: #ef4444; }
 .admin-note-block-status.admin-note-status-done { --nw-accent: #10b981; }
 .admin-note-callout-block-info { --nw-accent: var(--ui-accent); }

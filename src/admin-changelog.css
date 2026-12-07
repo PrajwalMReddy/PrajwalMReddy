@@ -151,17 +151,17 @@ body .admin-page .changelog-dot {
     background: var(--ui-text-muted);
 }
 
-body .admin-page .changelog-dot-site { background: var(--ui-accent); }
-body .admin-page .changelog-dot-admin { background: #63787A; }
-body .admin-page .changelog-dot-dashboard { background: #8b5cf6; }
-body .admin-page .changelog-dot-todo { background: #10b981; }
-body .admin-page .changelog-dot-notes { background: #f59e0b; }
-body .admin-page .changelog-dot-budget { background: #14b8a6; }
-body .admin-page .changelog-dot-networking { background: #ec4899; }
-body .admin-page .changelog-dot-cms { background: #0ea5e9; }
-body .admin-page .changelog-dot-konami { background: #ef4444; }
-body .admin-page .changelog-dot-data { background: #a16207; }
-body .admin-page .changelog-dot-mcp { background: #6366f1; }
+body .admin-page .changelog-dot-site { background: var(--g-laterite); }
+body .admin-page .changelog-dot-admin { background: var(--g-mute); }
+body .admin-page .changelog-dot-dashboard { background: var(--g-sky, var(--g-mist)); }
+body .admin-page .changelog-dot-todo { background: var(--g-moss); }
+body .admin-page .changelog-dot-notes { background: var(--g-brass); }
+body .admin-page .changelog-dot-budget { background: var(--g-link); }
+body .admin-page .changelog-dot-networking { background: color-mix(in srgb, var(--g-laterite) 55%, var(--g-brass)); }
+body .admin-page .changelog-dot-cms { background: var(--g-ink); }
+body .admin-page .changelog-dot-konami { background: var(--g-danger); }
+body .admin-page .changelog-dot-data { background: color-mix(in srgb, var(--g-brass) 55%, var(--g-ink)); }
+body .admin-page .changelog-dot-mcp { background: color-mix(in srgb, var(--g-sky, var(--g-mist)) 55%, var(--g-ink)); }
 
 @media (max-width: 600px) {
     body .admin-page .changelog-entry {

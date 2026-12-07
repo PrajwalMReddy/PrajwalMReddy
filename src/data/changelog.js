@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-07',
         area: 'site',
+        en: 'The rain easter egg now falls out of the band under the menu instead of from the top of the window, so no drops cross the menu.',
+        kn: 'ಮಳೆಯ ಗುಟ್ಟು ಈಗ ಕಿಟಕಿಯ ಮೇಲ್ತುದಿಯಿಂದಲ್ಲ, ಪಟ್ಟಿಯ ಕೆಳಗಿನ ಪಟ್ಟೆಯಿಂದ ಸುರಿಯುತ್ತದೆ, ಹಾಗಾಗಿ ಹನಿಗಳು ಪಟ್ಟಿಯ ಮೇಲೆ ಬೀಳುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'admin',
+        en: 'Every admin colour now comes from the shared palette, in both modes: the old grey-blue and teal text, the navy To-Do column titles, the bright green “all caught up” line, the pink urgent border, the delete buttons and the changelog’s area dots all use the site’s own colours. A check of every public and admin page found no colour left outside the palette.',
+        kn: 'ಆಡಳಿತದ ಎಲ್ಲಾ ಬಣ್ಣಗಳು ಈಗ ಎರಡೂ ಬಣ್ಣಗಳಲ್ಲಿ ಹಂಚಿಕೊಂಡ ಬಣ್ಣಪಟ್ಟಿಯಿಂದಲೇ ಬರುತ್ತವೆ: ಹಳೆಯ ಬೂದು ನೀಲಿ ಮತ್ತು ನೀಲಿ ಹಸಿರಿನ ಬರಹ, ಕೆಲಸಗಳ ಕಡು ನೀಲಿ ಲಂಬಸಾಲಿನ ತಲೆಬರಹಗಳು, ಹೊಳೆಯುವ ಹಸಿರಿನ “ಎಲ್ಲವೂ ಮುಗಿದಿದೆ” ಸಾಲು, ತುರ್ತಿನ ಗುಲಾಬಿ ಗೆರೆ, ಅಳಿಸುವ ಗುಂಡಿಗಳು ಮತ್ತು ಬದಲಾವಣೆಗಳ ಪಟ್ಟಿಯ ಬಾಗದ ಚುಕ್ಕೆಗಳು ಜಾಲತಾಣದ ಬಣ್ಣಗಳನ್ನೇ ಬಳಸುತ್ತವೆ. ಜಾಲತಾಣ ಮತ್ತು ಆಡಳಿತದ ಎಲ್ಲಾ ಪುಟಗಳನ್ನು ಒರೆಹಚ್ಚಿದಾಗ ಬಣ್ಣಪಟ್ಟಿಯ ಹೊರಗಿನ ಯಾವ ಬಣ್ಣವೂ ಸಿಗಲಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'site',
         en: 'In light mode the line beside the home page bio is red oxide, like the section headings and the band under the menu, instead of sky blue.',
         kn: 'ತಿಳಿ ಬಣ್ಣದಲ್ಲಿ ಮನೆಪುಟದ ಪರಿಚಯದ ಪಕ್ಕದ ಗೆರೆ ಬಾನಿನ ನೀಲಿಯ ಬದಲು ಕೆಂಪು ಕಾವಿ ಬಣ್ಣದಲ್ಲಿದೆ, ಬಾಗದ ತಲೆಬರಹಗಳು ಮತ್ತು ಪಟ್ಟಿಯ ಕೆಳಗಿನ ಪಟ್ಟೆಯಂತೆ.',
     },

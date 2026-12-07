@@ -433,14 +433,10 @@ body .admin-page .admin-todo-stat strong {
 }
 
 /* Urgent tile keeps its red tint in both themes */
-body .admin-page .admin-todo-stat.admin-todo-stat-urgent {
-    background-color: #fdf0ee;
-    border-color: #f5b5b0;
-}
-
+body .admin-page .admin-todo-stat.admin-todo-stat-urgent,
 body.dark-mode .admin-page .admin-todo-stat.admin-todo-stat-urgent {
-    background-color: rgba(239, 68, 68, 0.1);
-    border-color: rgba(248, 113, 113, 0.35);
+    background-color: color-mix(in srgb, var(--g-danger) 7%, var(--ui-surface));
+    border-color: color-mix(in srgb, var(--g-danger) 35%, var(--ui-border));
 }
 
 body .admin-page .admin-todo-stat.admin-todo-stat-urgent span {
@@ -1429,4 +1425,27 @@ body .admin-page .bs-row-wide-left {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
+}
+
+/* ---------- Palette consistency ----------
+   Stragglers that still carried their own reds, greens and blues: everything here
+   reads the shared palette (--g-*), so both modes stay one theme. */
+
+body .admin-page .admin-reminders-empty.is-clear,
+body.dark-mode .admin-page .admin-reminders-empty.is-clear {
+    color: var(--g-moss);
+}
+
+body .admin-page :is(.cms-btn-danger, .konami-delete-btn),
+body.dark-mode .admin-page :is(.cms-btn-danger, .konami-delete-btn) {
+    background: color-mix(in srgb, var(--g-danger) 6%, var(--ui-surface));
+    color: var(--g-danger);
+    border: 1px solid color-mix(in srgb, var(--g-danger) 35%, var(--ui-border));
+}
+
+body .admin-page :is(.cms-btn-danger, .konami-delete-btn):hover:not(:disabled),
+body.dark-mode .admin-page :is(.cms-btn-danger, .konami-delete-btn):hover:not(:disabled) {
+    background: var(--g-danger);
+    color: var(--g-raised);
+    border-color: var(--g-danger);
 }
