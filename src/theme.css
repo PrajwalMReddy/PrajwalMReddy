@@ -1,0 +1,540 @@
+/* ============================================================
+   Site Theme Layer
+   ------------------------------------------------------------
+   Loaded last. Puts the public pages on the same tokens as the
+   admin pages (defined on <body> in admin-theme.css): one
+   palette, one type scale, one card, one control and one focus
+   style, so every page of the site feels like the same app.
+
+   Layout stays as it is: the public site keeps its side
+   navigation, admin keeps its top bar.
+   ============================================================ */
+
+/* ---------- Base ---------- */
+
+body {
+    color-scheme: light;
+    font-family: var(--ui-font);
+    color: var(--ui-text);
+    background-color: var(--ui-page-bg);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+body.dark-mode {
+    color-scheme: dark;
+}
+
+::selection {
+    background: var(--ui-accent-soft);
+}
+
+body.dark-mode ::selection {
+    background: rgba(125, 155, 190, 0.35);
+}
+
+/* One visible keyboard focus ring for every interactive element */
+body :where(a, button, summary, select, [role="button"], [role="tab"], [role="link"], [tabindex]):focus-visible {
+    outline: 2px solid var(--ui-accent-text) !important;
+    outline-offset: 2px;
+}
+
+/* Respect reduced-motion preferences site-wide */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* ---------- Page titles (public and admin) ---------- */
+
+body #home-heading,
+body #project-heading,
+body #blog-heading,
+body #contact-heading,
+body #not-found-heading,
+body #experience-heading,
+body .blog-post-title,
+body .admin-page .admin-page-title,
+body .admin-login-card h1 {
+    font-size: var(--ui-title-size);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--ui-text-strong);
+}
+
+/* ---------- Section headings ---------- */
+
+body .featured-section-heading,
+body .project-type-heading,
+body .experience-type-heading,
+body .contact-subheading,
+body .section-heading,
+body #skill-heading,
+body .dictionary-section-heading {
+    font-size: var(--ui-section-size);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    color: var(--ui-text-strong);
+}
+
+body .featured-section-header {
+    border-bottom-color: var(--ui-border);
+    margin-bottom: 1.75rem;
+}
+
+/* ---------- Body copy ---------- */
+
+body .home-text {
+    font-size: var(--ui-lead-size);
+    line-height: 1.45;
+    color: var(--ui-text-strong);
+}
+
+body .home-text:first-child {
+    font-weight: 700;
+}
+
+body .home-text-sub,
+body #blog-subtitle,
+body .contact-intro,
+body .contact-notice,
+body .contact-element,
+body #experience-description,
+body .blog-notice-content,
+body .dictionary-meanings {
+    font-size: var(--ui-body-size);
+    line-height: 1.65;
+    text-align: left;
+}
+
+body .home-text-sub {
+    margin-top: 0.75rem;
+    color: var(--ui-text);
+}
+
+body .contact-element {
+    margin-bottom: 1rem;
+}
+
+body #blog-subtitle,
+body #experience-description {
+    color: var(--ui-text-muted);
+    opacity: 1;
+    max-width: 72ch;
+}
+
+/* Secondary text uses one readable muted color */
+body .blog-date,
+body .blog-meta,
+body .blog-external-notice,
+body .experience-meta,
+body .experience-duration-pill,
+body .experience-company-wrap,
+body .experience-technologies,
+body .research-breadcrumb,
+body .research-breadcrumb a,
+body .blog-post-date,
+body .blog-post-author,
+body .footer-copyright,
+body .dictionary-note,
+body .dictionary-ipa,
+body .dictionary-pos {
+    color: var(--ui-text-muted);
+}
+
+/* Links inside text */
+body .contact-link,
+body #blog-subtitle a,
+body .blog-post-content a {
+    color: var(--ui-accent-text);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.15s ease, color 0.15s ease;
+}
+
+body .contact-link:hover,
+body #blog-subtitle a:hover,
+body .blog-post-content a:hover {
+    text-decoration-color: currentColor;
+}
+
+/* ---------- Cards ---------- */
+
+body #home-info,
+body .project-info,
+body .blog-card,
+body .research-card,
+body .experience-info,
+body .dictionary-entry,
+body .blog-notice {
+    background-color: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-text);
+    box-sizing: border-box;
+}
+
+body .project-info,
+body .blog-card,
+body .research-card,
+body .experience-info {
+    transition: transform 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease), border-color 0.2s ease;
+}
+
+body .project-info:hover,
+body .blog-card:hover,
+body .research-card:hover,
+body .experience-info:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--ui-shadow-hover);
+    border-color: var(--ui-border-strong);
+}
+
+body #home-info {
+    padding: 1.5rem 1.75rem;
+    margin-top: 1.75rem;
+}
+
+body .blog-notice {
+    border-left: 3px solid var(--ui-accent);
+    padding: 1.25rem 1.5rem;
+}
+
+/* Card titles */
+body .project-title,
+body .blog-title,
+body .research-card-title,
+body .experience-title,
+body .dictionary-word {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+    color: var(--ui-text-strong);
+}
+
+/* Project card */
+body .project-info {
+    padding: 0;
+}
+
+body .project-link {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+}
+
+body .project-title {
+    text-align: left;
+    padding: 1.25rem 1.5rem 0.5rem;
+}
+
+body .project-image {
+    margin: 0.5rem auto 0.25rem;
+    max-width: calc(100% - 3rem);
+    object-fit: contain;
+}
+
+body .project-text {
+    text-align: left;
+    font-size: 1rem;
+    line-height: 1.6;
+    padding: 0.75rem 1.5rem 1.5rem;
+}
+
+/* Blog, research, experience and dictionary cards */
+body .blog-card {
+    padding: 1.5rem;
+}
+
+body .blog-title {
+    margin-bottom: 0.75rem;
+}
+
+body .blog-excerpt,
+body .research-card-desc,
+body .experience-text,
+body .experience-text-content,
+body .experience-bullet-item {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--ui-text);
+}
+
+body .blog-date {
+    font-size: 0.875rem;
+    margin-top: 1rem;
+}
+
+body .research-card-inner {
+    padding: 1.5rem;
+}
+
+body .experience-info {
+    padding: 1.5rem;
+}
+
+body .dictionary-entry {
+    padding: 1.25rem 1.5rem;
+}
+
+/* Tag chips match admin chips */
+body .experience-tag-chip {
+    background: var(--ui-accent-soft);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-pill);
+    padding: 2px 10px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ui-accent-text);
+}
+
+/* ---------- Buttons & links styled as buttons ---------- */
+
+body .featured-section-link,
+body .language-switcher {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 0.9rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--ui-text-strong);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius-pill);
+    text-decoration: none;
+    box-shadow: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+body .featured-section-link:hover,
+body .language-switcher:hover {
+    background: var(--ui-hover);
+    border-color: var(--ui-border-strong);
+    color: var(--ui-text-strong);
+    text-decoration: none;
+}
+
+/* ---------- Inputs ---------- */
+
+body .dictionary-search-input,
+body .nav-language-select {
+    background-color: var(--ui-input-bg);
+    color: var(--ui-text-strong);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius);
+    text-align: left;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body .dictionary-search-input {
+    min-height: 44px;
+    font-size: 1rem;
+    padding: 0.6rem 1rem;
+}
+
+body .dictionary-search-input:hover,
+body .nav-language-select:hover {
+    border-color: var(--ui-border-strong);
+}
+
+body .dictionary-search-input:focus,
+body .nav-language-select:focus {
+    outline: none;
+    border-color: var(--ui-accent);
+    box-shadow: var(--ui-focus-ring);
+}
+
+body .dictionary-search-input::placeholder {
+    color: var(--ui-placeholder);
+}
+
+/* ---------- Side navigation ---------- */
+
+body #nav-div {
+    background-color: var(--ui-chrome);
+    border-right: 1px solid var(--ui-border);
+    box-shadow: none;
+}
+
+body #nav-list {
+    padding: 2rem 1rem 1rem;
+    font-size: 1rem;
+}
+
+body #nav-main {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin-bottom: 1.25rem;
+    padding: 0;
+}
+
+body #nav-main .nav-link {
+    display: block;
+    padding: 0.25rem 0.75rem;
+    color: var(--ui-text-strong);
+    text-decoration: none;
+}
+
+body .nav-element {
+    font-size: 1rem;
+    padding: 0;
+    margin-top: 0.25rem;
+}
+
+body .nav-element .nav-link {
+    display: block;
+    padding: 0.6rem 0.75rem;
+    border-radius: var(--ui-radius);
+    color: var(--ui-text-muted);
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body .nav-element .nav-link:hover {
+    background-color: var(--ui-hover);
+    color: var(--ui-text-strong);
+    text-decoration: none;
+}
+
+body .nav-element .nav-link.active {
+    background-color: var(--ui-accent-soft);
+    color: var(--ui-text-strong);
+    box-shadow: inset 3px 0 0 var(--ui-accent-text);
+}
+
+body .settings-bottom {
+    padding: 1rem 1rem 1.25rem;
+    border-top: 1px solid var(--ui-border);
+    box-sizing: border-box;
+}
+
+body #settings-grid {
+    max-width: 100%;
+    gap: 0.25rem;
+}
+
+body .settings-item {
+    flex: 1 1 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 8px;
+    padding: 6px 0.5rem;
+}
+
+body .settings-item > .nav-language-select {
+    min-width: 0;
+    flex: 1 0 96px;
+    max-width: 100%;
+}
+
+body .settings-label,
+body .settings-mode-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.3;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--ui-text-muted);
+}
+
+body .nav-language-select,
+body .nav-language-option {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+body .nav-language-select {
+    min-height: 32px;
+    padding: 4px 30px 4px 10px;
+}
+
+body .nav-language-option {
+    background-color: var(--ui-surface);
+    color: var(--ui-text-strong);
+}
+
+body .hamburger-menu,
+body.dark-mode .hamburger-menu {
+    background: var(--ui-chrome);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-shadow-hover);
+}
+
+body .hamburger-menu:hover,
+body.dark-mode .hamburger-menu:hover {
+    background: var(--ui-surface);
+}
+
+body .hamburger-menu span,
+body.dark-mode .hamburger-menu span {
+    background-color: var(--ui-text-strong);
+}
+
+/* ---------- Footer ---------- */
+
+body footer hr {
+    border: 0;
+    border-top: 1px solid var(--ui-border);
+    margin: 0;
+}
+
+body .footer-div {
+    align-items: center;
+}
+
+body .footer-copyright {
+    font-size: 0.875rem;
+    margin-top: 0;
+}
+
+/* ---------- Admin cards that sit outside the admin theme list ---------- */
+
+body .admin-page .cms-form-card,
+body .admin-page .admin-networking-card,
+body .admin-page .briefing-memo-document {
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-shadow);
+}
+
+body .admin-page .admin-networking-card,
+body .admin-page .cms-form-card {
+    background-color: var(--ui-surface);
+}
+
+/* ---------- Mobile ---------- */
+
+@media (max-width: 768px) {
+    /* Leave room for the fixed menu button above the nav items */
+    body #nav-list {
+        padding-top: 6rem;
+        align-items: stretch;
+        gap: 0;
+        text-align: left;
+    }
+
+    body .nav-element .nav-link {
+        padding: 0.75rem;
+    }
+}

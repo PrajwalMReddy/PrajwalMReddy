@@ -64,7 +64,7 @@ body.dark-mode .admin-note-blocks {
     padding: 0.55rem 1.7rem 0.55rem 1.35rem;
     border: 1px solid var(--nw-line);
     border-top: 3px solid var(--nw-accent);
-    border-radius: 10px;
+    border-radius: var(--ui-radius-lg);
     background: color-mix(in srgb, var(--nw-accent) 4%, var(--nw-surface));
     color: var(--nw-text);
 }
@@ -110,7 +110,7 @@ body.dark-mode .admin-note-blocks .admin-note-block-divider[data-block-id] {
     width: 22px;
     height: 22px;
     padding: 0;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-size: 1rem;
     line-height: 1;
 }
@@ -272,7 +272,7 @@ body.dark-mode .admin-note-blocks .admin-note-block-divider[data-block-id] {
     margin: 0;
     padding: 0 0.6rem;
     border: 1px solid var(--nw-line);
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     background: var(--nw-surface);
     color: var(--nw-text);
     font: inherit;
@@ -345,7 +345,7 @@ body.dark-mode .admin-note-blocks .admin-note-block-divider[data-block-id] {
     margin: 0;
     padding: 0 0.55rem;
     border: 1px solid var(--nw-line);
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     background: var(--nw-field);
     color: var(--nw-text);
     font: inherit;
@@ -391,7 +391,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
 }
 
 .admin-note-block .admin-nw .admin-nw-input.is-mono {
-    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+    font-family:  var(--ui-font-mono);
 }
 
 .admin-note-block .admin-nw .admin-nw-textarea {
@@ -508,7 +508,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
 .admin-note-block .admin-nw-picker-result {
     padding: 0.45rem 0.7rem;
     border: 1px solid color-mix(in srgb, var(--nw-accent) 35%, var(--nw-line));
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     background: color-mix(in srgb, var(--nw-accent) 8%, var(--nw-surface));
     color: var(--nw-text);
     font-size: 1.05rem;
@@ -533,7 +533,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
 .admin-note-block .admin-nw-chip {
     padding: 0.12rem 0.55rem;
     border: 1px solid var(--nw-line);
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     color: var(--nw-muted);
     font-size: 0.76rem;
 }
@@ -550,7 +550,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
     position: relative;
     width: 100%;
     height: 10px;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     background: color-mix(in srgb, var(--nw-accent) 14%, var(--nw-field));
     overflow: hidden;
 }
@@ -571,7 +571,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
     min-width: 0;
     padding: 0.4rem 0.5rem;
     border: 1px solid var(--nw-line);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     background: var(--nw-surface);
 }
 
@@ -582,7 +582,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
     flex: 0 0 28px;
     width: 28px;
     height: 28px;
-    border-radius: 7px;
+    border-radius: var(--ui-radius-sm);
     background: color-mix(in srgb, var(--nw-accent) 14%, transparent);
     color: var(--nw-accent);
     font-size: 0.9rem;
@@ -754,7 +754,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
     margin: 0;
     padding: 0;
     border: 1px solid var(--nw-line);
-    border-radius: 5px;
+    border-radius: var(--ui-radius-sm);
     background: var(--nw-surface);
     color: var(--nw-muted);
     font: inherit;
@@ -792,7 +792,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
     margin: 0;
     padding: 0 0.7rem;
     border: 1px solid color-mix(in srgb, var(--nw-accent) 50%, transparent);
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     background: color-mix(in srgb, var(--nw-accent) 14%, var(--nw-surface));
     color: color-mix(in srgb, var(--nw-accent) 75%, var(--nw-text));
     font: inherit;
@@ -886,7 +886,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     min-height: 3.5rem;
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--nw-line);
-    border-radius: 9px;
+    border-radius: var(--ui-radius);
     background: var(--nw-surface);
     text-align: center;
     cursor: pointer;
@@ -962,7 +962,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     margin: 0;
     padding: 0.25rem;
     border: 1px dashed transparent;
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     background: transparent;
     color: var(--nw-text);
     font: inherit;
@@ -1053,7 +1053,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     flex: 1 1 auto;
     min-height: 0;
     height: 100%;
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     overflow: hidden;
 }
 
@@ -1115,7 +1115,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     border-collapse: separate;
     border-spacing: 0;
     border: 1px solid var(--nw-line);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     overflow: hidden;
     table-layout: fixed;
 }
@@ -1257,7 +1257,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     margin: 0.3rem 0.6rem 0 0;
     padding: 0.45rem 0.55rem;
     border: 1px solid var(--nw-line);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     background: var(--nw-surface);
 }
 

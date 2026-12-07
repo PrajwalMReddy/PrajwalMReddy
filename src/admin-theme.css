@@ -13,9 +13,11 @@
    win by source order. Colors only come from the tokens below.
    ============================================================ */
 
-/* ---------- Tokens ---------- */
+/* ---------- Tokens ----------
+   Defined on <body> so the public site and admin share one
+   palette, radius scale, shadow set and type scale. */
 
-body .admin-page {
+body {
     --ui-surface: #ffffff;
     --ui-surface-muted: #f8fafc;
     --ui-border: #dce4ed;
@@ -41,11 +43,23 @@ body .admin-page {
     --ui-radius: 8px;
     --ui-radius-md: 10px;
     --ui-radius-lg: 12px;
+    --ui-radius-pill: 999px;
     --ui-control-h: 38px;
     --ui-card-pad: 1.25rem 1.5rem;
+    --ui-page-bg: #f5f7fa;
+    --ui-chrome: #e8edf2;
+    --ui-surface-raised: #f1f5f9;
+    --ui-font: "Calibri", -apple-system, BlinkMacSystemFont, "Segoe UI", "Nirmala UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --ui-title-size: clamp(1.875rem, 1.45rem + 1.1vw, 2.375rem);
+    --ui-section-size: clamp(1.35rem, 1.15rem + 0.55vw, 1.625rem);
+    --ui-card-title-size: 1.125rem;
+    --ui-body-size: 1.0625rem;
+    --ui-lead-size: 1.25rem;
+    --ui-ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-body.dark-mode .admin-page {
+body.dark-mode {
     --ui-surface: #1f2326;
     --ui-surface-muted: #1a1d20;
     --ui-border: rgba(255, 255, 255, 0.09);
@@ -67,10 +81,13 @@ body.dark-mode .admin-page {
     --ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     --ui-shadow-hover: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
     --ui-btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --ui-page-bg: #181a1b;
+    --ui-chrome: #23272a;
+    --ui-surface-raised: #272b2f;
 }
 
 @media (max-width: 768px) {
-    body .admin-page {
+    body {
         --ui-card-pad: 1rem 1rem;
     }
 }
@@ -843,7 +860,7 @@ body .admin-page .bs-status {
     align-items: center;
     gap: 0.35rem;
     padding: 0.25rem 0.6rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     font-size: 0.78rem;
     white-space: nowrap;
 }
@@ -900,14 +917,14 @@ body .admin-page .bs-meter-pct.is-over {
 
 body .admin-page .bs-meter {
     height: 10px;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     background: var(--bs-track);
     overflow: hidden;
 }
 
 body .admin-page .bs-meter-fill {
     height: 100%;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     background: var(--bs-seq);
     transition: width 0.4s ease;
 }
@@ -1009,7 +1026,7 @@ body .admin-page .bs-swatch {
     flex: 0 0 auto;
     width: 10px;
     height: 10px;
-    border-radius: 3px;
+    border-radius: var(--ui-radius-sm);
 }
 
 /* ---------- Trend chart ---------- */
@@ -1183,14 +1200,14 @@ body .admin-page .bs-cat-pct {
 body .admin-page .bs-cat-track {
     display: block;
     height: 6px;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     background: var(--bs-track);
 }
 
 body .admin-page .bs-cat-fill {
     display: block;
     height: 100%;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     background: var(--bs-seq);
 }
 
@@ -1200,7 +1217,7 @@ body .admin-page .bs-fund-bar {
     display: flex;
     gap: 2px;
     height: 14px;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     overflow: hidden;
     background: var(--bs-track);
 }
@@ -1259,7 +1276,7 @@ body .admin-page .bs-strip-box {
     position: absolute;
     top: 6px;
     height: 16px;
-    border-radius: 4px;
+    border-radius: var(--ui-radius-sm);
     background: var(--bs-seq-soft);
     opacity: 0.75;
 }

@@ -20,7 +20,7 @@
     flex-direction: column;
     background: var(--ui-surface, #ffffff);
     color: var(--ui-text, #2c3e50);
-    border: 1px solid var(--ui-border, #dce4ed);
+    border: 1px solid var(--ui-border, var(--ui-border));
     border-radius: var(--ui-radius-lg, 12px);
     box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
     overflow: hidden;
@@ -32,7 +32,7 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 1.1rem 1.4rem 0.9rem;
-    border-bottom: 1px solid var(--ui-border, #dce4ed);
+    border-bottom: 1px solid var(--ui-border, var(--ui-border));
 }
 
 .admin-shortcuts-header h2 {
@@ -56,7 +56,7 @@
 
 .admin-shortcuts-close:hover,
 .admin-shortcuts-close:focus-visible {
-    background: var(--ui-hover, #f1f5f9);
+    background: var(--ui-hover, var(--ui-hover));
     color: var(--ui-text-strong, #1e293b);
 }
 
@@ -71,7 +71,7 @@
     break-inside: avoid;
     margin: 0 0 1.25rem;
     padding: 0.75rem 0.9rem 0.5rem;
-    border: 1px solid var(--ui-border, #dce4ed);
+    border: 1px solid var(--ui-border, var(--ui-border));
     border-radius: var(--ui-radius-md, 10px);
 }
 
@@ -94,7 +94,7 @@
 
 .admin-shortcuts-here {
     padding: 0.1rem 0.45rem;
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     background: var(--ui-accent, #4a6b8a);
     color: #ffffff;
     font-size: 0.62rem;
@@ -111,7 +111,7 @@
     justify-content: space-between;
     gap: 0.75rem;
     padding: 0.32rem 0;
-    border-top: 1px solid var(--ui-border, #dce4ed);
+    border-top: 1px solid var(--ui-border, var(--ui-border));
 }
 
 .admin-shortcuts-row:first-child {
@@ -155,10 +155,10 @@
     line-height: 1.4;
     text-align: center;
     color: var(--ui-text-strong, #1e293b);
-    background: var(--ui-surface-muted, #f8fafc);
+    background: var(--ui-surface-muted, var(--ui-surface-muted));
     border: 1px solid var(--ui-border-strong, #b8c6d4);
     border-bottom-width: 2px;
-    border-radius: 5px;
+    border-radius: var(--ui-radius-sm);
     white-space: nowrap;
 }
 
@@ -188,7 +188,7 @@
     padding: 1.25rem 1.35rem 1.1rem;
     background: var(--ui-surface, #ffffff);
     color: var(--ui-text, #2c3e50);
-    border: 1px solid var(--ui-border, #dce4ed);
+    border: 1px solid var(--ui-border, var(--ui-border));
     border-radius: var(--ui-radius-lg, 12px);
     box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
     animation: admin-dialog-pop 0.14s ease-out;
@@ -248,14 +248,14 @@
     font-weight: 600;
     color: var(--ui-text-strong, #1e293b);
     background: var(--ui-surface, #ffffff);
-    border: 1px solid var(--ui-border-input, #d3dce6);
+    border: 1px solid var(--ui-border-input, var(--ui-border-input));
     border-radius: var(--ui-radius, 8px);
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .admin-dialog-btn:hover {
-    background: var(--ui-hover, #f1f5f9);
+    background: var(--ui-hover, var(--ui-hover));
     border-color: var(--ui-border-strong, #b8c6d4);
 }
 

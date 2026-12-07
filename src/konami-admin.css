@@ -13,8 +13,8 @@
     justify-content: space-between;
     gap: 12px;
     background: var(--card-bg, #ffffff);
-    border: 1px solid var(--card-border, #e2e8f0);
-    border-radius: 8px;
+    border: 1px solid var(--card-border, var(--ui-border));
+    border-radius: var(--ui-radius);
     padding: 12px 18px;
     box-shadow: var(--card-shadow, 0 2px 8px rgba(0,0,0,0.04));
 }
@@ -29,8 +29,8 @@
 .konami-tab-item {
     display: inline-flex;
     align-items: center;
-    background: var(--gray, #f1f5f9);
-    border-radius: 6px;
+    background: var(--gray, var(--ui-hover));
+    border-radius: var(--ui-radius-sm);
     transition: all 0.15s ease;
 }
 
@@ -70,11 +70,11 @@
 }
 
 .konami-level-tab {
-    background: var(--gray, #f1f5f9);
+    background: var(--gray, var(--ui-hover));
     color: var(--text, #2d3748);
     border: 1px solid transparent;
     padding: 6px 14px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -92,10 +92,10 @@
 
 .konami-add-level-btn {
     background: transparent;
-    border: 1px dashed var(--card-border, #cbd5e1);
+    border: 1px dashed var(--card-border, var(--ui-border-input));
     color: var(--text-muted, #64748b);
     padding: 6px 12px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-size: 13px;
     cursor: pointer;
     transition: all 0.15s;
@@ -117,7 +117,7 @@
     color: #e11d48;
     border: 1px solid #fecdd3;
     padding: 8px 18px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-weight: 600;
     font-size: 14px;
     cursor: pointer;
@@ -154,7 +154,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     color: #ffffff;
     border: none;
     padding: 8px 18px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-weight: 600;
     font-size: 14px;
     cursor: pointer;
@@ -175,8 +175,8 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 
 .konami-toolbar-panel {
     background: var(--card-bg, #ffffff);
-    border: 1px solid var(--card-border, #e2e8f0);
-    border-radius: 8px;
+    border: 1px solid var(--card-border, var(--ui-border));
+    border-radius: var(--ui-radius);
     padding: 14px 18px;
     display: flex;
     flex-wrap: wrap;
@@ -202,11 +202,11 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 }
 
 .konami-input-group input {
-    background: var(--background, #f8fafc);
-    border: 1px solid var(--card-border, #cbd5e1);
+    background: var(--background, var(--ui-surface-muted));
+    border: 1px solid var(--card-border, var(--ui-border-input));
     color: var(--text, #1e293b);
     padding: 6px 10px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-size: 13px;
 }
 
@@ -221,11 +221,11 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     display: flex;
     align-items: center;
     gap: 6px;
-    background: var(--gray, #f1f5f9);
+    background: var(--gray, var(--ui-hover));
     border: 2px solid transparent;
     color: var(--text, #1e293b);
     padding: 6px 12px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -248,7 +248,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     align-items: center;
     gap: 10px;
     padding-left: 14px;
-    border-left: 1px solid var(--card-border, #e2e8f0);
+    border-left: 1px solid var(--card-border, var(--ui-border));
 }
 
 .konami-bulk-label {
@@ -271,11 +271,11 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--gray, #f1f5f9);
-    border: 1px solid var(--card-border, #cbd5e1);
+    background: var(--gray, var(--ui-hover));
+    border: 1px solid var(--card-border, var(--ui-border-input));
     color: var(--text, #334155);
     padding: 6px 12px;
-    border-radius: 6px;
+    border-radius: var(--ui-radius-sm);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
@@ -347,7 +347,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
 .konami-grid-viewport {
     background: #181a1b;
     border: 1px solid var(--card-border, #334155);
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     padding: 16px;
     overflow-x: auto;
     overflow-y: hidden;
@@ -459,7 +459,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     background: #1e293b;
     color: #ffffff;
     padding: 12px 20px;
-    border-radius: 8px;
+    border-radius: var(--ui-radius);
     border-left: 4px solid #22c55e;
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
     font-size: 14px;
@@ -504,7 +504,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(59, 130, 246, 0.45);
     padding: 0.35rem 0.6rem 0.35rem 0.65rem;
-    border-radius: 9999px;
+    border-radius: var(--ui-radius-pill);
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
     animation: konamiPillFadeIn 0.18s ease-out;
     pointer-events: auto;
@@ -525,7 +525,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     background: #2563eb;
     color: #ffffff;
     padding: 0.25rem 0.65rem;
-    border-radius: 9999px;
+    border-radius: var(--ui-radius-pill);
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.02em;
@@ -544,7 +544,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     gap: 3px;
     background: rgba(255, 255, 255, 0.08);
     padding: 2px 5px;
-    border-radius: 9999px;
+    border-radius: var(--ui-radius-pill);
     border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -555,7 +555,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     font-size: 11px;
     line-height: 1;
     padding: 3px 6px;
-    border-radius: 4px;
+    border-radius: var(--ui-radius-sm);
     cursor: pointer;
     transition: all 0.15s ease;
     user-select: none;
@@ -601,7 +601,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     font-size: 11px;
     font-weight: 600;
     padding: 0.28rem 0.65rem;
-    border-radius: 9999px;
+    border-radius: var(--ui-radius-pill);
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;

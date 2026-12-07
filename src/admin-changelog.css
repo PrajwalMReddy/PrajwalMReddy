@@ -35,7 +35,7 @@ body .admin-page .changelog-filter {
     border: 1px solid var(--ui-border);
     background: var(--ui-surface);
     color: var(--ui-text);
-    border-radius: 999px;
+    border-radius: var(--ui-radius-pill);
     padding: 0.25rem 0.7rem;
     font-size: 0.82rem;
     line-height: 1.4;

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useContent } from '../utils/ContentContext';
 import { useAuth } from '../utils/AuthContext';
 import Settings from './Settings';
@@ -119,25 +119,25 @@ const SideNav = () => {
                         {t('navName')}
                     </Link>
                 </li>
-                <li className="nav-element"><Link to="/projects" className="nav-link"
-                    onClick={() => setIsOpen(false)}>{t('project')}</Link></li>
+                <li className="nav-element"><NavLink to="/projects" className="nav-link"
+                    onClick={() => setIsOpen(false)}>{t('project')}</NavLink></li>
                 {/*<li className="nav-element"><Link to="/experience" className="nav-link"
                                                   onClick={() => setIsOpen(false)}>{t('experience')}</Link></li>*/}
-                <li className="nav-element"><Link to="/blog" className="nav-link"
-                    onClick={() => setIsOpen(false)}>{t('blog')}</Link></li>
-                <li className="nav-element"><Link to="/photography" className="nav-link"
-                    onClick={() => setIsOpen(false)}>{t('photography')}</Link></li>
-                <li className="nav-element"><Link to="/about" className="nav-link"
-                    onClick={() => setIsOpen(false)}>{t('contact')}</Link></li>
+                <li className="nav-element"><NavLink to="/blog" className="nav-link"
+                    onClick={() => setIsOpen(false)}>{t('blog')}</NavLink></li>
+                <li className="nav-element"><NavLink to="/photography" className="nav-link"
+                    onClick={() => setIsOpen(false)}>{t('photography')}</NavLink></li>
+                <li className="nav-element"><NavLink to="/about" className="nav-link"
+                    onClick={() => setIsOpen(false)}>{t('contact')}</NavLink></li>
                 {authenticated && (
                     <li className="nav-element">
-                        <Link
+                        <NavLink
                             to="/admin"
                             className="nav-link"
                             onClick={() => setIsOpen(false)}
                         >
                             {t('navAdmin')}
-                        </Link>
+                        </NavLink>
                     </li>
                 )}
             </ul>
