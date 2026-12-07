@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-07',
         area: 'cms',
+        en: 'The Collections editor is more compact: the field names show once at the top of each section, each item is one row (what it is, date, link, remove) with its note on a single line under it that grows as you type, and the section title sits on one line with its buttons.',
+        kn: 'ಸಂಗ್ರಹಗಳ ಸಂಪಾದಕ ಈಗ ಒತ್ತಾಗಿದೆ: ಪ್ರತಿ ಬಾಗದ ಮೇಲೆ ಒಮ್ಮೆ ಮಾತ್ರ ಹೆಸರುಗಳು ಕಾಣುತ್ತವೆ, ಪ್ರತಿಯೊಂದು ಅಂಶ ಒಂದೇ ಸಾಲು (ಏನು, ದಿನಾಂಕ, ಕೊಂಡಿ, ತೆಗೆಯಿರಿ), ಅದರ ಕೆಳಗೆ ಟಿಪ್ಪಣಿ ಒಂದು ಸಾಲಿನಲ್ಲಿ, ಬರೆದಂತೆ ಉದ್ದವಾಗುತ್ತದೆ; ಬಾಗದ ತಲೆಬರಹ ಅದರ ಗುಂಡಿಗಳೊಂದಿಗೆ ಒಂದೇ ಸಾಲಿನಲ್ಲಿದೆ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'cms',
         en: 'The home page and About Me are no longer fixed in code: each is a list of blocks in the CMS (introduction, featured projects, featured experience, skills, links, the About title, the closing line, and free text blocks). Blocks can be reordered, hidden, removed, added, set to full or half width (half-width blocks sit side by side, on the left or right), and the links can be a short list or rows. A page with no saved layout looks as it did before. The API and the MCP tools carry the new layout field.',
         kn: 'ಮನೆಪುಟ ಮತ್ತು ನನ್ನ ಬಗ್ಗೆ ಪುಟಗಳು ಇನ್ನು ಸಂಕೇತದಲ್ಲಿ ಕಟ್ಟಿಹಾಕಿಲ್ಲ: ಪ್ರತಿಯೊಂದೂ ಒಳವಿಶಯದಲ್ಲಿ ತುಣುಕುಗಳ ಪಟ್ಟಿ (ಪರಿಚಯ, ಬೆಳಗಿಸಿದ ಯೋಜನೆಗಳು, ಬೆಳಗಿಸಿದ ಅನುಬವಗಳು, ಕಲಿಕೆಗಳು, ಕೊಂಡಿಗಳು, ನನ್ನ ಬಗ್ಗೆ ತಲೆಬರಹ, ಕೊನೆಯ ಸಾಲು, ಮತ್ತು ಬರಹದ ತುಣುಕುಗಳು). ತುಣುಕುಗಳ ಸರದಿ ಬದಲಿಸಬಹುದು, ಮರೆಮಾಡಬಹುದು, ತೆಗೆಯಬಹುದು, ಸೇರಿಸಬಹುದು, ಪೂರ್ತಿ ಅತವಾ ಅರ್ಧ ಅಗಲ ಮಾಡಬಹುದು (ಅರ್ಧ ಅಗಲದವು ಎಡಕ್ಕೆ ಅತವಾ ಬಲಕ್ಕೆ ಅಕ್ಕಪಕ್ಕ ಕೂರುತ್ತವೆ), ಮತ್ತು ಕೊಂಡಿಗಳು ಚಿಕ್ಕ ಪಟ್ಟಿ ಅತವಾ ಅಡ್ಡಸಾಲುಗಳಾಗಿರಬಹುದು. ಜೋಡಣೆ ಉಳಿಸದ ಪುಟ ಮೊದಲಿನಂತೆಯೇ ಕಾಣುತ್ತದೆ. ಏ.ಪಿ.ಐ. ಮತ್ತು ಎಮ್.ಸಿ.ಪಿ. ಉಪಕರಣಗಳು ಹೊಸ ಜೋಡಣೆಯನ್ನು ಹೊತ್ತೊಯ್ಯುತ್ತವೆ.',
     },

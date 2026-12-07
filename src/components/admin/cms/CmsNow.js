@@ -151,9 +151,9 @@ const CmsNow = ({ data, onSave, saving }) => {
             {form.sections.map((section, sIdx) => (
                 <div key={section.id} className="cms-form-card">
                     <div className="cms-now-section-head">
-                        <div className="cms-form-group" style={{ flex: 1 }}>
-                            <label className="cms-form-label">{t('admin.now.sectionTitle')}</label>
-                            <input type="text" className="cms-input" value={section.title[langTab] || ''}
+                        <div className="cms-form-group" style={{ flex: 1, margin: 0 }}>
+                            <input type="text" className="cms-input cms-now-section-title" value={section.title[langTab] || ''}
+                                placeholder={t('admin.now.sectionTitle')} aria-label={t('admin.now.sectionTitle')}
                                 onChange={(e) => updateSection(sIdx, (s) => ({ ...s, title: { ...s.title, [langTab]: e.target.value } }))} />
                         </div>
                         <div className="cms-now-actions">
@@ -174,25 +174,30 @@ const CmsNow = ({ data, onSave, saving }) => {
                         <p className="cms-form-card-sub">{t('admin.now.emptySection')}</p>
                     )}
 
+                    {section.items.length > 0 && (
+                        <div className="cms-now-cols" aria-hidden="true">
+                            <span>{t('admin.now.itemText')}</span>
+                            <span>{t('admin.now.itemDate')}</span>
+                            <span>{t('admin.now.itemUrl')}</span>
+                        </div>
+                    )}
+
                     {section.items.map((item, iIdx, items) => {
                         const past = pastIds(items).has(item.id);
                         return (
                         <div key={item.id} className={`cms-now-item${past ? ' is-past' : ''}`}>
-                            <div className="cms-form-group" style={{ flex: 2 }}>
-                                <label className="cms-form-label">{t('admin.now.itemText')}</label>
+                            <div className="cms-form-group">
                                 <input type="text" className="cms-input" value={item.text[langTab] || ''}
-                                    placeholder={t('admin.now.itemTextPlaceholder')}
+                                    placeholder={t('admin.now.itemTextPlaceholder')} aria-label={t('admin.now.itemText')}
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, text: { ...it.text, [langTab]: e.target.value } }))} />
                             </div>
-                            <div className="cms-form-group" style={{ flex: '0 0 10.5rem' }}>
-                                <label className="cms-form-label">{t('admin.now.itemDate')}</label>
-                                <input type="date" className="cms-input" value={item.date}
+                            <div className="cms-form-group">
+                                <input type="date" className="cms-input" value={item.date} aria-label={t('admin.now.itemDate')}
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, date: e.target.value }))} />
                             </div>
-                            <div className="cms-form-group" style={{ flex: 1 }}>
-                                <label className="cms-form-label">{t('admin.now.itemUrl')}</label>
+                            <div className="cms-form-group">
                                 <input type="url" className="cms-input" value={item.url}
-                                    placeholder="https://"
+                                    placeholder="https://" aria-label={t('admin.now.itemUrl')}
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, url: e.target.value }))} />
                             </div>
                             <div className="cms-now-actions">
@@ -203,9 +208,8 @@ const CmsNow = ({ data, onSave, saving }) => {
                                     onClick={() => updateSection(sIdx, (s) => ({ ...s, items: s.items.filter((_, i) => i !== iIdx) }))}>✕</button>
                             </div>
                             <div className="cms-form-group cms-now-note">
-                                <label className="cms-form-label">{t('admin.now.itemNote')}</label>
-                                <textarea className="cms-input" rows={2} value={item.note?.[langTab] || ''}
-                                    placeholder={t('admin.now.itemNotePlaceholder')}
+                                <textarea className="cms-input" rows={1} value={item.note?.[langTab] || ''}
+                                    placeholder={t('admin.now.itemNote')} aria-label={t('admin.now.itemNote')}
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, note: { ...emptyText(), ...it.note, [langTab]: e.target.value } }))} />
                             </div>
                         </div>

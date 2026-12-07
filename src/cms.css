@@ -1554,3 +1554,58 @@ body.dark-mode .cms-section-item {
     resize: vertical;
     min-height: 2.6rem;
 }
+
+/* Collections editor, compact: column labels once per section, one row per item
+   (what / date / link / remove) with its note on a single growing line beneath. */
+.cms-now-section-head { margin-bottom: 0.5rem; align-items: center; }
+.cms-now-section-head .cms-now-section-title { font-weight: 600; }
+
+.cms-now-cols,
+.cms-now-item {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) 9.5rem minmax(0, 1fr) 7rem;
+    column-gap: 0.5rem;
+    align-items: center;
+}
+
+.cms-now-cols {
+    padding: 0 0 0.25rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ui-text-muted);
+}
+
+.cms-now-item {
+    row-gap: 0.3rem;
+    padding: 0.4rem 0;
+}
+
+.cms-now-item .cms-form-group { margin: 0; min-width: 0; }
+
+.cms-now-item .cms-input {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.9rem;
+    min-height: 0;
+}
+
+.cms-now-item .cms-now-actions { justify-content: flex-end; padding: 0; }
+
+.cms-now-item .cms-now-note { grid-column: 1 / 4; }
+
+.cms-now-item .cms-now-note textarea {
+    min-height: 0;
+    field-sizing: content;
+    resize: none;
+    color: var(--ui-text-muted);
+}
+
+.cms-now-item:last-of-type { margin-bottom: 0.6rem; }
+
+@media (max-width: 720px) {
+    .cms-now-cols { display: none; }
+    .cms-now-item { grid-template-columns: minmax(0, 1fr) auto; }
+    .cms-now-item > .cms-form-group:first-child,
+    .cms-now-item .cms-now-note { grid-column: 1 / -1; }
+}
