@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-07',
         area: 'site',
+        en: 'In light mode the squares behind project and research pictures are a warm lime-wash beige instead of pale blue, so they match the rest of the page.',
+        kn: 'ತಿಳಿ ಬಣ್ಣದಲ್ಲಿ ಯೋಜನೆ ಮತ್ತು ಸಂಶೋದನೆಯ ಚಿತ್ರಗಳ ಹಿಂದಿನ ಚೌಕಗಳು ಮಸುಕು ನೀಲಿಯ ಬದಲು ಬೆಚ್ಚನೆಯ ಸುಣ್ಣದ ಬಣ್ಣದಲ್ಲಿವೆ, ಹಾಗಾಗಿ ಅವು ಪುಟದ ಉಳಿದ ಬಾಗಕ್ಕೆ ಹೊಂದುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'site',
         en: 'Light mode is now a bright Malnad morning, so it no longer looks like a paler dark mode: a lime-wash white ground, section headings and buttons in red oxide, areca-green links, and a sky blue for focus rings and the line beside the home bio. It applies to the public site and the admin alike. The home title’s colour cycle uses the new colours. Dark mode is unchanged.',
         kn: 'ತಿಳಿ ಬಣ್ಣ ಈಗ ಬೆಳಗಿನ ಮಲೆನಾಡು, ಹಾಗಾಗಿ ಅದು ಇನ್ನು ಮಸುಕಾದ ಕಪ್ಪು ಬಣ್ಣದಂತೆ ಕಾಣುವುದಿಲ್ಲ: ಸುಣ್ಣದ ಬಿಳಿ ನೆಲ, ಕೆಂಪು ಕಾವಿಯ ಬಾಗದ ತಲೆಬರಹಗಳು ಮತ್ತು ಗುಂಡಿಗಳು, ಅಡಿಕೆ ಹಸಿರಿನ ಕೊಂಡಿಗಳು, ಮತ್ತು ಆಯ್ದ ಗುರುತಿಗೂ ಮನೆಪುಟದ ಪರಿಚಯದ ಪಕ್ಕದ ಗೆರೆಗೂ ಬಾನಿನ ನೀಲಿ. ಇದು ಜಾಲತಾಣಕ್ಕೂ ಆಡಳಿತಕ್ಕೂ ಒಂದೇ. ಮನೆಪುಟದ ತಲೆಬರಹದ ಬಣ್ಣದ ಸುತ್ತು ಹೊಸ ಬಣ್ಣಗಳನ್ನು ಬಳಸುತ್ತದೆ. ಕಪ್ಪು ಬಣ್ಣ ಬದಲಾಗಿಲ್ಲ.',
     },
