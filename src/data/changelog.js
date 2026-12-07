@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The light/dark switch in the menu is smaller and quieter: an outlined track with a small knob that turns brass when dark mode is on, and a clear outline when reached with the keyboard.',
+        kn: 'ಪಟ್ಟಿಯಲ್ಲಿರುವ ತಿಳಿ/ಕಪ್ಪು ಬಣ್ಣದ ಗುಂಡಿ ಈಗ ಚಿಕ್ಕದು ಮತ್ತು ಸೌಮ್ಯ: ಅಂಚುಗೆರೆಯ ದಾರಿಯಲ್ಲಿ ಒಂದು ಸಣ್ಣ ಗುಂಡು, ಕಪ್ಪು ಬಣ್ಣ ಆರಿಸಿದಾಗ ಹಿತ್ತಾಳೆಯ ಬಣ್ಣಕ್ಕೆ ತಿರುಗುತ್ತದೆ, ಮತ್ತು ಕೀಲಿಮಣೆಯಿಂದ ತಲುಪಿದಾಗ ಎದ್ದುಕಾಣುವ ಗೆರೆ ಮೂಡುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'On wider screens, the top of the home page and the blog page now use the full width: the title and intro sit on the left, with the description (home) or the quote (blog) beside them on the right, lined up with the two-column lists below. Phones are unchanged.',
         kn: 'ಅಗಲವಾದ ಪರದೆಗಳಲ್ಲಿ ಮನೆಪುಟ ಮತ್ತು ಮಿಂಬರಹ ಪುಟದ ಮೇಲ್ಬಾಗ ಈಗ ಪೂರ್ತಿ ಅಗಲವನ್ನು ಬಳಸುತ್ತದೆ: ತಲೆಬರಹ ಮತ್ತು ಪರಿಚಯ ಎಡಕ್ಕೆ, ಅದರ ಪಕ್ಕ ಬಲಕ್ಕೆ ವಿವರಣೆ (ಮನೆಪುಟ) ಅಥವಾ ನುಡಿಮುತ್ತು (ಮಿಂಬರಹ), ಕೆಳಗಿನ ಎರಡು ಕಂಬಸಾಲಿನ ಪಟ್ಟಿಗಳಿಗೆ ಹೊಂದಿಕೊಂಡು. ದೂರವಾಣಿಗಳಲ್ಲಿ ಏನೂ ಬದಲಾಗಿಲ್ಲ.',
     },
