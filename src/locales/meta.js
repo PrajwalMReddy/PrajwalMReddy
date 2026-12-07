@@ -11,6 +11,7 @@ export const meta = {
             dictionary: "Bengaluru Telugu Dictionary | Research | Prajwal Reddy",
             photography: "Photography | Prajwal Reddy",
             now: "Collections | Prajwal Reddy",
+            nowArchive: "Past picks | Collections | Prajwal Reddy",
 
             adminLogin: "Admin Login | Prajwal Reddy",
             admin: "Admin | Prajwal Reddy",
@@ -54,6 +55,7 @@ export const meta = {
             dictionary: "ಬೆಂಗಳೂರು ತೆಲುಗು ಶಬ್ದಕೋಶ | ಸಂಶೋದನೆ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             photography: "ಚಾಯಾಗ್ರಹಣ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             now: "ಸಂಗ್ರಹಗಳು | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
+            nowArchive: "ಹಿಂದಿನ ಆಯ್ಕೆಗಳು | ಸಂಗ್ರಹಗಳು | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
 
             adminLogin: "ಆಡಳಿತ ಪ್ರವೇಶ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             admin: "ಆಡಳಿತ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",

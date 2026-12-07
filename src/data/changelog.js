@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-07',
         area: 'site',
+        en: 'Collections is now a snapshot at /collections/now: only the current picks, under their section headings, with each note read as the reason it mattered. The filters and view switch are gone. Older picks move to /collections/archive, a month-by-month page that is not in the menu and is linked only from the bottom of Collections. /collections still opens the current page.',
+        kn: 'ಸಂಗ್ರಹಗಳು ಈಗ /collections/now ನಲ್ಲಿರುವ ಒಂದು ಚಿತ್ರಣ: ಈಗಿನ ಆಯ್ಕೆಗಳು ಮಾತ್ರ, ಬಾಗಗಳ ತಲೆಬರಹಗಳ ಕೆಳಗೆ, ಪ್ರತಿಯೊಂದರ ಟಿಪ್ಪಣಿ ಅದು ಏಕೆ ಮುಕ್ಯವಾಯಿತು ಎಂದು ಹೇಳುತ್ತದೆ. ಸೋಸುವ ಮತ್ತು ನೋಟ ಬದಲಿಸುವ ಆಯ್ಕೆಗಳು ಇನ್ನಿಲ್ಲ. ಹಳೆಯ ಆಯ್ಕೆಗಳು /collections/archive ಗೆ ಹೋಗುತ್ತವೆ; ಅದು ತಿಂಗಳ ಪ್ರಕಾರದ ಪುಟ, ಪಟ್ಟಿಯಲ್ಲಿ ಇಲ್ಲ, ಸಂಗ್ರಹಗಳ ಕೆಳಗಿನ ಕೊಂಡಿಯಿಂದ ಮಾತ್ರ ಸಿಗುತ್ತದೆ. /collections ಈಗಲೂ ಈಗಿನ ಪುಟವನ್ನೇ ತೆರೆಯುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'cms',
+        en: 'Each Collections item in the CMS has a “Past” box: ticking it moves the item to the archive page instead of deleting it. The API, the MCP tools and backups (format version 5) carry the new past flag; items saved before it count as current picks.',
+        kn: 'ಒಳವಿಶಯದಲ್ಲಿ ಸಂಗ್ರಹಗಳ ಪ್ರತಿಯೊಂದು ಅಂಶಕ್ಕೂ “ಹಿಂದಿನದು” ಎಂಬ ಗುರುತು ಇದೆ: ಅದನ್ನು ಗುರುತಿಸಿದರೆ ಅಂಶ ಅಳಿಯುವ ಬದಲು ಹಿಂದಿನ ಆಯ್ಕೆಗಳ ಪುಟಕ್ಕೆ ಹೋಗುತ್ತದೆ. ಏ.ಪಿ.ಐ., ಎಮ್.ಸಿ.ಪಿ. ಉಪಕರಣಗಳು ಮತ್ತು ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಗಳು (ಆವೃತ್ತಿ ೫) ಈ ಹೊಸ ಗುರುತನ್ನು ಹೊತ್ತೊಯ್ಯುತ್ತವೆ; ಅದಕ್ಕಿಂತ ಮೊದಲು ಉಳಿಸಿದ ಅಂಶಗಳು ಈಗಿನ ಆಯ್ಕೆಗಳಾಗಿಯೇ ಉಳಿಯುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'site',
         en: 'Collections has a calmer header: the kinds are plain text tabs on one line, with a small Sections | Timeline switch at the right, in place of the buttons and chips.',
         kn: 'ಸಂಗ್ರಹಗಳ ಮೇಲ್ಬಾಗ ಈಗ ಸರಳವಾಗಿದೆ: ಗುಂಡಿಗಳ ಬದಲು ಬಗೆಗಳು ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ಬರಹವಾಗಿ ಕಾಣುತ್ತವೆ, ಬಲಬದಿಯಲ್ಲಿ ಬಾಗಗಳಾಗಿ | ಕಾಲರೇಕೆ ಎಂಬ ಸಣ್ಣ ಆಯ್ಕೆ ಇದೆ.',
     },

@@ -1,13 +1,13 @@
 import React, {useEffect, useMemo, useState} from 'react';
-import {useSearchParams} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 import SideNav from './SideNav';
 import Footer from './Footer';
 import {useContent} from '../utils/ContentContext';
 
-// /collections: interesting things I've come across, edited in Admin → CMS → Collections (stored as "now").
-// Two views of the same items: grouped by section (the default) or as a timeline by month.
-// Each section doubles as a kind, so the tabs above filter either view; the view switch sits at the row's right.
-// The view and filter live in the address (?view=timeline&kind=<section id>) so a view can be shared.
+// The Collections pages, edited in Admin → CMS → Collections (stored as "now").
+// /collections/now is a snapshot: the current picks under their section headings, each with its note.
+// /collections/archive (archive prop) lists items marked "past" by month. It is not in the menu or the
+// sitemap; a quiet line at the bottom of the snapshot links to it.
 const pick = (field, language) => {
     if (!field) return '';
     if (typeof field === 'string') return field;
@@ -19,18 +19,14 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 // Newest first; items without a date keep their place after the dated ones.
 const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '');
 
-const Now = () => {
+const Now = ({archive = false}) => {
     const {t, language, formatDate} = useContent();
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [params, setParams] = useSearchParams();
-
-    const view = params.get('view') === 'timeline' ? 'timeline' : 'sections';
-    const kind = params.get('kind') || 'all';
 
     useEffect(() => {
-        document.title = t('pageTitles.now');
-    }, [t]);
+        document.title = archive ? t('pageTitles.nowArchive') : t('pageTitles.now');
+    }, [t, archive]);
 
     useEffect(() => {
         let cancelled = false;
@@ -52,28 +48,29 @@ const Now = () => {
         };
     }, []);
 
-    const heading = pick(data?.heading, language) || t('nowTitle');
-    const intro = pick(data?.intro, language) || t('nowIntro');
-
     // Items saved before dates existed take the page's last-updated date.
+    // Each page keeps only its own items: current picks here, past ones in the archive.
     const sections = useMemo(() => {
         const fallbackDate = DATE_RE.test(data?.updatedAt || '') ? data.updatedAt.slice(0, 10) : '';
         return (data?.sections || [])
-            .filter((s) => Array.isArray(s.items) && s.items.length > 0)
             .map((s) => ({
                 ...s,
-                items: s.items
+                items: (Array.isArray(s.items) ? s.items : [])
+                    .filter((item) => (item.past === true) === archive)
                     .map((item) => ({...item, date: DATE_RE.test(item.date || '') ? item.date.slice(0, 10) : fallbackDate}))
                     .sort(byDateDesc),
-            }));
-    }, [data]);
+            }))
+            .filter((s) => s.items.length > 0);
+    }, [data, archive]);
 
-    const activeKind = sections.some((s) => s.id === kind) ? kind : 'all';
-    const shown = activeKind === 'all' ? sections : sections.filter((s) => s.id === activeKind);
+    const hasPast = useMemo(
+        () => (data?.sections || []).some((s) => Array.isArray(s.items) && s.items.some((item) => item.past === true)),
+        [data]
+    );
 
     const months = useMemo(() => {
-        if (view !== 'timeline') return [];
-        const all = shown.flatMap((s) => s.items.map((item) => ({...item, kindTitle: s.title, kindId: s.id})));
+        if (!archive) return [];
+        const all = sections.flatMap((s) => s.items.map((item) => ({...item, kindTitle: s.title, kindId: s.id})));
         all.sort(byDateDesc);
         const groups = [];
         for (const item of all) {
@@ -83,14 +80,7 @@ const Now = () => {
             else groups.push({key, items: [item]});
         }
         return groups;
-    }, [view, shown]);
-
-    const setParam = (name, value, fallback) => {
-        const next = new URLSearchParams(params);
-        if (value === fallback) next.delete(name);
-        else next.set(name, value);
-        setParams(next, {replace: true});
-    };
+    }, [archive, sections]);
 
     const itemText = (item) => (
         item.url ? (
@@ -103,109 +93,85 @@ const Now = () => {
         return note ? <p className="now-item-note">{note}</p> : null;
     };
 
+    const heading = archive ? t('nowArchiveTitle') : (pick(data?.heading, language) || t('nowTitle'));
+    const intro = archive ? t('nowArchiveIntro') : (pick(data?.intro, language) || t('nowIntro'));
+
     return (
         <div id="app-root">
             <SideNav/>
-            <main className="now-page">
+            <main className={`now-page${archive ? ' now-page-archive' : ''}`}>
                 <h1 id="now-heading">{heading}</h1>
                 <p className="now-intro">{intro}</p>
-                {data?.updatedAt && (
+                {!archive && data?.updatedAt && (
                     <p className="now-updated">{t('nowUpdated', {date: formatDate(data.updatedAt)})}</p>
                 )}
 
                 {loading ? (
                     <div className="blog-loading">{t('loading')}</div>
                 ) : sections.length === 0 ? (
-                    <p className="now-empty">{t('nowEmpty')}</p>
-                ) : (
-                    <>
-                        <div className="now-toolbar">
-                            {sections.length > 1 && (
-                                <div className="now-filters" role="group" aria-label={t('nowFilterLabel')}>
-                                    {[{id: 'all'}, ...sections].map((s) => (
-                                        <button
-                                            key={s.id}
-                                            type="button"
-                                            className={`now-chip${activeKind === s.id ? ' active' : ''}`}
-                                            aria-pressed={activeKind === s.id}
-                                            onClick={() => setParam('kind', s.id, 'all')}
-                                        >
-                                            {s.id === 'all' ? t('nowFilterAll') : pick(s.title, language)}
-                                        </button>
+                    <p className="now-empty">{archive ? t('nowArchiveEmpty') : t('nowEmpty')}</p>
+                ) : archive ? (
+                    <ol className="now-timeline">
+                        {months.map((group) => (
+                            <li key={group.key || 'undated'} className="now-month">
+                                {group.key && (
+                                    <h2 className="now-month-title">
+                                        <time dateTime={group.key}>
+                                            {formatDate(group.key, {month: 'long', day: false})}
+                                        </time>
+                                    </h2>
+                                )}
+                                <ul className="now-month-list">
+                                    {group.items.map((item) => (
+                                        <li key={`${item.kindId}-${item.id}`} className="now-entry">
+                                            <div className="now-entry-meta">
+                                                {item.date && (
+                                                    <time dateTime={item.date}>
+                                                        {formatDate(item.date, {year: false})}
+                                                    </time>
+                                                )}
+                                                <span className="now-entry-kind">{pick(item.kindTitle, language)}</span>
+                                            </div>
+                                            <div className="now-entry-text">{itemText(item)}</div>
+                                            {itemNote(item)}
+                                        </li>
                                     ))}
-                                </div>
-                            )}
-                            <div className="now-view-toggle" role="group" aria-label={t('nowViewLabel')}>
-                                {['sections', 'timeline'].map((v) => (
-                                    <button
-                                        key={v}
-                                        type="button"
-                                        className={`now-view-btn${view === v ? ' active' : ''}`}
-                                        aria-pressed={view === v}
-                                        onClick={() => setParam('view', v, 'sections')}
-                                    >
-                                        {v === 'sections' ? t('nowViewSections') : t('nowViewTimeline')}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        {view === 'sections' ? (
-                            <div className="now-sections">
-                                {shown.map((section) => (
-                                    <section key={section.id} className="now-section">
-                                        <h2 className="now-section-title">{pick(section.title, language)}</h2>
-                                        <ul className="now-list">
-                                            {section.items.map((item) => (
-                                                <li key={item.id} className="now-item">
-                                                    <div className="now-item-main">
-                                                        <span className="now-item-text">{itemText(item)}</span>
-                                                        {item.date && (
-                                                            <time className="now-item-date" dateTime={item.date}>
-                                                                {formatDate(item.date)}
-                                                            </time>
-                                                        )}
-                                                    </div>
-                                                    {itemNote(item)}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </section>
-                                ))}
-                            </div>
-                        ) : (
-                            <ol className="now-timeline">
-                                {months.map((group) => (
-                                    <li key={group.key || 'undated'} className="now-month">
-                                        {group.key && (
-                                            <h2 className="now-month-title">
-                                                <time dateTime={group.key}>
-                                                    {formatDate(group.key, {month: 'long', day: false})}
+                                </ul>
+                            </li>
+                        ))}
+                    </ol>
+                ) : (
+                    <div className="now-sections">
+                        {sections.map((section) => (
+                            <section key={section.id} className="now-section">
+                                <h2 className="now-section-title">{pick(section.title, language)}</h2>
+                                <ul className="now-list">
+                                    {section.items.map((item) => (
+                                        <li key={item.id} className="now-item">
+                                            <span className="now-item-text">{itemText(item)}</span>
+                                            {itemNote(item)}
+                                            {item.date && (
+                                                <time className="now-item-date" dateTime={item.date}>
+                                                    {formatDate(item.date)}
                                                 </time>
-                                            </h2>
-                                        )}
-                                        <ul className="now-month-list">
-                                            {group.items.map((item) => (
-                                                <li key={`${item.kindId}-${item.id}`} className="now-entry">
-                                                    <div className="now-entry-meta">
-                                                        {item.date && (
-                                                            <time dateTime={item.date}>
-                                                                {formatDate(item.date, {year: false})}
-                                                            </time>
-                                                        )}
-                                                        <span className="now-entry-kind">{pick(item.kindTitle, language)}</span>
-                                                    </div>
-                                                    <div className="now-entry-text">{itemText(item)}</div>
-                                                    {itemNote(item)}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </li>
-                                ))}
-                            </ol>
-                        )}
-                    </>
+                                            )}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </section>
+                        ))}
+                    </div>
                 )}
+
+                {!loading && (archive ? (
+                    <p className="now-more">
+                        <Link to="/collections/now">{t('nowArchiveBack')}</Link>
+                    </p>
+                ) : hasPast && (
+                    <p className="now-more">
+                        <Link to="/collections/archive">{t('nowArchiveLink')}</Link>
+                    </p>
+                ))}
             </main>
             <Footer/>
         </div>

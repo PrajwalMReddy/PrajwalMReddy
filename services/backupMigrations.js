@@ -19,7 +19,7 @@
 
 const { isLegacyPhotographyData, unifyLegacyPhotographyData } = require('../lib/photographyFormat');
 
-const BACKUP_FORMAT_VERSION = 4;
+const BACKUP_FORMAT_VERSION = 5;
 
 // Collections that no longer exist. Restoring them would bring back dead data.
 const RETIRED_COLLECTIONS = [
@@ -166,11 +166,38 @@ function migrateV3ToV4(backup) {
     return { ...backup, manifest: { ...(backup.manifest || {}), version: 4 }, collections };
 }
 
+/**
+ * Version 4 → 5: every Collections item (cms_now) has a past flag. Past items move from
+ * /collections/now to /collections/archive; everything already saved is a current pick.
+ * The page lives under the document's data, but bare { sections } documents are handled too.
+ */
+function migrateV4ToV5(backup) {
+    const markItems = (page) => {
+        if (!page || !Array.isArray(page.sections)) return page;
+        return {
+            ...page,
+            sections: page.sections.map((section) => (Array.isArray(section?.items)
+                ? { ...section, items: section.items.map((item) => (item && typeof item.past !== 'boolean' ? { ...item, past: false } : item)) }
+                : section)),
+        };
+    };
+    const collections = { ...(backup.collections || {}) };
+    if (Array.isArray(collections.cms_now)) {
+        collections.cms_now = collections.cms_now.map((doc) => {
+            if (!doc || typeof doc !== 'object') return doc;
+            const next = markItems(doc);
+            return next.data && typeof next.data === 'object' ? { ...next, data: markItems(next.data) } : next;
+        });
+    }
+    return { ...backup, manifest: { ...(backup.manifest || {}), version: 5 }, collections };
+}
+
 // MIGRATIONS[n] upgrades a backup from version n to version n + 1
 const MIGRATIONS = {
     1: migrateV1ToV2,
     2: migrateV2ToV3,
     3: migrateV3ToV4,
+    4: migrateV4ToV5,
 };
 
 /**

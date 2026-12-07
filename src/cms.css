@@ -1534,6 +1534,28 @@ body.dark-mode .cms-section-item {
     margin: 0;
 }
 
+.cms-now-past {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    align-self: center;
+    margin-right: 0.35rem;
+    font-size: 0.875rem;
+    color: var(--ui-text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.cms-now-past input {
+    margin: 0;
+    accent-color: var(--ui-accent);
+}
+
+/* Past picks stay editable but read as set aside */
+.cms-now-item.is-past > .cms-form-group {
+    opacity: 0.6;
+}
+
 .cms-now-item .cms-now-note textarea {
     resize: vertical;
     min-height: 2.6rem;

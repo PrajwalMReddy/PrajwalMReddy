@@ -1276,110 +1276,34 @@ body.dark-mode #app-root .footer-logo {
     text-decoration-color: currentColor;
 }
 
-/* Collections: view toggle, kind filters, dates, notes, timeline */
+/* Collections snapshot (/collections/now): one reading column, sections as headings,
+   each pick's note read as body text. The archive below keeps the month timeline. */
 
-#app-root .now-sections { margin-top: 1.75rem; }
-
-/* One quiet row of text: kinds on the left, the view switch on the right */
-#app-root .now-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 0.5rem 1.5rem;
-    margin-top: 2.25rem;
-    border-bottom: 1px solid var(--g-line);
-}
-
-#app-root :is(.now-view-btn, .now-chip) {
-    font: inherit;
-    line-height: 1.3;
-    cursor: pointer;
-    color: var(--g-mute);
-    background: none;
-    border: 0;
-    border-radius: 0;
-    padding: 0;
-    transition: color 0.15s ease, border-color 0.15s ease;
-}
-
-#app-root .now-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.5rem;
-}
-
-#app-root .now-chip {
-    font-size: 1rem;
-    padding: 0.55rem 0;
-    margin-bottom: -1px;
-    border-bottom: 2px solid transparent;
-}
-
-#app-root .now-chip.active {
-    color: var(--g-ink);
-    border-bottom-color: var(--g-laterite);
-}
-
-#app-root .now-view-toggle {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding-bottom: 0.6rem;
-    margin-left: auto;
-}
-
-#app-root .now-view-btn {
-    font-size: 0.9rem;
-}
-
-/* On narrow screens the view switch goes above, so the kind tabs stay on the line */
-@media (max-width: 600px) {
-    #app-root .now-view-toggle {
-        order: -1;
-        width: 100%;
-        justify-content: flex-end;
-        padding-bottom: 0.25rem;
-    }
-}
-
-#app-root .now-view-btn + .now-view-btn::before {
-    content: "";
-    display: inline-block;
-    width: 1px;
-    height: 0.85em;
-    margin-right: 0.65rem;
-    vertical-align: -0.05em;
-    background: var(--g-line);
-}
-
-#app-root .now-view-btn.active {
-    color: var(--g-ink);
-    font-weight: 600;
-}
-
-#app-root :is(.now-view-btn, .now-chip):not(.active):hover { color: var(--g-ink); }
-
-#app-root :is(.now-view-btn, .now-chip):focus-visible {
-    outline: 2px solid var(--g-brass);
-    outline-offset: 3px;
-}
-
-/* At most two sections side by side; one column when there isn't room */
 #app-root .now-sections {
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(320px, calc((100% - 2.5rem) / 2))), 1fr));
-    max-width: 1000px;
+    display: block;
+    max-width: 720px;
+    margin: 2.5rem 0 1rem;
 }
 
-/* The date sits under the title, so long titles get the full width */
-#app-root .now-item-main {
+#app-root .now-section + .now-section { margin-top: 2.5rem; }
+
+#app-root .now-item {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.15rem;
+    gap: 0.3rem;
+    padding: 1rem 0 1.1rem;
 }
 
-#app-root .now-item-text { min-width: 0; overflow-wrap: anywhere; }
+#app-root .now-item:last-child { border-bottom: 0; }
+
+#app-root .now-item-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 1.08rem;
+    font-weight: 600;
+    line-height: 1.4;
+}
 
 #app-root :is(.now-item-date, .now-entry-meta) {
     flex: none;
@@ -1389,12 +1313,39 @@ body.dark-mode #app-root .footer-logo {
     white-space: nowrap;
 }
 
+/* The note says why it mattered, so it reads as the body, not a caption */
 #app-root .now-item-note {
-    margin: 0.25rem 0 0;
-    font-size: 0.93rem;
-    line-height: 1.5;
-    color: var(--g-mute);
+    margin: 0;
+    font-size: 1.02rem;
+    line-height: 1.6;
+    color: var(--g-ink);
     text-align: left;
+    max-width: 62ch;
+}
+
+#app-root .now-entry .now-item-note {
+    margin-top: 0.2rem;
+    font-size: 0.95rem;
+}
+
+/* The quiet line to the archive, and back */
+#app-root .now-more {
+    max-width: 720px;
+    margin: 2.25rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--g-line);
+    font-size: 0.92rem;
+    text-align: left;
+}
+
+#app-root .now-more a {
+    color: var(--g-mute);
+    text-decoration: none;
+}
+
+#app-root .now-more a:hover,
+#app-root .now-more a:focus-visible {
+    color: var(--g-laterite);
 }
 
 #app-root :is(.now-timeline, .now-month-list) {
