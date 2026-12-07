@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'site',
+        en: 'The little airplane is back in the browser console on the home page.',
+        kn: 'ಮನೆಪುಟವನ್ನು ತೆರೆದಾಗ ಜಾಲವೀಕ್ಶಕದ ಒಳನೋಟದಲ್ಲಿ ಪುಟ್ಟ ಬಾನೋಡ ಮತ್ತೆ ಕಾಣಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'admin',
         en: 'The last white and blue-grey panels in admin (the notes board, the expense history, the monthly plan, the Konami toolbar and others) now use the same warm paper tones as the rest.',
         kn: 'ಆಡಳಿತದಲ್ಲಿ ಉಳಿದಿದ್ದ ಬಿಳಿ ಮತ್ತು ನೀಲಿ-ಬೂದು ತುಣುಕುಗಳೂ (ಟಿಪ್ಪಣಿಗಳ ಹಾಳೆ, ಹಿಂದಿನ ಕರ್ಚುಗಳು, ತಿಂಗಳ ಯೋಜನೆ, ಕೊನಾಮಿಯ ಗುಂಡಿಗಳ ಪಟ್ಟಿ ಮತ್ತು ಇತರವು) ಈಗ ಉಳಿದವುಗಳಂತೆಯೇ ಬೆಚ್ಚನೆಯ ಹಾಳೆಯ ಬಣ್ಣದಲ್ಲಿವೆ.',

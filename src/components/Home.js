@@ -45,6 +45,7 @@ const Home = () => {
 
     useEffect(() => {
         document.title = t('pageTitles.home');
+        console.log(t('plane'));
     }, [t]);
 
     const featuredProjectCards = projects.filter(project => Boolean(project.featured));
