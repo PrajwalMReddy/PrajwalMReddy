@@ -1422,7 +1422,7 @@ body.dark-mode #app-root .footer-logo {
    Same pattern as Collections: a heading with the laterite rule, then rows
    split by thin lines. Label on the left, the link on the right; no cards. */
 
-#app-root #contact-section:has(.contact-cards) .contact-subheading {
+#app-root #contact-section.contact-section-rows .contact-subheading {
     max-width: 720px;
     padding-top: 1.75rem !important;
     margin: 0 0 0.25rem !important;
@@ -1501,7 +1501,7 @@ body.dark-mode #app-root .footer-logo {
 }
 
 /* The closing line is plain text, like the notes elsewhere on the site */
-#app-root #contact-section:has(.contact-cards) .contact-notice {
+#app-root .page-block--notice .contact-notice {
     max-width: 720px;
     margin-top: 1.5rem !important;
     padding: 0 !important;
@@ -1511,7 +1511,7 @@ body.dark-mode #app-root .footer-logo {
     text-align: left;
 }
 
-#app-root #contact-section:has(.contact-cards) .contact-intro {
+#app-root .page-block--aboutIntro .contact-intro {
     max-width: 680px;
     font-size: 1.15rem;
     line-height: 1.65;
@@ -1530,4 +1530,54 @@ body.dark-mode #app-root .footer-logo {
 
 @media (prefers-reduced-motion: reduce) {
     #app-root .contact-card-arrow { transition: none; }
+}
+
+/* ---------- Page layouts (Home and About) ----------
+   Blocks come from the CMS in order. Full-width blocks take the whole row; half-width
+   ones sit side by side, and "right" starts one in the second column, leaving the
+   first open. Phones stack everything. */
+
+#app-root .page-blocks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: clamp(2rem, 4vw, 3.5rem);
+    align-items: start;
+}
+
+#app-root .page-block {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+#app-root .page-block--half {
+    grid-column: auto;
+}
+
+#app-root .page-block--half.page-block--right {
+    grid-column: 2;
+}
+
+#app-root .page-block--half :is(.project-line, #featured-projects .project-line) {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
+#app-root .text-block {
+    max-width: 44rem;
+}
+
+#app-root .text-block-body {
+    font-size: clamp(1rem, 1.3vw, 1.08rem);
+    line-height: 1.7;
+    color: var(--g-ink);
+    margin: 0.75rem 0 0;
+}
+
+#app-root .text-block .section-heading + .text-block-body {
+    margin-top: 0.5rem;
+}
+
+@media (max-width: 768px) {
+    #app-root .page-blocks {
+        display: block;
+    }
 }

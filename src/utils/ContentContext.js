@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { normalizeLayout } from './pageLayout';
 import { translations, SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE, tStatic, reportMissingTranslation, getActiveLanguage } from '../locales';
 
 const ContentContext = createContext();
@@ -336,6 +337,19 @@ export const ContentProvider = ({ children }) => {
         })),
     };
 
+    // Page layouts (Home and About): ordered blocks from the CMS, text blocks resolved for
+    // the active language. Empty while content loads, so a saved layout never flashes the default.
+    const resolveLayout = (page) => {
+        if (loading && !rawContent[page]) return [];
+        return normalizeLayout(rawContent[page]?.layout, page).map((block) => (
+            block.type === 'text'
+                ? {...block, heading: resolveLocalizedField(block.heading, language), body: resolveLocalizedField(block.body, language)}
+                : block
+        ));
+    };
+    const homeLayout = resolveLayout('home');
+    const aboutLayout = resolveLayout('about');
+
     const getNestedTranslation = (langCode, keyPath) => {
         const langDict = translations[langCode] || {};
         return keyPath.split('.').reduce((obj, k) => (obj && obj[k] !== undefined ? obj[k] : undefined), langDict);
@@ -494,6 +508,8 @@ export const ContentProvider = ({ children }) => {
         formatTime: formatTimeBound,
         homeContent,
         aboutContent,
+        homeLayout,
+        aboutLayout,
         rawContent,
         projects,
         projectSections,

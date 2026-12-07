@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-07
     {
         date: '2026-12-07',
+        area: 'cms',
+        en: 'Collections picks move to /collections/archive on their own once the month of their date is over, so the CMS no longer has a “Past” box; an archived item shows a small “Archived” tag instead. The MCP description says the same, and the old past flag in saved data is ignored.',
+        kn: 'ಸಂಗ್ರಹಗಳ ಆಯ್ಕೆಗಳು ಅವುಗಳ ದಿನದ ತಿಂಗಳು ಮುಗಿದ ಮೇಲೆ ತಾನಾಗಿಯೇ /collections/archive ಗೆ ಹೋಗುತ್ತವೆ; ಹಾಗಾಗಿ ಒಳವಿಶಯದಲ್ಲಿ “ಹಿಂದಿನದು” ಗುರುತು ಇನ್ನಿಲ್ಲ, ಹಿಂದಿನ ಆಯ್ಕೆಯ ಪಕ್ಕ “ಹಿಂದಿನದು” ಎಂಬ ಸಣ್ಣ ಹೆಸರು ಕಾಣುತ್ತದೆ. ಎಮ್.ಸಿ.ಪಿ. ವಿವರಣೆಯೂ ಇದನ್ನೇ ಹೇಳುತ್ತದೆ, ಮತ್ತು ಉಳಿಸಿದ ಮಾಹಿತಿಯಲ್ಲಿನ ಹಳೆಯ ಗುರುತನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-07',
         area: 'site',
         en: 'About Me matches the rest of the site: the links are a plain list under the laterite rule, label on the left and link on the right, in place of the boxed cards, and the closing line is plain text. The gap under the title is smaller.',
         kn: 'ನನ್ನ ಬಗ್ಗೆ ಪುಟ ಈಗ ಜಾಲತಾಣದ ಉಳಿದ ಪುಟಗಳಂತೆಯೇ ಇದೆ: ಡಬ್ಬಿಗಳ ಬದಲು ಕೊಂಡಿಗಳು ಕೆಂಪು ಗೆರೆಯ ಕೆಳಗೆ ಸರಳ ಪಟ್ಟಿಯಾಗಿವೆ, ಎಡಕ್ಕೆ ಹೆಸರು ಬಲಕ್ಕೆ ಕೊಂಡಿ; ಕೊನೆಯ ಸಾಲು ಸರಳ ಬರಹವಾಗಿದೆ. ತಲೆಬರಹದ ಕೆಳಗಿನ ಜಾಗವೂ ಕಡಿಮೆಯಾಗಿದೆ.',

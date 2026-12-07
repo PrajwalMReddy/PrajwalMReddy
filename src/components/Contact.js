@@ -2,10 +2,11 @@ import React, {useEffect} from 'react';
 import { useContent } from '../utils/ContentContext';
 import SideNav from './SideNav';
 import Footer from './Footer';
-import About from './About';
+import PageBlocks from './PageBlocks';
 
+// The About page is whatever blocks its layout lists, in order (set in the CMS).
 const Contact = () => {
-    const {t} = useContent();
+    const {t, aboutLayout} = useContent();
 
     useEffect(() => {
         document.title = t('pageTitles.contact');
@@ -15,7 +16,7 @@ const Contact = () => {
         <div id="app-root">
             <SideNav/>
             <main id="main-content">
-                <About/>
+                <PageBlocks layout={aboutLayout} page="about"/>
             </main>
             <Footer/>
         </div>

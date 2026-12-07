@@ -1542,16 +1542,10 @@ body.dark-mode .cms-section-item {
     margin-right: 0.35rem;
     font-size: 0.875rem;
     color: var(--ui-text-muted);
-    cursor: pointer;
     white-space: nowrap;
 }
 
-.cms-now-past input {
-    margin: 0;
-    accent-color: var(--ui-accent);
-}
-
-/* Past picks stay editable but read as set aside */
+/* Past picks (dated before this month) stay editable but read as set aside */
 .cms-now-item.is-past > .cms-form-group {
     opacity: 0.6;
 }
