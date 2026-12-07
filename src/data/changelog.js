@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-07
     {
         date: '2026-12-07',
+        area: 'todo',
+        en: 'Completed task cards are easy to read again: the card is no longer faded, the struck-through title is in the muted text colour instead of being faded twice, and the edit and delete buttons on every card are darker.',
+        kn: 'ಮುಗಿದ ಕೆಲಸಗಳ ಚೀಟಿಗಳನ್ನು ಮತ್ತೆ ಸುಲಬವಾಗಿ ಓದಬಹುದು: ಚೀಟಿ ಇನ್ನು ಮಸುಕಾಗಿಲ್ಲ, ಹೊಡೆದುಹಾಕಿದ ತಲೆಬರಹ ಎರಡು ಸಲ ಮಸುಕಾಗುವ ಬದಲು ತಿಳಿ ಬರಹದ ಬಣ್ಣದಲ್ಲಿದೆ, ಮತ್ತು ಎಲ್ಲ ಚೀಟಿಗಳ ತಿದ್ದುವ ಹಾಗೂ ಅಳಿಸುವ ಗುಂಡಿಗಳು ಹೆಚ್ಚು ಕಪ್ಪಾಗಿವೆ.',
+    },
+    {
+        date: '2026-12-07',
         area: 'cms',
         en: 'The home page and About Me are fixed in code again, as they were before today: the CMS no longer has a Page layout card of blocks, and the MCP description no longer mentions a layout field. A layout saved earlier today is ignored.',
         kn: 'ಮನೆಪುಟ ಮತ್ತು ನನ್ನ ಬಗ್ಗೆ ಪುಟಗಳು ಇಂದಿನ ಮೊದಲಿನಂತೆಯೇ ಮತ್ತೆ ಸಂಕೇತದಲ್ಲಿ ಕಟ್ಟಿಹಾಕಿವೆ: ಒಳವಿಶಯದಲ್ಲಿ ತುಣುಕುಗಳ ಜೋಡಣೆಯ ಬಾಗ ಇನ್ನಿಲ್ಲ, ಮತ್ತು ಎಮ್.ಸಿ.ಪಿ. ವಿವರಣೆ ಜೋಡಣೆಯನ್ನು ಇನ್ನು ಹೇಳುವುದಿಲ್ಲ. ಇಂದು ಉಳಿಸಿದ ಜೋಡಣೆಯನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ.',

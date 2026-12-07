@@ -531,7 +531,7 @@ body.dark-mode .admin-page .admin-todo-card-title {
 
 body.dark-mode .admin-page .admin-todo-card-edit,
 body.dark-mode .admin-page .admin-todo-card-delete {
-    color: rgba(240, 233, 220, 0.45);
+    color: var(--ui-text-muted);
 }
 
 body.dark-mode .admin-page .admin-todo-card-edit:hover,

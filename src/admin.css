@@ -6191,8 +6191,8 @@ body.dark-mode .admin-todo-days-dropdown-check {
 }
 
 .admin-todo-card.tone-done {
-    background-color: #F5F0E7;
-    opacity: 0.75;
+    background-color: var(--ui-surface-muted);
+    border-color: var(--ui-border);
 }
 
 /* ============================================================
@@ -6275,7 +6275,7 @@ body.dark-mode .admin-todo-days-dropdown-check {
 
 .admin-todo-card.complete .admin-todo-card-title {
     text-decoration: line-through;
-    opacity: 0.65;
+    color: var(--ui-text-muted);
 }
 
 /* ============================================================
@@ -6297,7 +6297,7 @@ body.dark-mode .admin-todo-days-dropdown-check {
     background: transparent;
     border: 0;
 
-    color: rgba(31, 45, 61, 0.4);
+    color: var(--ui-text-muted);
 
     font-size: 0.78rem;
     line-height: 1;
@@ -6440,7 +6440,6 @@ body.dark-mode .admin-todo-days-dropdown-check {
     color: var(--g-mute);
     border-color: rgba(99, 120, 122, 0.2);
     background: rgba(255, 255, 255, 0.5);
-    opacity: 0.8;
 }
 
 .admin-todo-card.tone-done .admin-todo-card-link-icon {
@@ -9650,7 +9649,7 @@ body.dark-mode .admin-todo-day-option.selected span {
     background: transparent;
     border: 0;
 
-    color: rgba(31, 45, 61, 0.4);
+    color: var(--ui-text-muted);
 
     font-size: 0.78rem;
     line-height: 1;
