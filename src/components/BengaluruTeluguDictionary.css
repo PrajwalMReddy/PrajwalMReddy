@@ -111,7 +111,7 @@
     background: var(--gray);
     color: var(--text);
     box-sizing: border-box;
-    text-align: justify;
+    text-align: left;
 }
 
 .dictionary-search-input:focus {
