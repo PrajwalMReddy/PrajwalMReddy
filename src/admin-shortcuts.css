@@ -8,7 +8,7 @@
     align-items: flex-start;
     justify-content: center;
     padding: 6vh 1rem 2rem;
-    background: rgba(15, 23, 42, 0.45);
+    background: rgba(17, 32, 31, 0.45);
     -webkit-backdrop-filter: blur(2px);
     backdrop-filter: blur(2px);
 }
@@ -19,10 +19,10 @@
     display: flex;
     flex-direction: column;
     background: var(--ui-surface, #ffffff);
-    color: var(--ui-text, #2c3e50);
+    color: var(--ui-text, #15303A);
     border: 1px solid var(--ui-border, var(--ui-border));
     border-radius: var(--ui-radius-lg, 12px);
-    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
+    box-shadow: 0 24px 60px -20px rgba(17, 32, 31, 0.45);
     overflow: hidden;
 }
 
@@ -39,7 +39,7 @@
     margin: 0;
     font-size: 1.15rem;
     font-weight: 750;
-    color: var(--ui-text-strong, #1e293b);
+    color: var(--ui-text-strong, #1B3133);
 }
 
 .admin-shortcuts-close {
@@ -49,7 +49,7 @@
     border: none;
     border-radius: var(--ui-radius-sm, 6px);
     background: transparent;
-    color: var(--ui-text-muted, #5e748d);
+    color: var(--ui-text-muted, #4D6468);
     font-size: 0.9rem;
     cursor: pointer;
 }
@@ -57,7 +57,7 @@
 .admin-shortcuts-close:hover,
 .admin-shortcuts-close:focus-visible {
     background: var(--ui-hover, var(--ui-hover));
-    color: var(--ui-text-strong, #1e293b);
+    color: var(--ui-text-strong, #1B3133);
 }
 
 .admin-shortcuts-body {
@@ -76,8 +76,8 @@
 }
 
 .admin-shortcuts-group.is-current {
-    border-color: var(--ui-accent, #4a6b8a);
-    background: var(--ui-accent-soft, rgba(74, 107, 138, 0.1));
+    border-color: var(--ui-accent, #2F6B6E);
+    background: var(--ui-accent-soft, rgba(47, 107, 110, 0.1));
 }
 
 .admin-shortcuts-group h3 {
@@ -89,13 +89,13 @@
     font-weight: 750;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--ui-text-muted, #5e748d);
+    color: var(--ui-text-muted, #4D6468);
 }
 
 .admin-shortcuts-here {
     padding: 0.1rem 0.45rem;
     border-radius: var(--ui-radius-pill);
-    background: var(--ui-accent, #4a6b8a);
+    background: var(--ui-accent, #2F6B6E);
     color: #ffffff;
     font-size: 0.62rem;
     letter-spacing: 0.04em;
@@ -120,7 +120,7 @@
 
 .admin-shortcuts-row dt {
     font-size: 0.84rem;
-    color: var(--ui-text-strong, #1e293b);
+    color: var(--ui-text-strong, #1B3133);
 }
 
 .admin-shortcuts-row dd {
@@ -142,7 +142,7 @@
 .admin-shortcuts-or,
 .admin-shortcuts-then {
     font-size: 0.7rem;
-    color: var(--ui-text-muted, #5e748d);
+    color: var(--ui-text-muted, #4D6468);
 }
 
 .admin-shortcuts-row kbd {
@@ -154,7 +154,7 @@
     font-weight: 650;
     line-height: 1.4;
     text-align: center;
-    color: var(--ui-text-strong, #1e293b);
+    color: var(--ui-text-strong, #1B3133);
     background: var(--ui-surface-muted, var(--ui-surface-muted));
     border: 1px solid var(--ui-border-strong, #b8c6d4);
     border-bottom-width: 2px;
@@ -174,7 +174,7 @@
     align-items: flex-start;
     justify-content: center;
     padding: 18vh 1rem 2rem;
-    background: rgba(15, 23, 42, 0.45);
+    background: rgba(17, 32, 31, 0.45);
     -webkit-backdrop-filter: blur(2px);
     backdrop-filter: blur(2px);
     animation: admin-dialog-fade 0.12s ease-out;
@@ -187,10 +187,10 @@
     gap: 0.9rem 0.85rem;
     padding: 1.25rem 1.35rem 1.1rem;
     background: var(--ui-surface, #ffffff);
-    color: var(--ui-text, #2c3e50);
+    color: var(--ui-text, #15303A);
     border: 1px solid var(--ui-border, var(--ui-border));
     border-radius: var(--ui-radius-lg, 12px);
-    box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.45);
+    box-shadow: 0 24px 60px -20px rgba(17, 32, 31, 0.45);
     animation: admin-dialog-pop 0.14s ease-out;
 }
 
@@ -201,8 +201,8 @@
     width: 38px;
     height: 38px;
     border-radius: 50%;
-    color: var(--ui-accent, #4a6b8a);
-    background: var(--ui-accent-soft, rgba(74, 107, 138, 0.1));
+    color: var(--ui-accent, #2F6B6E);
+    background: var(--ui-accent-soft, rgba(47, 107, 110, 0.1));
 }
 
 .admin-dialog.is-danger .admin-dialog-icon {
@@ -220,7 +220,7 @@
     font-size: 0.95rem;
     font-weight: 600;
     line-height: 1.45;
-    color: var(--ui-text-strong, #1e293b);
+    color: var(--ui-text-strong, #1B3133);
     overflow-wrap: anywhere;
     white-space: pre-line;
 }
@@ -229,7 +229,7 @@
     margin: 0.35rem 0 0;
     font-size: 0.84rem;
     line-height: 1.45;
-    color: var(--ui-text-muted, #5e748d);
+    color: var(--ui-text-muted, #4D6468);
 }
 
 .admin-dialog-actions {
@@ -246,7 +246,7 @@
     font: inherit;
     font-size: 0.85rem;
     font-weight: 600;
-    color: var(--ui-text-strong, #1e293b);
+    color: var(--ui-text-strong, #1B3133);
     background: var(--ui-surface, #ffffff);
     border: 1px solid var(--ui-border-input, var(--ui-border-input));
     border-radius: var(--ui-radius, 8px);
@@ -261,18 +261,18 @@
 
 .admin-dialog-btn:focus-visible {
     outline: none;
-    box-shadow: var(--ui-focus-ring, 0 0 0 3px rgba(74, 107, 138, 0.18));
+    box-shadow: var(--ui-focus-ring, 0 0 0 3px rgba(47, 107, 110, 0.18));
 }
 
 .admin-dialog-btn.is-primary {
     color: #ffffff;
-    background: var(--ui-accent, #4a6b8a);
-    border-color: var(--ui-accent, #4a6b8a);
+    background: var(--ui-accent, #2F6B6E);
+    border-color: var(--ui-accent, #2F6B6E);
 }
 
 .admin-dialog-btn.is-primary:hover {
-    background: var(--ui-accent-hover, #3d5973);
-    border-color: var(--ui-accent-hover, #3d5973);
+    background: var(--ui-accent-hover, #24585B);
+    border-color: var(--ui-accent-hover, #24585B);
 }
 
 .admin-dialog-btn.is-danger {

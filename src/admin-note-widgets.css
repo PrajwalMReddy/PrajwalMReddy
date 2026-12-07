@@ -7,29 +7,29 @@
 
 .admin-note-blocks {
     --nw-text: #1f2d3d;
-    --nw-muted: #64748b;
-    --nw-faint: #94a3b8;
+    --nw-muted: #63787A;
+    --nw-faint: #93A39E;
     --nw-line: #dbe4ee;
     --nw-field: #f5f8fb;
     --nw-surface: #ffffff;
-    --nw-focus: rgba(37, 99, 235, 0.35);
+    --nw-focus: rgba(47, 107, 110, 0.35);
 }
 
 body.dark-mode .admin-note-blocks {
-    --nw-text: #e2e8f0;
-    --nw-muted: #94a3b8;
-    --nw-faint: #64748b;
-    --nw-line: #334155;
-    --nw-field: rgba(148, 163, 184, 0.08);
+    --nw-text: #E2DDCE;
+    --nw-muted: #93A39E;
+    --nw-faint: #63787A;
+    --nw-line: #30474B;
+    --nw-field: rgba(147, 163, 158, 0.08);
     --nw-surface: #1e242b;
     --nw-focus: rgba(56, 189, 248, 0.4);
 }
 
 /* ---------- Accent colour per widget type ---------- */
 
-.admin-note-block { --nw-accent: #64748b; }
+.admin-note-block { --nw-accent: #63787A; }
 .admin-note-block-heading { --nw-accent: #477eaf; }
-.admin-note-block-code { --nw-accent: #64748b; }
+.admin-note-block-code { --nw-accent: #63787A; }
 .admin-note-block-table { --nw-accent: #0ea5e9; }
 .admin-note-block-image { --nw-accent: #d97706; }
 .admin-note-block-list,
@@ -40,7 +40,7 @@ body.dark-mode .admin-note-blocks {
 .admin-note-block-counter,
 .admin-note-block-equation { --nw-accent: #0891b2; }
 .admin-note-block-link,
-.admin-note-block-chart { --nw-accent: #3b82f6; }
+.admin-note-block-chart { --nw-accent: #3A7F82; }
 .admin-note-block-note_link { --nw-accent: #6c86ad; }
 .admin-note-block-rating { --nw-accent: #eab308; }
 .admin-note-block-countdown { --nw-accent: #f97316; }
@@ -48,11 +48,11 @@ body.dark-mode .admin-note-blocks {
 .admin-note-block-picker { --nw-accent: #db2777; }
 .admin-note-block-quote { --nw-accent: #818cf8; }
 .admin-note-block-timeline { --nw-accent: #5686b2; }
-.admin-note-block-status { --nw-accent: #3b82f6; }
-.admin-note-block-status.admin-note-status-not-started { --nw-accent: #94a3b8; }
+.admin-note-block-status { --nw-accent: #3A7F82; }
+.admin-note-block-status.admin-note-status-not-started { --nw-accent: #93A39E; }
 .admin-note-block-status.admin-note-status-blocked { --nw-accent: #ef4444; }
 .admin-note-block-status.admin-note-status-done { --nw-accent: #10b981; }
-.admin-note-callout-block-info { --nw-accent: #3b82f6; }
+.admin-note-callout-block-info { --nw-accent: #3A7F82; }
 .admin-note-callout-block-tip { --nw-accent: #10b981; }
 .admin-note-callout-block-warning { --nw-accent: #f59e0b; }
 .admin-note-callout-block-danger { --nw-accent: #ef4444; }
@@ -858,7 +858,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-pill {
 }
 
 body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button {
-    color: #475569;
+    color: #465E63;
 }
 
 .admin-note-block .admin-nw .admin-nw-stars button.is-on,

@@ -18,27 +18,27 @@
    palette, radius scale, shadow set and type scale. */
 
 body {
-    --ui-surface: #ffffff;
-    --ui-surface-muted: #f8fafc;
-    --ui-border: #dce4ed;
-    --ui-border-input: #d3dce6;
-    --ui-border-strong: #b8c6d4;
-    --ui-text-strong: #1e293b;
-    --ui-text: #2c3e50;
-    --ui-text-muted: #5e748d;
-    --ui-placeholder: #94a3b8;
-    --ui-accent: #4a6b8a;
-    --ui-accent-hover: #3d5973;
-    --ui-accent-text: #4a6b8a;
-    --ui-accent-soft: rgba(74, 107, 138, 0.1);
-    --ui-hover: #f1f5f9;
+    --ui-surface: #FBF8F0;
+    --ui-surface-muted: #F7F4EC;
+    --ui-border: #DDD3BF;
+    --ui-border-input: #D3C8B2;
+    --ui-border-strong: #B9AD94;
+    --ui-text-strong: #1B3133;
+    --ui-text: #15303A;
+    --ui-text-muted: #4D6468;
+    --ui-placeholder: #93A39E;
+    --ui-accent: #2F6B6E;
+    --ui-accent-hover: #24585B;
+    --ui-accent-text: #2F6B6E;
+    --ui-accent-soft: rgba(47, 107, 110, 0.1);
+    --ui-hover: #EFEBE0;
     --ui-danger: #dc2626;
-    --ui-input-bg: #ffffff;
-    --ui-header-bg: rgba(232, 237, 242, 0.88);
-    --ui-focus-ring: 0 0 0 3px rgba(74, 107, 138, 0.18);
-    --ui-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
-    --ui-shadow-hover: 0 6px 16px -6px rgba(15, 23, 42, 0.12);
-    --ui-btn-shadow: 0 1px 2px rgba(44, 62, 80, 0.14);
+    --ui-input-bg: #FFFDF8;
+    --ui-header-bg: rgba(245, 241, 230, 0.92);
+    --ui-focus-ring: 0 0 0 3px rgba(47, 107, 110, 0.18);
+    --ui-shadow: 0 1px 2px rgba(17, 32, 31, 0.04), 0 1px 3px rgba(17, 32, 31, 0.03);
+    --ui-shadow-hover: 0 6px 16px -6px rgba(17, 32, 31, 0.12);
+    --ui-btn-shadow: 0 1px 2px rgba(21, 48, 58, 0.14);
     --ui-radius-sm: 6px;
     --ui-radius: 8px;
     --ui-radius-md: 10px;
@@ -46,10 +46,10 @@ body {
     --ui-radius-pill: 999px;
     --ui-control-h: 38px;
     --ui-card-pad: 1.25rem 1.5rem;
-    --ui-page-bg: #f5f7fa;
-    --ui-chrome: #e8edf2;
-    --ui-surface-raised: #f1f5f9;
-    --ui-font: "Calibri", -apple-system, BlinkMacSystemFont, "Segoe UI", "Nirmala UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --ui-page-bg: #F5F1E6;
+    --ui-chrome: #ECE7D9;
+    --ui-surface-raised: #EFEBE0;
+    --ui-font: 'Anek Latin', 'Anek Kannada', 'Noto Sans Kannada', -apple-system, BlinkMacSystemFont, "Segoe UI", "Nirmala UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --ui-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --ui-title-size: clamp(1.875rem, 1.45rem + 1.1vw, 2.375rem);
     --ui-section-size: clamp(1.35rem, 1.15rem + 0.55vw, 1.625rem);
@@ -60,30 +60,30 @@ body {
 }
 
 body.dark-mode {
-    --ui-surface: #1f2326;
-    --ui-surface-muted: #1a1d20;
-    --ui-border: rgba(255, 255, 255, 0.09);
-    --ui-border-input: rgba(255, 255, 255, 0.13);
-    --ui-border-strong: rgba(255, 255, 255, 0.22);
-    --ui-text-strong: #f5f7fa;
-    --ui-text: #e2e8f0;
-    --ui-text-muted: #aab7b8;
-    --ui-placeholder: #6b7a86;
-    --ui-accent: #4a6b8a;
-    --ui-accent-hover: #5d7e9e;
-    --ui-accent-text: #9db8d2;
-    --ui-accent-soft: rgba(125, 155, 190, 0.16);
-    --ui-hover: rgba(255, 255, 255, 0.06);
+    --ui-surface: #172A29;
+    --ui-surface-muted: #142524;
+    --ui-border: rgba(228, 236, 231, 0.09);
+    --ui-border-input: rgba(228, 236, 231, 0.14);
+    --ui-border-strong: rgba(228, 236, 231, 0.24);
+    --ui-text-strong: #EEF3EF;
+    --ui-text: #E4ECE7;
+    --ui-text-muted: #9AB2AD;
+    --ui-placeholder: #6E8582;
+    --ui-accent: #3A7F82;
+    --ui-accent-hover: #4A9396;
+    --ui-accent-text: #8CC4BF;
+    --ui-accent-soft: rgba(140, 196, 191, 0.14);
+    --ui-hover: rgba(228, 236, 231, 0.06);
     --ui-danger: #f87171;
-    --ui-input-bg: #181a1b;
-    --ui-header-bg: rgba(35, 39, 42, 0.88);
-    --ui-focus-ring: 0 0 0 3px rgba(125, 155, 190, 0.3);
+    --ui-input-bg: #11201F;
+    --ui-header-bg: rgba(17, 32, 31, 0.92);
+    --ui-focus-ring: 0 0 0 3px rgba(140, 196, 191, 0.28);
     --ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     --ui-shadow-hover: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
     --ui-btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --ui-page-bg: #181a1b;
-    --ui-chrome: #23272a;
-    --ui-surface-raised: #272b2f;
+    --ui-page-bg: #11201F;
+    --ui-chrome: #162927;
+    --ui-surface-raised: #1B3133;
 }
 
 @media (max-width: 768px) {
@@ -98,7 +98,13 @@ body .admin-page .admin-header-bar {
     background-color: var(--ui-header-bg);
     -webkit-backdrop-filter: saturate(160%) blur(10px);
     backdrop-filter: saturate(160%) blur(10px);
-    border-bottom: 1px solid var(--ui-border);
+    border-bottom: 0;
+    /* The same laterite-and-brass band as the public menu */
+    box-shadow: 0 3px 0 #94392A, 0 4.5px 0 #A87A1E;
+}
+
+body.dark-mode .admin-page .admin-header-bar {
+    box-shadow: 0 3px 0 #C9644B, 0 4.5px 0 #E0B04E;
 }
 
 body .admin-page .admin-nav-item,
@@ -112,8 +118,13 @@ body .admin-page .admin-header-link:hover {
 }
 
 body .admin-page .admin-nav-item.active {
-    color: var(--ui-text-strong);
-    border-bottom-color: var(--ui-accent-text);
+    color: #94392A;
+    border-bottom-color: #94392A;
+}
+
+body.dark-mode .admin-page .admin-nav-item.active {
+    color: #C9644B;
+    border-bottom-color: #C9644B;
 }
 
 body .admin-page .admin-header-logout {
@@ -313,7 +324,7 @@ body .admin-page .konami-save-btn:hover:not(:disabled),
 body .admin-page .admin-note-actions button.primary:hover:not(:disabled) {
     background: var(--ui-accent-hover);
     transform: translateY(-1px);
-    box-shadow: 0 3px 8px -2px rgba(44, 62, 80, 0.3);
+    box-shadow: 0 3px 8px -2px rgba(21, 48, 58, 0.3);
 }
 
 body .admin-page .admin-todo-submit:active:not(:disabled),
@@ -585,12 +596,12 @@ body.dark-mode .admin-page .admin-note-text-editor h6 {
 
 /* Text pasted from the light theme can carry its default dark text color inline.
    In dark mode, remap only those default colors; intentional colors are kept. */
-body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(44, 62, 80)"],
-body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(15, 23, 42)"],
-body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(30, 41, 59)"],
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(21, 48, 58)"],
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(17, 32, 31)"],
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(27, 49, 51)"],
 body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(0, 0, 0)"],
-body.dark-mode .admin-page .admin-note-text-editor [style*="color: #2c3e50"],
-body.dark-mode .admin-page .admin-note-text-editor [style*="color: #2C3E50"] {
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: #15303A"],
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: #15303A"] {
     color: var(--ui-text-strong) !important;
 }
 

@@ -25,6 +25,18 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'admin',
+        en: 'The admin pages take on the new site colors and font: misty-teal buttons, warm paper surfaces in light mode, deep forest greens in dark mode, a laterite mark on the open tab and the red-and-brass band under the header. Layouts are unchanged.',
+        kn: 'ಆಡಳಿತ ಪುಟಗಳು ಜಾಲತಾಣದ ಹೊಸ ಬಣ್ಣ ಮತ್ತು ಅಕ್ಕರಗಳನ್ನು ಪಡೆದಿವೆ: ಮಂಜಿನ ಹಸಿರುನೀಲಿ ಗುಂಡಿಗಳು, ತಿಳಿ ಬಣ್ಣದಲ್ಲಿ ಬೆಚ್ಚನೆಯ ಹಾಳೆಯಂತಹ ಹಿನ್ನೆಲೆ, ಕಪ್ಪು ಬಣ್ಣದಲ್ಲಿ ದಟ್ಟ ಕಾಡಿನ ಹಸಿರು, ತೆರೆದ ಪುಟದ ಮೇಲೆ ಕೆಂಪುಕಲ್ಲಿನ ಗುರುತು ಮತ್ತು ತಲೆಪಟ್ಟಿಯ ಕೆಳಗೆ ಕೆಂಪು-ಹಿತ್ತಾಳೆಯ ಅಂಚು. ಜೋಡಣೆ ಬದಲಾಗಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
+        en: 'Page titles are centered, and the About and 404 pages are centered too, while lists stay left-aligned. The Research page cards are fixed. The light/dark switch and language choice in the footer are stacked. Dictionary entries sit in tidy cards.',
+        kn: 'ಪುಟಗಳ ತಲೆಬರಹಗಳು ನಡುವಿನಲ್ಲಿವೆ, ನನ್ನ ಬಗ್ಗೆ ಮತ್ತು ೪೦೪ ಪುಟಗಳೂ ನಡುವಿನಲ್ಲಿವೆ; ಪಟ್ಟಿಗಳು ಎಡಕ್ಕೇ ಉಳಿದಿವೆ. ಅರಕೆ ಪುಟದ ಚೀಟಿಗಳನ್ನು ಸರಿಪಡಿಸಲಾಗಿದೆ. ಅಡಿಬರಹದಲ್ಲಿನ ತಿಳಿ/ಕಪ್ಪು ಗುಂಡಿ ಮತ್ತು ನುಡಿಯ ಆಯ್ಕೆ ಒಂದರ ಮೇಲೊಂದಿವೆ. ಪದನೆರಕೆಯ ಪದಗಳು ಅಚ್ಚುಕಟ್ಟಾದ ಚೀಟಿಗಳಲ್ಲಿವೆ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'site',
         en: 'The light/dark switch and language choice move from the top menu to the footer, on every screen size, so the menu holds just your name and the page links. The quote on the blog page sits below the title again, spanning the width of the post list. Opening a photo full screen keeps the site colors instead of plain black or white. Projects without a link (such as Northland) now have the same spacing as the rest.',
         kn: 'ತಿಳಿ/ಕಪ್ಪು ಬಣ್ಣದ ಗುಂಡಿ ಮತ್ತು ನುಡಿಯ ಆಯ್ಕೆ ಮೇಲ್ಗಡೆಯ ಪಟ್ಟಿಯಿಂದ ಅಡಿಬರಹಕ್ಕೆ ಹೋಗಿವೆ, ಎಲ್ಲ ಪರದೆಗಳಲ್ಲೂ; ಪಟ್ಟಿಯಲ್ಲಿ ಈಗ ಹೆಸರು ಮತ್ತು ಪುಟಗಳ ಕೊಂಡಿಗಳು ಮಾತ್ರ. ಮಿಂಬರಹ ಪುಟದ ನುಡಿಮುತ್ತು ಮತ್ತೆ ತಲೆಬರಹದ ಕೆಳಗೆ, ಮಿಂಬರಹಗಳ ಪಟ್ಟಿಯಶ್ಟೇ ಅಗಲವಾಗಿ ಇದೆ. ಚಿತ್ರವನ್ನು ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ತೆರೆದಾಗ ಬರೀ ಕಪ್ಪು ಅಥವಾ ಬಿಳಿಯ ಬದಲು ಜಾಲತಾಣದ ಬಣ್ಣಗಳೇ ಉಳಿಯುತ್ತವೆ. ಕೊಂಡಿಯಿಲ್ಲದ ಯೋಜನೆಗಳಿಗೂ (ಬಡಗನಾಡಿನಂತೆ) ಈಗ ಉಳಿದವುಗಳಶ್ಟೇ ಜಾಗವಿದೆ.',
