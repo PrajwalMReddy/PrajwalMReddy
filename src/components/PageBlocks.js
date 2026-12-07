@@ -226,7 +226,7 @@ const PageBlocks = ({layout, page}) => (
                 block.width === 'half' ? 'page-block--half' : '',
                 block.width === 'half' && block.side === 'right' ? 'page-block--right' : '',
             ].filter(Boolean).join(' ');
-            return <section key={block.id} className={classes}>{content}</section>;
+            return <div key={block.id} className={classes}>{content}</div>;
         })}
     </div>
 );

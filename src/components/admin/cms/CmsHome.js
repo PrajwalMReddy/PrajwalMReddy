@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { tStatic } from '../../../locales';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
+import CmsLayoutEditor from './CmsLayoutEditor';
 
 // Empty form shape: every string comes from the CMS, none are hardcoded here.
 const DEFAULT_HOME_DATA = {
@@ -30,6 +31,7 @@ const CmsHome = ({ data, onSave, saving }) => {
                 description: { en: data.description?.en ?? DEFAULT_HOME_DATA.description.en, kn: data.description?.kn ?? DEFAULT_HOME_DATA.description.kn },
                 skillsTitle: { en: data.skillsTitle?.en ?? DEFAULT_HOME_DATA.skillsTitle.en, kn: data.skillsTitle?.kn ?? DEFAULT_HOME_DATA.skillsTitle.kn },
                 skills: Array.isArray(data.skills) ? data.skills : DEFAULT_HOME_DATA.skills,
+                layout: Array.isArray(data.layout) ? data.layout : undefined,
             };
         }
         return DEFAULT_HOME_DATA;
@@ -70,6 +72,7 @@ const CmsHome = ({ data, onSave, saving }) => {
                 description: { en: data.description?.en ?? DEFAULT_HOME_DATA.description.en, kn: data.description?.kn ?? DEFAULT_HOME_DATA.description.kn },
                 skillsTitle: { en: data.skillsTitle?.en ?? DEFAULT_HOME_DATA.skillsTitle.en, kn: data.skillsTitle?.kn ?? DEFAULT_HOME_DATA.skillsTitle.kn },
                 skills: Array.isArray(data.skills) ? data.skills : DEFAULT_HOME_DATA.skills,
+                layout: Array.isArray(data.layout) ? data.layout : undefined,
             });
         }
     }, [data]);
@@ -212,6 +215,17 @@ const CmsHome = ({ data, onSave, saving }) => {
                     </button>
                 </div>
             </div>
+
+            <CmsLayoutEditor
+                page="home"
+                layout={formState.layout}
+                saving={saving}
+                onSaveLayout={async (layout, msg) => {
+                    const next = { ...formState, layout };
+                    setFormState(next);
+                    await onSave(next, msg);
+                }}
+            />
 
             {/* SECTION 1: HERO & INTRODUCTION */}
             <div className="cms-form-card">
