@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The top menu is tidier: your name sits on the left, the page links are grouped on the right, and the light/dark switch and language choice sit together after a thin divider. The page you are on is underlined instead of bold, so the links no longer shift. On medium screens the settings move to a neat second row instead of squeezing the links.',
+        kn: 'ಮೇಲ್ಗಡೆಯ ಪಟ್ಟಿ ಈಗ ಅಚ್ಚುಕಟ್ಟಾಗಿದೆ: ಹೆಸರು ಎಡಕ್ಕೆ, ಪುಟಗಳ ಕೊಂಡಿಗಳು ಬಲಕ್ಕೆ ಒಟ್ಟಾಗಿ, ಮತ್ತು ತಿಳಿ/ಕಪ್ಪು ಬಣ್ಣದ ಗುಂಡಿ ಹಾಗೂ ನುಡಿಯ ಆಯ್ಕೆ ಒಂದು ತೆಳು ಗೆರೆಯ ನಂತರ ಜೊತೆಯಾಗಿ ಇವೆ. ನೀವಿರುವ ಪುಟ ದಪ್ಪ ಅಕ್ಶರಗಳ ಬದಲು ಅಡಿಗೆರೆಯಿಂದ ಗುರುತಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಕೊಂಡಿಗಳು ಸರಿದಾಡುವುದಿಲ್ಲ. ನಡುಗಾತ್ರದ ಪರದೆಗಳಲ್ಲಿ ಅಳವಡಿಕೆಗಳು ಕೊಂಡಿಗಳನ್ನು ಒತ್ತದೆ ಕೆಳಗಿನ ಸಾಲಿಗೆ ಹೋಗುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The public pages have a new look drawn from the Western Ghats: misty blue-green hills, lime-washed walls, laterite red and brass. The side menu is now a bar along the top (phones keep the slide-out menu), text is set in a new typeface made for both Kannada and English, and projects, research and blog posts are laid out as calm lists. Light or dark mode follows your device until you pick one yourself. No words on the pages have changed. On phones, tapping outside the open menu now closes it.',
         kn: 'ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಪುಟಗಳಿಗೆ ಪಡುವಣ ಗಟ್ಟಗಳಿಂದ ಪಡೆದ ಹೊಸ ನೋಟ: ಮಂಜು ಕವಿದ ನೀಲಿ-ಹಸಿರು ಬೆಟ್ಟಗಳು, ಸುಣ್ಣ ಬಳಿದ ಗೋಡೆಗಳು, ಕೆಂಪುಕಲ್ಲಿನ ಕೆಂಪು ಮತ್ತು ಹಿತ್ತಾಳೆಯ ಬಣ್ಣ. ಪಕ್ಕದ ಪಟ್ಟಿ ಈಗ ಮೇಲ್ಗಡೆಯ ಪಟ್ಟಿಯಾಗಿದೆ (ದೂರವಾಣಿಗಳಲ್ಲಿ ಜಾರುವ ಪಟ್ಟಿಯೇ ಉಳಿದಿದೆ), ಬರಹ ಕನ್ನಡ ಮತ್ತು ಆಂಗ್ಲ ಎರಡಕ್ಕೂ ಮಾಡಿದ ಹೊಸ ಅಕ್ಶರಗಳಲ್ಲಿದೆ, ಮತ್ತು ಯೋಜನೆಗಳು, ಸಂಶೋದನೆ ಮತ್ತು ಮಿಂಬರಹಗಳು ಶಾಂತವಾದ ಪಟ್ಟಿಗಳಾಗಿ ಕಾಣುತ್ತವೆ. ನೀವೇ ಆರಿಸುವವರೆಗೂ ತಿಳಿ ಅಥವಾ ಕಪ್ಪು ಬಣ್ಣ ನಿಮ್ಮ ಸಾದನವನ್ನು ಅನುಸರಿಸುತ್ತದೆ. ಪುಟಗಳ ಯಾವ ಪದವೂ ಬದಲಾಗಿಲ್ಲ. ದೂರವಾಣಿಗಳಲ್ಲಿ ತೆರೆದ ಪಟ್ಟಿಯ ಹೊರಗೆ ಒತ್ತಿದರೆ ಅದು ಮುಚ್ಚುತ್ತದೆ.',
     },
