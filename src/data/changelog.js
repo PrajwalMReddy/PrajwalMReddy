@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'admin',
+        en: 'Fixed: saving the Collections tab in the CMS no longer crashes the page when an item has no note.',
+        kn: 'ಸರಿಪಡಿಸಲಾಗಿದೆ: ಒಳವಿಶಯದಲ್ಲಿ ಸಂಗ್ರಹಗಳ ಬಾಗವನ್ನು ಉಳಿಸಿದಾಗ, ಟಿಪ್ಪಣಿ ಇಲ್ಲದ ಅಂಶವಿದ್ದರೆ ಪುಟ ಇನ್ನು ಮುರಿಯುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'admin',
         en: 'The Collections tab in the CMS shows how many items it holds, like the other tabs.',
         kn: 'ಒಳವಿಶಯದಲ್ಲಿ ಸಂಗ್ರಹಗಳ ಬಾಗವೂ ಉಳಿದ ಬಾಗಗಳಂತೆ ಅದರಲ್ಲಿ ಎಶ್ಟು ಅಂಶಗಳಿವೆ ಎಂದು ತೋರಿಸುತ್ತದೆ.',
     },

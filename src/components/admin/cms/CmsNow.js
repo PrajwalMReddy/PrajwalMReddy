@@ -76,7 +76,7 @@ const CmsNow = ({ data, onSave, saving }) => {
                 items: s.items
                     .filter((it) => (it.text.en || it.text.kn || '').trim())
                     .map((it) => {
-                        const note = (it.note.en || it.note.kn || '').trim() ? fill(it.note) : undefined;
+                        const note = (it.note?.en || it.note?.kn || '').trim() ? fill(it.note) : undefined;
                         return {
                             id: it.id,
                             text: fill(it.text),
@@ -87,7 +87,7 @@ const CmsNow = ({ data, onSave, saving }) => {
                     }),
             })),
         };
-        setForm(cleaned);
+        setForm(normalize(cleaned));
         await onSave(cleaned, t('admin.messages.saveSuccess'));
     };
 
@@ -196,9 +196,9 @@ const CmsNow = ({ data, onSave, saving }) => {
                             </div>
                             <div className="cms-form-group cms-now-note">
                                 <label className="cms-form-label">{t('admin.now.itemNote')}</label>
-                                <textarea className="cms-input" rows={2} value={item.note[langTab] || ''}
+                                <textarea className="cms-input" rows={2} value={item.note?.[langTab] || ''}
                                     placeholder={t('admin.now.itemNotePlaceholder')}
-                                    onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, note: { ...it.note, [langTab]: e.target.value } }))} />
+                                    onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, note: { ...emptyText(), ...it.note, [langTab]: e.target.value } }))} />
                             </div>
                         </div>
                     ))}
