@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-07',
         area: 'site',
+        en: 'About Me matches the rest of the site: the links are a plain list under the laterite rule, label on the left and link on the right, in place of the boxed cards, and the closing line is plain text. The gap under the title is smaller.',
+        kn: 'ನನ್ನ ಬಗ್ಗೆ ಪುಟ ಈಗ ಜಾಲತಾಣದ ಉಳಿದ ಪುಟಗಳಂತೆಯೇ ಇದೆ: ಡಬ್ಬಿಗಳ ಬದಲು ಕೊಂಡಿಗಳು ಕೆಂಪು ಗೆರೆಯ ಕೆಳಗೆ ಸರಳ ಪಟ್ಟಿಯಾಗಿವೆ, ಎಡಕ್ಕೆ ಹೆಸರು ಬಲಕ್ಕೆ ಕೊಂಡಿ; ಕೊನೆಯ ಸಾಲು ಸರಳ ಬರಹವಾಗಿದೆ. ತಲೆಬರಹದ ಕೆಳಗಿನ ಜಾಗವೂ ಕಡಿಮೆಯಾಗಿದೆ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'site',
+        en: 'Collections is compact again: at most two sections side by side, tighter rows, and each note sits right under its item.',
+        kn: 'ಸಂಗ್ರಹಗಳು ಮತ್ತೆ ಒತ್ತಾಗಿವೆ: ಒಂದು ಸಾಲಿನಲ್ಲಿ ಹೆಚ್ಚೆಂದರೆ ಎರಡು ಬಾಗಗಳು, ಹತ್ತಿರದ ಸಾಲುಗಳು, ಮತ್ತು ಪ್ರತಿಯೊಂದು ಟಿಪ್ಪಣಿ ಅದರ ಅಂಶದ ಕೆಳಗೇ ಇದೆ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'site',
         en: 'A new easter egg: type “rain” or “male” on any page of the site, in either language, and a short Malenadu shower falls for a few seconds. It stays still for visitors who ask their device for less motion.',
         kn: 'ಹೊಸ ಗುಟ್ಟು: ಜಾಲತಾಣದ ಯಾವುದೇ ಪುಟದಲ್ಲಿ, ಯಾವ ನುಡಿಯಲ್ಲಾದರೂ “rain” ಅತವಾ “male” ಎಂದು ಬರೆದರೆ ಕೆಲವು ಗಳಿಗೆ ಮಲೆನಾಡಿನ ಮಳೆ ಸುರಿಯುತ್ತದೆ. ಕಡಿಮೆ ಚಲನೆ ಬೇಕೆಂದು ಸಾದನದಲ್ಲಿ ಹೇಳಿದವರಿಗೆ ಮಳೆ ಬರುವುದಿಲ್ಲ.',
     },

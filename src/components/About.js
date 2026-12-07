@@ -62,7 +62,7 @@ const About = ({showOnMainPage = false}) => {
                     ))}
                 </ul>
             ) : (
-                // About page: each link is a card, the label above as a caption and the value below.
+                // About page: each link is a row of a quiet list, the label on the left and the value on the right.
                 <ul id="contact-list" className="contact-cards">
                     {links.map((linkItem, idx) => {
                         const caption = (linkItem.label || '').replace(/[:：]\s*$/, '').trim();

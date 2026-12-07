@@ -1276,33 +1276,30 @@ body.dark-mode #app-root .footer-logo {
     text-decoration-color: currentColor;
 }
 
-/* Collections snapshot (/collections/now): one reading column, sections as headings,
-   each pick's note read as body text. The archive below keeps the month timeline. */
+/* Collections snapshot (/collections/now): compact lists, at most two sections side by side
+   (one column when there isn't room). Each pick's note sits under it in ink, not grey.
+   The archive below keeps the month timeline. */
 
 #app-root .now-sections {
-    display: block;
-    max-width: 720px;
-    margin: 2.5rem 0 1rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(320px, calc((100% - 2.5rem) / 2))), 1fr));
+    column-gap: 2.5rem;
+    row-gap: 2rem;
+    max-width: 1000px;
+    margin: 2.25rem 0 1rem;
 }
-
-#app-root .now-section + .now-section { margin-top: 2.5rem; }
 
 #app-root .now-item {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.3rem;
-    padding: 1rem 0 1.1rem;
+    gap: 0.15rem;
+    padding: 0.6rem 0;
 }
-
-#app-root .now-item:last-child { border-bottom: 0; }
 
 #app-root .now-item-text {
     min-width: 0;
     overflow-wrap: anywhere;
-    font-size: 1.08rem;
-    font-weight: 600;
-    line-height: 1.4;
 }
 
 #app-root :is(.now-item-date, .now-entry-meta) {
@@ -1313,14 +1310,13 @@ body.dark-mode #app-root .footer-logo {
     white-space: nowrap;
 }
 
-/* The note says why it mattered, so it reads as the body, not a caption */
+/* The note says why it mattered: ink, so it reads as part of the pick, not a caption */
 #app-root .now-item-note {
-    margin: 0;
-    font-size: 1.02rem;
-    line-height: 1.6;
+    margin: 0.1rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
     color: var(--g-ink);
     text-align: left;
-    max-width: 62ch;
 }
 
 #app-root .now-entry .now-item-note {
@@ -1330,8 +1326,8 @@ body.dark-mode #app-root .footer-logo {
 
 /* The quiet line to the archive, and back */
 #app-root .now-more {
-    max-width: 720px;
-    margin: 2.25rem 0 0;
+    max-width: 1000px;
+    margin: 1.75rem 0 0;
     padding-top: 1rem;
     border-top: 1px solid var(--g-line);
     font-size: 0.92rem;
@@ -1422,39 +1418,40 @@ body.dark-mode #app-root .footer-logo {
 
 #app-root .now-entry a:hover { text-decoration-color: currentColor; }
 
-/* ---------- About page: link cards ---------- */
+/* ---------- About page: links as a quiet list ----------
+   Same pattern as Collections: a heading with the laterite rule, then rows
+   split by thin lines. Label on the left, the link on the right; no cards. */
+
+#app-root #contact-section:has(.contact-cards) .contact-subheading {
+    max-width: 720px;
+    padding-top: 1.75rem !important;
+    margin: 0 0 0.25rem !important;
+    padding-bottom: 0.45rem !important;
+    border-bottom: 2px solid var(--g-laterite);
+}
 
 #app-root main #contact-list.contact-cards {
-    display: grid !important;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
-    gap: 0.9rem;
-    max-width: 860px;
-    margin: 0.25rem 0 0 !important;
+    display: block !important;
+    max-width: 720px;
+    margin: 0 !important;
     padding: 0 !important;
     list-style: none;
-    align-items: stretch !important;
 }
 
 #app-root .contact-cards .contact-card {
     margin: 0 !important;
     min-width: 0;
+    border-bottom: 1px solid var(--g-line);
 }
 
 #app-root .contact-card-inner {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    height: 100%;
-    box-sizing: border-box;
-    padding: 1rem 2.6rem 1.05rem 1.15rem;
-    background: var(--g-raised);
-    border: 1px solid var(--g-line);
-    border-left: 3px solid var(--g-brass);
-    border-radius: 10px;
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 1rem;
+    padding: 0.8rem 0;
     color: var(--g-ink);
     text-decoration: none !important;
-    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 #app-root .contact-card-label {
@@ -1466,57 +1463,52 @@ body.dark-mode #app-root .footer-logo {
 }
 
 #app-root .contact-card-value {
-    font-size: 1.08rem;
-    line-height: 1.4;
+    grid-column: 2;
+    font-size: 1.05rem;
+    line-height: 1.45;
     color: var(--g-ink);
     overflow-wrap: anywhere;
 }
 
 #app-root .contact-card-link .contact-card-value {
     color: var(--g-link);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--g-link) 40%, transparent);
+    text-underline-offset: 3px;
 }
 
 #app-root .contact-card-arrow {
-    position: absolute;
-    top: 0.95rem;
-    right: 1rem;
-    font-size: 1.05rem;
+    grid-column: 3;
+    font-size: 0.95rem;
     color: var(--g-mute);
-    transition: transform 0.18s ease, color 0.18s ease;
-}
-
-#app-root .contact-card-link:hover,
-#app-root .contact-card-link:focus-visible {
-    transform: translateY(-2px);
-    border-color: color-mix(in srgb, var(--g-laterite) 45%, var(--g-line));
-    border-left-color: var(--g-laterite);
-    box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--g-ink) 45%, transparent);
-    outline: none;
+    transition: transform 0.15s ease, color 0.15s ease;
 }
 
 #app-root .contact-card-link:hover .contact-card-value,
 #app-root .contact-card-link:focus-visible .contact-card-value {
-    color: var(--g-laterite);
+    text-decoration-color: currentColor;
 }
 
 #app-root .contact-card-link:hover .contact-card-arrow,
 #app-root .contact-card-link:focus-visible .contact-card-arrow {
     color: var(--g-laterite);
-    transform: translate(2px, -2px);
+    transform: translateX(2px);
 }
 
-#app-root #contact-section:has(.contact-cards) .contact-subheading {
-    margin-top: 2rem !important;
+#app-root .contact-card-link:focus-visible {
+    outline: 2px solid var(--g-brass);
+    outline-offset: 2px;
 }
 
+/* The closing line is plain text, like the notes elsewhere on the site */
 #app-root #contact-section:has(.contact-cards) .contact-notice {
-    max-width: 860px;
-    box-sizing: border-box;
-    margin-top: 1.6rem !important;
-    padding: 0.9rem 1.15rem !important;
-    border-left: 3px solid var(--g-laterite);
-    background: color-mix(in srgb, var(--g-laterite) 7%, transparent);
-    border-radius: 0 8px 8px 0;
+    max-width: 720px;
+    margin-top: 1.5rem !important;
+    padding: 0 !important;
+    background: none;
+    border: 0;
+    color: var(--g-mute);
+    text-align: left;
 }
 
 #app-root #contact-section:has(.contact-cards) .contact-intro {
@@ -1525,8 +1517,17 @@ body.dark-mode #app-root .footer-logo {
     line-height: 1.65;
 }
 
+/* Narrow screens: the label sits above its link */
+@media (max-width: 560px) {
+    #app-root .contact-card-inner {
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 0.15rem;
+    }
+    #app-root .contact-card-label { grid-column: 1 / -1; }
+    #app-root .contact-card-value { grid-column: 1; }
+    #app-root .contact-card-arrow { grid-column: 2; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    #app-root .contact-card-inner,
     #app-root .contact-card-arrow { transition: none; }
-    #app-root .contact-card-link:hover { transform: none; }
 }
