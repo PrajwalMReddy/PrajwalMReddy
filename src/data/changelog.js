@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-07
     {
         date: '2026-12-07',
+        area: 'cms',
+        en: 'The home page and About Me are fixed in code again, as they were before today: the CMS no longer has a Page layout card of blocks, and the MCP description no longer mentions a layout field. A layout saved earlier today is ignored.',
+        kn: 'ಮನೆಪುಟ ಮತ್ತು ನನ್ನ ಬಗ್ಗೆ ಪುಟಗಳು ಇಂದಿನ ಮೊದಲಿನಂತೆಯೇ ಮತ್ತೆ ಸಂಕೇತದಲ್ಲಿ ಕಟ್ಟಿಹಾಕಿವೆ: ಒಳವಿಶಯದಲ್ಲಿ ತುಣುಕುಗಳ ಜೋಡಣೆಯ ಬಾಗ ಇನ್ನಿಲ್ಲ, ಮತ್ತು ಎಮ್.ಸಿ.ಪಿ. ವಿವರಣೆ ಜೋಡಣೆಯನ್ನು ಇನ್ನು ಹೇಳುವುದಿಲ್ಲ. ಇಂದು ಉಳಿಸಿದ ಜೋಡಣೆಯನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-07',
         area: 'site',
         en: 'The rain easter egg now falls out of the band under the menu instead of from the top of the window, so no drops cross the menu.',
         kn: 'ಮಳೆಯ ಗುಟ್ಟು ಈಗ ಕಿಟಕಿಯ ಮೇಲ್ತುದಿಯಿಂದಲ್ಲ, ಪಟ್ಟಿಯ ಕೆಳಗಿನ ಪಟ್ಟೆಯಿಂದ ಸುರಿಯುತ್ತದೆ, ಹಾಗಾಗಿ ಹನಿಗಳು ಪಟ್ಟಿಯ ಮೇಲೆ ಬೀಳುವುದಿಲ್ಲ.',

@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { tStatic } from '../../../locales';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
-import CmsLayoutEditor from './CmsLayoutEditor';
 
 // Empty form shape: every string comes from the CMS, none are hardcoded here.
 const DEFAULT_ABOUT_DATA = {
@@ -36,7 +35,6 @@ const CmsAbout = ({ data, onSave, saving }) => {
                 subheading: { en: data.subheading?.en ?? DEFAULT_ABOUT_DATA.subheading.en, kn: data.subheading?.kn ?? DEFAULT_ABOUT_DATA.subheading.kn },
                 notice: { en: data.notice?.en ?? DEFAULT_ABOUT_DATA.notice.en, kn: data.notice?.kn ?? DEFAULT_ABOUT_DATA.notice.kn },
                 links: Array.isArray(data.links) ? data.links : DEFAULT_ABOUT_DATA.links,
-                layout: Array.isArray(data.layout) ? data.layout : undefined,
             };
         }
         return DEFAULT_ABOUT_DATA;
@@ -78,7 +76,6 @@ const CmsAbout = ({ data, onSave, saving }) => {
                 subheading: { en: data.subheading?.en ?? DEFAULT_ABOUT_DATA.subheading.en, kn: data.subheading?.kn ?? DEFAULT_ABOUT_DATA.subheading.kn },
                 notice: { en: data.notice?.en ?? DEFAULT_ABOUT_DATA.notice.en, kn: data.notice?.kn ?? DEFAULT_ABOUT_DATA.notice.kn },
                 links: Array.isArray(data.links) ? data.links : DEFAULT_ABOUT_DATA.links,
-                layout: Array.isArray(data.layout) ? data.layout : undefined,
             });
         }
     }, [data]);
@@ -280,17 +277,6 @@ const CmsAbout = ({ data, onSave, saving }) => {
             </div>
 
             {/* SECTION 1: PAGE HEADINGS & NOTICE */}
-            <CmsLayoutEditor
-                page="about"
-                layout={formState.layout}
-                saving={saving}
-                onSaveLayout={async (layout, msg) => {
-                    const next = { ...formState, layout };
-                    setFormState(next);
-                    await onSave(next, msg);
-                }}
-            />
-
             <div className="cms-form-card">
                 <div className="cms-form-card-header">
                     <h3 className="cms-form-heading" style={{ fontSize: '1.05rem', margin: 0 }}>
