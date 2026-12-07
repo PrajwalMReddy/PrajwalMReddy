@@ -1174,3 +1174,21 @@ body.dark-mode #app-root .footer-logo {
 #app-root :is(.project-grid, #featured-projects .project-line):has(> .research-card) {
     margin-top: 1.75rem !important;
 }
+
+/* Home: the name steps through scripts when clicked */
+#app-root .home-name-cycle {
+    cursor: pointer;
+    border-radius: 3px;
+    -webkit-tap-highlight-color: transparent;
+    animation: name-cycle-in 0.35s ease;
+}
+
+#app-root .home-name-cycle:focus-visible {
+    outline: 2px solid var(--g-brass);
+    outline-offset: 2px;
+}
+
+@keyframes name-cycle-in {
+    from { opacity: 0.2; }
+    to { opacity: 1; }
+}

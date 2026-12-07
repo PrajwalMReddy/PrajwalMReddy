@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'A new easter egg on the home page: click the name next to “I’m” and it steps through other scripts (Kannada, IPA, Latin, Telugu, Devanagari, Tamil, Malayalam and Javanese), in both English and Kannada.',
+        kn: 'ಮನೆಪುಟದಲ್ಲಿ ಹೊಸ ಗುಟ್ಟು: “ನಾನು” ಪಕ್ಕದ ಹೆಸರನ್ನು ಒತ್ತಿದರೆ ಅದು ಒಂದರ ಮೇಲೊಂದರಂತೆ ಬೇರೆ ಬೇರೆ ಲಿಪಿಗಳಲ್ಲಿ (ಕನ್ನಡ, ತೆಲುಗು, ದೇವನಾಗರಿ, ತಮಿಳು, ಮಲಯಾಳ, ಜಾವಾ ಮತ್ತು ಇತರವು) ಮೂಡುತ್ತದೆ, ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The Research page is tidier: its single entry sits centered under the title, with some room between them.',
         kn: 'ಅರಕೆ ಪುಟ ಈಗ ಅಚ್ಚುಕಟ್ಟಾಗಿದೆ: ಅದರ ಒಂದೇ ಬರಹ ತಲೆಬರಹದ ಕೆಳಗೆ ನಡುವಿನಲ್ಲಿದೆ, ಎರಡರ ನಡುವೆ ತುಸು ಜಾಗವಿದೆ.',
     },

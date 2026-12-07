@@ -9,12 +9,25 @@ import {colorStopsDark, colorStopsLight, getInterpolatedColorAtPercent, isDarkMo
 import ExperienceCard from './ExperienceCard';
 import {chunkArray, getImage} from '../utils/componentUtils';
 
+// Your name in other scripts; clicking the name on the home page steps through them.
+const NAME_SCRIPTS = [
+    {text: 'ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ', lang: 'kn'},
+    {text: '[ˈprɐ.dʒʋəl ˈrɛ.ɖːi]', lang: 'und-fonipa'},
+    {text: 'Prajwal Reddy', lang: 'en'},
+    {text: 'ప్రజ్వల్ రెడ్డి', lang: 'te'},
+    {text: 'प्रज्वल रेड्डी', lang: 'hi'},
+    {text: 'பிரஜ்வல் ரெட்டி', lang: 'ta'},
+    {text: 'പ്രജ്വൽ റെഡ്ഡി', lang: 'ml'},
+    {text: 'ꦥꦿꦗ꧀ꦮꦭ ꦫꦺꦝ꧀ꦝꦶ', lang: 'jv'},
+];
+
 const Home = () => {
     const {t, projects, experiences, homeContent} = useContent();
     const [isCycling, setIsCycling] = useState(false);
     const [lastColor, setLastColor] = useState('');
     const [lastPct, setLastPct] = useState(0);
     const headingRef = useRef(null);
+    const [scriptIdx, setScriptIdx] = useState(-1);
     const hoverStartRef = useRef(null);
 
     const handleHeadingMouseEnter = () => {
@@ -48,6 +61,16 @@ const Home = () => {
         console.log(t('plane'));
     }, [t]);
 
+    // "I'm [name]" / "ನಾನು [name]": the part after the first space is the name.
+    const intro = homeContent?.intro || t('homeIntro') || '';
+    const introSpace = intro.indexOf(' ');
+    const introLead = introSpace >= 0 ? intro.slice(0, introSpace + 1) : '';
+    const introName = introSpace >= 0 ? intro.slice(introSpace + 1) : intro;
+    const nameCycle = [{text: introName}, ...NAME_SCRIPTS.filter(s => s.text !== introName)];
+    const shownName = scriptIdx < 0 ? nameCycle[0] : nameCycle[scriptIdx % nameCycle.length];
+    useEffect(() => setScriptIdx(-1), [intro]);
+    const nextScript = () => setScriptIdx(i => ((i < 0 ? 0 : i) + 1) % nameCycle.length);
+
     const featuredProjectCards = projects.filter(project => Boolean(project.featured));
     const featuredExperienceCards = experiences.filter(exp => Boolean(exp.featured));
 
@@ -73,7 +96,25 @@ const Home = () => {
                         {homeContent?.title || t('homeTitle')}
                     </h1>
                     <div id="home-info">
-                        <p className="home-text">{homeContent?.intro || t('homeIntro')}</p>
+                        <p className="home-text">
+                            {introLead}
+                            <span
+                                key={scriptIdx}
+                                className="home-name-cycle"
+                                lang={shownName.lang}
+                                role="button"
+                                tabIndex={0}
+                                onClick={nextScript}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        nextScript();
+                                    }
+                                }}
+                            >
+                                {shownName.text}
+                            </span>
+                        </p>
                         <p className="home-text">{homeContent?.subtitle || t('homeSubtitle')}</p>
                         <p className="home-text-sub">{homeContent?.description || t('homeDescription')}</p>
                     </div>
