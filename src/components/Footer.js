@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useContent } from '../utils/ContentContext';
+import Settings from './Settings';
 
 const Footer = () => {
     const { t } = useContent();
@@ -37,7 +38,9 @@ const Footer = () => {
                     onClick={handleLogoClick}
                 />
                 <p className="footer-copyright">{t('copyright')}</p>
-                <div id="footer-third"></div>
+                <div id="footer-third">
+                    <Settings />
+                </div>
             </div>
         </footer>
     );

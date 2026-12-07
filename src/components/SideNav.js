@@ -2,7 +2,6 @@ import React, { useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useContent } from '../utils/ContentContext';
 import { useAuth } from '../utils/AuthContext';
-import Settings from './Settings';
 
 const SideNav = () => {
     const { t } = useContent();
@@ -141,7 +140,6 @@ const SideNav = () => {
                     </li>
                 )}
             </ul>
-            <Settings />
         </nav>
         {isOpen && <div className="overlay" onClick={toggleMenu}></div>}
     </>);

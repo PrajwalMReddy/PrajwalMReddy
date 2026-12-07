@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The light/dark switch and language choice move from the top menu to the footer, on every screen size, so the menu holds just your name and the page links. The quote on the blog page sits below the title again, spanning the width of the post list. Opening a photo full screen keeps the site colors instead of plain black or white. Projects without a link (such as Northland) now have the same spacing as the rest.',
+        kn: 'ತಿಳಿ/ಕಪ್ಪು ಬಣ್ಣದ ಗುಂಡಿ ಮತ್ತು ನುಡಿಯ ಆಯ್ಕೆ ಮೇಲ್ಗಡೆಯ ಪಟ್ಟಿಯಿಂದ ಅಡಿಬರಹಕ್ಕೆ ಹೋಗಿವೆ, ಎಲ್ಲ ಪರದೆಗಳಲ್ಲೂ; ಪಟ್ಟಿಯಲ್ಲಿ ಈಗ ಹೆಸರು ಮತ್ತು ಪುಟಗಳ ಕೊಂಡಿಗಳು ಮಾತ್ರ. ಮಿಂಬರಹ ಪುಟದ ನುಡಿಮುತ್ತು ಮತ್ತೆ ತಲೆಬರಹದ ಕೆಳಗೆ, ಮಿಂಬರಹಗಳ ಪಟ್ಟಿಯಶ್ಟೇ ಅಗಲವಾಗಿ ಇದೆ. ಚಿತ್ರವನ್ನು ಪೂರ್ಣ ಪರದೆಯಲ್ಲಿ ತೆರೆದಾಗ ಬರೀ ಕಪ್ಪು ಅಥವಾ ಬಿಳಿಯ ಬದಲು ಜಾಲತಾಣದ ಬಣ್ಣಗಳೇ ಉಳಿಯುತ್ತವೆ. ಕೊಂಡಿಯಿಲ್ಲದ ಯೋಜನೆಗಳಿಗೂ (ಬಡಗನಾಡಿನಂತೆ) ಈಗ ಉಳಿದವುಗಳಶ್ಟೇ ಜಾಗವಿದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The light/dark switch in the menu is smaller and quieter: an outlined track with a small knob that turns brass when dark mode is on, and a clear outline when reached with the keyboard.',
         kn: 'ಪಟ್ಟಿಯಲ್ಲಿರುವ ತಿಳಿ/ಕಪ್ಪು ಬಣ್ಣದ ಗುಂಡಿ ಈಗ ಚಿಕ್ಕದು ಮತ್ತು ಸೌಮ್ಯ: ಅಂಚುಗೆರೆಯ ದಾರಿಯಲ್ಲಿ ಒಂದು ಸಣ್ಣ ಗುಂಡು, ಕಪ್ಪು ಬಣ್ಣ ಆರಿಸಿದಾಗ ಹಿತ್ತಾಳೆಯ ಬಣ್ಣಕ್ಕೆ ತಿರುಗುತ್ತದೆ, ಮತ್ತು ಕೀಲಿಮಣೆಯಿಂದ ತಲುಪಿದಾಗ ಎದ್ದುಕಾಣುವ ಗೆರೆ ಮೂಡುತ್ತದೆ.',
     },
