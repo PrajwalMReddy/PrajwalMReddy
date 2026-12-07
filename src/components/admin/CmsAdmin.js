@@ -12,15 +12,16 @@ import CmsNow from './cms/CmsNow';
 import { useContent } from '../../utils/ContentContext';
 import '../../cms.css';
 
+// Same order as the site's menu: Home, Projects (with Experiences and Research), Blog, Photography, Now, About.
 const TABS = [
     { id: 'home', labelKey: 'admin.tabs.home' },
-    { id: 'about', labelKey: 'admin.tabs.about' },
     { id: 'projects', labelKey: 'admin.tabs.projects' },
     { id: 'experiences', labelKey: 'admin.tabs.experiences' },
-    { id: 'blog', labelKey: 'admin.tabs.blog' },
     { id: 'research', labelKey: 'admin.tabs.research' },
+    { id: 'blog', labelKey: 'admin.tabs.blog' },
     { id: 'photography', labelKey: 'admin.tabs.photography' },
     { id: 'now', labelKey: 'admin.tabs.now' },
+    { id: 'about', labelKey: 'admin.tabs.about' },
 ];
 
 const VALID_TAB_IDS = TABS.map((t) => t.id);

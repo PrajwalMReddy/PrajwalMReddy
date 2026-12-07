@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-06
     {
         date: '2026-12-06',
+        area: 'cms',
+        en: 'The CMS tabs follow the order of the site’s menu: Home, Projects, Experiences, Research, Blog, Photography, Now, About.',
+        kn: 'ಒಳವಿಶಯದ ಬಾಗಗಳು ಈಗ ಜಾಲತಾಣದ ಪಟ್ಟಿಯ ಸಾಲನ್ನೇ ಅನುಸರಿಸುತ್ತವೆ: ಮನೆ, ಯೋಜನೆಗಳು, ಅನುಬವಗಳು, ಸಂಶೋದನೆ, ಮಿಂಬರಹ, ಚಿತ್ರಶಾಲೆ, ಈಗ, ನನ್ನ ಬಗ್ಗೆ.',
+    },
+    {
+        date: '2026-12-06',
         area: 'site',
         en: 'The programming skills on the home page flow as one row that wraps to the screen width, instead of two fixed half-rows that left the right side empty.',
         kn: 'ಮನೆಪುಟದ ಹಮ್ಮುಗಾರಿಕೆಯ ಕಲಿಕೆಗಳು ಈಗ ಒಂದೇ ಸಾಲಾಗಿ ಹರಿದು ಪರದೆಯ ಅಗಲಕ್ಕೆ ತಕ್ಕಂತೆ ಕೆಳಗಿನ ಸಾಲಿಗೆ ಇಳಿಯುತ್ತವೆ; ಬಲಬದಿಯನ್ನು ಕಾಲಿ ಬಿಡುತ್ತಿದ್ದ ಎರಡು ಅರೆ ಸಾಲುಗಳು ಇನ್ನಿಲ್ಲ.',
