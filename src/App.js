@@ -19,6 +19,7 @@ import Projects from './components/Projects';
 import Blog from './components/Blog';
 import BlogPost from './components/BlogPost';
 import Research from './components/Research';
+import Now from './components/Now';
 import ResearchPost from './components/ResearchPost';
 import BengaluruTeluguDictionary from './components/BengaluruTeluguDictionary';
 import Photography from './components/Photography';
@@ -101,6 +102,7 @@ function App() {
                         <Route path="/research/bengaluru-telugu-dictionary" element={<BengaluruTeluguDictionary/>}/>
                         <Route path="/research/:slug" element={<ResearchPost/>}/>
                         <Route path="/photography" element={<Photography/>}/>
+                        <Route path="/now" element={<Now/>}/>
                         <Route path="/experience" element={<Experience/>}/>
 
                         <Route path="/konami/:code" element={<KonamiValidator />}/>

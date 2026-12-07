@@ -1500,3 +1500,31 @@ body.dark-mode .cms-section-item {
 }
 
 
+
+/* Now page editor */
+.cms-now-section-head,
+.cms-now-item {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.cms-now-section-head {
+    margin-bottom: 0.85rem;
+}
+
+.cms-now-item {
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--ui-border);
+}
+
+.cms-now-item:last-of-type {
+    margin-bottom: 0.85rem;
+}
+
+.cms-now-actions {
+    display: flex;
+    gap: 0.35rem;
+    padding-bottom: 2px;
+}

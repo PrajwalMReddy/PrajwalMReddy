@@ -1,0 +1,194 @@
+import React, { useEffect, useState } from 'react';
+import { useContent } from '../../../utils/ContentContext';
+
+// The /now page: a title, a line under it, and sections (Reading, Learning, Building…) of short items.
+// Every string is stored in both languages; saving stamps today's date as updatedAt.
+const emptyText = () => ({ en: '', kn: '' });
+const newId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+const normalize = (data) => ({
+    heading: { ...emptyText(), ...(data?.heading || {}) },
+    intro: { ...emptyText(), ...(data?.intro || {}) },
+    updatedAt: data?.updatedAt || null,
+    sections: (Array.isArray(data?.sections) ? data.sections : []).map((section) => ({
+        id: section.id || newId('section'),
+        title: { ...emptyText(), ...(section.title || {}) },
+        items: (Array.isArray(section.items) ? section.items : []).map((item) => ({
+            id: item.id || newId('item'),
+            text: { ...emptyText(), ...(item.text || {}) },
+            url: item.url || '',
+        })),
+    })),
+});
+
+const todayIso = () => {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+const move = (list, idx, dir) => {
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return list;
+    const copy = [...list];
+    const [moved] = copy.splice(idx, 1);
+    copy.splice(target, 0, moved);
+    return copy;
+};
+
+const CmsNow = ({ data, onSave, saving }) => {
+    const { t, language, formatDate } = useContent();
+    const [form, setForm] = useState(() => normalize(data));
+    const [langTab, setLangTab] = useState(language);
+
+    useEffect(() => setForm(normalize(data)), [data]);
+    useEffect(() => { if (language) setLangTab(language); }, [language]);
+
+    const setField = (field, value) =>
+        setForm((prev) => ({ ...prev, [field]: { ...prev[field], [langTab]: value } }));
+
+    const updateSection = (sIdx, updater) =>
+        setForm((prev) => ({
+            ...prev,
+            sections: prev.sections.map((s, i) => (i === sIdx ? updater(s) : s)),
+        }));
+
+    const updateItem = (sIdx, iIdx, updater) =>
+        updateSection(sIdx, (s) => ({ ...s, items: s.items.map((it, i) => (i === iIdx ? updater(it) : it)) }));
+
+    const handleSave = async () => {
+        // Fill an empty language from the other, so neither site shows a blank line.
+        const fill = (txt) => ({ en: (txt.en || txt.kn || '').trim(), kn: (txt.kn || txt.en || '').trim() });
+        const cleaned = {
+            heading: fill(form.heading),
+            intro: fill(form.intro),
+            updatedAt: todayIso(),
+            sections: form.sections.map((s) => ({
+                id: s.id,
+                title: fill(s.title),
+                items: s.items
+                    .filter((it) => (it.text.en || it.text.kn || '').trim())
+                    .map((it) => ({ id: it.id, text: fill(it.text), url: it.url.trim() })),
+            })),
+        };
+        setForm(cleaned);
+        await onSave(cleaned, t('admin.messages.saveSuccess'));
+    };
+
+    const langLabel = langTab === 'en' ? t('admin.labels.english') : t('admin.labels.kannada');
+
+    return (
+        <div className="cms-container">
+            <div className="cms-action-bar">
+                <div className="cms-action-bar-left">
+                    <div className="cms-lang-pills">
+                        <button type="button" className={`cms-lang-pill-btn ${langTab === 'en' ? 'active' : ''}`} onClick={() => setLangTab('en')}>
+                            {t('admin.labels.english')}
+                        </button>
+                        <button type="button" className={`cms-lang-pill-btn ${langTab === 'kn' ? 'active' : ''}`} onClick={() => setLangTab('kn')}>
+                            {t('admin.labels.kannada')}
+                        </button>
+                    </div>
+                </div>
+                <div className="cms-action-bar-right">
+                    <button type="button" className="cms-btn cms-btn-primary" onClick={handleSave} disabled={saving}>
+                        {saving ? t('admin.actions.saving') : t('admin.actions.save')}
+                    </button>
+                </div>
+            </div>
+
+            <div className="cms-form-card">
+                <div className="cms-form-card-header">
+                    <h3 className="cms-form-heading" style={{ fontSize: '1.05rem', margin: 0 }}>
+                        {t('admin.now.pageCardTitle')} ({langLabel})
+                    </h3>
+                    <p className="cms-form-card-sub">{t('admin.now.pageCardDesc')}</p>
+                    <p className="cms-form-card-sub">
+                        {form.updatedAt
+                            ? t('admin.now.lastUpdated', { date: formatDate(form.updatedAt) })
+                            : t('admin.now.neverUpdated')}
+                    </p>
+                </div>
+                <div className="cms-form-row">
+                    <div className="cms-form-group">
+                        <label className="cms-form-label">{t('admin.now.pageTitle')}</label>
+                        <input type="text" className="cms-input" value={form.heading[langTab] || ''}
+                            onChange={(e) => setField('heading', e.target.value)} />
+                    </div>
+                    <div className="cms-form-group">
+                        <label className="cms-form-label">{t('admin.now.introLabel')}</label>
+                        <input type="text" className="cms-input" value={form.intro[langTab] || ''}
+                            onChange={(e) => setField('intro', e.target.value)} />
+                    </div>
+                </div>
+            </div>
+
+            {form.sections.map((section, sIdx) => (
+                <div key={section.id} className="cms-form-card">
+                    <div className="cms-now-section-head">
+                        <div className="cms-form-group" style={{ flex: 1 }}>
+                            <label className="cms-form-label">{t('admin.now.sectionTitle')}</label>
+                            <input type="text" className="cms-input" value={section.title[langTab] || ''}
+                                onChange={(e) => updateSection(sIdx, (s) => ({ ...s, title: { ...s.title, [langTab]: e.target.value } }))} />
+                        </div>
+                        <div className="cms-now-actions">
+                            <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary" title={t('admin.now.moveUp')} aria-label={t('admin.now.moveUp')}
+                                disabled={sIdx === 0}
+                                onClick={() => setForm((prev) => ({ ...prev, sections: move(prev.sections, sIdx, -1) }))}>↑</button>
+                            <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary" title={t('admin.now.moveDown')} aria-label={t('admin.now.moveDown')}
+                                disabled={sIdx === form.sections.length - 1}
+                                onClick={() => setForm((prev) => ({ ...prev, sections: move(prev.sections, sIdx, 1) }))}>↓</button>
+                            <button type="button" className="cms-btn cms-btn-sm cms-btn-danger"
+                                onClick={() => setForm((prev) => ({ ...prev, sections: prev.sections.filter((_, i) => i !== sIdx) }))}>
+                                {t('admin.now.removeSection')}
+                            </button>
+                        </div>
+                    </div>
+
+                    {section.items.length === 0 && (
+                        <p className="cms-form-card-sub">{t('admin.now.emptySection')}</p>
+                    )}
+
+                    {section.items.map((item, iIdx) => (
+                        <div key={item.id} className="cms-now-item">
+                            <div className="cms-form-group" style={{ flex: 2 }}>
+                                <label className="cms-form-label">{t('admin.now.itemText')}</label>
+                                <input type="text" className="cms-input" value={item.text[langTab] || ''}
+                                    placeholder={t('admin.now.itemTextPlaceholder')}
+                                    onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, text: { ...it.text, [langTab]: e.target.value } }))} />
+                            </div>
+                            <div className="cms-form-group" style={{ flex: 1 }}>
+                                <label className="cms-form-label">{t('admin.now.itemUrl')}</label>
+                                <input type="url" className="cms-input" value={item.url}
+                                    placeholder="https://"
+                                    onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, url: e.target.value }))} />
+                            </div>
+                            <div className="cms-now-actions">
+                                <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary" title={t('admin.now.moveUp')} aria-label={t('admin.now.moveUp')}
+                                    disabled={iIdx === 0}
+                                    onClick={() => updateSection(sIdx, (s) => ({ ...s, items: move(s.items, iIdx, -1) }))}>↑</button>
+                                <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary" title={t('admin.now.moveDown')} aria-label={t('admin.now.moveDown')}
+                                    disabled={iIdx === section.items.length - 1}
+                                    onClick={() => updateSection(sIdx, (s) => ({ ...s, items: move(s.items, iIdx, 1) }))}>↓</button>
+                                <button type="button" className="cms-btn cms-btn-sm cms-btn-danger" title={t('admin.now.remove')} aria-label={t('admin.now.remove')}
+                                    onClick={() => updateSection(sIdx, (s) => ({ ...s, items: s.items.filter((_, i) => i !== iIdx) }))}>✕</button>
+                            </div>
+                        </div>
+                    ))}
+
+                    <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary"
+                        onClick={() => updateSection(sIdx, (s) => ({ ...s, items: [...s.items, { id: newId('item'), text: emptyText(), url: '' }] }))}>
+                        {t('admin.now.addItem')}
+                    </button>
+                </div>
+            ))}
+
+            <button type="button" className="cms-btn cms-btn-secondary"
+                onClick={() => setForm((prev) => ({ ...prev, sections: [...prev.sections, { id: newId('section'), title: emptyText(), items: [] }] }))}>
+                {t('admin.now.addSection')}
+            </button>
+        </div>
+    );
+};
+
+export default CmsNow;

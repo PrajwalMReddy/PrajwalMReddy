@@ -10,6 +10,7 @@ export const adminCms = {
             quotes: 'Quotes',
             research: 'Research',
             photography: 'Photography',
+            now: 'Now',
         },
 
         // Common Actions & Buttons
@@ -153,6 +154,27 @@ export const adminCms = {
             skillsSectionHeadingHelp: 'The title displayed above the skill pills on your homepage.',
         },
 
+        // Now page CMS
+        now: {
+            pageTitle: 'Page title',
+            introLabel: 'Line under the title',
+            pageCardTitle: 'Now page',
+            pageCardDesc: 'What you are reading, learning and building. Saving stamps today’s date as “last updated”.',
+            lastUpdated: 'Last updated: {date}',
+            neverUpdated: 'Not saved yet',
+            sectionTitle: 'Section title',
+            itemText: 'What it is',
+            itemTextPlaceholder: 'e.g. The Language Instinct, by Steven Pinker',
+            itemUrl: 'Link (optional)',
+            addItem: '+ Add item',
+            addSection: '+ Add section',
+            removeSection: 'Remove section',
+            emptySection: 'Nothing in this section. Empty sections are hidden on the site.',
+            moveUp: 'Move up',
+            moveDown: 'Move down',
+            remove: 'Remove',
+        },
+
         // About CMS Specific
         about: {
             headingsTitle: 'Page Headings & Notice',
@@ -234,6 +256,7 @@ export const adminCms = {
             quotes: 'ನುಡಿಮುತ್ತುಗಳು',
             research: 'ಸಂಶೋದನೆ',
             photography: 'ಚಿತ್ರಶಾಲೆ',
+            now: 'ಈಗ',
         },
 
         // Common Actions & Buttons
@@ -375,6 +398,27 @@ export const adminCms = {
             bioDesc: 'ವಿವರವಾದ ಪರಿಚಯ',
             skillsSectionHeading: 'ಮನೆಪುಟದ ಬಾಗದ ತಲೆಬರಹ',
             skillsSectionHeadingHelp: 'ಮನೆಪುಟದಲ್ಲಿ ಕಲಿಕೆಗಳ ಮೇಲೆ ತೋರಿಸಲಾಗುವ ತಲೆಬರಹ.',
+        },
+
+        // Now page CMS
+        now: {
+            pageTitle: 'ಪುಟದ ತಲೆಬರಹ',
+            introLabel: 'ತಲೆಬರಹದ ಕೆಳಗಿನ ಸಾಲು',
+            pageCardTitle: 'ಈಗ ಪುಟ',
+            pageCardDesc: 'ನೀವು ಓದುತ್ತಿರುವುದು, ಕಲಿಯುತ್ತಿರುವುದು ಮತ್ತು ಕಟ್ಟುತ್ತಿರುವುದು. ಉಳಿಸಿದಾಗ ಇಂದಿನ ದಿನವನ್ನು “ಕೊನೆಯದಾಗಿ ಬದಲಿಸಿದ್ದು” ಎಂದು ಗುರುತಿಸಲಾಗುತ್ತದೆ.',
+            lastUpdated: 'ಕೊನೆಯದಾಗಿ ಬದಲಿಸಿದ್ದು: {date}',
+            neverUpdated: 'ಇನ್ನೂ ಉಳಿಸಿಲ್ಲ',
+            sectionTitle: 'ಬಾಗದ ತಲೆಬರಹ',
+            itemText: 'ಏನು',
+            itemTextPlaceholder: 'ಉದಾ: ಕವಿರಾಜಮಾರ್ಗ',
+            itemUrl: 'ಕೊಂಡಿ (ಬೇಕಿದ್ದರೆ)',
+            addItem: '+ ಸೇರಿಸಿ',
+            addSection: '+ ಬಾಗ ಸೇರಿಸಿ',
+            removeSection: 'ಬಾಗ ತೆಗೆಯಿರಿ',
+            emptySection: 'ಈ ಬಾಗದಲ್ಲಿ ಏನೂ ಇಲ್ಲ. ಕಾಲಿ ಬಾಗಗಳು ಜಾಲತಾಣದಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ.',
+            moveUp: 'ಮೇಲಕ್ಕೆ',
+            moveDown: 'ಕೆಳಕ್ಕೆ',
+            remove: 'ತೆಗೆಯಿರಿ',
         },
 
         // About CMS Specific

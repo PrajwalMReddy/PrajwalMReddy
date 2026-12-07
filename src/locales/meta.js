@@ -10,6 +10,7 @@ export const meta = {
             research: "Research | Prajwal Reddy",
             dictionary: "Bengaluru Telugu Dictionary | Research | Prajwal Reddy",
             photography: "Photography | Prajwal Reddy",
+            now: "Now | Prajwal Reddy",
 
             adminLogin: "Admin Login | Prajwal Reddy",
             admin: "Admin | Prajwal Reddy",
@@ -52,6 +53,7 @@ export const meta = {
             research: "ಸಂಶೋದನೆ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             dictionary: "ಬೆಂಗಳೂರು ತೆಲುಗು ಶಬ್ದಕೋಶ | ಸಂಶೋದನೆ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             photography: "ಚಾಯಾಗ್ರಹಣ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
+            now: "ಈಗ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
 
             adminLogin: "ಆಡಳಿತ ಪ್ರವೇಶ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             admin: "ಆಡಳಿತ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",

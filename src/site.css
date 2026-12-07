@@ -316,7 +316,7 @@ body.dark-mode:has(#app-root) {
 
 @media (max-width: 768px) {
     #app-root main :is(
-        #home-heading, .home-text, .home-text-sub, #project-heading, #contact-heading, #photography-heading,
+        #home-heading, .home-text, .home-text-sub, #project-heading, #contact-heading, #photography-heading, #now-heading,
         .section-heading, .project-type-heading, .experience-type-heading, #skill-heading,
         .contact-element, .contact-intro, .contact-notice, .contact-subheading, .project-title, .project-text,
         #blog-heading, #blog-subtitle
@@ -359,7 +359,7 @@ body.dark-mode:has(#app-root) {
 
 /* ---------- Page titles and section headings ---------- */
 
-#app-root :is(#home-heading, #project-heading, #contact-heading, #not-found-heading, #blog-heading, #photography-heading, .photo-gallery h1, .blog-post-title) {
+#app-root :is(#home-heading, #project-heading, #contact-heading, #not-found-heading, #blog-heading, #photography-heading, #now-heading, .photo-gallery h1, .blog-post-title) {
     font-size: clamp(2.1rem, 4.2vw, 3.1rem);
     line-height: 1.08;
     letter-spacing: -0.02em;
@@ -1109,34 +1109,41 @@ body.dark-mode #app-root .footer-logo {
 }
 
 
-/* ---------- Alignment: centered page titles, left-aligned reading ---------- */
+/* ---------- Alignment: one rule for every public page ----------
+   Everything is left-aligned and starts at the same edge as the name in
+   the menu: page titles, intros, short pages (About, 404), single entries,
+   at every screen width. Nothing is centered or justified. */
 
-#app-root :is(#project-heading, #blog-heading, #contact-heading, #not-found-heading, #photography-heading, .photo-gallery h1) {
-    text-align: center !important;
+#app-root main :is(
+    h1, h2, h3, h4, p, li,
+    .not-found-element, .blog-external-notice,
+    .contact-subheading, .contact-notice, .contact-intro, .contact-element,
+    .project-title, .project-text, .skill-info, .dictionary-search-input
+) {
+    text-align: left !important;
 }
 
-#app-root #blog-subtitle {
-    text-align: center !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-}
-
-/* Short pages (About, 404) are centered as a whole */
-#app-root .not-found-element,
-#app-root #main-content :is(.contact-subheading, .contact-notice, .contact-intro, .contact-element) {
-    text-align: center !important;
-}
-
-#app-root #main-content #contact-list {
+#app-root main #contact-list {
     display: flex;
     flex-direction: column;
-    align-items: center !important;
+    align-items: flex-start !important;
 }
 
-/* A list with a single entry sits centered under its title */
+#app-root main .skill-line {
+    justify-content: flex-start !important;
+}
+
+/* A list with a single entry keeps a card's width but stays on the left edge */
 #app-root :is(.project-grid, .project-line, #featured-projects .project-line):has(> :only-child) {
     grid-template-columns: minmax(0, 560px) !important;
-    justify-content: center !important;
+    justify-content: start !important;
+}
+
+/* The dictionary starts at the same edge as every other page */
+#app-root :is(.dictionary-list, .dictionary-two-col, .dictionary-search-bar) {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
 }
 
 /* ---------- Bengaluru Telugu dictionary ---------- */
@@ -1196,4 +1203,83 @@ body.dark-mode #app-root .footer-logo {
 /* Right-to-left entries stay where the line always is */
 #app-root #home .home-text[dir="rtl"] {
     text-align: left !important;
+}
+
+/* ---------- Now ---------- */
+
+#app-root #now-heading {
+    padding-top: clamp(2rem, 6vh, 3.75rem);
+    margin: 0 0 0.6rem;
+    color: var(--g-ink);
+}
+
+#app-root :is(.now-intro, .now-updated, .now-empty) {
+    text-align: center;
+    margin: 0 auto;
+    max-width: 640px;
+}
+
+#app-root .now-intro {
+    font-size: 1.15rem;
+    color: var(--g-ink);
+}
+
+#app-root .now-updated {
+    margin-top: 0.35rem;
+    font-size: 0.9rem;
+    color: var(--g-mute);
+}
+
+#app-root .now-empty {
+    margin-top: 2.5rem;
+    color: var(--g-mute);
+}
+
+#app-root .now-sections {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+    column-gap: 2.5rem;
+    row-gap: 2rem;
+    margin: 2.5rem 0 1rem;
+}
+
+#app-root .now-section-title {
+    font-size: clamp(1.2rem, 1.9vw, 1.45rem);
+    font-weight: 600;
+    color: var(--g-ink);
+    margin: 0 0 0.5rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 2px solid var(--g-laterite);
+}
+
+#app-root .now-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+#app-root .now-item {
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--g-line);
+    color: var(--g-ink);
+    line-height: 1.5;
+}
+
+#app-root .now-item a {
+    color: var(--g-link);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--g-link) 40%, transparent);
+    text-underline-offset: 3px;
+}
+
+#app-root .now-item a:hover {
+    text-decoration-color: currentColor;
+}
+
+@media (max-width: 768px) {
+    #app-root #main-content :is(.now-intro, .now-updated, .now-empty),
+    #app-root :is(.now-intro, .now-updated, .now-empty) {
+        text-align: left;
+        margin-left: 0;
+    }
 }

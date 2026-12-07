@@ -374,6 +374,11 @@ try {
         const levels = await call('GET', '/api/konami/levels');
         assert.deepStrictEqual(levels.data, [{ id: 'level-1' }]);
         assert.match(await toolError('update_cms_content', { type: 'konami', data: {} }), /array/);
+        const now = await tool('get_cms_content', { type: 'now' });
+        assert.deepStrictEqual(now.sections.map((s) => s.id), ['reading', 'learning', 'building']);
+        now.sections[0].items = [{ id: 'r1', text: { en: 'A book', kn: 'ಒಂದು ಹೊತ್ತಿಗೆ' }, url: '' }];
+        await tool('update_cms_content', { type: 'now', data: now });
+        assert.strictEqual((await tool('get_cms_content', { type: 'now' })).sections[0].items[0].id, 'r1');
     });
 
     await test('site pages: admin pages only for admins, external posts left out', async () => {

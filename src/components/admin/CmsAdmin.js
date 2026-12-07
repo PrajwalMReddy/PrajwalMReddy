@@ -8,6 +8,7 @@ import CmsExperiences from './cms/CmsExperiences';
 import CmsBlog from './cms/CmsBlog';
 import CmsResearch from './cms/CmsResearch';
 import CmsPhotography from './cms/CmsPhotography';
+import CmsNow from './cms/CmsNow';
 import { useContent } from '../../utils/ContentContext';
 import '../../cms.css';
 
@@ -19,6 +20,7 @@ const TABS = [
     { id: 'blog', labelKey: 'admin.tabs.blog' },
     { id: 'research', labelKey: 'admin.tabs.research' },
     { id: 'photography', labelKey: 'admin.tabs.photography' },
+    { id: 'now', labelKey: 'admin.tabs.now' },
 ];
 
 const VALID_TAB_IDS = TABS.map((t) => t.id);
@@ -39,6 +41,7 @@ const CmsAdmin = () => {
         quotes: null,
         research: null,
         photography: null,
+        now: null,
     });
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
@@ -49,7 +52,7 @@ const CmsAdmin = () => {
         setLoading(true);
         setError('');
         try {
-            const [homeRes, aboutRes, projRes, expRes, blogRes, quotesRes, resRes, photoRes] = await Promise.all([
+            const [homeRes, aboutRes, projRes, expRes, blogRes, quotesRes, resRes, photoRes, nowRes] = await Promise.all([
                 fetch('/api/cms/content?type=home', { credentials: 'include' }),
                 fetch('/api/cms/content?type=about', { credentials: 'include' }),
                 fetch('/api/cms/content?type=projects', { credentials: 'include' }),
@@ -58,9 +61,10 @@ const CmsAdmin = () => {
                 fetch('/api/cms/content?type=quotes', { credentials: 'include' }),
                 fetch('/api/cms/content?type=research', { credentials: 'include' }),
                 fetch('/api/cms/content?type=photography', { credentials: 'include' }),
+                fetch('/api/cms/content?type=now', { credentials: 'include' }),
             ]);
 
-            const [home, about, projects, experiences, blog, quotes, research, photography] = await Promise.all([
+            const [home, about, projects, experiences, blog, quotes, research, photography, now] = await Promise.all([
                 homeRes.ok ? homeRes.json() : null,
                 aboutRes.ok ? aboutRes.json() : null,
                 projRes.ok ? projRes.json() : { sections: [], projects: [] },
@@ -69,6 +73,7 @@ const CmsAdmin = () => {
                 quotesRes.ok ? quotesRes.json() : [],
                 resRes.ok ? resRes.json() : [],
                 photoRes.ok ? photoRes.json() : [],
+                nowRes.ok ? nowRes.json() : null,
             ]);
 
             setContentData({
@@ -80,6 +85,7 @@ const CmsAdmin = () => {
                 quotes,
                 research,
                 photography,
+                now,
             });
         } catch (err) {
             console.error(t('logs.cmsLoadError'), err);
@@ -179,6 +185,9 @@ const CmsAdmin = () => {
         }
         if (tabId === 'research') {
             return Array.isArray(contentData.research) ? contentData.research.length : 0;
+        }
+        if (tabId === 'now') {
+            return (contentData.now?.sections || []).reduce((sum, s) => sum + (s.items?.length || 0), 0);
         }
         if (tabId === 'photography') {
             return Array.isArray(contentData.photography)
@@ -289,6 +298,13 @@ const CmsAdmin = () => {
                         <CmsResearch
                             data={contentData.research}
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'research')}
+                            saving={saving}
+                        />
+                    )}
+                    {activeTab === 'now' && (
+                        <CmsNow
+                            data={contentData.now}
+                            onSave={(data, msg) => handleSaveTabContent(data, msg, 'now')}
                             saving={saving}
                         />
                     )}

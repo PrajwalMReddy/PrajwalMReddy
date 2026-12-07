@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'New Now page (/now, in the menu): what I’m reading, learning and building right now, with the date it was last updated. Sections without items stay hidden.',
+        kn: 'ಹೊಸ ಈಗ ಪುಟ (/now, ಪಟ್ಟಿಯಲ್ಲಿ): ಈಗ ನಾನು ಓದುತ್ತಿರುವುದು, ಕಲಿಯುತ್ತಿರುವುದು ಮತ್ತು ಕಟ್ಟುತ್ತಿರುವುದು, ಕೊನೆಯದಾಗಿ ಬದಲಿಸಿದ ದಿನದೊಂದಿಗೆ. ಏನೂ ಇಲ್ಲದ ಬಾಗಗಳು ಕಾಣಿಸುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'cms',
+        en: 'A Now tab in the CMS edits the Now page in both languages: the title, the line under it, and sections of items with optional links, all reorderable. Saving stamps today’s date. The MCP content tools, the sitemap and the storage view know about it too.',
+        kn: 'ಒಳವಿಶಯದಲ್ಲಿ ಹೊಸ ಈಗ ಬಾಗವು ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ ಈಗ ಪುಟವನ್ನು ಬದಲಿಸಲು ಬಿಡುತ್ತದೆ: ತಲೆಬರಹ, ಅದರ ಕೆಳಗಿನ ಸಾಲು, ಮತ್ತು ಬೇಕಿದ್ದರೆ ಕೊಂಡಿಯಿರುವ ಬಾಗಗಳು; ಎಲ್ಲವನ್ನೂ ಮೇಲೆ ಕೆಳಗೆ ಸರಿಸಬಹುದು. ಉಳಿಸಿದಾಗ ಇಂದಿನ ದಿನ ಗುರುತಾಗುತ್ತದೆ. MCP, ಜಾಲತಾಣದ ಪುಟಗಳ ಪಟ್ಟಿ ಮತ್ತು ದತ್ತಸಂಚಯದ ಅಳವಡಿಕೆಗಳಲ್ಲೂ ಇದು ಸೇರಿದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The name easter egg now cycles through nine languages, in this order on both sites: Kannada, Telugu, Tamil, Malayalam, Sanskrit, Sinhala, Javanese, Thai and English.',
         kn: 'ಹೆಸರಿನ ಗುಟ್ಟು ಈಗ ಒಂಬತ್ತು ನುಡಿಗಳನ್ನು ಸುತ್ತುತ್ತದೆ, ಜಾಲತಾಣದ ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ ಇದೇ ಸಾಲಿನಲ್ಲಿ: ಕನ್ನಡ, ತೆಲುಗು, ತಮಿಳು, ಮಲಯಾಳ, ಸಂಸ್ಕ್ರುತ, ಸಿಂಹಳ, ಜಾವಾ, ತಾಯ್ ಮತ್ತು ಇಂಗ್ಲೀಶ್.',
     },

@@ -8,6 +8,7 @@ export const sideNav = {
         skill: "Skills",
         experience: "Experience",
         contact: "About Me",
+        now: "Now",
         navAdmin: "Admin",
     }, kn: {
         navName: "ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
@@ -17,6 +18,7 @@ export const sideNav = {
         skill: "ಕಲಿಕೆಗಳು",
         experience: "ಅನುಬವ",
         contact: "ನನ್ನ ಬಗ್ಗೆ",
+        now: "ಈಗ",
         navAdmin: "ಆಡಳಿತ",
     }
 };
