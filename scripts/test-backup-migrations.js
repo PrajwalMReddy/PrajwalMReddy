@@ -108,9 +108,24 @@ test('v1 renames the old budgetPlans collection', () => {
 test('v2 backups lose the removed assistant collections', () => {
     const v2 = { manifest: { version: 2, format: 'ejson' }, collections: { todos: [todo], assistant_digests: [{}], assistant_alerts: [{}], assistant_confirmations: [{}] } };
     const { backup, steps } = migrateBackup(v2);
-    assert.deepStrictEqual(steps, ['2→3']);
+    assert.deepStrictEqual(steps, ['2→3', '3→4']);
     assert.deepStrictEqual(Object.keys(backup.collections), ['todos']);
     assert.strictEqual(v2.collections.assistant_digests.length, 1, 'input must not be changed');
+});
+
+test('v3 Collections items get the page date', () => {
+    const doc = {
+        _id: 'current',
+        updatedAt: '2026-12-01',
+        sections: [{ id: 'reading', items: [{ id: 'a', text: { en: 'A' } }, { id: 'b', text: { en: 'B' }, date: '2026-11-02' }] }],
+    };
+    const v3 = { manifest: { version: 3, format: 'ejson' }, collections: { cms_now: [doc] } };
+    const { backup, steps } = migrateBackup(v3);
+    assert.deepStrictEqual(steps, ['3→4']);
+    const items = backup.collections.cms_now[0].sections[0].items;
+    assert.strictEqual(items[0].date, '2026-12-01');
+    assert.strictEqual(items[1].date, '2026-11-02');
+    assert.strictEqual(doc.sections[0].items[0].date, undefined, 'input must not be changed');
 });
 
 test('current-version backup passes through unchanged', () => {

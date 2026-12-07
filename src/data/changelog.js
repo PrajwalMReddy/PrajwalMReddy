@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'Collections reads as a running account: every item keeps the date it was added and can carry a short note. The page still shows sections, and adds a Timeline view grouped by month plus filters by section. Older backups are upgraded to give their items the page date.',
+        kn: 'ಸಂಗ್ರಹಗಳು ಈಗ ನಡೆಯುತ್ತಿರುವ ದಾಕಲೆಯಂತೆ ಓದುತ್ತದೆ: ಪ್ರತಿಯೊಂದು ಅಂಶವೂ ಅದನ್ನು ಸೇರಿಸಿದ ದಿನವನ್ನು ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ, ಅದಕ್ಕೆ ಸಣ್ಣ ಟಿಪ್ಪಣಿಯನ್ನೂ ಸೇರಿಸಬಹುದು. ಪುಟ ಬಾಗಗಳನ್ನು ಹಾಗೆಯೇ ತೋರಿಸುತ್ತದೆ; ತಿಂಗಳುಗಳಾಗಿ ಹೊಂದಿಸಿದ ಕಾಲರೇಕೆಯ ನೋಟ ಮತ್ತು ಬಾಗಗಳ ಸೋಸಿಗಳು ಹೊಸದಾಗಿ ಬಂದಿವೆ. ಹಳೆಯ ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಗಳನ್ನು ಮರಳಿ ತಂದಾಗ ಅವುಗಳ ಅಂಶಗಳಿಗೆ ಪುಟದ ದಿನವೇ ಸಿಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
+        en: 'About Me shows each link as a card: the label as a small caption, the link below it, and a lift on hover. The closing line sits in a highlighted note.',
+        kn: 'ನನ್ನ ಬಗ್ಗೆ ಪುಟದಲ್ಲಿ ಪ್ರತಿಯೊಂದು ಕೊಂಡಿಯೂ ಒಂದು ಚೀಟಿಯಂತೆ ಕಾಣುತ್ತದೆ: ಹೆಸರು ಮೇಲೆ ಸಣ್ಣದಾಗಿ, ಕೊಂಡಿ ಅದರ ಕೆಳಗೆ, ಮೇಲೆ ತಂದಾಗ ಸ್ವಲ್ಪ ಮೇಲೇಳುತ್ತದೆ. ಕೊನೆಯ ಸಾಲು ಎದ್ದುಕಾಣುವ ಟಿಪ್ಪಣಿಯಲ್ಲಿದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'The old /now address is gone: Collections lives only at /collections, and its CMS tab at /admin/cms/collections.',
         kn: 'ಹಳೆಯ /now ವಿಳಾಸ ಇನ್ನಿಲ್ಲ: ಸಂಗ್ರಹಗಳು /collections ನಲ್ಲಿ ಮಾತ್ರ ಇದೆ, ಅದರ ಒಳವಿಶಯದ ಬಾಗ /admin/cms/collections ನಲ್ಲಿ.',
     },

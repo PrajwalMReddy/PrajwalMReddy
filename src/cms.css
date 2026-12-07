@@ -1528,3 +1528,13 @@ body.dark-mode .cms-section-item {
     gap: 0.35rem;
     padding-bottom: 2px;
 }
+
+.cms-now-item .cms-now-note {
+    flex: 1 1 100%;
+    margin: 0;
+}
+
+.cms-now-item .cms-now-note textarea {
+    resize: vertical;
+    min-height: 2.6rem;
+}

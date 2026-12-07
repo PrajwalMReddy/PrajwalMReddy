@@ -3,9 +3,13 @@ import { useContent } from '../../../utils/ContentContext';
 
 // The Collections page (/collections, stored as "now"): a title, a line under it, and sections of short items.
 // Every string is stored in both languages; saving stamps today's date as updatedAt.
+// Each item has a date (shown on the page and used by its timeline view) and an optional note.
 const emptyText = () => ({ en: '', kn: '' });
 const newId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
+
+// Items saved before dates existed take the page's last-updated date.
 const normalize = (data) => ({
     heading: { ...emptyText(), ...(data?.heading || {}) },
     intro: { ...emptyText(), ...(data?.intro || {}) },
@@ -16,16 +20,19 @@ const normalize = (data) => ({
         items: (Array.isArray(section.items) ? section.items : []).map((item) => ({
             id: item.id || newId('item'),
             text: { ...emptyText(), ...(item.text || {}) },
+            note: { ...emptyText(), ...(item.note || {}) },
             url: item.url || '',
+            date: DATE_RE.test(item.date || '') ? item.date.slice(0, 10)
+                : (DATE_RE.test(data?.updatedAt || '') ? data.updatedAt.slice(0, 10) : ''),
         })),
     })),
 });
 
-const todayIso = () => {
+function todayIso() {
     const d = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
+}
 
 const move = (list, idx, dir) => {
     const target = idx + dir;
@@ -68,7 +75,16 @@ const CmsNow = ({ data, onSave, saving }) => {
                 title: fill(s.title),
                 items: s.items
                     .filter((it) => (it.text.en || it.text.kn || '').trim())
-                    .map((it) => ({ id: it.id, text: fill(it.text), url: it.url.trim() })),
+                    .map((it) => {
+                        const note = (it.note.en || it.note.kn || '').trim() ? fill(it.note) : undefined;
+                        return {
+                            id: it.id,
+                            text: fill(it.text),
+                            ...(note ? { note } : {}),
+                            url: it.url.trim(),
+                            date: DATE_RE.test(it.date || '') ? it.date : todayIso(),
+                        };
+                    }),
             })),
         };
         setForm(cleaned);
@@ -157,6 +173,11 @@ const CmsNow = ({ data, onSave, saving }) => {
                                     placeholder={t('admin.now.itemTextPlaceholder')}
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, text: { ...it.text, [langTab]: e.target.value } }))} />
                             </div>
+                            <div className="cms-form-group" style={{ flex: '0 0 10.5rem' }}>
+                                <label className="cms-form-label">{t('admin.now.itemDate')}</label>
+                                <input type="date" className="cms-input" value={item.date}
+                                    onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, date: e.target.value }))} />
+                            </div>
                             <div className="cms-form-group" style={{ flex: 1 }}>
                                 <label className="cms-form-label">{t('admin.now.itemUrl')}</label>
                                 <input type="url" className="cms-input" value={item.url}
@@ -173,11 +194,17 @@ const CmsNow = ({ data, onSave, saving }) => {
                                 <button type="button" className="cms-btn cms-btn-sm cms-btn-danger" title={t('admin.now.remove')} aria-label={t('admin.now.remove')}
                                     onClick={() => updateSection(sIdx, (s) => ({ ...s, items: s.items.filter((_, i) => i !== iIdx) }))}>✕</button>
                             </div>
+                            <div className="cms-form-group cms-now-note">
+                                <label className="cms-form-label">{t('admin.now.itemNote')}</label>
+                                <textarea className="cms-input" rows={2} value={item.note[langTab] || ''}
+                                    placeholder={t('admin.now.itemNotePlaceholder')}
+                                    onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, note: { ...it.note, [langTab]: e.target.value } }))} />
+                            </div>
                         </div>
                     ))}
 
                     <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary"
-                        onClick={() => updateSection(sIdx, (s) => ({ ...s, items: [...s.items, { id: newId('item'), text: emptyText(), url: '' }] }))}>
+                        onClick={() => updateSection(sIdx, (s) => ({ ...s, items: [{ id: newId('item'), text: emptyText(), note: emptyText(), url: '', date: todayIso() }, ...s.items] }))}>
                         {t('admin.now.addItem')}
                     </button>
                 </div>

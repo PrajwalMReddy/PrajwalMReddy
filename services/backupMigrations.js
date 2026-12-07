@@ -19,7 +19,7 @@
 
 const { isLegacyPhotographyData, unifyLegacyPhotographyData } = require('../lib/photographyFormat');
 
-const BACKUP_FORMAT_VERSION = 3;
+const BACKUP_FORMAT_VERSION = 4;
 
 // Collections that no longer exist. Restoring them would bring back dead data.
 const RETIRED_COLLECTIONS = [
@@ -39,6 +39,7 @@ const STRING_ID_COLLECTIONS = new Set([
     'cms_experiences',
     'cms_home',
     'cms_konami',
+    'cms_now',
     'cms_photography',
     'cms_projects',
     'cms_quotes',
@@ -139,10 +140,37 @@ function migrateV2ToV3(backup) {
     return { ...backup, manifest: { ...(backup.manifest || {}), version: 3 }, collections };
 }
 
+/**
+ * Version 3 → 4: every item on the Collections page (cms_now) has a date, shown on the page
+ * and used by its timeline view. Items from before that take the page's updatedAt.
+ */
+function migrateV3ToV4(backup) {
+    const collections = { ...(backup.collections || {}) };
+    if (Array.isArray(collections.cms_now)) {
+        collections.cms_now = collections.cms_now.map((doc) => {
+            if (!doc || !Array.isArray(doc.sections)) return doc;
+            const fallback = typeof doc.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(doc.updatedAt)
+                ? doc.updatedAt.slice(0, 10)
+                : null;
+            return {
+                ...doc,
+                sections: doc.sections.map((section) => ({
+                    ...section,
+                    items: Array.isArray(section?.items)
+                        ? section.items.map((item) => (item && !item.date && fallback ? { ...item, date: fallback } : item))
+                        : section?.items,
+                })),
+            };
+        });
+    }
+    return { ...backup, manifest: { ...(backup.manifest || {}), version: 4 }, collections };
+}
+
 // MIGRATIONS[n] upgrades a backup from version n to version n + 1
 const MIGRATIONS = {
     1: migrateV1ToV2,
     2: migrateV2ToV3,
+    3: migrateV3ToV4,
 };
 
 /**

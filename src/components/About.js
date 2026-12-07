@@ -35,31 +35,70 @@ const About = ({showOnMainPage = false}) => {
                 </>
             )}
 
-            <ul id="contact-list">
-                {links.map((linkItem, idx) => (
-                    <li key={linkItem.id || idx} className="contact-element">
-                        {linkItem.label && <span>{linkItem.label}</span>}
-                        {linkItem.isLink && linkItem.url ? (
-                            linkItem.isInternal ? (
-                                <Link to={linkItem.url} className="contact-link">
-                                    {linkItem.text || linkItem.url}
-                                </Link>
+            {showOnMainPage ? (
+                <ul id="contact-list">
+                    {links.map((linkItem, idx) => (
+                        <li key={linkItem.id || idx} className="contact-element">
+                            {linkItem.label && <span>{linkItem.label}</span>}
+                            {linkItem.isLink && linkItem.url ? (
+                                linkItem.isInternal ? (
+                                    <Link to={linkItem.url} className="contact-link">
+                                        {linkItem.text || linkItem.url}
+                                    </Link>
+                                ) : (
+                                    <a
+                                        className="contact-link"
+                                        href={linkItem.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        {linkItem.text || linkItem.url}
+                                    </a>
+                                )
                             ) : (
-                                <a
-                                    className="contact-link"
-                                    href={linkItem.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    {linkItem.text || linkItem.url}
-                                </a>
-                            )
-                        ) : (
-                            <span>{linkItem.text}</span>
-                        )}
-                    </li>
-                ))}
-            </ul>
+                                <span>{linkItem.text}</span>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                // About page: each link is a card, the label above as a caption and the value below.
+                <ul id="contact-list" className="contact-cards">
+                    {links.map((linkItem, idx) => {
+                        const caption = (linkItem.label || '').replace(/[:：]\s*$/, '').trim();
+                        const isLink = linkItem.isLink && linkItem.url;
+                        const body = (
+                            <>
+                                {caption && <span className="contact-card-label">{caption}</span>}
+                                <span className="contact-card-value">{linkItem.text || linkItem.url}</span>
+                                {isLink && (
+                                    <span className="contact-card-arrow" aria-hidden="true">
+                                        {linkItem.isInternal ? '→' : '↗'}
+                                    </span>
+                                )}
+                            </>
+                        );
+                        return (
+                            <li key={linkItem.id || idx} className="contact-element contact-card">
+                                {!isLink ? (
+                                    <div className="contact-card-inner">{body}</div>
+                                ) : linkItem.isInternal ? (
+                                    <Link to={linkItem.url} className="contact-card-inner contact-card-link">{body}</Link>
+                                ) : (
+                                    <a
+                                        className="contact-card-inner contact-card-link"
+                                        href={linkItem.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        {body}
+                                    </a>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
 
             {notice && <p id="notice" className="contact-notice">{notice}</p>}
         </div>

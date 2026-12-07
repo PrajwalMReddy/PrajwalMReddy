@@ -376,9 +376,12 @@ try {
         assert.match(await toolError('update_cms_content', { type: 'konami', data: {} }), /array/);
         const now = await tool('get_cms_content', { type: 'now' });
         assert.deepStrictEqual(now.sections.map((s) => s.id), ['reading']);
-        now.sections[0].items = [{ id: 'r1', text: { en: 'A book', kn: 'ಒಂದು ಹೊತ್ತಿಗೆ' }, url: '' }];
+        now.sections[0].items = [{ id: 'r1', text: { en: 'A book', kn: 'ಒಂದು ಹೊತ್ತಿಗೆ' }, url: '', date: '2026-12-06', note: { en: 'Good', kn: 'ಚೆನ್ನಾಗಿದೆ' } }];
         await tool('update_cms_content', { type: 'now', data: now });
-        assert.strictEqual((await tool('get_cms_content', { type: 'now' })).sections[0].items[0].id, 'r1');
+        const savedItem = (await tool('get_cms_content', { type: 'now' })).sections[0].items[0];
+        assert.strictEqual(savedItem.id, 'r1');
+        assert.strictEqual(savedItem.date, '2026-12-06');
+        assert.strictEqual(savedItem.note.en, 'Good');
     });
 
     await test('site pages: admin pages only for admins, external posts left out', async () => {

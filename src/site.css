@@ -1275,3 +1275,273 @@ body.dark-mode #app-root .footer-logo {
 #app-root .now-item a:hover {
     text-decoration-color: currentColor;
 }
+
+/* Collections: view toggle, kind filters, dates, notes, timeline */
+
+#app-root .now-sections { margin-top: 1.75rem; }
+
+#app-root .now-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+    margin-top: 2rem;
+}
+
+#app-root .now-view-toggle {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid var(--g-line);
+    border-radius: 999px;
+    background: var(--g-raised);
+}
+
+#app-root :is(.now-view-btn, .now-chip) {
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1.2;
+    cursor: pointer;
+    color: var(--g-mute);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: 0.4rem 0.95rem;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#app-root .now-view-btn.active {
+    background: var(--g-laterite);
+    color: #FBF8F0;
+}
+
+#app-root .now-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+#app-root .now-chip {
+    border-color: var(--g-line);
+    padding: 0.3rem 0.8rem;
+}
+
+#app-root .now-chip.active {
+    border-color: var(--g-brass);
+    background: color-mix(in srgb, var(--g-brass) 16%, transparent);
+    color: var(--g-ink);
+}
+
+#app-root :is(.now-view-btn, .now-chip):not(.active):hover { color: var(--g-ink); }
+
+#app-root :is(.now-view-btn, .now-chip):focus-visible {
+    outline: 2px solid var(--g-brass);
+    outline-offset: 2px;
+}
+
+#app-root .now-item-main {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+#app-root .now-item-text { min-width: 0; overflow-wrap: anywhere; }
+
+#app-root :is(.now-item-date, .now-entry-meta) {
+    flex: none;
+    font-size: 0.82rem;
+    color: var(--g-mute);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#app-root .now-item-note {
+    margin: 0.25rem 0 0;
+    font-size: 0.93rem;
+    line-height: 1.5;
+    color: var(--g-mute);
+    text-align: left;
+}
+
+#app-root :is(.now-timeline, .now-month-list) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+#app-root .now-timeline {
+    max-width: 720px;
+    margin: 1.75rem 0 1rem;
+}
+
+#app-root .now-month + .now-month { margin-top: 1.75rem; }
+
+#app-root .now-month-title {
+    font-size: clamp(1.1rem, 1.7vw, 1.3rem);
+    font-weight: 600;
+    color: var(--g-ink);
+    margin: 0 0 0.6rem;
+}
+
+#app-root .now-month-list {
+    border-left: 2px solid var(--g-line);
+    margin-left: 0.4rem;
+}
+
+#app-root .now-entry {
+    position: relative;
+    padding: 0.15rem 0 1.1rem 1.4rem;
+    color: var(--g-ink);
+    line-height: 1.5;
+}
+
+#app-root .now-entry::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 0.42rem;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--g-bg);
+    border: 2px solid var(--g-laterite);
+    box-sizing: border-box;
+}
+
+#app-root .now-entry:last-child { padding-bottom: 0.25rem; }
+
+#app-root .now-entry-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: baseline;
+    margin-bottom: 0.15rem;
+}
+
+#app-root .now-entry-kind {
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--g-brass);
+}
+
+#app-root .now-entry-text { overflow-wrap: anywhere; }
+
+#app-root .now-entry a {
+    color: var(--g-link);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--g-link) 40%, transparent);
+    text-underline-offset: 3px;
+}
+
+#app-root .now-entry a:hover { text-decoration-color: currentColor; }
+
+/* ---------- About page: link cards ---------- */
+
+#app-root main #contact-list.contact-cards {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: 0.9rem;
+    max-width: 860px;
+    margin: 0.25rem 0 0 !important;
+    padding: 0 !important;
+    list-style: none;
+    align-items: stretch !important;
+}
+
+#app-root .contact-cards .contact-card {
+    margin: 0 !important;
+    min-width: 0;
+}
+
+#app-root .contact-card-inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 1rem 2.6rem 1.05rem 1.15rem;
+    background: var(--g-raised);
+    border: 1px solid var(--g-line);
+    border-left: 3px solid var(--g-brass);
+    border-radius: 10px;
+    color: var(--g-ink);
+    text-decoration: none !important;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+#app-root .contact-card-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--g-mute);
+}
+
+#app-root .contact-card-value {
+    font-size: 1.08rem;
+    line-height: 1.4;
+    color: var(--g-ink);
+    overflow-wrap: anywhere;
+}
+
+#app-root .contact-card-link .contact-card-value {
+    color: var(--g-link);
+}
+
+#app-root .contact-card-arrow {
+    position: absolute;
+    top: 0.95rem;
+    right: 1rem;
+    font-size: 1.05rem;
+    color: var(--g-mute);
+    transition: transform 0.18s ease, color 0.18s ease;
+}
+
+#app-root .contact-card-link:hover,
+#app-root .contact-card-link:focus-visible {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--g-laterite) 45%, var(--g-line));
+    border-left-color: var(--g-laterite);
+    box-shadow: 0 6px 18px -10px color-mix(in srgb, var(--g-ink) 45%, transparent);
+    outline: none;
+}
+
+#app-root .contact-card-link:hover .contact-card-value,
+#app-root .contact-card-link:focus-visible .contact-card-value {
+    color: var(--g-laterite);
+}
+
+#app-root .contact-card-link:hover .contact-card-arrow,
+#app-root .contact-card-link:focus-visible .contact-card-arrow {
+    color: var(--g-laterite);
+    transform: translate(2px, -2px);
+}
+
+#app-root #contact-section:has(.contact-cards) .contact-subheading {
+    margin-top: 2rem !important;
+}
+
+#app-root #contact-section:has(.contact-cards) .contact-notice {
+    max-width: 860px;
+    box-sizing: border-box;
+    margin-top: 1.6rem !important;
+    padding: 0.9rem 1.15rem !important;
+    border-left: 3px solid var(--g-laterite);
+    background: color-mix(in srgb, var(--g-laterite) 7%, transparent);
+    border-radius: 0 8px 8px 0;
+}
+
+#app-root #contact-section:has(.contact-cards) .contact-intro {
+    max-width: 680px;
+    font-size: 1.15rem;
+    line-height: 1.65;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #app-root .contact-card-inner,
+    #app-root .contact-card-arrow { transition: none; }
+    #app-root .contact-card-link:hover { transform: none; }
+}
