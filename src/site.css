@@ -1192,3 +1192,8 @@ body.dark-mode #app-root .footer-logo {
     from { opacity: 0.2; }
     to { opacity: 1; }
 }
+
+/* Right-to-left entries stay where the line always is */
+#app-root #home .home-text[dir="rtl"] {
+    text-align: left !important;
+}

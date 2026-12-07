@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'site',
+        en: 'The name easter egg now runs through 25 languages in one fixed order on both the English and Kannada sites, and translates “I’m” along with the name (Kannada, Telugu, Tamil, Malayalam, Hindi, Marathi, Gujarati, Punjabi, Bengali, Odia, Urdu, Sinhala, Javanese, Thai, Chinese, Japanese, Korean, Russian, Greek, Arabic, Hebrew, Spanish, French and German). Right-to-left lines stay in place.',
+        kn: 'ಹೆಸರಿನ ಗುಟ್ಟು ಈಗ ೨೫ ನುಡಿಗಳನ್ನು ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ಸುತ್ತುತ್ತದೆ, ಜಾಲತಾಣದ ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ; ಹೆಸರಿನ ಜೊತೆಗೆ “ನಾನು” ಕೂಡ ಆಯಾ ನುಡಿಗೆ ಬದಲಾಗುತ್ತದೆ. ಬಲದಿಂದ ಎಡಕ್ಕೆ ಬರೆಯುವ ನುಡಿಗಳೂ ಅದೇ ಜಾಗದಲ್ಲಿ ಉಳಿಯುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'site',
         en: 'A new easter egg on the home page: click the name next to “I’m” and it steps through other scripts (Kannada, IPA, Latin, Telugu, Devanagari, Tamil, Malayalam and Javanese), in both English and Kannada.',
         kn: 'ಮನೆಪುಟದಲ್ಲಿ ಹೊಸ ಗುಟ್ಟು: “ನಾನು” ಪಕ್ಕದ ಹೆಸರನ್ನು ಒತ್ತಿದರೆ ಅದು ಒಂದರ ಮೇಲೊಂದರಂತೆ ಬೇರೆ ಬೇರೆ ಲಿಪಿಗಳಲ್ಲಿ (ಕನ್ನಡ, ತೆಲುಗು, ದೇವನಾಗರಿ, ತಮಿಳು, ಮಲಯಾಳ, ಜಾವಾ ಮತ್ತು ಇತರವು) ಮೂಡುತ್ತದೆ, ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ.',
     },

@@ -9,25 +9,42 @@ import {colorStopsDark, colorStopsLight, getInterpolatedColorAtPercent, isDarkMo
 import ExperienceCard from './ExperienceCard';
 import {chunkArray, getImage} from '../utils/componentUtils';
 
-// Your name in other scripts; clicking the name on the home page steps through them.
-const NAME_SCRIPTS = [
-    {text: 'ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ', lang: 'kn'},
-    {text: '[ˈprɐ.dʒʋəl ˈrɛ.ɖːi]', lang: 'und-fonipa'},
-    {text: 'Prajwal Reddy', lang: 'en'},
-    {text: 'ప్రజ్వల్ రెడ్డి', lang: 'te'},
-    {text: 'प्रज्वल रेड्डी', lang: 'hi'},
-    {text: 'பிரஜ்வல் ரெட்டி', lang: 'ta'},
-    {text: 'പ്രജ്വൽ റെഡ്ഡി', lang: 'ml'},
-    {text: 'ꦥꦿꦗ꧀ꦮꦭ ꦫꦺꦝ꧀ꦝꦶ', lang: 'jv'},
+// "I'm Prajwal Reddy" in other languages and scripts. Clicking the line on the home page
+// steps through them in this order, whichever language the site is in.
+const NAME_CYCLE = [
+    {lang: 'en', lead: "I'm ", name: '[ˈprɐ.dʒʋəl ˈrɛ.ɖːi]'},
+    {lang: 'kn', lead: 'ನಾನು ', name: 'ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ'},
+    {lang: 'te', lead: 'నేను ', name: 'ప్రజ్వల్ రెడ్డి'},
+    {lang: 'ta', lead: 'நான் ', name: 'பிரஜ்வல் ரெட்டி'},
+    {lang: 'ml', lead: 'ഞാൻ ', name: 'പ്രജ്വൽ റെഡ്ഡി'},
+    {lang: 'hi', lead: 'मैं ', name: 'प्रज्वल रेड्डी', trail: ' हूँ'},
+    {lang: 'mr', lead: 'मी ', name: 'प्रज्वल रेड्डी', trail: ' आहे'},
+    {lang: 'gu', lead: 'હું ', name: 'પ્રજ્વલ રેડ્ડી', trail: ' છું'},
+    {lang: 'pa', lead: 'ਮੈਂ ', name: 'ਪ੍ਰਜਵਲ ਰੈੱਡੀ', trail: ' ਹਾਂ'},
+    {lang: 'bn', lead: 'আমি ', name: 'প্রজ্বল রেড্ডি'},
+    {lang: 'or', lead: 'ମୁଁ ', name: 'ପ୍ରଜ୍ୱଳ ରେଡ୍ଡି'},
+    {lang: 'ur', dir: 'rtl', lead: 'میں ', name: 'پرجول ریڈی', trail: ' ہوں'},
+    {lang: 'si', lead: 'මම ', name: 'ප්‍රජ්වල් රෙඩ්ඩි'},
+    {lang: 'jv', lead: 'ꦄꦏꦸ ', name: 'ꦥꦿꦗ꧀ꦮꦭ ꦫꦺꦝ꧀ꦝꦶ'},
+    {lang: 'th', lead: 'ผมชื่อ', name: 'ปรัชวัล เรดดี'},
+    {lang: 'zh', lead: '我是', name: '普拉杰瓦尔·雷迪'},
+    {lang: 'ja', lead: '私は', name: 'プラジュワル・レッディ', trail: 'です'},
+    {lang: 'ko', lead: '저는 ', name: '프라즈왈 레디', trail: '입니다'},
+    {lang: 'ru', lead: 'Я — ', name: 'Праджвал Редди'},
+    {lang: 'el', lead: 'Είμαι ο ', name: 'Πράτζβαλ Ρέντι'},
+    {lang: 'ar', dir: 'rtl', lead: 'أنا ', name: 'براجوال ريدي'},
+    {lang: 'he', dir: 'rtl', lead: 'אני ', name: 'פרג׳וואל רדי'},
+    {lang: 'es', lead: 'Soy ', name: 'Prajwal Reddy'},
+    {lang: 'fr', lead: 'Je suis ', name: 'Prajwal Reddy'},
+    {lang: 'de', lead: 'Ich bin ', name: 'Prajwal Reddy'},
 ];
 
 const Home = () => {
-    const {t, projects, experiences, homeContent} = useContent();
+    const {t, projects, experiences, homeContent, language} = useContent();
     const [isCycling, setIsCycling] = useState(false);
     const [lastColor, setLastColor] = useState('');
     const [lastPct, setLastPct] = useState(0);
     const headingRef = useRef(null);
-    const [scriptIdx, setScriptIdx] = useState(-1);
     const hoverStartRef = useRef(null);
 
     const handleHeadingMouseEnter = () => {
@@ -61,15 +78,17 @@ const Home = () => {
         console.log(t('plane'));
     }, [t]);
 
-    // "I'm [name]" / "ನಾನು [name]": the part after the first space is the name.
+    // The site's own line ("I'm …" / "ನಾನು …", editable in the CMS) stands in for its
+    // language's entry, and the cycle starts there.
     const intro = homeContent?.intro || t('homeIntro') || '';
     const introSpace = intro.indexOf(' ');
-    const introLead = introSpace >= 0 ? intro.slice(0, introSpace + 1) : '';
-    const introName = introSpace >= 0 ? intro.slice(introSpace + 1) : intro;
-    const nameCycle = [{text: introName}, ...NAME_SCRIPTS.filter(s => s.text !== introName)];
-    const shownName = scriptIdx < 0 ? nameCycle[0] : nameCycle[scriptIdx % nameCycle.length];
-    useEffect(() => setScriptIdx(-1), [intro]);
-    const nextScript = () => setScriptIdx(i => ((i < 0 ? 0 : i) + 1) % nameCycle.length);
+    const homeIdx = Math.max(0, NAME_CYCLE.findIndex(e => e.lang === language));
+    const [scriptIdx, setScriptIdx] = useState(homeIdx);
+    useEffect(() => setScriptIdx(homeIdx), [homeIdx, intro]);
+    const shown = scriptIdx === homeIdx
+        ? {...NAME_CYCLE[homeIdx], lead: introSpace >= 0 ? intro.slice(0, introSpace + 1) : '', name: introSpace >= 0 ? intro.slice(introSpace + 1) : intro, trail: ''}
+        : NAME_CYCLE[scriptIdx];
+    const nextScript = () => setScriptIdx(i => (i + 1) % NAME_CYCLE.length);
 
     const featuredProjectCards = projects.filter(project => Boolean(project.featured));
     const featuredExperienceCards = experiences.filter(exp => Boolean(exp.featured));
@@ -96,12 +115,10 @@ const Home = () => {
                         {homeContent?.title || t('homeTitle')}
                     </h1>
                     <div id="home-info">
-                        <p className="home-text">
-                            {introLead}
+                        <p className="home-text" lang={shown.lang} dir={shown.dir || 'ltr'}>
                             <span
                                 key={scriptIdx}
                                 className="home-name-cycle"
-                                lang={shownName.lang}
                                 role="button"
                                 tabIndex={0}
                                 onClick={nextScript}
@@ -112,7 +129,7 @@ const Home = () => {
                                     }
                                 }}
                             >
-                                {shownName.text}
+                                {shown.lead}{shown.name}{shown.trail}
                             </span>
                         </p>
                         <p className="home-text">{homeContent?.subtitle || t('homeSubtitle')}</p>
