@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-07',
         area: 'cms',
+        en: 'The Collections editor has more room again: each item has space above and below, the remove button sits right after the link, and the note is a quiet “↳” line under the item that only shows a border when you point at it or type in it. An archived item’s badge sits beside its note.',
+        kn: 'ಸಂಗ್ರಹಗಳ ಸಂಪಾದಕದಲ್ಲಿ ಮತ್ತೆ ಹೆಚ್ಚು ಜಾಗವಿದೆ: ಪ್ರತಿಯೊಂದು ಅಂಶದ ಮೇಲೆ ಕೆಳಗೆ ಜಾಗವಿದೆ, ತೆಗೆಯುವ ಗುಂಡಿ ಕೊಂಡಿಯ ಪಕ್ಕದಲ್ಲೇ ಇದೆ, ಮತ್ತು ಟಿಪ್ಪಣಿ ಅಂಶದ ಕೆಳಗಿನ ಸದ್ದಿಲ್ಲದ “↳” ಸಾಲು; ಅದರ ಮೇಲೆ ಮೌಸ್ ಇಟ್ಟಾಗ ಅತವಾ ಬರೆಯುವಾಗ ಮಾತ್ರ ಗೆರೆ ಕಾಣುತ್ತದೆ. ಹಿಂದಿನ ಅಂಶದ ಗುರುತು ಅದರ ಟಿಪ್ಪಣಿಯ ಪಕ್ಕದಲ್ಲಿದೆ.',
+    },
+    {
+        date: '2026-12-07',
+        area: 'cms',
         en: 'The Collections editor is more compact: the field names show once at the top of each section, each item is one row (what it is, date, link, remove) with its note on a single line under it that grows as you type, and the section title sits on one line with its buttons.',
         kn: 'ಸಂಗ್ರಹಗಳ ಸಂಪಾದಕ ಈಗ ಒತ್ತಾಗಿದೆ: ಪ್ರತಿ ಬಾಗದ ಮೇಲೆ ಒಮ್ಮೆ ಮಾತ್ರ ಹೆಸರುಗಳು ಕಾಣುತ್ತವೆ, ಪ್ರತಿಯೊಂದು ಅಂಶ ಒಂದೇ ಸಾಲು (ಏನು, ದಿನಾಂಕ, ಕೊಂಡಿ, ತೆಗೆಯಿರಿ), ಅದರ ಕೆಳಗೆ ಟಿಪ್ಪಣಿ ಒಂದು ಸಾಲಿನಲ್ಲಿ, ಬರೆದಂತೆ ಉದ್ದವಾಗುತ್ತದೆ; ಬಾಗದ ತಲೆಬರಹ ಅದರ ಗುಂಡಿಗಳೊಂದಿಗೆ ಒಂದೇ ಸಾಲಿನಲ್ಲಿದೆ.',
     },

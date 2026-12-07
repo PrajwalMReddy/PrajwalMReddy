@@ -179,6 +179,7 @@ const CmsNow = ({ data, onSave, saving }) => {
                             <span>{t('admin.now.itemText')}</span>
                             <span>{t('admin.now.itemDate')}</span>
                             <span>{t('admin.now.itemUrl')}</span>
+                            <span/>
                         </div>
                     )}
 
@@ -201,13 +202,13 @@ const CmsNow = ({ data, onSave, saving }) => {
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, url: e.target.value }))} />
                             </div>
                             <div className="cms-now-actions">
-                                {past && (
-                                    <span className="cms-now-past" title={t('admin.now.pastHint')}>{t('admin.now.past')}</span>
-                                )}
                                 <button type="button" className="cms-btn cms-btn-sm cms-btn-danger" title={t('admin.now.remove')} aria-label={t('admin.now.remove')}
                                     onClick={() => updateSection(sIdx, (s) => ({ ...s, items: s.items.filter((_, i) => i !== iIdx) }))}>✕</button>
                             </div>
                             <div className="cms-form-group cms-now-note">
+                                {past && (
+                                    <span className="cms-now-past" title={t('admin.now.pastHint')}>{t('admin.now.past')}</span>
+                                )}
                                 <textarea className="cms-input" rows={1} value={item.note?.[langTab] || ''}
                                     placeholder={t('admin.now.itemNote')} aria-label={t('admin.now.itemNote')}
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, note: { ...emptyText(), ...it.note, [langTab]: e.target.value } }))} />

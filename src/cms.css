@@ -1555,57 +1555,92 @@ body.dark-mode .cms-section-item {
     min-height: 2.6rem;
 }
 
-/* Collections editor, compact: column labels once per section, one row per item
-   (what / date / link / remove) with its note on a single growing line beneath. */
-.cms-now-section-head { margin-bottom: 0.5rem; align-items: center; }
-.cms-now-section-head .cms-now-section-title { font-weight: 600; }
+/* Collections editor: column names once per section, then one row per item
+   (what / date / link / remove) with its note as a light dashed line beneath. */
+.cms-now-section-head { margin-bottom: 1rem; align-items: center; }
+.cms-now-section-head .cms-now-section-title { font-weight: 600; font-size: 1rem; }
 
 .cms-now-cols,
 .cms-now-item {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) 9.5rem minmax(0, 1fr) 7rem;
-    column-gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr) 10rem minmax(0, 0.6fr) 2.25rem;
+    column-gap: 0.75rem;
     align-items: center;
 }
 
 .cms-now-cols {
-    padding: 0 0 0.25rem;
+    padding: 0 0 0.4rem;
+    border-bottom: 1px solid var(--ui-border);
     font-size: 0.72rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--ui-text-muted);
 }
 
 .cms-now-item {
-    row-gap: 0.3rem;
-    padding: 0.4rem 0;
+    row-gap: 0.45rem;
+    padding: 0.85rem 0;
+    border-top: 0;
+    border-bottom: 1px solid var(--ui-border);
 }
 
 .cms-now-item .cms-form-group { margin: 0; min-width: 0; }
 
-.cms-now-item .cms-input {
-    padding: 0.35rem 0.6rem;
-    font-size: 0.9rem;
-    min-height: 0;
-}
+.cms-now-item .cms-input { padding: 0.5rem 0.7rem; font-size: 0.92rem; }
 
 .cms-now-item .cms-now-actions { justify-content: flex-end; padding: 0; }
 
-.cms-now-item .cms-now-note { grid-column: 1 / 4; }
+.cms-now-item .cms-now-actions .cms-btn { width: 2.25rem; height: 2.25rem; padding: 0; justify-content: center; }
+
+.cms-now-item .cms-now-note {
+    grid-column: 1 / 4;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.cms-now-item .cms-now-note::before {
+    content: '↳';
+    color: var(--ui-text-muted);
+    padding-left: 0.6rem;
+}
 
 .cms-now-item .cms-now-note textarea {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
     min-height: 0;
     field-sizing: content;
     resize: none;
-    color: var(--ui-text-muted);
+    padding: 0.3rem 0.5rem;
+    font-size: 0.88rem;
+    background: transparent !important;
+    border: 1px dashed transparent !important;
+    box-shadow: none !important;
 }
 
-.cms-now-item:last-of-type { margin-bottom: 0.6rem; }
+.cms-now-item .cms-now-note textarea:hover { border-color: var(--ui-border) !important; }
+
+.cms-now-item .cms-now-note textarea:focus {
+    border-style: solid !important;
+    border-color: var(--ui-border-strong, var(--ui-border)) !important;
+    background: var(--ui-input-bg) !important;
+}
+
+.cms-now-item .cms-now-past { margin: 0; font-size: 0.8rem; }
+
+.cms-now-item:last-of-type { margin-bottom: 1rem; }
 
 @media (max-width: 720px) {
     .cms-now-cols { display: none; }
-    .cms-now-item { grid-template-columns: minmax(0, 1fr) auto; }
-    .cms-now-item > .cms-form-group:first-child,
+    .cms-now-item { grid-template-columns: minmax(0, 1fr) 2.25rem; }
+    .cms-now-item > .cms-form-group:first-child { grid-column: 1; }
+    .cms-now-item > .cms-form-group:nth-child(2),
+    .cms-now-item > .cms-form-group:nth-child(3),
     .cms-now-item .cms-now-note { grid-column: 1 / -1; }
+    .cms-now-item .cms-now-actions { grid-column: 2; grid-row: 1; }
 }
