@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-07
+    {
+        date: '2026-12-07',
+        area: 'site',
+        en: 'Collections has a calmer header: the kinds are plain text tabs on one line, with a small Sections | Timeline switch at the right, in place of the buttons and chips.',
+        kn: 'ಸಂಗ್ರಹಗಳ ಮೇಲ್ಬಾಗ ಈಗ ಸರಳವಾಗಿದೆ: ಗುಂಡಿಗಳ ಬದಲು ಬಗೆಗಳು ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ಬರಹವಾಗಿ ಕಾಣುತ್ತವೆ, ಬಲಬದಿಯಲ್ಲಿ ಬಾಗಗಳಾಗಿ | ಕಾಲರೇಕೆ ಎಂಬ ಸಣ್ಣ ಆಯ್ಕೆ ಇದೆ.',
+    },
     // 2026-12-06
     {
         date: '2026-12-06',

@@ -1280,62 +1280,89 @@ body.dark-mode #app-root .footer-logo {
 
 #app-root .now-sections { margin-top: 1.75rem; }
 
+/* One quiet row of text: kinds on the left, the view switch on the right */
 #app-root .now-toolbar {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.75rem 1.25rem;
-    margin-top: 2rem;
-}
-
-#app-root .now-view-toggle {
-    display: inline-flex;
-    padding: 3px;
-    border: 1px solid var(--g-line);
-    border-radius: 999px;
-    background: var(--g-raised);
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-top: 2.25rem;
+    border-bottom: 1px solid var(--g-line);
 }
 
 #app-root :is(.now-view-btn, .now-chip) {
     font: inherit;
-    font-size: 0.9rem;
-    line-height: 1.2;
+    line-height: 1.3;
     cursor: pointer;
     color: var(--g-mute);
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    padding: 0.4rem 0.95rem;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-#app-root .now-view-btn.active {
-    background: var(--g-laterite);
-    color: #FBF8F0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    transition: color 0.15s ease, border-color 0.15s ease;
 }
 
 #app-root .now-filters {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 0 1.5rem;
 }
 
 #app-root .now-chip {
-    border-color: var(--g-line);
-    padding: 0.3rem 0.8rem;
+    font-size: 1rem;
+    padding: 0.55rem 0;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
 }
 
 #app-root .now-chip.active {
-    border-color: var(--g-brass);
-    background: color-mix(in srgb, var(--g-brass) 16%, transparent);
     color: var(--g-ink);
+    border-bottom-color: var(--g-laterite);
+}
+
+#app-root .now-view-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding-bottom: 0.6rem;
+    margin-left: auto;
+}
+
+#app-root .now-view-btn {
+    font-size: 0.9rem;
+}
+
+/* On narrow screens the view switch goes above, so the kind tabs stay on the line */
+@media (max-width: 600px) {
+    #app-root .now-view-toggle {
+        order: -1;
+        width: 100%;
+        justify-content: flex-end;
+        padding-bottom: 0.25rem;
+    }
+}
+
+#app-root .now-view-btn + .now-view-btn::before {
+    content: "";
+    display: inline-block;
+    width: 1px;
+    height: 0.85em;
+    margin-right: 0.65rem;
+    vertical-align: -0.05em;
+    background: var(--g-line);
+}
+
+#app-root .now-view-btn.active {
+    color: var(--g-ink);
+    font-weight: 600;
 }
 
 #app-root :is(.now-view-btn, .now-chip):not(.active):hover { color: var(--g-ink); }
 
 #app-root :is(.now-view-btn, .now-chip):focus-visible {
     outline: 2px solid var(--g-brass);
-    outline-offset: 2px;
+    outline-offset: 3px;
 }
 
 /* At most two sections side by side; one column when there isn't room */

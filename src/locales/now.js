@@ -5,10 +5,10 @@ export const now = {
         nowUpdated: "Last updated {date}",
         nowEmpty: "Nothing here yet. Check back soon.",
         nowViewLabel: "View",
-        nowViewSections: "By section",
+        nowViewSections: "Sections",
         nowViewTimeline: "Timeline",
         nowFilterLabel: "Show",
-        nowFilterAll: "Everything",
+        nowFilterAll: "All",
     },
     kn: {
         nowTitle: "ಸಂಗ್ರಹಗಳು",

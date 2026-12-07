@@ -6,7 +6,7 @@ import {useContent} from '../utils/ContentContext';
 
 // /collections: interesting things I've come across, edited in Admin → CMS → Collections (stored as "now").
 // Two views of the same items: grouped by section (the default) or as a timeline by month.
-// Each section doubles as a kind, so the chips above filter either view.
+// Each section doubles as a kind, so the tabs above filter either view; the view switch sits at the row's right.
 // The view and filter live in the address (?view=timeline&kind=<section id>) so a view can be shared.
 const pick = (field, language) => {
     if (!field) return '';
@@ -120,19 +120,6 @@ const Now = () => {
                 ) : (
                     <>
                         <div className="now-toolbar">
-                            <div className="now-view-toggle" role="group" aria-label={t('nowViewLabel')}>
-                                {['sections', 'timeline'].map((v) => (
-                                    <button
-                                        key={v}
-                                        type="button"
-                                        className={`now-view-btn${view === v ? ' active' : ''}`}
-                                        aria-pressed={view === v}
-                                        onClick={() => setParam('view', v, 'sections')}
-                                    >
-                                        {v === 'sections' ? t('nowViewSections') : t('nowViewTimeline')}
-                                    </button>
-                                ))}
-                            </div>
                             {sections.length > 1 && (
                                 <div className="now-filters" role="group" aria-label={t('nowFilterLabel')}>
                                     {[{id: 'all'}, ...sections].map((s) => (
@@ -148,6 +135,19 @@ const Now = () => {
                                     ))}
                                 </div>
                             )}
+                            <div className="now-view-toggle" role="group" aria-label={t('nowViewLabel')}>
+                                {['sections', 'timeline'].map((v) => (
+                                    <button
+                                        key={v}
+                                        type="button"
+                                        className={`now-view-btn${view === v ? ' active' : ''}`}
+                                        aria-pressed={view === v}
+                                        onClick={() => setParam('view', v, 'sections')}
+                                    >
+                                        {v === 'sections' ? t('nowViewSections') : t('nowViewTimeline')}
+                                    </button>
+                                ))}
+                            </div>
                         </div>
 
                         {view === 'sections' ? (
