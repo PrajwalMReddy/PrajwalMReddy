@@ -9,6 +9,9 @@ const newId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 
+// Items are kept newest first by date; there is no manual order.
+const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '');
+
 // Items saved before dates existed take the page's last-updated date.
 const normalize = (data) => ({
     heading: { ...emptyText(), ...(data?.heading || {}) },
@@ -24,7 +27,7 @@ const normalize = (data) => ({
             url: item.url || '',
             date: DATE_RE.test(item.date || '') ? item.date.slice(0, 10)
                 : (DATE_RE.test(data?.updatedAt || '') ? data.updatedAt.slice(0, 10) : ''),
-        })),
+        })).sort(byDateDesc),
     })),
 });
 
@@ -84,7 +87,8 @@ const CmsNow = ({ data, onSave, saving }) => {
                             url: it.url.trim(),
                             date: DATE_RE.test(it.date || '') ? it.date : todayIso(),
                         };
-                    }),
+                    })
+                    .sort(byDateDesc),
             })),
         };
         setForm(normalize(cleaned));
@@ -185,12 +189,6 @@ const CmsNow = ({ data, onSave, saving }) => {
                                     onChange={(e) => updateItem(sIdx, iIdx, (it) => ({ ...it, url: e.target.value }))} />
                             </div>
                             <div className="cms-now-actions">
-                                <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary" title={t('admin.now.moveUp')} aria-label={t('admin.now.moveUp')}
-                                    disabled={iIdx === 0}
-                                    onClick={() => updateSection(sIdx, (s) => ({ ...s, items: move(s.items, iIdx, -1) }))}>↑</button>
-                                <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary" title={t('admin.now.moveDown')} aria-label={t('admin.now.moveDown')}
-                                    disabled={iIdx === section.items.length - 1}
-                                    onClick={() => updateSection(sIdx, (s) => ({ ...s, items: move(s.items, iIdx, 1) }))}>↓</button>
                                 <button type="button" className="cms-btn cms-btn-sm cms-btn-danger" title={t('admin.now.remove')} aria-label={t('admin.now.remove')}
                                     onClick={() => updateSection(sIdx, (s) => ({ ...s, items: s.items.filter((_, i) => i !== iIdx) }))}>✕</button>
                             </div>

@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-06',
         area: 'admin',
+        en: 'In the CMS Collections tab, items no longer have up and down arrows: each section lists them newest first by date.',
+        kn: 'ಒಳವಿಶಯದ ಸಂಗ್ರಹಗಳ ಬಾಗದಲ್ಲಿ ಅಂಶಗಳಿಗೆ ಇನ್ನು ಮೇಲೆ ಕೆಳಗೆ ಸರಿಸುವ ಗುಂಡಿಗಳಿಲ್ಲ: ಪ್ರತಿ ಬಾಗವೂ ಅವನ್ನು ದಿನಾಂಕದ ಪ್ರಕಾರ ಹೊಸದರಿಂದ ಹಳೆಯದಕ್ಕೆ ತೋರಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-06',
+        area: 'admin',
         en: 'Fixed: saving the Collections tab in the CMS no longer crashes the page when an item has no note.',
         kn: 'ಸರಿಪಡಿಸಲಾಗಿದೆ: ಒಳವಿಶಯದಲ್ಲಿ ಸಂಗ್ರಹಗಳ ಬಾಗವನ್ನು ಉಳಿಸಿದಾಗ, ಟಿಪ್ಪಣಿ ಇಲ್ಲದ ಅಂಶವಿದ್ದರೆ ಪುಟ ಇನ್ನು ಮುರಿಯುವುದಿಲ್ಲ.',
     },
