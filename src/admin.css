@@ -1703,7 +1703,7 @@ body.dark-mode .admin-note-list-item p {
 .admin-note-folder-chip:hover,
 .admin-note-folder-chip.is-open {
     border-color: var(--secondary-color, #2F6B6E);
-    background: #fdfefe;
+    background: #FAF6EC;
     box-shadow: 0 2px 6px rgba(38, 74, 110, 0.14);
 }
 
@@ -7106,7 +7106,7 @@ body.dark-mode .admin-stat-card.negative .admin-stat-value {
     gap: 1rem;
     padding: 0.95rem 1.35rem;
     border-bottom: 1px solid var(--ui-border);
-    background: #fafbfc;
+    background: #FAF6EC;
     flex-wrap: wrap;
 }
 
@@ -7231,7 +7231,7 @@ body.dark-mode .admin-stat-card.negative .admin-stat-value {
 }
 
 .admin-table th {
-    background-color: #fafbfc;
+    background-color: #FAF6EC;
     font-weight: 600;
     color: #63787A;
     font-size: 0.75rem;
