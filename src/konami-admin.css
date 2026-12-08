@@ -452,21 +452,6 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     text-align: center;
 }
 
-.konami-toast {
-    position: fixed;
-    bottom: 24px;
-    right: 24px;
-    background: #1B3133;
-    color: #ffffff;
-    padding: 12px 20px;
-    border-radius: var(--ui-radius);
-    border-left: 4px solid #22c55e;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-    font-size: 14px;
-    font-weight: 500;
-    z-index: 9999;
-}
-
 /* Group Selection & Movement */
 .konami-grid-cell.is-group-selected {
     box-shadow: inset 0 0 0 2px var(--ui-accent);

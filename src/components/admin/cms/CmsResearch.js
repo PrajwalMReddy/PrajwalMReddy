@@ -355,7 +355,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
     const handleDelete = async (index) => {
         const item = items[index];
         const title = (language === 'kn' ? item.kn?.title : item.en?.title) || item.title || item.slug;
-        if (!(await confirmAction(t('admin.researchAdmin.confirmDeleteResearch').replace('{title}', title)))) return;
+        if (!(await confirmAction(t('admin.researchAdmin.confirmDeleteResearch'), { itemName: title }))) return;
 
         const updated = items.filter((_, idx) => idx !== index);
         await onSave(updated, t('admin.researchAdmin.deletedResearchEntry').replace('{title}', title));

@@ -26,7 +26,7 @@ import { NoteBlock, isWidgetEmpty } from './notes/NoteWidgets';
 import NoteSidebar from './notes/NoteSidebar';
 import NotePdfExport from './notes/NotePdfExport';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
-import { confirmAction } from '../../utils/adminDialog';
+import { confirmAction, notify } from '../../utils/adminDialog';
 
 const NotesAdmin = () => {
     const { id } = useParams();
@@ -103,8 +103,6 @@ const NotesAdmin = () => {
     const titleTimerRef = useRef(null);
     const arrowMoveBeforeDraftRef = useRef(null);
     const arrowMoveTimerRef = useRef(null);
-    const [toastMessage, setToastMessage] = useState('');
-    const toastTimerRef = useRef(null);
     const [hasClipboard, setHasClipboard] = useState(() => {
         try {
             return Boolean(localStorage.getItem('admin_notes_clipboard'));
@@ -113,16 +111,9 @@ const NotesAdmin = () => {
         }
     });
 
-    const showToast = useCallback((msg) => {
-        if (!msg) return;
-        setToastMessage(msg);
-        if (toastTimerRef.current) {
-            clearTimeout(toastTimerRef.current);
-        }
-        toastTimerRef.current = setTimeout(() => {
-            setToastMessage('');
-            toastTimerRef.current = null;
-        }, 2200);
+    // Notices go through the admin's shared toast (AdminDialogHost).
+    const showToast = useCallback((msg, type = 'success') => {
+        notify(msg, { type, duration: type === 'success' ? 2400 : undefined });
     }, []);
 
     const describeHistory = (description) => (
@@ -206,7 +197,7 @@ const NotesAdmin = () => {
         flushPendingHistory();
 
         if (undoStackRef.current.length === 0) {
-            showToast(t('admin.notesSection.nothingToUndo'));
+            showToast(t('admin.notesSection.nothingToUndo'), 'info');
             return;
         }
 
@@ -253,7 +244,7 @@ const NotesAdmin = () => {
         flushPendingHistory();
 
         if (redoStackRef.current.length === 0) {
-            showToast(t('admin.notesSection.nothingToRedo'));
+            showToast(t('admin.notesSection.nothingToRedo'), 'info');
             return;
         }
 
@@ -389,7 +380,7 @@ const NotesAdmin = () => {
         }
 
         if (!clipBlocks || clipBlocks.length === 0) {
-            showToast(t('admin.notesSection.clipboardEmpty'));
+            showToast(t('admin.notesSection.clipboardEmpty'), 'info');
             return;
         }
 
@@ -848,10 +839,13 @@ const NotesAdmin = () => {
     };
 
     const handleDeleteFolder = async (folderName) => {
-        const confirmMsg = t(
-            'admin.notesSection.deleteConfirmFolder'
-        ).replace('{name}', folderName);
-        if (!(await confirmAction(confirmMsg))) return;
+        if (
+            !(await confirmAction(t('admin.notesSection.deleteConfirmFolder'), {
+                itemName: folderName,
+                detail: t('admin.notesSection.deleteFolderDetail'),
+            }))
+        )
+            return;
 
         setCustomFolders((current) => current.filter((f) => f !== folderName));
         setExpandedFolders((current) => {
@@ -1115,9 +1109,9 @@ const NotesAdmin = () => {
     const handleDelete = async () => {
         if (
             !selectedId ||
-            !(await confirmAction(
-                t('admin.notesSection.deleteConfirmNote')
-            ))
+            !(await confirmAction(t('admin.notesSection.deleteConfirmNote'), {
+                itemName: draft.title || undefined,
+            }))
         )
             return;
 
@@ -1127,6 +1121,7 @@ const NotesAdmin = () => {
             await request(`${NOTES_API}/${selectedId}`, { method: 'DELETE' });
             setNotes((current) => current.filter((note) => note.id !== selectedId));
             startNewNote();
+            notify(draft.title ? t('admin.dialog.deletedNamed', { name: draft.title }) : t('admin.dialog.deleted'));
         } catch (err) {
             setError(err.message);
         } finally {
@@ -3073,12 +3068,6 @@ const NotesAdmin = () => {
                     </div>
                 )}
             </div>
-            {toastMessage && (
-                <div className="admin-note-toast" role="status" aria-live="polite">
-                    <span className="admin-note-toast-icon">✓</span>
-                    <span>{toastMessage}</span>
-                </div>
-            )}
             {isExportingPdf && (
                 <NotePdfExport
                     note={{

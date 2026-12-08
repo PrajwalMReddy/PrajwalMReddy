@@ -80,7 +80,7 @@ const CmsSectionsModal = ({
             return;
         }
 
-        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${sectionId})`))) return;
+        if (!(await confirmAction(t('admin.messages.confirmDelete'), { itemName: sectionId }))) return;
 
         const updated = sections.filter((s) => s.id !== sectionId);
         await onSaveSections(updated, t('admin.messages.deletedSection').replace('{id}', sectionId));

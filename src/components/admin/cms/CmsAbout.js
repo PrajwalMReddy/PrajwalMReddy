@@ -159,7 +159,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
     const handleDeleteLink = async (idx) => {
         const link = formState.links[idx];
         const label = getLocalized(link.label, getLocalized(link.text, ''));
-        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${label})`))) return;
+        if (!(await confirmAction(t('admin.messages.confirmDelete'), { itemName: label }))) return;
 
         const updated = formState.links.filter((_, i) => i !== idx);
         const newAbout = { ...formState, links: updated };

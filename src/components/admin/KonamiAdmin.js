@@ -3,7 +3,7 @@ import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
-import { confirmAction } from '../../utils/adminDialog';
+import { confirmAction, notify } from '../../utils/adminDialog';
 
 const GRID_HEIGHT = 16;
 const DEFAULT_WIDTH = 40;
@@ -45,7 +45,6 @@ const KonamiAdmin = () => {
     const [activeTool, setActiveTool] = useState(TOOL_DEFS[0].id);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [toast, setToast] = useState(null);
     const [widthInput, setWidthInput] = useState('');
     const [selectedGroup, setSelectedGroup] = useState(null);
     const [marqueeSelection, setMarqueeSelection] = useState(null);
@@ -226,10 +225,7 @@ const KonamiAdmin = () => {
         },
     });
 
-    const showToast = (message) => {
-        setToast(message);
-        setTimeout(() => setToast(null), 3000);
-    };
+    const showToast = (message, type = 'success') => notify(message, { type });
 
     // Load levels from API
     const fetchLevels = useCallback(async () => {
@@ -267,7 +263,7 @@ const KonamiAdmin = () => {
             setLevels([]);
         } catch (err) {
             console.error(t('logs.levelsLoadError'), err);
-            showToast(t('editor.failedLoadLevels'));
+            showToast(t('editor.failedLoadLevels'), 'error');
             setLevels([]);
         } finally {
             setLoading(false);
@@ -537,7 +533,7 @@ const KonamiAdmin = () => {
         if (!levelToDelete) return;
 
         const levelName = levelToDelete.name || `${t('editor.nameLabel')} ${idx + 1}`;
-        if (!(await confirmAction(t('editor.confirmDeleteLevel').replace('{name}', levelName)))) return;
+        if (!(await confirmAction(t('editor.confirmDeleteLevel'), { itemName: levelName }))) return;
 
         const updatedLocal = levels.filter((_, i) => i !== idx);
         setLevels(updatedLocal);
@@ -573,11 +569,11 @@ const KonamiAdmin = () => {
             if (res.ok) {
                 showToast(updatedPersisted.length === 0 ? t('editor.allDeletedInfiniteActive') : t('editor.levelDeletedToast').replace('{name}', levelName));
             } else {
-                showToast(t('editor.failedSaveDeletion'));
+                showToast(t('editor.failedSaveDeletion'), 'error');
             }
         } catch (err) {
             console.error(t('logs.levelDeleteError'), err);
-            showToast(t('editor.networkErrorDeleting'));
+            showToast(t('editor.networkErrorDeleting'), 'error');
         } finally {
             setSaving(false);
         }
@@ -623,11 +619,11 @@ const KonamiAdmin = () => {
                 showToast(t('editor.levelSavedSuccess').replace('{name}', levelName));
             } else {
                 const err = await res.json().catch(() => ({}));
-                showToast(t('editor.networkErrorSaving'));
+                showToast(t('editor.networkErrorSaving'), 'error');
             }
         } catch (err) {
             console.error(t('logs.levelSaveError'), err);
-            showToast(t('editor.networkErrorSaving'));
+            showToast(t('editor.networkErrorSaving'), 'error');
         } finally {
             setSaving(false);
         }
@@ -948,8 +944,6 @@ const KonamiAdmin = () => {
                     </>
                 )}
 
-                {/* Toast Message */}
-                {toast && <div className="konami-toast">{toast}</div>}
             </div>
         </AdminLayout>
     );

@@ -18,7 +18,7 @@ import {
     parseDateOnly,
     TODO_API,
 } from './todo/todoUtils';
-import { confirmAction } from '../../utils/adminDialog';
+import { confirmAction, notify } from '../../utils/adminDialog';
 
 const NEXT_DAYS_STORAGE_KEY = 'admin_todo_next_days_count';
 const PLANNER_OPEN_STORAGE_KEY = 'admin_todo_planner_open';
@@ -631,7 +631,7 @@ const TodoAdmin = () => {
         }
     };
 
-    const handleDeleteTodo = async (todoId, isRecurringColumn = false) => {
+    const handleDeleteTodo = async (todoId, isRecurringColumn = false, title = '') => {
         try {
             const res = await fetch(`${TODO_API}/${todoId}`, {
                 method: 'DELETE',
@@ -668,8 +668,10 @@ const TodoAdmin = () => {
                 next.delete(idStr);
                 return next;
             });
+            notify(title ? t('admin.dialog.deletedNamed', { name: title }) : t('admin.dialog.deleted'));
         } catch (err) {
             setError(err.message);
+            notify(err.message || t('admin.errors.deleteFailed'), { type: 'error' });
         }
     };
 
@@ -778,10 +780,14 @@ const TodoAdmin = () => {
                 const confirmed = await confirmAction(
                     isRecurring
                         ? t('admin.todoSection.deleteSeriesConfirm')
-                        : t('admin.todoSection.deleteConfirm')
+                        : t('admin.todoSection.deleteConfirm'),
+                    {
+                        itemName: taskItem.title,
+                        detail: isRecurring ? t('admin.todoSection.deleteSeriesDetail') : undefined,
+                    }
                 );
                 if (confirmed) {
-                    handleDeleteTodo(taskItem.id, isRecurring);
+                    handleDeleteTodo(taskItem.id, isRecurring, taskItem.title);
                 }
             }}
             onChangePriority={handleChangePriority}

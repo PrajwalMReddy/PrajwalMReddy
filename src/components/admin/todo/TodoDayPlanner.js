@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { dashboardApi } from '../../../utils/dashboardApi';
-import { confirmAction } from '../../../utils/adminDialog';
+import { confirmAction, notify } from '../../../utils/adminDialog';
 
 const PLANNER_STORAGE_KEY = 'admin_todo_day_planner_data';
 
@@ -774,6 +774,7 @@ const TodoDayPlanner = ({
             'admin.todoSection.clearPlanConfirm'
         );
         if (await confirmAction(confirmMsg, { confirmLabel: t('admin.dialog.clear') })) {
+            notify(t('admin.dialog.cleared'));
             setBlocks([]);
             setSelectedBlockId(null);
             try {

@@ -3,7 +3,7 @@ import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
 import PersonModal from './networking/PersonModal';
 import { getFollowUpDisplay } from './networking/followUpUtils';
-import { confirmAction, showAlert } from '../../utils/adminDialog';
+import { confirmAction, notify, showAlert } from '../../utils/adminDialog';
 
 const NETWORKING_API = '/api/networking/people';
 function normalizeWebsiteUrl(input = '') {
@@ -374,8 +374,7 @@ const NetworkingAdmin = () => {
 
     const handleDeletePerson = async (person) => {
         if (!person) return;
-        const confirmMsg = t('admin.networkingSection.deleteConfirm').replace('{name}', person.name || 'this contact');
-        if (!(await confirmAction(confirmMsg))) return;
+        if (!(await confirmAction(t('admin.networkingSection.deleteConfirm'), { itemName: person.name || undefined }))) return;
 
         try {
             const res = await fetch(`${NETWORKING_API}/${person.id}`, {
@@ -390,6 +389,7 @@ const NetworkingAdmin = () => {
 
             setSelectedPersonForModal(null);
             await loadPeople();
+            notify(person.name ? t('admin.dialog.deletedNamed', { name: person.name }) : t('admin.dialog.deleted'));
         } catch (err) {
             showAlert(err.message || t('admin.errors.deleteFailed'));
         }

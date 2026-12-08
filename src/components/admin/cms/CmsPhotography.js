@@ -127,7 +127,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
     const handleDelete = async (index) => {
         const photo = photos[index];
         const label = getLocalized(photo.title, photo.filename);
-        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${label})`))) return;
+        if (!(await confirmAction(t('admin.messages.confirmDelete'), { itemName: label }))) return;
 
         const updated = photos
             .filter((_, idx) => idx !== index)

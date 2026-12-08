@@ -122,7 +122,7 @@ const CmsHome = ({ data, onSave, saving }) => {
     const handleDeleteSkill = async (idx) => {
         const skill = formState.skills[idx];
         const name = getLocalized(skill.name, '');
-        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${name})`))) return;
+        if (!(await confirmAction(t('admin.messages.confirmDelete'), { itemName: name }))) return;
 
         const updated = formState.skills.filter((_, i) => i !== idx);
         const newHome = { ...formState, skills: updated };

@@ -156,6 +156,11 @@ export const adminCommon = {
             clear: 'Clear',
             cancel: 'Cancel',
             ok: 'OK',
+            cannotUndo: "This can't be undone.",
+            dismiss: 'Dismiss',
+            deleted: 'Deleted',
+            deletedNamed: 'Deleted "{name}"',
+            cleared: 'Cleared',
         },
 
         // Header Navigation
@@ -266,7 +271,7 @@ export const adminCommon = {
                 newTitle: 'New reminder',
                 editTitle: 'Edit reminder',
                 passedGroup: 'Passed',
-                deleteConfirm: 'Delete the reminder "{title}"?',
+                deleteConfirm: 'Delete this reminder?',
                 titleRequired: 'Please enter a name.',
                 dateRequired: 'Please pick a date.',
             },
@@ -467,6 +472,11 @@ export const adminCommon = {
             clear: 'ತೆರವುಗೊಳಿಸಿ',
             cancel: 'ರದ್ದುಮಾಡಿ',
             ok: 'ಸರಿ',
+            cannotUndo: 'ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.',
+            dismiss: 'ಮುಚ್ಚಿ',
+            deleted: 'ಅಳಿಸಲಾಗಿದೆ',
+            deletedNamed: '"{name}" ಅಳಿಸಲಾಗಿದೆ',
+            cleared: 'ತೆರವುಗೊಳಿಸಲಾಗಿದೆ',
         },
 
         // Header Navigation
@@ -577,7 +587,7 @@ export const adminCommon = {
                 newTitle: 'ಹೊಸ ನೆನಪು',
                 editTitle: 'ನೆನಪನ್ನು ತಿದ್ದಿ',
                 passedGroup: 'ಮುಗಿದವು',
-                deleteConfirm: '"{title}" ನೆನಪನ್ನು ಅಳಿಸಬೇಕೆ?',
+                deleteConfirm: 'ಈ ನೆನಪನ್ನು ಅಳಿಸಬೇಕೇ?',
                 titleRequired: 'ದಯವಿಟ್ಟು ಹೆಸರನ್ನು ನಮೂದಿಸಿ.',
                 dateRequired: 'ದಯವಿಟ್ಟು ದಿನಾಂಕವನ್ನು ಆರಿಸಿ.',
             },

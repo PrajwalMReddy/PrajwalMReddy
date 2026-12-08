@@ -9,7 +9,7 @@ import {
 } from '../../utils/budgetApi';
 import { EMPTY_BUDGET_FILTERS, filterBudgetEntries, hasActiveBudgetFilters } from '../../utils/budgetSearch';
 import BudgetFilterBar from './BudgetFilterBar';
-import { confirmAction } from '../../utils/adminDialog';
+import { confirmAction, notify } from '../../utils/adminDialog';
 
 const createEmptyExpense = () => ({
     serialNumber: '',
@@ -142,11 +142,13 @@ const ExpenseTable = ({ expenses = [], onRefresh }) => {
     };
 
     const handleDelete = async (id) => {
-        if (!(await confirmAction(t('admin.budgetSection.deleteConfirmExpense')))) return;
+        const name = expenses.find((expense) => expense.id === id)?.item || '';
+        if (!(await confirmAction(t('admin.budgetSection.deleteConfirmExpense'), { itemName: name || undefined }))) return;
         try {
             await budgetApi.deleteExpense(id);
             if (editingId === id) handleCancelEdit();
             onRefresh();
+            notify(name ? t('admin.dialog.deletedNamed', { name }) : t('admin.dialog.deleted'));
         } catch (err) {
             setError(err.message);
         }

@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-08
     {
         date: '2026-12-08',
+        area: 'admin',
+        en: 'One way to ask and one way to tell across the admin. Delete questions now sit in the middle of the screen (at the bottom on phones), ask a short question such as "Delete this task?", name the item underneath and say it can't be undone; Cancel is picked first but no longer shows a stray outline. Notices are one dark strip at the bottom centre on every page, replacing the separate Notes, CMS and Konami ones: a green tick when something is saved or deleted, red when something goes wrong, and they fade by themselves. Missing-field warnings are notices too instead of a box you have to close, and deleting a task, note, folder, contact, reminder, expense, income entry or budget plan now says it was deleted.',
+        kn: 'ಆಡಳಿತದ ಎಲ್ಲೆಡೆ ಕೇಳುವುದಕ್ಕೆ ಒಂದೇ ಬಗೆ, ತಿಳಿಸುವುದಕ್ಕೆ ಒಂದೇ ಬಗೆ. ಅಳಿಸುವ ಮುನ್ನದ ಪ್ರಶ್ನೆ ಈಗ ತೆರೆಯ ನಡುವೆ (ಪೋನುಗಳಲ್ಲಿ ಕೆಳಗೆ) ಬರುತ್ತದೆ, "ಈ ಕೆಲಸವನ್ನು ಅಳಿಸಬೇಕೇ?" ಎಂಬಂತಹ ಚಿಕ್ಕ ಪ್ರಶ್ನೆ ಕೇಳುತ್ತದೆ, ಕೆಳಗೆ ಅಂಶದ ಹೆಸರು ತೋರಿಸುತ್ತದೆ ಮತ್ತು ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ ಎನ್ನುತ್ತದೆ; ರದ್ದುಮಾಡಿ ಗುಂಡಿ ಮೊದಲೇ ಆಯ್ಕೆಯಾಗಿರುತ್ತದೆ, ಆದರೆ ಅದರ ಸುತ್ತ ಇನ್ನು ಅನಗತ್ಯ ಗೆರೆ ಇಲ್ಲ. ತಿಳಿವಳಿಕೆಗಳು ಎಲ್ಲ ಪುಟಗಳಲ್ಲೂ ಕೆಳಗಿನ ನಡುವೆ ಒಂದೇ ಕಪ್ಪು ಪಟ್ಟೆಯಾಗಿ ಬರುತ್ತವೆ, ಟಿಪ್ಪಣಿ, ಒಳವಿಶಯ ಮತ್ತು ಕೊನಮಿಯ ಬೇರೆ ಬೇರೆ ತಿಳಿವಳಿಕೆಗಳ ಬದಲಿಗೆ: ಏನಾದರೂ ಉಳಿಸಿದಾಗ ಅಥವಾ ಅಳಿಸಿದಾಗ ಹಸಿರು ಗುರುತು, ತಪ್ಪಾದಾಗ ಕೆಂಪು, ಮತ್ತು ಅವು ತಾವಾಗಿಯೇ ಮರೆಯಾಗುತ್ತವೆ. ಬಿಟ್ಟುಹೋದ ಮಾಹಿತಿಯ ಎಚ್ಚರಿಕೆಗಳೂ ಮುಚ್ಚಬೇಕಾದ ಪೆಟ್ಟಿಗೆಯ ಬದಲು ತಿಳಿವಳಿಕೆಗಳಾಗಿವೆ, ಮತ್ತು ಕೆಲಸ, ಟಿಪ್ಪಣಿ, ಕೋಶ, ಸಂಪರ್ಕ, ನೆನಪು, ಕರ್ಚು, ವರಮಾನದ ದಾಕಲೆ ಅಥವಾ ಮುಂಗಡಪತ್ರದ ಹಮ್ಮುಗೆಯನ್ನು ಅಳಿಸಿದಾಗ ಅಳಿಸಲಾಗಿದೆ ಎಂದು ಈಗ ತಿಳಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-08',
         area: 'site',
         en: 'On phones the top menu strip and the side menu now reach the very top of the screen, behind the clock and notch, and the side menu reaches the bottom edge; the menu button and links stay below the notch. The admin header, admin side menu and full-screen notes do the same.',
         kn: 'ಪೋನುಗಳಲ್ಲಿ ಮೇಲಿನ ಪಟ್ಟಿಯ ಪಟ್ಟೆ ಮತ್ತು ಬದಿಯ ಪಟ್ಟಿ ಈಗ ಗಡಿಯಾರ ಮತ್ತು ಕಚ್ಚಿನ ಹಿಂದೆ ತೆರೆಯ ತುತ್ತತುದಿಯವರೆಗೂ ಹರಡುತ್ತವೆ, ಮತ್ತು ಬದಿಯ ಪಟ್ಟಿ ಕೆಳಗಿನ ಅಂಚಿನವರೆಗೂ ಇಳಿಯುತ್ತದೆ; ಪಟ್ಟಿಯ ಗುಂಡಿ ಮತ್ತು ಕೊಂಡಿಗಳು ಕಚ್ಚಿನ ಕೆಳಗೇ ಉಳಿಯುತ್ತವೆ. ಆಡಳಿತದ ತಲೆಪಟ್ಟಿ, ಆಡಳಿತದ ಬದಿಯ ಪಟ್ಟಿ ಮತ್ತು ತೆರೆತುಂಬಿದ ಟಿಪ್ಪಣಿಗಳೂ ಹಾಗೆಯೇ.',

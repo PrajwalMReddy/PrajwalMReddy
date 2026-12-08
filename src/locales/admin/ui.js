@@ -71,7 +71,7 @@ export const adminUi = {
             },
             cmsBlog: {
                 aPostWithThisSlugAlready: 'A post with this slug already exists. Please choose a unique slug.',
-                areYouSureYouWantTo: 'Are you sure you want to delete post {p0}?',
+                areYouSureYouWantTo: 'Delete this post?',
                 briefSummaryShownOnBlogList: 'Brief summary shown on blog list...',
                 cannotFormatInvalidJson: 'Cannot format invalid JSON: {p0}',
                 componentNameIsRequiredForCustom: 'Component Name is required for Custom React Component posts.',
@@ -140,7 +140,7 @@ export const adminUi = {
                 manageProjectSections: 'Manage Project Sections',
             },
             cmsQuotes: {
-                areYouSureYouWantTo: 'Are you sure you want to delete quote: "{p0}..."?',
+                areYouSureYouWantTo: 'Delete this quote?',
                 pleaseProvideTheQuoteText: 'Please provide the quote text.',
             },
             dataSettingsTab: {
@@ -449,7 +449,7 @@ export const adminUi = {
             },
             cmsBlog: {
                 aPostWithThisSlugAlready: 'ಈ ಕೊಂಡಿಯ ಹೆಸರು ಹೊಂದಿರುವ ಮಿಂಬರಹ ಈಗಾಗಲೇ ಇದೆ. ದಯವಿಟ್ಟು ಬೇರೆ ಕೊಂಡಿಯ ಹೆಸರು ಆಯ್ಕೆಮಾಡಿ.',
-                areYouSureYouWantTo: '{p0} ಮಿಂಬರಹವನ್ನು ನಿಜವಾಗಿಯೂ ಅಳಿಸಬೇಕೇ?',
+                areYouSureYouWantTo: 'ಈ ಮಿಂಬರಹವನ್ನು ಅಳಿಸಬೇಕೇ?',
                 briefSummaryShownOnBlogList: 'ಮಿಂಬರಹಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ತೋರಿಸುವ ಕಿರು ಸಾರಾಂಶ...',
                 cannotFormatInvalidJson: 'ತಪ್ಪಾದ JSON ಅನ್ನು ಅಚ್ಚುಕಟ್ಟುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ: {p0}',
                 componentNameIsRequiredForCustom: 'ಸ್ವಂತ ರಿಯಾಕ್ಟ್ ಬಿಡಿಬಾಗ ಮಿಂಬರಹಗಳಿಗೆ ಬಿಡಿಬಾಗದ ಹೆಸರು ಬೇಕು.',
@@ -518,7 +518,7 @@ export const adminUi = {
                 manageProjectSections: 'ಯೋಜನೆ ಬಾಗಗಳನ್ನು ನೋಡಿಕೊಳ್ಳಿ',
             },
             cmsQuotes: {
-                areYouSureYouWantTo: '"{p0}..." ನುಡಿಮುತ್ತನ್ನು ನಿಜವಾಗಿಯೂ ಅಳಿಸಬೇಕೇ?',
+                areYouSureYouWantTo: 'ಈ ನುಡಿಮುತ್ತನ್ನು ಅಳಿಸಬೇಕೇ?',
                 pleaseProvideTheQuoteText: 'ದಯವಿಟ್ಟು ನುಡಿಮುತ್ತಿನ ಬರಹ ನೀಡಿ.',
             },
             dataSettingsTab: {

@@ -10,7 +10,7 @@ import {
     getAyanaMonths,
     getCurrentAyanaNumber,
 } from '../../utils/budgetApi';
-import { confirmAction } from '../../utils/adminDialog';
+import { confirmAction, notify } from '../../utils/adminDialog';
 
 const generateId = () =>
     `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -644,6 +644,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
             if (onRefresh) {
                 onRefresh();
             }
+            notify(t('admin.dialog.deleted'));
         } catch (err) {
             setError(
                 err.message || t('admin.errors.deleteFailed')

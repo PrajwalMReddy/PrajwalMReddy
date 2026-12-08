@@ -163,7 +163,9 @@
 }
 
 /* ==========================================================================
-   In-app confirm / alert dialog (src/utils/adminDialog.js)
+   Confirm dialog and notices (src/utils/adminDialog.js, AdminDialogHost.js)
+   One look for every admin page: questions sit in the middle of the screen,
+   notices stack at the bottom centre and fade by themselves.
    ========================================================================== */
 
 .admin-dialog-overlay {
@@ -171,122 +173,265 @@
     inset: 0;
     z-index: 4000;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: center;
-    padding: 18vh 1rem 2rem;
-    background: rgba(17, 32, 31, 0.45);
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
-    animation: admin-dialog-fade 0.12s ease-out;
+    padding: max(1rem, env(safe-area-inset-top, 0px)) 1rem max(1rem, env(safe-area-inset-bottom, 0px));
+    background: rgba(17, 32, 31, 0.5);
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+    animation: admin-dialog-fade 0.14s ease-out;
 }
 
 .admin-dialog {
-    width: min(440px, 100%);
+    width: min(400px, 100%);
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: 0.9rem 0.85rem;
-    padding: 1.25rem 1.35rem 1.1rem;
-    background: var(--ui-surface, var(--ui-surface));
-    color: var(--ui-text, #15303A);
-    border: 1px solid var(--ui-border, var(--ui-border));
-    border-radius: var(--ui-radius-lg, 12px);
-    box-shadow: 0 24px 60px -20px rgba(17, 32, 31, 0.45);
-    animation: admin-dialog-pop 0.14s ease-out;
+    grid-template-areas:
+        'icon title'
+        'icon body'
+        'actions actions';
+    column-gap: 1rem;
+    padding: 1.4rem 1.4rem 1.2rem;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: 0 28px 70px -24px rgba(17, 32, 31, 0.55), 0 2px 6px rgba(17, 32, 31, 0.08);
+    animation: admin-dialog-pop 0.16s var(--ui-ease, ease-out);
+    font-family: var(--ui-font);
 }
 
 .admin-dialog-icon {
+    grid-area: icon;
+    align-self: start;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
-    color: var(--ui-accent, var(--ui-accent));
-    background: var(--ui-accent-soft, color-mix(in srgb, var(--ui-accent) 10%, transparent));
+    color: var(--ui-accent);
+    background: var(--ui-accent-soft);
 }
 
 .admin-dialog.is-danger .admin-dialog-icon {
-    color: var(--ui-danger, #dc2626);
-    background: rgba(220, 38, 38, 0.1);
-}
-
-.admin-dialog-text {
-    align-self: center;
-    min-width: 0;
+    color: var(--ui-danger);
+    background: color-mix(in srgb, var(--ui-danger) 12%, transparent);
 }
 
 .admin-dialog-message {
-    margin: 0;
-    font-size: 0.95rem;
+    grid-area: title;
+    align-self: center;
+    margin: 0.1rem 0 0;
+    font-size: 1.08rem;
     font-weight: 600;
-    line-height: 1.45;
-    color: var(--ui-text-strong, #1B3133);
+    line-height: 1.35;
+    color: var(--ui-text-strong);
     overflow-wrap: anywhere;
     white-space: pre-line;
 }
 
-.admin-dialog-detail {
+.admin-dialog-body {
+    grid-area: body;
+    min-width: 0;
+}
+
+.admin-dialog-item {
     margin: 0.35rem 0 0;
-    font-size: 0.84rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--ui-text);
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow-wrap: anywhere;
+}
+
+.admin-dialog-detail {
+    margin: 0.3rem 0 0;
+    font-size: 0.88rem;
     line-height: 1.45;
-    color: var(--ui-text-muted, #4D6468);
+    color: var(--ui-text-muted);
+    white-space: pre-line;
 }
 
 .admin-dialog-actions {
-    grid-column: 1 / -1;
+    grid-area: actions;
     display: flex;
     justify-content: flex-end;
     gap: 0.5rem;
+    margin-top: 1.25rem;
 }
 
 .admin-dialog-btn {
-    min-width: 5.5rem;
-    height: 36px;
-    padding: 0 1rem;
+    min-width: 6rem;
+    height: var(--ui-control-h, 38px);
+    padding: 0 1.1rem;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    color: var(--ui-text-strong, #1B3133);
-    background: var(--ui-surface, var(--ui-surface));
-    border: 1px solid var(--ui-border-input, var(--ui-border-input));
-    border-radius: var(--ui-radius, 8px);
+    color: var(--ui-text-strong);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius);
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .admin-dialog-btn:hover {
-    background: var(--ui-hover, var(--ui-hover));
-    border-color: var(--ui-border-strong, #b8c6d4);
+    background: var(--ui-hover);
+    border-color: var(--ui-border-strong);
+}
+
+.admin-dialog-btn:focus {
+    outline: none;
 }
 
 .admin-dialog-btn:focus-visible {
     outline: none;
-    box-shadow: var(--ui-focus-ring, 0 0 0 3px color-mix(in srgb, var(--ui-accent) 18%, transparent));
+    box-shadow: var(--ui-focus-ring);
 }
 
 .admin-dialog-btn.is-primary {
     color: #ffffff;
-    background: var(--ui-accent, var(--ui-accent));
-    border-color: var(--ui-accent, var(--ui-accent));
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
 }
 
 .admin-dialog-btn.is-primary:hover {
-    background: var(--ui-accent-hover, var(--ui-accent-hover));
-    border-color: var(--ui-accent-hover, var(--ui-accent-hover));
+    background: var(--ui-accent-hover);
+    border-color: var(--ui-accent-hover);
 }
 
 .admin-dialog-btn.is-danger {
-    background: var(--ui-danger, #dc2626);
-    border-color: var(--ui-danger, #dc2626);
+    background: var(--ui-danger);
+    border-color: var(--ui-danger);
 }
 
 .admin-dialog-btn.is-danger:hover {
-    background: #b91c1c;
-    border-color: #b91c1c;
+    background: color-mix(in srgb, var(--ui-danger) 85%, #000000);
+    border-color: color-mix(in srgb, var(--ui-danger) 85%, #000000);
 }
 
 .admin-dialog-btn.is-danger:focus-visible {
-    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.3);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-danger) 30%, transparent);
+}
+
+body.dark-mode .admin-dialog-btn.is-danger {
+    color: var(--g-bg);
+}
+
+/* Phones: the question sits near the thumb and the buttons share the width */
+@media (max-width: 560px) {
+    .admin-dialog-overlay {
+        align-items: flex-end;
+        padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    }
+
+    .admin-dialog {
+        width: 100%;
+        animation-name: admin-dialog-rise;
+    }
+
+    .admin-dialog-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .admin-dialog-btn {
+        height: 44px;
+    }
+}
+
+/* Notices */
+
+.admin-toast-stack {
+    position: fixed;
+    left: 50%;
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 4100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    pointer-events: none;
+}
+
+/* A question in progress takes the front; notices wait behind its backdrop */
+body[data-admin-dialog] .admin-toast-stack {
+    z-index: 3990;
+}
+
+.admin-toast {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: 100%;
+    padding: 0.55rem 0.5rem 0.55rem 0.75rem;
+    background: var(--g-ink);
+    color: var(--g-bg);
+    border: 1px solid color-mix(in srgb, var(--g-bg) 14%, transparent);
+    border-radius: var(--ui-radius-md, 10px);
+    box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.4), 0 3px 8px -2px rgba(0, 0, 0, 0.2);
+    font-family: var(--ui-font);
+    font-size: 0.88rem;
+    font-weight: 500;
+    line-height: 1.35;
+    animation: admin-toast-in 0.22s var(--ui-ease, ease-out);
+}
+
+.admin-toast-icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    color: var(--g-bg);
+    background: var(--g-moss);
+}
+
+.admin-toast.is-error .admin-toast-icon {
+    background: var(--g-danger);
+}
+
+.admin-toast.is-info .admin-toast-icon {
+    background: var(--ui-accent);
+}
+
+.admin-toast-message {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+.admin-toast-close {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: inherit;
+    opacity: 0.6;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    cursor: pointer;
+}
+
+.admin-toast-close:hover,
+.admin-toast-close:focus-visible {
+    opacity: 1;
+    outline: none;
+    background: color-mix(in srgb, var(--g-bg) 14%, transparent);
 }
 
 @keyframes admin-dialog-fade {
@@ -295,13 +440,24 @@
 }
 
 @keyframes admin-dialog-pop {
-    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes admin-dialog-rise {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes admin-toast-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
     to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .admin-dialog-overlay,
-    .admin-dialog {
+    .admin-dialog,
+    .admin-toast {
         animation: none;
     }
 }

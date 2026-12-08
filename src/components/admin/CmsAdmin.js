@@ -10,6 +10,7 @@ import CmsResearch from './cms/CmsResearch';
 import CmsPhotography from './cms/CmsPhotography';
 import CmsNow from './cms/CmsNow';
 import { useContent } from '../../utils/ContentContext';
+import { notify } from '../../utils/adminDialog';
 import '../../cms.css';
 
 // Same order as the site's menu: Home, Projects (with Experiences and Research), Blog, Photography, Now, About.
@@ -51,7 +52,6 @@ const CmsAdmin = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
-    const [toast, setToast] = useState(null);
 
     const loadAllContent = useCallback(async () => {
         setLoading(true);
@@ -122,12 +122,7 @@ const CmsAdmin = () => {
         navigate(`/admin/cms/${tabId}`);
     };
 
-    const showToast = (message, type = 'success') => {
-        setToast({ message, type });
-        setTimeout(() => {
-            setToast((prev) => (prev?.message === message ? null : prev));
-        }, 4000);
-    };
+    const showToast = (message, type = 'success') => notify(message, { type });
 
     const handleSaveTabContent = async (updatedData, successMessage, targetType = activeTab) => {
         setSaving(true);
@@ -226,26 +221,6 @@ const CmsAdmin = () => {
                     );
                 })}
             </div>
-
-            {/* Notification Toast */}
-            {toast && (
-                <div className={`cms-toast cms-toast-${toast.type}`}>
-                    <span>{toast.message}</span>
-                    <button
-                        type="button"
-                        onClick={() => setToast(null)}
-                        style={{
-                            background: 'transparent',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: 'inherit',
-                            fontWeight: 700,
-                        }}
-                    >
-                        ✕
-                    </button>
-                </div>
-            )}
 
             {loading && <p className="admin-loading-text">{t('admin.messages.loading')}</p>}
             {error && (

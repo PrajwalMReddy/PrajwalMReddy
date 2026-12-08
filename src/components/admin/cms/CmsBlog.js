@@ -244,8 +244,8 @@ const CmsBlog = ({
 
     const handleDelete = async (index) => {
         const post = posts[index];
-        const postDesc = post.slug ? `"${post.title}" (${post.slug})` : `"${post.title}"`;
-        if (!(await confirmAction(t('admin.ui.cmsBlog.areYouSureYouWantTo', { p0: postDesc })))) return;
+        const postDesc = post.slug ? `${post.title} (${post.slug})` : post.title;
+        if (!(await confirmAction(t('admin.ui.cmsBlog.areYouSureYouWantTo'), { itemName: postDesc }))) return;
 
         const updated = posts.filter((_, idx) => idx !== index);
         await onSave(updated, t('admin.cmsToast.deleted', { name: post.title }));

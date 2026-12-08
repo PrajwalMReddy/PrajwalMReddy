@@ -7,7 +7,7 @@ import {
     DEFAULT_LEAD_DAYS,
     getNextOccurrenceKey,
 } from './reminderUtils';
-import { confirmAction } from '../../../utils/adminDialog';
+import { confirmAction, notify } from '../../../utils/adminDialog';
 
 const PASSED_GROUP = 'passed';
 
@@ -148,7 +148,7 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
     };
 
     const handleDelete = async (reminder) => {
-        if (!(await confirmAction(t('admin.reminders.manage.deleteConfirm', { title: reminder.title })))) return;
+        if (!(await confirmAction(t('admin.reminders.manage.deleteConfirm'), { itemName: reminder.title || undefined }))) return;
         try {
             const res = await fetch(`${REMINDERS_API}/${reminder.id}`, {
                 method: 'DELETE',
@@ -157,6 +157,7 @@ const RecurringRemindersModal = ({ isOpen, onClose, reminders, onChange }) => {
             if (!res.ok) throw new Error('delete failed');
             onChange(reminders.filter((r) => r.id !== reminder.id));
             if (editingId === reminder.id) closeForm();
+            notify(reminder.title ? t('admin.dialog.deletedNamed', { name: reminder.title }) : t('admin.dialog.deleted'));
         } catch {
             setError(t('admin.errors.saveFailed'));
         }

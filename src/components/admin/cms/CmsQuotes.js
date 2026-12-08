@@ -94,8 +94,8 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
 
     const handleDelete = async (index) => {
         const item = quotes[index];
-        const preview = item?.text || 'this quote';
-        if (!(await confirmAction(t('admin.ui.cmsQuotes.areYouSureYouWantTo', { p0: preview.slice(0, 40) })))) {
+        const preview = item?.text || '';
+        if (!(await confirmAction(t('admin.ui.cmsQuotes.areYouSureYouWantTo'), { itemName: preview || undefined }))) {
             return;
         }
         const updated = quotes.filter((_, i) => i !== index);

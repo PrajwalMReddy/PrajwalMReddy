@@ -100,7 +100,7 @@ const CmsProjects = ({ data, onSave, saving }) => {
     const handleDelete = async (index) => {
         const project = projects[index];
         const title = getLocalized(project.title, '');
-        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${title})`))) return;
+        if (!(await confirmAction(t('admin.messages.confirmDelete'), { itemName: title }))) return;
 
         const updated = projects.filter((_, idx) => idx !== index);
         await onSave({ sections, projects: updated }, t('admin.cmsToast.deleted', { name: title }));

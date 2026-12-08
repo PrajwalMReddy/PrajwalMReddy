@@ -100,8 +100,8 @@ const CmsExperiences = ({ data, onSave, saving }) => {
 
     const handleDelete = async (index) => {
         const item = experiences[index];
-        const title = getLocalized(item.title, getLocalized(item.company, 'this item'));
-        if (!(await confirmAction(`${t('admin.messages.confirmDelete')} (${title})`))) return;
+        const title = getLocalized(item.title, getLocalized(item.company, ''));
+        if (!(await confirmAction(t('admin.messages.confirmDelete'), { itemName: title }))) return;
 
         const updated = experiences.filter((_, idx) => idx !== index);
         await onSave({ sections, experiences: updated }, t('admin.cmsToast.deleted', { name: title }));
