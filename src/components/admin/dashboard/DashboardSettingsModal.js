@@ -25,6 +25,11 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
     const [newFeed, setNewFeed] = useState({ name: '', url: '', badge: '' });
     const [customFeedError, setCustomFeedError] = useState('');
 
+    // Following (authors and publications) form state
+    const emptyFollow = { type: 'author', name: '', domain: '', feedUrl: '' };
+    const [newFollow, setNewFollow] = useState(emptyFollow);
+    const [followError, setFollowError] = useState('');
+
     // Tag System state
     const [tagSearchTerm, setTagSearchTerm] = useState('');
     const [newTagName, setNewTagName] = useState('');
@@ -175,6 +180,51 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                 customFeeds,
             },
         });
+    };
+
+    const setFollowing = (following) => {
+        setSettings((prev) => ({
+            ...prev,
+            news: { ...prev.news, following },
+        }));
+    };
+
+    const handleAddFollow = (e) => {
+        e.preventDefault();
+        setFollowError('');
+
+        const name = newFollow.name.trim();
+        const domain = newFollow.domain.trim();
+        const feedUrl = newFollow.feedUrl.trim();
+        if (newFollow.type === 'author' ? !name : !(domain || feedUrl)) {
+            setFollowError(t(newFollow.type === 'author'
+                ? 'admin.settings.news.followAuthorRequired'
+                : 'admin.settings.news.followPublicationRequired'));
+            return;
+        }
+
+        setFollowing([
+            ...(settings?.news?.following || []),
+            {
+                id: `follow_${Date.now()}`,
+                type: newFollow.type,
+                name: name || domain,
+                domain,
+                feedUrl,
+                enabled: true,
+            },
+        ]);
+        setNewFollow({ ...emptyFollow, type: newFollow.type });
+    };
+
+    const handleRemoveFollow = (id) => {
+        setFollowing((settings?.news?.following || []).filter((entry) => entry.id !== id));
+    };
+
+    const handleToggleFollow = (id) => {
+        setFollowing((settings?.news?.following || []).map((entry) => (
+            entry.id === id ? { ...entry, enabled: entry.enabled === false } : entry
+        )));
     };
 
     const getEffectiveTags = () => {
@@ -785,7 +835,169 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                                         )}
                                     </div>
 
-                                    {/* Card 2: Custom RSS Feeds */}
+                                    {/* Card 2: Following (authors and publications) */}
+                                    <div className="admin-settings-card">
+                                        <div className="admin-settings-card-header">
+                                            <div className="admin-settings-card-header-left">
+                                                <h4 className="admin-settings-card-title">
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#7c3aed' }}>
+                                                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                                        <circle cx="9" cy="7" r="4" />
+                                                        <line x1="19" y1="8" x2="19" y2="14" />
+                                                        <line x1="22" y1="11" x2="16" y2="11" />
+                                                    </svg>
+                                                    {t('admin.settings.news.followingTitle')}
+                                                </h4>
+                                                <p className="admin-settings-help-text" style={{ margin: '0.25rem 0 0 0' }}>
+                                                    {t('admin.settings.news.followingHelp')}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {(settings.news?.following || []).length > 0 ? (
+                                            <div className="admin-settings-custom-feeds-list">
+                                                {settings.news.following.map((entry) => {
+                                                    const isEnabled = entry.enabled !== false;
+                                                    const usesFeed = Boolean(entry.feedUrl);
+                                                    const detail = usesFeed
+                                                        ? entry.feedUrl
+                                                        : [entry.type === 'author' ? `"${entry.name}"` : '', entry.domain ? `site:${entry.domain}` : '']
+                                                            .filter(Boolean).join(' ');
+                                                    return (
+                                                        <div key={entry.id} className={`admin-settings-feed-item ${isEnabled ? '' : 'is-muted'}`}>
+                                                            <div className="admin-settings-feed-info">
+                                                                <div className="admin-settings-feed-name">{entry.name}</div>
+                                                                <div className="admin-settings-feed-url">
+                                                                    {usesFeed ? t('admin.settings.news.followViaFeed') : t('admin.settings.news.followViaSearch')}
+                                                                    {' · '}
+                                                                    {detail}
+                                                                </div>
+                                                            </div>
+                                                            <div className="admin-settings-feed-actions">
+                                                                <span className="admin-settings-category-badge">
+                                                                    {entry.type === 'author' ? t('admin.settings.news.followAuthor') : t('admin.settings.news.followPublication')}
+                                                                </span>
+                                                                <button
+                                                                    type="button"
+                                                                    className="admin-settings-tag-action-btn"
+                                                                    onClick={() => handleToggleFollow(entry.id)}
+                                                                    aria-pressed={isEnabled}
+                                                                >
+                                                                    {isEnabled ? t('admin.settings.news.followPause') : t('admin.settings.news.followResume')}
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    className="admin-settings-feed-del-btn"
+                                                                    onClick={() => handleRemoveFollow(entry.id)}
+                                                                    title={t('admin.settings.news.removeFeed', { name: entry.name })}
+                                                                    aria-label={t('admin.settings.news.removeFeed', { name: entry.name })}
+                                                                >
+                                                                    &times;
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        ) : (
+                                            <p className="admin-settings-feed-empty-hint">
+                                                {t('admin.settings.news.noFollowing')}
+                                            </p>
+                                        )}
+
+                                        <form className="admin-settings-add-feed-form" onSubmit={handleAddFollow}>
+                                            <div className="admin-settings-add-feed-grid is-following">
+                                                <div>
+                                                    <label className="admin-settings-label">
+                                                        {t('admin.settings.news.followType')}
+                                                    </label>
+                                                    <select
+                                                        className="admin-settings-input"
+                                                        value={newFollow.type}
+                                                        onChange={(e) => setNewFollow({ ...newFollow, type: e.target.value })}
+                                                    >
+                                                        <option value="author">{t('admin.settings.news.followAuthor')}</option>
+                                                        <option value="publication">{t('admin.settings.news.followPublication')}</option>
+                                                    </select>
+                                                </div>
+                                                <div>
+                                                    <label className="admin-settings-label">
+                                                        {t('admin.settings.news.followName')}
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        className="admin-settings-input"
+                                                        placeholder={newFollow.type === 'author'
+                                                            ? t('admin.settings.news.followAuthorPlaceholder')
+                                                            : t('admin.settings.news.followPublicationPlaceholder')}
+                                                        value={newFollow.name}
+                                                        onChange={(e) => setNewFollow({ ...newFollow, name: e.target.value })}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="admin-settings-label">
+                                                        {t('admin.settings.news.followDomain')}
+                                                    </label>
+                                                    <input
+                                                        type="text"
+                                                        className="admin-settings-input"
+                                                        placeholder={t('admin.settings.news.followDomainPlaceholder')}
+                                                        value={newFollow.domain}
+                                                        onChange={(e) => setNewFollow({ ...newFollow, domain: e.target.value })}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="admin-settings-label">
+                                                        {t('admin.settings.news.followFeedUrl')}
+                                                    </label>
+                                                    <input
+                                                        type="url"
+                                                        className="admin-settings-input"
+                                                        placeholder={t('admin.settings.news.feedUrlPlaceholder')}
+                                                        value={newFollow.feedUrl}
+                                                        onChange={(e) => setNewFollow({ ...newFollow, feedUrl: e.target.value })}
+                                                    />
+                                                </div>
+                                                <div className="admin-settings-add-feed-btn-col">
+                                                    <button type="submit" className="admin-settings-btn-secondary">
+                                                        + {t('admin.settings.news.followAdd')}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <p className="admin-settings-help-text">
+                                                {t('admin.settings.news.followFormHelp')}
+                                            </p>
+                                            {followError && (
+                                                <p className="admin-settings-feed-error">{followError}</p>
+                                            )}
+                                        </form>
+
+                                        <div className="admin-settings-field-group admin-settings-following-window">
+                                            <label className="admin-settings-label" htmlFor="following-window-days">
+                                                {t('admin.settings.news.followingWindow')}
+                                            </label>
+                                            <input
+                                                id="following-window-days"
+                                                type="number"
+                                                min="1"
+                                                max="30"
+                                                className="admin-settings-input"
+                                                value={settings.news?.followingWindowDays ?? 7}
+                                                onChange={(e) => setSettings({
+                                                    ...settings,
+                                                    news: {
+                                                        ...settings.news,
+                                                        followingWindowDays: e.target.value === '' ? '' : Math.min(30, Math.max(1, Number(e.target.value))),
+                                                    },
+                                                })}
+                                            />
+                                            <p className="admin-settings-help-text">
+                                                {t('admin.settings.news.followingWindowHelp')}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Card 3: Custom RSS Feeds */}
                                     <div className="admin-settings-card">
                                         <div className="admin-settings-card-header">
                                             <div className="admin-settings-card-header-left">

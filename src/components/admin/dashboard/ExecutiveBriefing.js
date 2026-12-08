@@ -39,6 +39,21 @@ function formatNewsDate(dateString, t, formatNumber) {
 }
 
 const PAGE_SIZE = 5;
+const FEED_STORAGE_KEY = 'dashboard.newsFeed';
+const FEEDS = ['all', 'following'];
+
+function readSavedFeed() {
+    try {
+        const saved = window.localStorage.getItem(FEED_STORAGE_KEY);
+        return FEEDS.includes(saved) ? saved : 'all';
+    } catch (_) {
+        return 'all';
+    }
+}
+
+function feedParams(feed) {
+    return feed === 'following' ? { feed: 'following' } : { format: 'flat' };
+}
 
 const ExecutiveBriefing = ({ onOpenSettings }) => {
     const { t, formatNumber, language } = useContent();
@@ -49,16 +64,21 @@ const ExecutiveBriefing = ({ onOpenSettings }) => {
     const [loadingMore, setLoadingMore] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState(null);
+    const [feed, setFeed] = useState(readSavedFeed);
+    const [feedInfo, setFeedInfo] = useState(null);
 
     const loadNews = useCallback(async (forceFresh = false) => {
         try {
             setError(null);
             const res = await dashboardApi.getNews({
-                format: 'flat',
+                ...feedParams(feed),
                 limit: PAGE_SIZE,
                 offset: 0,
-                ...(forceFresh ? { forceFresh: 'true' } : {}),
+                ...(forceFresh ? { fresh: 'true' } : {}),
             });
+            setFeedInfo(feed === 'following'
+                ? { followingCount: res?.followingCount ?? 0, windowDays: res?.windowDays ?? 7 }
+                : null);
 
             const initialNews = Array.isArray(res?.articles) ? res.articles : [];
             setNewsArticles(initialNews);
@@ -75,11 +95,21 @@ const ExecutiveBriefing = ({ onOpenSettings }) => {
             setLoading(false);
             setRefreshing(false);
         }
-    }, [t]);
+    }, [t, feed]);
 
     useEffect(() => {
         loadNews();
     }, [loadNews]);
+
+    const handleSelectFeed = (next) => {
+        if (next === feed) return;
+        try {
+            window.localStorage.setItem(FEED_STORAGE_KEY, next);
+        } catch (_) {}
+        setNewsArticles([]);
+        setRefreshing(true);
+        setFeed(next);
+    };
 
     const handleRefresh = async () => {
         setRefreshing(true);
@@ -92,7 +122,7 @@ const ExecutiveBriefing = ({ onOpenSettings }) => {
         try {
             const nextOffset = newsOffset + PAGE_SIZE;
             const res = await dashboardApi.getNews({
-                format: 'flat',
+                ...feedParams(feed),
                 limit: PAGE_SIZE,
                 offset: nextOffset,
             });
@@ -142,6 +172,20 @@ const ExecutiveBriefing = ({ onOpenSettings }) => {
                     <h2 className="memo-title" style={{ fontSize: '1.4rem', margin: 0 }}>
                         {t('admin.news.recentNews')}
                     </h2>
+                    <div className="memo-news-feed-switch" role="tablist" aria-label={t('admin.news.feedSwitch')}>
+                        {FEEDS.map((key) => (
+                            <button
+                                key={key}
+                                type="button"
+                                role="tab"
+                                aria-selected={feed === key}
+                                className={`memo-news-feed-btn ${feed === key ? 'active' : ''}`}
+                                onClick={() => handleSelectFeed(key)}
+                            >
+                                {key === 'following' ? t('admin.news.feedFollowing') : t('admin.news.feedAll')}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </header>
 
@@ -178,6 +222,12 @@ const ExecutiveBriefing = ({ onOpenSettings }) => {
                                     </div>
                                     <div className="memo-news-meta-row" style={{ marginTop: '0.25rem' }}>
                                         <span className="memo-news-source">{item.source}</span>
+                                        {item.author && item.author !== item.source && (
+                                            <>
+                                                <span className="memo-news-dot">&middot;</span>
+                                                <span className="memo-news-author">{item.author}</span>
+                                            </>
+                                        )}
                                         {item.publishedAt && (
                                             <>
                                                 <span className="memo-news-dot">&middot;</span>
@@ -213,11 +263,31 @@ const ExecutiveBriefing = ({ onOpenSettings }) => {
                         </div>
                     </>
                 ) : (
-                    !error && (
+                    !error && (refreshing ? (
                         <div className="memo-news-empty">
-                            {t('admin.news.empty')}
+                            {t('admin.news.loading')}
                         </div>
-                    )
+                    ) : feed === 'following' && feedInfo?.followingCount === 0 ? (
+                        <div className="memo-news-empty">
+                            <p style={{ margin: 0 }}>{t('admin.news.followingNone')}</p>
+                            {onOpenSettings && (
+                                <button
+                                    type="button"
+                                    className="memo-see-more-btn"
+                                    style={{ marginTop: '0.75rem' }}
+                                    onClick={() => onOpenSettings('news')}
+                                >
+                                    {t('admin.news.followingSetup')}
+                                </button>
+                            )}
+                        </div>
+                    ) : (
+                        <div className="memo-news-empty">
+                            {feed === 'following'
+                                ? t('admin.news.followingEmpty', { days: formatNumber(feedInfo?.windowDays ?? 7) })
+                                : t('admin.news.empty')}
+                        </div>
+                    ))
                 )}
             </main>
         </article>

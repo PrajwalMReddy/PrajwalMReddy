@@ -21,6 +21,8 @@ const INITIAL_DEFAULT_SETTINGS = {
         maxArticlesPerChannel: 5,
         tags: [],
         customFeeds: [],
+        following: [],
+        followingWindowDays: 7,
     },
     weather: {
         enabled: true,
@@ -30,6 +32,39 @@ const INITIAL_DEFAULT_SETTINGS = {
         longitude: null,
     },
 };
+
+const SECTIONS = Object.keys(INITIAL_DEFAULT_SETTINGS);
+
+/**
+ * One rule for every section: defaults, then what is stored, then the update.
+ * A field whose default is a list stays a list: a value that is not one is ignored.
+ */
+function mergeSection(name, ...layers) {
+    const defaults = INITIAL_DEFAULT_SETTINGS[name];
+    const merged = { ...defaults };
+    for (const layer of layers) {
+        if (!layer || typeof layer !== 'object') continue;
+        for (const [key, value] of Object.entries(layer)) {
+            if (Array.isArray(defaults[key]) && !Array.isArray(value)) continue;
+            merged[key] = value;
+        }
+    }
+    return merged;
+}
+
+function mergeSettings(...layers) {
+    const merged = {};
+    for (const name of SECTIONS) {
+        merged[name] = mergeSection(name, ...layers.map((layer) => layer && layer[name]));
+    }
+    return merged;
+}
+
+const DOWNSTREAM_CACHES = [
+    ['./context', 'clearCache'],
+    ['./news', 'clearNewsCache'],
+    ['./calendar', 'clearIcsCache'],
+];
 
 let cachedSettings = null;
 let lastFetchTime = 0;
@@ -68,33 +103,15 @@ async function getDashboardSettings(forceFresh = false) {
             doc = initialDoc;
         }
 
-        const calDoc = doc.calendar || {};
-        const newsDoc = doc.news || {};
-        const weatherDoc = doc.weather || {};
-
-        // Merge with defaults to ensure all required fields exist
         cachedSettings = {
-            calendar: {
-                ...INITIAL_DEFAULT_SETTINGS.calendar,
-                ...calDoc,
-            },
-            news: {
-                ...INITIAL_DEFAULT_SETTINGS.news,
-                ...newsDoc,
-                tags: Array.isArray(newsDoc.tags) ? newsDoc.tags : [],
-                customFeeds: Array.isArray(newsDoc.customFeeds) ? newsDoc.customFeeds : [],
-            },
-            weather: {
-                ...INITIAL_DEFAULT_SETTINGS.weather,
-                ...weatherDoc,
-            },
+            ...mergeSettings(doc),
             updatedAt: doc.updatedAt || new Date().toISOString(),
         };
         lastFetchTime = now;
         return cachedSettings;
     } catch (err) {
         console.warn('Dashboard Settings: DB error, returning defaults:', err.message);
-        return INITIAL_DEFAULT_SETTINGS;
+        return mergeSettings();
     }
 }
 
@@ -106,24 +123,7 @@ async function updateDashboardSettings(updates = {}) {
     const current = await getDashboardSettings(true);
 
     const merged = {
-        calendar: {
-            ...current.calendar,
-            ...(updates.calendar || {}),
-        },
-        news: {
-            ...current.news,
-            ...(updates.news || {}),
-            tags: Array.isArray(updates.news?.tags)
-                ? updates.news.tags
-                : (Array.isArray(current.news?.tags) ? current.news.tags : []),
-            customFeeds: Array.isArray(updates.news?.customFeeds)
-                ? updates.news.customFeeds
-                : (Array.isArray(current.news?.customFeeds) ? current.news.customFeeds : []),
-        },
-        weather: {
-            ...current.weather,
-            ...(updates.weather || {}),
-        },
+        ...mergeSettings(current, updates),
         updatedAt: new Date().toISOString(),
     };
 
@@ -137,27 +137,13 @@ async function updateDashboardSettings(updates = {}) {
     cachedSettings = merged;
     lastFetchTime = Date.now();
 
-    // Clear news and weather caches so changes reflect immediately
-    try {
-        const { clearCache } = require('./context');
-        if (typeof clearCache === 'function') {
-            clearCache();
-        }
-    } catch (_) {}
-
-    try {
-        const { clearNewsCache } = require('./news');
-        if (typeof clearNewsCache === 'function') {
-            clearNewsCache();
-        }
-    } catch (_) {}
-
-    try {
-        const { clearIcsCache } = require('./calendar');
-        if (typeof clearIcsCache === 'function') {
-            clearIcsCache();
-        }
-    } catch (_) {}
+    // Clear downstream caches so changes reflect immediately
+    for (const [modulePath, fnName] of DOWNSTREAM_CACHES) {
+        try {
+            const fn = require(modulePath)[fnName];
+            if (typeof fn === 'function') fn();
+        } catch (_) {}
+    }
 
     return merged;
 }

@@ -11278,6 +11278,46 @@ body.dark-mode .memo-news-headline-link:hover {
     text-decoration: underline;
 }
 
+.memo-news-feed-switch {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 2px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+}
+
+.memo-news-feed-btn {
+    border: none;
+    background: transparent;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ui-text-muted);
+    border-radius: var(--ui-radius-sm);
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.memo-news-feed-btn:hover {
+    color: var(--ui-text-strong);
+}
+
+.memo-news-feed-btn.active {
+    background: var(--ui-surface-muted);
+    color: var(--ui-text-strong);
+}
+
+.memo-news-author {
+    color: var(--ui-text-muted);
+    font-style: italic;
+}
+
+body.dark-mode .memo-news-feed-btn.active {
+    background: var(--ui-border);
+    color: #F7F4EC;
+}
+
 body.dark-mode .memo-news-source {
     color: var(--g-mute);
 }
@@ -14454,6 +14494,28 @@ body.dark-mode .admin-settings-tag-empty-state {
     grid-template-columns: 2fr 3fr 1fr auto;
     gap: 0.6rem;
     align-items: end;
+}
+
+.admin-settings-add-feed-grid.is-following {
+    grid-template-columns: minmax(110px, 1fr) 2fr 2fr 2fr auto;
+}
+
+.admin-settings-feed-item.is-muted .admin-settings-feed-info {
+    opacity: 0.5;
+}
+
+.admin-settings-following-window {
+    margin-top: 1rem;
+}
+
+.admin-settings-following-window .admin-settings-input {
+    max-width: 6rem;
+}
+
+@media (max-width: 720px) {
+    .admin-settings-add-feed-grid.is-following {
+        grid-template-columns: 1fr 1fr;
+    }
 }
 
 .admin-settings-add-feed-btn-col button {

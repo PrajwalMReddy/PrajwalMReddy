@@ -53,7 +53,7 @@ const AdminDashboard = () => {
                         <UpcomingEvents key={`events_${refreshKey}`} onOpenSettings={handleOpenSettings} />
                     </div>
                     <div className="admin-dashboard-grid-col">
-                        <ExecutiveBriefing key={`news_${refreshKey}`} />
+                        <ExecutiveBriefing key={`news_${refreshKey}`} onOpenSettings={handleOpenSettings} />
                         <WeatherWidget key={`weather_${refreshKey}`} />
                     </div>
                 </div>

@@ -3,6 +3,7 @@
  * Aggregates live, real-time news tailored to:
  * - Topics: Politics, AI, Technology, Economics, Culture, Current Affairs
  * - Geographies: American, Indian, and Karnataka / Bengaluru
+ * - Following: only the authors and publications on the user's list
  *
  * Uses robust Google News RSS streams with automated entity decoding,
  * source extraction, title normalization, and a 30-minute in-memory cache.
@@ -11,17 +12,23 @@
 const { getDashboardSettings } = require('./settings');
 
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_FOLLOWING_DAYS = 30;
 let memoryCache = {
     data: null,
     timestamp: 0,
 };
+let followingCache = {
+    data: null,
+    timestamp: 0,
+};
 
-function buildGoogleNewsUrl(query, region = 'US') {
+function buildGoogleNewsUrl(query, region = 'US', window = '24h') {
     const isIndia = region && (region.includes('India') || region.includes('Bengaluru') || region.includes('Karnataka'));
     const hl = isIndia ? 'en-IN' : 'en-US';
     const gl = isIndia ? 'IN' : 'US';
     const ceid = isIndia ? 'IN:en' : 'US:en';
-    return `https://news.google.com/rss/search?q=${encodeURIComponent(query + ' when:24h')}&hl=${hl}&gl=${gl}&ceid=${ceid}`;
+    return `https://news.google.com/rss/search?q=${encodeURIComponent(`${query} when:${window}`)}&hl=${hl}&gl=${gl}&ceid=${ceid}`;
 }
 
 async function getActiveChannels(forceFresh = false) {
@@ -116,24 +123,25 @@ function cleanTitle(rawTitle, source) {
 /**
  * Parse an RSS feed XML string into normalized article objects
  */
-function parseRssFeed(xmlText, channelMeta, limit = 5) {
+function parseRssFeed(xmlText, channelMeta, limit = 5, maxAgeMs = ONE_DAY_MS) {
     const articles = [];
-    const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
+    // RSS uses <item>, Atom uses <entry>
+    const itemRegex = /<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi;
     let match;
     const now = Date.now();
-    const oneDayMs = 24 * 60 * 60 * 1000;
 
     while ((match = itemRegex.exec(xmlText)) !== null && articles.length < limit) {
-        const itemXml = match[1];
-        const rawTitle = (itemXml.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || '';
-        const rawLink = (itemXml.match(/<link>([\s\S]*?)<\/link>/i) || [])[1] || '';
+        const itemXml = match[2];
+        const rawTitle = (itemXml.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+        const rawLink = (itemXml.match(/<link>([\s\S]*?)<\/link>/i) || [])[1]
+            || (itemXml.match(/<link[^>]*href="([^"]+)"/i) || [])[1]
+            || '';
         const rawSource = (itemXml.match(/<source[^>]*>([\s\S]*?)<\/source>/i) || [])[1] || '';
         const pubDateMatch = itemXml.match(/<(?:pubDate|dc:date|published|updated)[^>]*>([\s\S]*?)<\/(?:pubDate|dc:date|published|updated)>/i);
         const rawPubDate = pubDateMatch ? decodeHtmlEntities(pubDateMatch[1]).trim() : '';
         const pubTime = rawPubDate ? new Date(rawPubDate).getTime() : NaN;
 
-        // Strictly filter to articles from the last 1 day (24 hours)
-        if (!isNaN(pubTime) && (now - pubTime) > oneDayMs) {
+        if (!isNaN(pubTime) && (now - pubTime) > maxAgeMs) {
             continue;
         }
 
@@ -152,6 +160,7 @@ function parseRssFeed(xmlText, channelMeta, limit = 5) {
                 topicName: channelMeta.name,
                 region: channelMeta.region,
                 badge: channelMeta.badge,
+                ...(channelMeta.author ? { author: channelMeta.author } : {}),
             });
         }
     }
@@ -162,7 +171,7 @@ function parseRssFeed(xmlText, channelMeta, limit = 5) {
 /**
  * Fetch a single RSS channel with timeout protection
  */
-async function fetchChannel(channelMeta, limit = 5) {
+async function fetchChannel(channelMeta, limit = 5, maxAgeMs = ONE_DAY_MS) {
     if (!channelMeta || !channelMeta.url) return [];
 
     try {
@@ -185,7 +194,7 @@ async function fetchChannel(channelMeta, limit = 5) {
         }
 
         const xml = await res.text();
-        return parseRssFeed(xml, channelMeta, limit);
+        return parseRssFeed(xml, channelMeta, limit, maxAgeMs);
     } catch (err) {
         console.warn(`[News Service] Failed to fetch channel ${channelMeta.id}:`, err.message);
         return [];
@@ -350,23 +359,16 @@ function formatNewsForContext(newsPayload) {
 }
 
 /**
- * Retrieve a flat, deduplicated list of news articles from the last 24 hours
- * Sorted by published date descending with pagination support
- * @param {object} options
- * @param {number} options.limit Number of items to return (default: 20)
- * @param {number} options.offset Offset for pagination (default: 0)
- * @param {boolean} options.forceFresh Bypass memory cache
+ * Merge article lists into one page: drop repeats (same link or title) and
+ * anything older than maxAgeMs, newest first.
  */
-async function getFlatNewsFeed({ limit = 20, offset = 0, forceFresh = false } = {}) {
-    const data = await fetchCategorizedNews(forceFresh);
+function paginateArticles(lists, { limit = 20, offset = 0, maxAgeMs = ONE_DAY_MS } = {}) {
     const seenLinks = new Set();
     const seenTitles = new Set();
     const allArticles = [];
-
     const now = Date.now();
-    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-    Object.values(data.categories || {}).forEach((items) => {
+    lists.forEach((items) => {
         (items || []).forEach((item) => {
             if (!item || !item.url) return;
             const normTitle = (item.title || '').toLowerCase().trim();
@@ -375,7 +377,7 @@ async function getFlatNewsFeed({ limit = 20, offset = 0, forceFresh = false } = 
             }
 
             const pubTime = item.publishedAt ? new Date(item.publishedAt).getTime() : NaN;
-            if (!isNaN(pubTime) && (now - pubTime) > ONE_DAY_MS) {
+            if (!isNaN(pubTime) && (now - pubTime) > maxAgeMs) {
                 return;
             }
 
@@ -390,11 +392,11 @@ async function getFlatNewsFeed({ limit = 20, offset = 0, forceFresh = false } = 
                 publishedAt: item.publishedAt || new Date().toISOString(),
                 topic: item.topic || 'general',
                 badge: item.badge || 'NEWS',
+                ...(item.author ? { author: item.author } : {}),
             });
         });
     });
 
-    // Sort chronologically descending
     allArticles.sort((a, b) => {
         const timeA = new Date(a.publishedAt).getTime() || 0;
         const timeB = new Date(b.publishedAt).getTime() || 0;
@@ -411,12 +413,104 @@ async function getFlatNewsFeed({ limit = 20, offset = 0, forceFresh = false } = 
         hasMore: safeOffset + paginated.length < allArticles.length,
         offset: safeOffset,
         limit: safeLimit,
+    };
+}
+
+/**
+ * Retrieve a flat, deduplicated list of news articles from the last 24 hours
+ * Sorted by published date descending with pagination support
+ */
+async function getFlatNewsFeed({ limit = 20, offset = 0, forceFresh = false } = {}) {
+    const data = await fetchCategorizedNews(forceFresh);
+    return {
+        ...paginateArticles(Object.values(data.categories || {}), { limit, offset }),
+        updatedAt: data.updatedAt,
+    };
+}
+
+function cleanDomain(value) {
+    return String(value || '')
+        .trim()
+        .replace(/^https?:\/\//i, '')
+        .replace(/^www\./i, '')
+        .replace(/\/.*$/, '')
+        .toLowerCase();
+}
+
+/**
+ * How a followed entry is read: its own RSS feed when one is given, else a
+ * Google News search (site: for a publication, the quoted name for an author).
+ */
+function followingChannel(entry, windowDays) {
+    const name = String(entry.name || '').trim();
+    const domain = cleanDomain(entry.domain);
+    const isAuthor = entry.type === 'author';
+    const base = {
+        id: entry.id || `follow_${encodeURIComponent(name || domain)}`,
+        name: name || domain,
+        region: 'Following',
+        badge: isAuthor ? 'AUTHOR' : 'PUBLICATION',
+        ...(isAuthor && name ? { author: name } : {}),
+    };
+
+    if (entry.feedUrl && String(entry.feedUrl).trim()) {
+        return { ...base, url: String(entry.feedUrl).trim(), method: 'feed' };
+    }
+
+    const parts = [];
+    if (isAuthor) {
+        if (!name) return null;
+        parts.push(`"${name.replace(/"/g, '')}"`);
+    }
+    if (domain) parts.push(`site:${domain}`);
+    if (parts.length === 0) return null;
+
+    return { ...base, url: buildGoogleNewsUrl(parts.join(' '), 'Global', `${windowDays}d`), method: 'search' };
+}
+
+function followingWindowDays(settings) {
+    const days = Math.round(Number(settings.news?.followingWindowDays) || 7);
+    return Math.min(Math.max(days, 1), MAX_FOLLOWING_DAYS);
+}
+
+/**
+ * Articles only from the authors and publications on the Following list,
+ * over a longer window than the general feed (writers rarely post daily).
+ */
+async function getFollowingFeed({ limit = 20, offset = 0, forceFresh = false } = {}) {
+    const now = Date.now();
+    let data = followingCache.data;
+
+    if (forceFresh || !data || (now - followingCache.timestamp) >= CACHE_TTL_MS) {
+        const settings = await getDashboardSettings(forceFresh);
+        const windowDays = followingWindowDays(settings);
+        const maxAgeMs = windowDays * ONE_DAY_MS;
+        const entries = (Array.isArray(settings.news?.following) ? settings.news.following : [])
+            .filter((entry) => entry && entry.enabled !== false);
+        const channels = entries.map((entry) => followingChannel(entry, windowDays)).filter(Boolean);
+        const results = await Promise.allSettled(channels.map((channel) => fetchChannel(channel, 25, maxAgeMs)));
+
+        data = {
+            lists: results.map((r) => (r.status === 'fulfilled' ? r.value : [])),
+            followingCount: channels.length,
+            windowDays,
+            maxAgeMs,
+            updatedAt: new Date().toISOString(),
+        };
+        followingCache = { data, timestamp: now };
+    }
+
+    return {
+        ...paginateArticles(data.lists, { limit, offset, maxAgeMs: data.maxAgeMs }),
+        followingCount: data.followingCount,
+        windowDays: data.windowDays,
         updatedAt: data.updatedAt,
     };
 }
 
 function clearNewsCache() {
     memoryCache = { data: null, timestamp: 0 };
+    followingCache = { data: null, timestamp: 0 };
 }
 
 module.exports = {
@@ -424,6 +518,8 @@ module.exports = {
     getActiveChannels,
     fetchCategorizedNews,
     getFlatNewsFeed,
+    getFollowingFeed,
+    followingChannel,
     getNewsByTopic,
     getNewsByRegion,
     formatNewsForContext,
