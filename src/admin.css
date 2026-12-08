@@ -14491,13 +14491,9 @@ body.dark-mode .admin-settings-tag-empty-state {
 
 .admin-settings-add-feed-grid {
     display: grid;
-    grid-template-columns: 2fr 3fr 1fr auto;
+    grid-template-columns: minmax(110px, 1fr) 2fr 2fr 2fr auto;
     gap: 0.6rem;
     align-items: end;
-}
-
-.admin-settings-add-feed-grid.is-following {
-    grid-template-columns: minmax(110px, 1fr) 2fr 2fr 2fr auto;
 }
 
 .admin-settings-feed-item.is-muted .admin-settings-feed-info {
@@ -14513,7 +14509,7 @@ body.dark-mode .admin-settings-tag-empty-state {
 }
 
 @media (max-width: 720px) {
-    .admin-settings-add-feed-grid.is-following {
+    .admin-settings-add-feed-grid {
         grid-template-columns: 1fr 1fr;
     }
 }

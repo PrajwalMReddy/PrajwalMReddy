@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-08',
         area: 'dashboard',
+        en: 'Custom RSS Feeds is gone from Dashboard Settings › News; the Following list covers it. Settings now keep only the fields they declare, so retired ones are cleared on the next save.',
+        kn: 'ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳು › ಸುದ್ದಿ ಯಿಂದ ಸ್ವಂತ RSS ಹರಿವುಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ; ಹಿಂಬಾಲಿಸುತ್ತಿರುವ ಪಟ್ಟಿ ಆ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಅಳವಡಿಕೆಗಳು ಈಗ ತಾವು ಹೇಳುವ ಅಂಶಗಳನ್ನು ಮಾತ್ರ ಇಟ್ಟುಕೊಳ್ಳುತ್ತವೆ, ಹಾಗಾಗಿ ಬಳಕೆಯಲ್ಲಿಲ್ಲದವು ಮುಂದಿನ ಉಳಿಸುವಿಕೆಯಲ್ಲಿ ಅಳಿಸಿಹೋಗುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'dashboard',
         en: 'Recent News: the Following feed’s empty message no longer has a button to open settings.',
         kn: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳು: ಹಿಂಬಾಲಿಸುತ್ತಿರುವ ಹರಿವು ಕಾಲಿಯಾಗಿದ್ದಾಗ ಅಳವಡಿಕೆಗಳನ್ನು ತೆರೆಯುವ ಗುಂಡಿ ಇನ್ನು ಇರುವುದಿಲ್ಲ.',
     },

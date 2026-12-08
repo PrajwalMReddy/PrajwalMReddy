@@ -21,10 +21,6 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
     const [locationTestResult, setLocationTestResult] = useState(null);
     const [detectingGps, setDetectingGps] = useState(false);
 
-    // New custom feed form state
-    const [newFeed, setNewFeed] = useState({ name: '', url: '', badge: '' });
-    const [customFeedError, setCustomFeedError] = useState('');
-
     // Following (authors and publications) form state
     const emptyFollow = { type: 'author', name: '', domain: '', feedUrl: '' };
     const [newFollow, setNewFollow] = useState(emptyFollow);
@@ -140,46 +136,6 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
         } finally {
             setTestingCalendar(false);
         }
-    };
-
-    const handleAddCustomFeed = (e) => {
-        e.preventDefault();
-        setCustomFeedError('');
-
-        if (!newFeed.name.trim() || !newFeed.url.trim()) {
-            setCustomFeedError(t('admin.settings.news.customFeedRequired'));
-            return;
-        }
-
-        const customFeeds = Array.isArray(settings?.news?.customFeeds) ? [...settings.news.customFeeds] : [];
-        customFeeds.push({
-            id: `feed_${Date.now()}`,
-            name: newFeed.name.trim(),
-            url: newFeed.url.trim(),
-            badge: (newFeed.badge || newFeed.name.slice(0, 6)).toUpperCase().trim(),
-            enabled: true,
-        });
-
-        setSettings({
-            ...settings,
-            news: {
-                ...settings.news,
-                customFeeds,
-            },
-        });
-
-        setNewFeed({ name: '', url: '', badge: '' });
-    };
-
-    const handleRemoveCustomFeed = (feedId) => {
-        const customFeeds = (settings?.news?.customFeeds || []).filter((f) => f.id !== feedId);
-        setSettings({
-            ...settings,
-            news: {
-                ...settings.news,
-                customFeeds,
-            },
-        });
     };
 
     const setFollowing = (following) => {
@@ -906,7 +862,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                                         )}
 
                                         <form className="admin-settings-add-feed-form" onSubmit={handleAddFollow}>
-                                            <div className="admin-settings-add-feed-grid is-following">
+                                            <div className="admin-settings-add-feed-grid">
                                                 <div>
                                                     <label className="admin-settings-label">
                                                         {t('admin.settings.news.followType')}
@@ -995,104 +951,6 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                                                 {t('admin.settings.news.followingWindowHelp')}
                                             </p>
                                         </div>
-                                    </div>
-
-                                    {/* Card 3: Custom RSS Feeds */}
-                                    <div className="admin-settings-card">
-                                        <div className="admin-settings-card-header">
-                                            <div className="admin-settings-card-header-left">
-                                                <h4 className="admin-settings-card-title">
-                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#f59e0b' }}>
-                                                        <path d="M4 11a9 9 0 0 1 9 9" />
-                                                        <path d="M4 4a16 16 0 0 1 16 16" />
-                                                        <circle cx="5" cy="19" r="1" />
-                                                    </svg>
-                                                    {t('admin.settings.news.customFeedsTitle')}
-                                                </h4>
-                                                <p className="admin-settings-help-text" style={{ margin: '0.25rem 0 0 0' }}>
-                                                    {t('admin.settings.news.customFeedsHelp')}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        {/* Existing Custom Feeds List */}
-                                        {(settings.news?.customFeeds || []).length > 0 ? (
-                                            <div className="admin-settings-custom-feeds-list">
-                                                {settings.news.customFeeds.map((feed) => (
-                                                    <div key={feed.id} className="admin-settings-feed-item">
-                                                        <div className="admin-settings-feed-info">
-                                                            <div className="admin-settings-feed-name">{feed.name}</div>
-                                                            <div className="admin-settings-feed-url">{feed.url}</div>
-                                                        </div>
-                                                        <div className="admin-settings-feed-actions">
-                                                            <span className="admin-settings-category-badge">{feed.badge}</span>
-                                                            <button
-                                                                type="button"
-                                                                className="admin-settings-feed-del-btn"
-                                                                onClick={() => handleRemoveCustomFeed(feed.id)}
-                                                                title={t('admin.settings.news.removeFeed', { name: feed.name })}
-                                                            >
-                                                                &times;
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <p className="admin-settings-feed-empty-hint">
-                                                {t('admin.settings.news.noCustomFeeds')}
-                                            </p>
-                                        )}
-
-                                        {/* Add New Custom Feed Form */}
-                                        <form className="admin-settings-add-feed-form" onSubmit={handleAddCustomFeed}>
-                                            <div className="admin-settings-add-feed-grid">
-                                                <div>
-                                                    <label className="admin-settings-label">
-                                                        {t('admin.settings.news.feedName')}
-                                                    </label>
-                                                    <input
-                                                        type="text"
-                                                        className="admin-settings-input"
-                                                        placeholder={t('admin.settings.news.feedNamePlaceholder')}
-                                                        value={newFeed.name}
-                                                        onChange={(e) => setNewFeed({ ...newFeed, name: e.target.value })}
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <label className="admin-settings-label">
-                                                        {t('admin.settings.news.feedUrl')}
-                                                    </label>
-                                                    <input
-                                                        type="url"
-                                                        className="admin-settings-input"
-                                                        placeholder={t('admin.settings.news.feedUrlPlaceholder')}
-                                                        value={newFeed.url}
-                                                        onChange={(e) => setNewFeed({ ...newFeed, url: e.target.value })}
-                                                    />
-                                                </div>
-                                                <div>
-                                                    <label className="admin-settings-label">
-                                                        {t('admin.settings.news.feedBadge')}
-                                                    </label>
-                                                    <input
-                                                        type="text"
-                                                        className="admin-settings-input"
-                                                        placeholder={t('admin.settings.news.feedBadgePlaceholder')}
-                                                        value={newFeed.badge}
-                                                        onChange={(e) => setNewFeed({ ...newFeed, badge: e.target.value })}
-                                                    />
-                                                </div>
-                                                <div className="admin-settings-add-feed-btn-col">
-                                                    <button type="submit" className="admin-settings-btn-secondary">
-                                                        + {t('admin.settings.news.addFeed')}
-                                                    </button>
-                                                </div>
-                                            </div>
-                                            {customFeedError && (
-                                                <p className="admin-settings-feed-error">{customFeedError}</p>
-                                            )}
-                                        </form>
                                     </div>
                                 </div>
                                 );

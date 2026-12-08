@@ -62,21 +62,6 @@ async function getActiveChannels(forceFresh = false) {
         }
     }
 
-    // Include custom RSS feeds
-    const customFeeds = Array.isArray(settings.news?.customFeeds) ? settings.news.customFeeds : [];
-    for (const feed of customFeeds) {
-        if (feed.enabled !== false && feed.url) {
-            const feedId = feed.id || `custom_${encodeURIComponent(feed.name || 'feed')}`;
-            channels[feedId] = {
-                id: feedId,
-                name: feed.name || 'Custom Feed',
-                region: 'Custom RSS',
-                badge: feed.badge || 'CUSTOM',
-                url: feed.url,
-            };
-        }
-    }
-
     return channels;
 }
 

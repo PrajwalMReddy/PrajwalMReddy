@@ -20,7 +20,6 @@ const INITIAL_DEFAULT_SETTINGS = {
         enabled: true,
         maxArticlesPerChannel: 5,
         tags: [],
-        customFeeds: [],
         following: [],
         followingWindowDays: 7,
     },
@@ -37,6 +36,8 @@ const SECTIONS = Object.keys(INITIAL_DEFAULT_SETTINGS);
 
 /**
  * One rule for every section: defaults, then what is stored, then the update.
+ * A section holds only the fields its defaults declare, so a retired setting
+ * drops out on read and leaves the database on the next save.
  * A field whose default is a list stays a list: a value that is not one is ignored.
  */
 function mergeSection(name, ...layers) {
@@ -45,6 +46,7 @@ function mergeSection(name, ...layers) {
     for (const layer of layers) {
         if (!layer || typeof layer !== 'object') continue;
         for (const [key, value] of Object.entries(layer)) {
+            if (!(key in defaults)) continue;
             if (Array.isArray(defaults[key]) && !Array.isArray(value)) continue;
             merged[key] = value;
         }
