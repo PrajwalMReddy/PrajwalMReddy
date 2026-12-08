@@ -132,6 +132,7 @@ body.dark-mode .admin-page,
     position: sticky;
     top: 0;
     z-index: 1000;
+    padding-top: env(safe-area-inset-top, 0px);
 }
 
 .admin-header {
@@ -222,6 +223,8 @@ body.dark-mode .admin-page,
     transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     box-sizing: border-box;
     visibility: hidden;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .admin-mobile-drawer.open {
@@ -916,6 +919,7 @@ body.admin-notes-full-screen-active {
 .admin-notes-workspace.is-full-screen .admin-note-editor {
     position: fixed;
     inset: 0;
+    padding-top: env(safe-area-inset-top, 0px);
     z-index: 1001;
     min-height: 0;
     overflow: auto;

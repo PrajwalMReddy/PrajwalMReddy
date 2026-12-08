@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-08
+    {
+        date: '2026-12-08',
+        area: 'site',
+        en: 'On phones the top menu strip and the side menu now reach the very top of the screen, behind the clock and notch, and the side menu reaches the bottom edge; the menu button and links stay below the notch. The admin header, admin side menu and full-screen notes do the same.',
+        kn: 'ಪೋನುಗಳಲ್ಲಿ ಮೇಲಿನ ಪಟ್ಟಿಯ ಪಟ್ಟೆ ಮತ್ತು ಬದಿಯ ಪಟ್ಟಿ ಈಗ ಗಡಿಯಾರ ಮತ್ತು ಕಚ್ಚಿನ ಹಿಂದೆ ತೆರೆಯ ತುತ್ತತುದಿಯವರೆಗೂ ಹರಡುತ್ತವೆ, ಮತ್ತು ಬದಿಯ ಪಟ್ಟಿ ಕೆಳಗಿನ ಅಂಚಿನವರೆಗೂ ಇಳಿಯುತ್ತದೆ; ಪಟ್ಟಿಯ ಗುಂಡಿ ಮತ್ತು ಕೊಂಡಿಗಳು ಕಚ್ಚಿನ ಕೆಳಗೇ ಉಳಿಯುತ್ತವೆ. ಆಡಳಿತದ ತಲೆಪಟ್ಟಿ, ಆಡಳಿತದ ಬದಿಯ ಪಟ್ಟಿ ಮತ್ತು ತೆರೆತುಂಬಿದ ಟಿಪ್ಪಣಿಗಳೂ ಹಾಗೆಯೇ.',
+    },
     // 2026-12-07
     {
         date: '2026-12-07',

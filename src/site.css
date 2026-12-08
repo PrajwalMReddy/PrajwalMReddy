@@ -109,7 +109,7 @@ body.dark-mode:has(#app-root) {
         align-items: center;
         justify-content: space-between;
         gap: 1.5rem;
-        padding: 0.85rem var(--g-inline);
+        padding: calc(0.85rem + env(safe-area-inset-top, 0px)) max(var(--g-inline), env(safe-area-inset-right, 0px)) 0.85rem max(var(--g-inline), env(safe-area-inset-left, 0px));
         background-color: var(--g-bg);
         border-right: 0;
         box-shadow: 0 3px 0 var(--g-laterite), 0 4.5px 0 var(--g-brass);
@@ -254,6 +254,14 @@ body.dark-mode:has(#app-root) {
         background-color: var(--g-bg);
         border-right: 3px solid var(--g-laterite);
         box-shadow: none;
+        /* Reach the very top and bottom of the screen, under the status bar and home bar */
+        top: 0;
+        bottom: 0;
+        height: auto;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        padding-left: env(safe-area-inset-left, 0px);
     }
 
     #app-root #nav-div.open {
@@ -307,7 +315,7 @@ body.dark-mode:has(#app-root) {
 
 @media (max-width: 768px) {
     #app-root main {
-        margin-top: 76px !important;
+        margin-top: calc(76px + env(safe-area-inset-top, 0px)) !important;
     }
 }
 
@@ -359,14 +367,15 @@ body.dark-mode:has(#app-root) {
         content: '';
         position: fixed;
         inset: 0 0 auto 0;
-        height: 68px;
+        height: calc(68px + env(safe-area-inset-top, 0px));
         background-color: var(--g-bg);
         box-shadow: 0 2px 0 var(--g-laterite), 0 3px 0 var(--g-brass);
         z-index: 998;
     }
 
     #app-root .hamburger-menu {
-        top: 10px !important;
+        top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+        left: calc(20px + env(safe-area-inset-left, 0px)) !important;
     }
 }
 

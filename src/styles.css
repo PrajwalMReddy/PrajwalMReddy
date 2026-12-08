@@ -1845,7 +1845,7 @@ body:not(.dark-mode) .fullscreen-image-container img {
 
 .close-fullscreen {
     position: fixed;
-    top: 20px;
+    top: calc(20px + env(safe-area-inset-top, 0px));
     right: 24px;
     background: rgba(0, 0, 0, 0.7);
     border: 2px solid rgba(255, 255, 255, 0.3);
