@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-08',
         area: 'dashboard',
+        en: 'Today\'s Events timetable in dark mode: event cards now stand out from the background, with a lighter card colour, a clearer border, a brighter green edge and easier-to-read locations.',
+        kn: 'ಕತ್ತಲಿನ ಬಣ್ಣದಲ್ಲಿ ಇಂದಿನ ಕಾರ್ಯಕ್ರಮಗಳ ವೇಳಾಪಟ್ಟಿ: ಕಾರ್ಯಕ್ರಮಗಳ ಚೀಟಿಗಳು ಈಗ ಹಿನ್ನೆಲೆಯಿಂದ ಎದ್ದು ಕಾಣುತ್ತವೆ; ತಿಳಿಯಾದ ಚೀಟಿಯ ಬಣ್ಣ, ಸ್ಪಶ್ಟವಾದ ಅಂಚು, ಹೊಳೆಯುವ ಹಸಿರು ಎಡಗೆರೆ ಮತ್ತು ಓದಲು ಸುಲಬವಾದ ಜಾಗಗಳು.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'dashboard',
         en: 'Pinned notes in dark mode: headings pasted from a light page no longer show in a dim navy; they now match the other headings.',
         kn: 'ಕತ್ತಲಿನ ಬಣ್ಣದಲ್ಲಿ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಗಳು: ತಿಳಿ ಬಣ್ಣದ ಪುಟದಿಂದ ಅಂಟಿಸಿದ ತಲೆಬರಹಗಳು ಇನ್ನು ಮಸುಕಾದ ನೀಲಿಯಲ್ಲಿ ಕಾಣುವುದಿಲ್ಲ; ಈಗ ಅವು ಉಳಿದ ತಲೆಬರಹಗಳಂತೆಯೇ ಕಾಣುತ್ತವೆ.',
     },

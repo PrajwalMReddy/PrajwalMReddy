@@ -13237,20 +13237,23 @@ body.dark-mode .admin-timetable-grid-line {
     background: var(--ui-surface-raised);
 }
 
+/* Cards are lifted off the panel with the brighter moss green; the dark accent green
+   sat too close to the panel colour to read as a card. */
 body.dark-mode .admin-timetable-event-block {
-    background: color-mix(in srgb, var(--ui-accent) 25%, transparent);
-    border-color: rgba(58, 127, 130, 0.4);
-    border-left: 4px solid var(--ui-accent);
+    background: color-mix(in srgb, var(--g-moss) 16%, var(--g-raised));
+    border-color: color-mix(in srgb, var(--g-moss) 38%, transparent);
+    border-left: 4px solid var(--g-moss);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
 body.dark-mode .admin-timetable-event-block:hover {
-    background: color-mix(in srgb, var(--ui-accent) 35%, transparent);
+    background: color-mix(in srgb, var(--g-moss) 24%, var(--g-raised));
     border-color: var(--g-link);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
 }
 
 body.dark-mode .admin-timetable-event-block.selected {
-    box-shadow: 0 0 0 2px var(--ui-accent), 0 4px 12px rgba(58, 127, 130, 0.4);
+    box-shadow: 0 0 0 2px var(--g-moss), 0 4px 12px rgba(0, 0, 0, 0.4);
 }
 
 body.dark-mode .admin-timetable-event-subject {
@@ -13258,7 +13261,7 @@ body.dark-mode .admin-timetable-event-subject {
 }
 
 body.dark-mode .admin-timetable-event-location {
-    color: var(--g-mute);
+    color: var(--g-mist);
 }
 
 body.dark-mode .admin-timetable-event-cat {
