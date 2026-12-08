@@ -299,7 +299,6 @@ export const adminCommon = {
             feedAll: 'All',
             feedFollowing: 'Following',
             followingNone: "You aren't following any authors or publications yet.",
-            followingSetup: 'Choose who to follow',
             followingEmpty: 'Nothing new from the authors and publications you follow in the last {days} days.',
         },
 
@@ -643,7 +642,6 @@ export const adminCommon = {
             feedAll: 'ಎಲ್ಲಾ',
             feedFollowing: 'ಹಿಂಬಾಲಿಸುತ್ತಿರುವ',
             followingNone: 'ನೀವು ಇನ್ನೂ ಯಾವುದೇ ಬರಹಗಾರರನ್ನು ಅಥವಾ ಪ್ರಕಟಣೆಗಳನ್ನು ಹಿಂಬಾಲಿಸುತ್ತಿಲ್ಲ.',
-            followingSetup: 'ಯಾರನ್ನು ಹಿಂಬಾಲಿಸಬೇಕೆಂದು ಆರಿಸಿ',
             followingEmpty: 'ನೀವು ಹಿಂಬಾಲಿಸುತ್ತಿರುವ ಬರಹಗಾರರು ಮತ್ತು ಪ್ರಕಟಣೆಗಳಿಂದ ಕಳೆದ {days} ದಿನಗಳಲ್ಲಿ ಹೊಸದೇನೂ ಇಲ್ಲ.',
         },
 

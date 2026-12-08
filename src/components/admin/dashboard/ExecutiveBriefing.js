@@ -55,7 +55,7 @@ function feedParams(feed) {
     return feed === 'following' ? { feed: 'following' } : { format: 'flat' };
 }
 
-const ExecutiveBriefing = ({ onOpenSettings }) => {
+const ExecutiveBriefing = () => {
     const { t, formatNumber, language } = useContent();
     const [newsArticles, setNewsArticles] = useState([]);
     const [newsOffset, setNewsOffset] = useState(0);
@@ -269,17 +269,7 @@ const ExecutiveBriefing = ({ onOpenSettings }) => {
                         </div>
                     ) : feed === 'following' && feedInfo?.followingCount === 0 ? (
                         <div className="memo-news-empty">
-                            <p style={{ margin: 0 }}>{t('admin.news.followingNone')}</p>
-                            {onOpenSettings && (
-                                <button
-                                    type="button"
-                                    className="memo-see-more-btn"
-                                    style={{ marginTop: '0.75rem' }}
-                                    onClick={() => onOpenSettings('news')}
-                                >
-                                    {t('admin.news.followingSetup')}
-                                </button>
-                            )}
+                            {t('admin.news.followingNone')}
                         </div>
                     ) : (
                         <div className="memo-news-empty">

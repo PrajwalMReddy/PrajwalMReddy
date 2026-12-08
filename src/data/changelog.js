@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-08',
         area: 'dashboard',
+        en: 'Recent News: the Following feed’s empty message no longer has a button to open settings.',
+        kn: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳು: ಹಿಂಬಾಲಿಸುತ್ತಿರುವ ಹರಿವು ಕಾಲಿಯಾಗಿದ್ದಾಗ ಅಳವಡಿಕೆಗಳನ್ನು ತೆರೆಯುವ ಗುಂಡಿ ಇನ್ನು ಇರುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'dashboard',
         en: 'Recent News now has a Following feed: switch between All and Following to see only the authors and publications you choose. Add them under Dashboard Settings › News, each from its own RSS feed or a Google News search, and pick how many days back it looks (7 by default).',
         kn: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳಲ್ಲಿ ಈಗ ಹಿಂಬಾಲಿಸುತ್ತಿರುವ ಹರಿವು ಇದೆ: ನೀವು ಆರಿಸಿದ ಬರಹಗಾರರು ಮತ್ತು ಪ್ರಕಟಣೆಗಳನ್ನು ಮಾತ್ರ ನೋಡಲು ಎಲ್ಲಾ ಮತ್ತು ಹಿಂಬಾಲಿಸುತ್ತಿರುವ ನಡುವೆ ಬದಲಿಸಿ. ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳು › ಸುದ್ದಿ ಯಲ್ಲಿ ಅವರನ್ನು ಸೇರಿಸಿ, ಪ್ರತಿಯೊಬ್ಬರನ್ನೂ ಅವರದೇ RSS ಹರಿವಿನಿಂದ ಅಥವಾ Google News ಹುಡುಕಾಟದಿಂದ, ಮತ್ತು ಎಶ್ಟು ದಿನ ಹಿಂದಕ್ಕೆ ನೋಡಬೇಕೆಂದು ಆರಿಸಿ (ಮೊದಲಿಗೆ ೭).',
     },
