@@ -600,7 +600,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                                         <div className="admin-settings-card-header">
                                             <div className="admin-settings-card-header-left">
                                                 <h4 className="admin-settings-card-title">
-                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#0284c7' }}>
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--ui-accent-text)' }}>
                                                         <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
                                                         <line x1="7" y1="7" x2="7.01" y2="7" />
                                                     </svg>
@@ -796,7 +796,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                                         <div className="admin-settings-card-header">
                                             <div className="admin-settings-card-header-left">
                                                 <h4 className="admin-settings-card-title">
-                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#7c3aed' }}>
+                                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--ui-accent-text)' }}>
                                                         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
                                                         <circle cx="9" cy="7" r="4" />
                                                         <line x1="19" y1="8" x2="19" y2="14" />

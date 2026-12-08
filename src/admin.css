@@ -93,7 +93,7 @@ body.dark-mode .admin-page,
 .admin-login-card input:focus {
     outline: none;
     border-color: var(--secondary-color);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent) 18%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
 }
 
 .admin-login-card button {
@@ -626,7 +626,6 @@ body.dark-mode .admin-mobile-logout:hover,
         margin-bottom: 16px;
     }
 }
-
 
 /* ============================================================
    Todo Top Dashboard
@@ -2161,7 +2160,7 @@ body.dark-mode .admin-note-canvas-footer {
     gap: 0.4rem;
     padding: 0.3rem 0.45rem;
     background: var(--ui-surface);
-    border: 1px solid color-mix(in srgb, var(--ui-accent) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
     border-radius: var(--ui-radius-pill);
     box-shadow: 0 2px 10px rgba(17, 32, 31, 0.06), 0 1px 3px rgba(17, 32, 31, 0.04);
     transition: all 0.2s ease;
@@ -2190,7 +2189,7 @@ body.dark-mode .admin-note-canvas-controls:hover {
     gap: 0.4rem;
     height: 32px;
     padding: 0 0.85rem;
-    border: 1px solid color-mix(in srgb, var(--ui-accent) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
     border-radius: var(--ui-radius-pill);
     background: var(--ui-surface-muted);
     color: var(--secondary-color, #30474B);
@@ -2823,13 +2822,12 @@ body.dark-mode .admin-note-block-resize {
 
 .admin-note-block.is-grouped {
     border-color: var(--ui-accent) !important;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 45%, transparent), 0 6px 16px color-mix(in srgb, var(--ui-accent) 18%, transparent) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 45%, transparent), 0 6px 16px color-mix(in srgb, var(--ui-accent-text) 18%, transparent) !important;
 }
 
 .admin-note-block.is-grouped .admin-note-block-grip {
     color: var(--ui-accent);
 }
-
 
 .admin-note-marquee-box {
     position: fixed;
@@ -2844,9 +2842,6 @@ body.dark-mode .admin-note-block-resize {
     border: 2px dashed color-mix(in srgb, var(--ui-accent) 70%, transparent);
     background: color-mix(in srgb, var(--ui-accent) 10%, transparent);
 }
-
-
-
 
 .admin-note-group-bar {
     position: sticky;
@@ -5791,7 +5786,6 @@ body.dark-mode .admin-markdown-spoiler.is-revealed {
     padding-bottom: 5vh;
 }
 
-
 .admin-todo-column {
     height: auto;
     max-height: none;
@@ -6346,7 +6340,7 @@ body.dark-mode .admin-todo-days-dropdown-check {
 .admin-todo-card-link:hover {
     color: var(--ui-accent-hover);
     background: rgba(255, 255, 255, 0.95);
-    border-color: color-mix(in srgb, var(--ui-accent) 35%, transparent);
+    border-color: color-mix(in srgb, var(--ui-accent-text) 35%, transparent);
     box-shadow: 0 2px 4px color-mix(in srgb, var(--ui-accent) 12%, transparent);
     transform: translateY(-0.5px);
 }
@@ -6354,7 +6348,7 @@ body.dark-mode .admin-todo-days-dropdown-check {
 .admin-todo-card-link:focus,
 .admin-todo-card-link:focus-visible {
     outline: none !important;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent) 35%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-accent-text) 35%, transparent);
 }
 
 .admin-todo-card-link-icon {
@@ -9798,7 +9792,6 @@ body.dark-mode .admin-todo-card-description,
     opacity: 0.6;
 }
 
-
 /* ============================================================
    Planner Responsive - 900px
    ============================================================ */
@@ -10838,7 +10831,7 @@ body.dark-mode .admin-todo-tag-filter-btn:hover>svg:first-child {
 }
 
 body.dark-mode .admin-todo-tag-filter-btn.has-active {
-    background: color-mix(in srgb, var(--ui-accent) 18%, transparent);
+    background: color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
     border-color: rgba(127, 184, 180, 0.5);
     color: var(--g-link);
 }
@@ -10894,7 +10887,7 @@ body.dark-mode .admin-todo-tag-dropdown-item:hover {
 }
 
 body.dark-mode .admin-todo-tag-dropdown-item.is-selected {
-    background: color-mix(in srgb, var(--ui-accent) 18%, transparent);
+    background: color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
     color: var(--g-link);
 }
 
@@ -11653,7 +11646,6 @@ body.dark-mode .memo-see-more-btn {
     width: 100%;
 }
 
-
 .admin-networking-card {
     background: var(--ui-surface);
     border: 1.5px solid #E7DDCA;
@@ -11775,7 +11767,6 @@ body.dark-mode .admin-todo-card-sync-badge {
     border-color: rgba(58, 127, 130, 0.4);
 }
 
-
 .admin-networking-met-prefix {
     color: var(--g-mute);
     font-weight: 500;
@@ -11861,7 +11852,6 @@ body.dark-mode .admin-todo-card-sync-badge {
     flex: 1;
 }
 
-
 .admin-networking-notes-box {
     background: var(--ui-surface-muted);
     border: 1px solid var(--ui-border);
@@ -11878,7 +11868,6 @@ body.dark-mode .admin-todo-card-sync-badge {
     resize: none;
     box-sizing: border-box;
 }
-
 
 .admin-networking-notes-empty {
     color: var(--g-mute);
@@ -11910,7 +11899,7 @@ body.dark-mode .admin-todo-card-sync-badge {
     gap: 0.25rem;
     background: color-mix(in srgb, var(--ui-accent) 8%, transparent);
     color: var(--secondary-color, var(--ui-accent));
-    border: 1px solid color-mix(in srgb, var(--ui-accent) 18%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
     padding: 0.15rem 0.45rem;
     border-radius: var(--ui-radius-sm);
     font-size: 0.72rem;
@@ -11922,8 +11911,8 @@ body.dark-mode .admin-todo-card-sync-badge {
 }
 
 .admin-networking-tag-badge:hover {
-    background: color-mix(in srgb, var(--ui-accent) 18%, transparent);
-    border-color: color-mix(in srgb, var(--ui-accent) 35%, transparent);
+    background: color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
+    border-color: color-mix(in srgb, var(--ui-accent-text) 35%, transparent);
 }
 
 .admin-networking-tag-badge.is-active {
@@ -13489,21 +13478,21 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
     color: var(--ui-text-strong);
 }
 
-.admin-settings-tab-btn.active {
+.admin-settings-modal-card .admin-settings-tab-btn.active {
     background: transparent;
-    color: #0284c7;
+    color: var(--ui-accent-text);
     border: none;
     font-weight: 700;
 }
 
-.admin-settings-tab-btn.active::after {
+.admin-settings-modal-card .admin-settings-tab-btn.active::after {
     content: '';
     position: absolute;
     bottom: -1px;
     left: 0;
     right: 0;
     height: 2px;
-    background: #0284c7;
+    background: var(--ui-accent-text);
     border-radius: 2px 2px 0 0;
 }
 
@@ -13586,8 +13575,8 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
     font-weight: 600;
     padding: 0.2rem 0.55rem;
     border-radius: var(--ui-radius-pill);
-    background: #FEF1DA;
-    color: #0369a1;
+    background: color-mix(in srgb, var(--ui-accent-text) 10%, transparent);
+    color: var(--ui-accent-text);
     display: inline-flex;
     align-items: center;
 }
@@ -13623,8 +13612,8 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
 }
 
 .admin-settings-input:focus {
-    border-color: #0284c7;
-    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    border-color: var(--ui-accent);
+    box-shadow: var(--ui-focus-ring);
 }
 
 /* Compact Segmented Unit Toggle */
@@ -13658,9 +13647,8 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
 }
 
 .admin-settings-unit-toggle-compact-btn.active {
-    background: #0284c7;
+    background: var(--ui-accent);
     color: #ffffff;
-    box-shadow: 0 1px 3px rgba(2, 132, 199, 0.28);
 }
 
 /* Coordinates & GPS Override Controls */
@@ -13688,9 +13676,8 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
 
 .admin-settings-btn-detect:hover:not(:disabled) {
     background: var(--ui-surface-muted);
-    border-color: #0284c7;
-    color: #0284c7;
-    box-shadow: 0 2px 4px rgba(2, 132, 199, 0.1);
+    border-color: var(--ui-accent-hover);
+    color: var(--ui-accent-text);
 }
 
 .admin-settings-btn-detect:active:not(:disabled) {
@@ -13813,19 +13800,18 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
 /* Buttons */
 .admin-settings-btn-primary {
     padding: 0.55rem 1.15rem;
-    background: #0284c7;
+    background: var(--ui-accent);
     color: #ffffff;
     border: none;
     border-radius: var(--ui-radius);
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 1px 3px rgba(2, 132, 199, 0.3);
     transition: all 0.15s ease;
 }
 
 .admin-settings-btn-primary:hover:not(:disabled) {
-    background: #0369a1;
+    background: var(--ui-accent-hover);
 }
 
 .admin-settings-btn-secondary {
@@ -13924,12 +13910,7 @@ body.dark-mode .admin-settings-tab-btn:hover:not(.active) {
 
 body.dark-mode .admin-settings-tab-btn.active {
     background: transparent;
-    color: #38bdf8;
     border: none;
-}
-
-body.dark-mode .admin-settings-tab-btn.active::after {
-    background: #38bdf8;
 }
 
 body.dark-mode .admin-settings-card {
@@ -13941,11 +13922,6 @@ body.dark-mode .admin-settings-card-title {
     color: #F7F4EC;
 }
 
-body.dark-mode .admin-settings-field-tag {
-    background: rgba(56, 189, 248, 0.15);
-    color: #7dd3fc;
-}
-
 body.dark-mode .admin-settings-help-text {
     color: var(--g-mute);
 }
@@ -13954,11 +13930,6 @@ body.dark-mode .admin-settings-input {
     background: var(--ui-surface-muted);
     border-color: var(--ui-border);
     color: #F7F4EC;
-}
-
-body.dark-mode .admin-settings-input:focus {
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
 }
 
 body.dark-mode .admin-settings-unit-toggle-compact {
@@ -13976,7 +13947,6 @@ body.dark-mode .admin-settings-unit-toggle-compact-btn:hover:not(.active) {
 }
 
 body.dark-mode .admin-settings-unit-toggle-compact-btn.active {
-    background: #0284c7;
     color: #ffffff;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
@@ -13989,8 +13959,6 @@ body.dark-mode .admin-settings-btn-detect {
 
 body.dark-mode .admin-settings-btn-detect:hover:not(:disabled) {
     background: var(--ui-surface-raised);
-    border-color: #38bdf8;
-    color: #38bdf8;
 }
 
 body.dark-mode .admin-settings-btn-secondary {
@@ -14087,8 +14055,8 @@ body.dark-mode .admin-settings-modal-footer {
 }
 
 .admin-settings-tag-search-input:focus {
-    border-color: #0284c7;
-    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    border-color: var(--ui-accent);
+    box-shadow: var(--ui-focus-ring);
 }
 
 .admin-settings-tag-search-clear {
@@ -14124,10 +14092,10 @@ body.dark-mode .admin-settings-modal-footer {
     letter-spacing: 0.01em;
 }
 
-.admin-settings-tag-count-badge.has-active {
-    background: #FFF7EA;
-    border-color: #bae6fd;
-    color: #0369a1;
+.admin-settings-modal-card .admin-settings-tag-count-badge.has-active {
+    background: color-mix(in srgb, var(--ui-accent-text) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ui-accent-text) 35%, transparent);
+    color: var(--ui-accent-text);
 }
 
 .admin-settings-tag-count-dot {
@@ -14138,9 +14106,8 @@ body.dark-mode .admin-settings-modal-footer {
     display: inline-block;
 }
 
-.admin-settings-tag-count-badge.has-active .admin-settings-tag-count-dot {
-    background: #0284c7;
-    box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
+.admin-settings-modal-card .admin-settings-tag-count-badge.has-active .admin-settings-tag-count-dot {
+    background: var(--ui-accent-text);
 }
 
 .admin-settings-tag-action-btn {
@@ -14189,16 +14156,16 @@ body.dark-mode .admin-settings-modal-footer {
     margin-bottom: 0.85rem;
 }
 
-.admin-settings-tag-empty-icon {
+.admin-settings-modal-card .admin-settings-tag-empty-icon {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 38px;
     height: 38px;
     border-radius: var(--ui-radius);
-    background: #FFF7EA;
-    color: #0284c7;
-    border: 1px solid #bae6fd;
+    background: color-mix(in srgb, var(--ui-accent-text) 10%, transparent);
+    color: var(--ui-accent-text);
+    border: 1px solid color-mix(in srgb, var(--ui-accent-text) 35%, transparent);
     flex-shrink: 0;
 }
 
@@ -14261,16 +14228,15 @@ body.dark-mode .admin-settings-tag-empty-state {
     transform: translateY(-1px);
 }
 
-.admin-settings-tag-chip.is-active {
-    background: #FFF7EA;
-    border-color: #7dd3fc;
-    color: #0284c7;
-    box-shadow: 0 1px 3px rgba(2, 132, 199, 0.12);
+.admin-settings-modal-card .admin-settings-tag-chip.is-active {
+    background: color-mix(in srgb, var(--ui-accent-text) 10%, transparent);
+    border-color: color-mix(in srgb, var(--ui-accent-text) 35%, transparent);
+    color: var(--ui-accent-text);
 }
 
-.admin-settings-tag-chip.is-active:hover {
-    background: #FEF1DA;
-    border-color: #38bdf8;
+.admin-settings-modal-card .admin-settings-tag-chip.is-active:hover {
+    background: color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
+    border-color: color-mix(in srgb, var(--ui-accent-text) 55%, transparent);
 }
 
 .admin-settings-tag-chip.is-inactive {
@@ -14321,7 +14287,7 @@ body.dark-mode .admin-settings-tag-empty-state {
 .admin-settings-tag-clear-filter-link {
     background: none;
     border: none;
-    color: #0284c7;
+    color: var(--ui-accent-text);
     font-size: 0.76rem;
     font-weight: 600;
     cursor: pointer;
@@ -14366,8 +14332,8 @@ body.dark-mode .admin-settings-tag-empty-state {
 }
 
 .admin-settings-add-tag-input:focus {
-    border-color: #0284c7;
-    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+    border-color: var(--ui-accent);
+    box-shadow: var(--ui-focus-ring);
 }
 
 .admin-settings-add-tag-btn {
@@ -14375,8 +14341,8 @@ body.dark-mode .admin-settings-tag-empty-state {
     align-items: center;
     gap: 0.35rem;
     padding: 0.55rem 0.95rem;
-    background: #0284c7;
-    border: 1px solid #0284c7;
+    background: var(--ui-accent);
+    border: 1px solid var(--ui-accent);
     color: #ffffff;
     border-radius: var(--ui-radius);
     font-size: 0.78rem;
@@ -14384,14 +14350,12 @@ body.dark-mode .admin-settings-tag-empty-state {
     cursor: pointer;
     white-space: nowrap;
     transition: all 0.15s ease;
-    box-shadow: 0 1px 2px rgba(2, 132, 199, 0.2);
 }
 
 .admin-settings-add-tag-btn:hover {
-    background: #0369a1;
-    border-color: #0369a1;
+    background: var(--ui-accent-hover);
+    border-color: var(--ui-accent-hover);
     transform: translateY(-1px);
-    box-shadow: 0 3px 6px rgba(2, 132, 199, 0.25);
 }
 
 .admin-settings-tag-error {
@@ -14550,34 +14514,10 @@ body.dark-mode .admin-settings-tag-action-btn:disabled {
     color: var(--ui-text-muted);
 }
 
-body.dark-mode .admin-settings-tag-action-btn.is-presets {
-    background: rgba(2, 132, 199, 0.15);
-    border-color: rgba(56, 189, 248, 0.3);
-    color: #38bdf8;
-}
-
-body.dark-mode .admin-settings-tag-action-btn.is-presets:hover:not(:disabled) {
-    background: rgba(2, 132, 199, 0.25);
-    border-color: rgba(56, 189, 248, 0.5);
-    color: #7dd3fc;
-}
-
 body.dark-mode .admin-settings-tag-count-badge {
     background: var(--ui-surface);
     border-color: var(--ui-border);
     color: var(--g-mute);
-}
-
-body.dark-mode .admin-settings-tag-count-badge.has-active {
-    background: rgba(2, 132, 199, 0.15);
-    border-color: rgba(56, 189, 248, 0.3);
-    color: #38bdf8;
-}
-
-body.dark-mode .admin-settings-tag-empty-icon {
-    background: rgba(2, 132, 199, 0.15);
-    border-color: rgba(56, 189, 248, 0.3);
-    color: #38bdf8;
 }
 
 body.dark-mode .admin-settings-tag-empty-title {
@@ -14601,17 +14541,6 @@ body.dark-mode .admin-settings-tag-chip {
 
 body.dark-mode .admin-settings-tag-chip:hover {
     border-color: var(--ui-border-strong);
-}
-
-body.dark-mode .admin-settings-tag-chip.is-active {
-    background: rgba(2, 132, 199, 0.25);
-    border-color: rgba(56, 189, 248, 0.4);
-    color: #7dd3fc;
-}
-
-body.dark-mode .admin-settings-tag-chip.is-active:hover {
-    background: rgba(2, 132, 199, 0.35);
-    border-color: #38bdf8;
 }
 
 body.dark-mode .admin-settings-tag-chip.is-inactive {
@@ -14654,15 +14583,11 @@ body.dark-mode .admin-settings-category-badge {
 }
 
 .admin-settings-advanced-link:hover {
-    color: #0284c7;
+    color: var(--ui-accent-text);
 }
 
 body.dark-mode .admin-settings-advanced-link {
     color: var(--g-mute);
-}
-
-body.dark-mode .admin-settings-advanced-link:hover {
-    color: #38bdf8;
 }
 
 /* ==========================================================================
@@ -15649,8 +15574,6 @@ body.dark-mode .admin-pinned-blocks .admin-note-table-wrap td {
     border-color: var(--ui-border);
     color: var(--g-mute);
 }
-
-
 
 /* Subtasks toggle in TodoCard bottom row */
 .admin-todo-card-bottom .admin-todo-card-subtasks-toggle {
@@ -17471,7 +17394,6 @@ body.dark-mode .admin-data-sort-icon-active {
 body.dark-mode .admin-data-sort-icon-neutral {
     color: var(--g-mute);
 }
-
 
 /* ============================================================
    ADMIN TO-DO DAY PLANNER (APPROACH A: COLLAPSIBLE SIDE DRAWER)
@@ -19766,7 +19688,6 @@ body.dark-mode .admin-reminders-check.is-checked { background: var(--ui-accent);
 body.dark-mode .admin-reminders-more-link { color: var(--g-link); }
 body.dark-mode .admin-reminders-show-read { color: var(--g-mute); }
 body.dark-mode .admin-reminders-show-read:hover { color: var(--g-link); }
-
 
 /* ============================================================
    Admin page not found (any unknown /admin/... address)

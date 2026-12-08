@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-08',
         area: 'dashboard',
+        en: 'Dashboard Settings now uses the site’s own colours instead of sky blue: tags, tabs, badges and focus rings follow the green (light) or gold (dark) accent, and buttons use the admin button colour.',
+        kn: 'ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳು ಈಗ ತಿಳಿನೀಲಿಯ ಬದಲು ಜಾಲತಾಣದ ಸ್ವಂತ ಬಣ್ಣಗಳನ್ನು ಬಳಸುತ್ತವೆ: ಹಣೆಪಟ್ಟಿಗಳು, ಹಾಳೆಗಳು, ಬಿಲ್ಲೆಗಳು ತಿಳಿ ಬಣ್ಣದಲ್ಲಿ ಹಸಿರು, ಕತ್ತಲಿನ ಬಣ್ಣದಲ್ಲಿ ಹೊಂಬಣ್ಣ; ಗುಂಡಿಗಳು ಆಡಳಿತದ ಗುಂಡಿಗಳ ಬಣ್ಣದಲ್ಲಿವೆ.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'dashboard',
         en: 'Recent News: the selected option in the All / Following switch is now a solid, high-contrast button in both light and dark mode.',
         kn: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳು: ಎಲ್ಲಾ / ಹಿಂಬಾಲಿಸುತ್ತಿರುವ ಆಯ್ಕೆಯಲ್ಲಿ ಆರಿಸಿದ ಗುಂಡಿ ಈಗ ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಎದ್ದು ಕಾಣುತ್ತದೆ.',
     },
