@@ -1142,13 +1142,13 @@ const TodoAdmin = () => {
                                 className={`admin-todo-tag-filter-btn ${activeFilterCount > 0 ? 'has-active' : ''} ${isTagDropdownOpen ? 'is-open' : ''}`}
                                 onClick={() => setIsTagDropdownOpen((prev) => !prev)}
                                 aria-expanded={isTagDropdownOpen}
-                                title={t('admin.todoSection.filterByTags')}
+                                title={t('admin.todoSection.filter')}
                             >
                                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                                     <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
                                     <line x1="7" y1="7" x2="7.01" y2="7" />
                                 </svg>
-                                <span>{t('admin.todoSection.tags')}</span>
+                                <span>{t('admin.todoSection.filter')}</span>
                                 {activeFilterCount > 0 && (
                                     <span className="admin-todo-tag-filter-badge">
                                         {formatNumber(activeFilterCount)}

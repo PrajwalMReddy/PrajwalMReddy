@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-08',
         area: 'todo',
+        en: 'The To-Do board\'s filter button is now called Filter, and its dropdown is more compact: smaller section labels instead of full header bars, tighter rows and a narrower menu.',
+        kn: 'ಕೆಲಸಗಳ ಹಲಗೆಯ ಸೋಸುವ ಗುಂಡಿಯ ಹೆಸರು ಈಗ ಸೋಸಿ, ಮತ್ತು ಅದರ ಪಟ್ಟಿ ಹೆಚ್ಚು ಒತ್ತಾಗಿದೆ: ಅಗಲವಾದ ತಲೆಪಟ್ಟೆಗಳ ಬದಲು ಸಣ್ಣ ಬಾಗದ ಹೆಸರುಗಳು, ಹತ್ತಿರದ ಅಡ್ಡಸಾಲುಗಳು ಮತ್ತು ಕಿರಿದಾದ ಪಟ್ಟಿ.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'todo',
         en: 'The Tags filter on the To-Do board can now filter by priority too: tick High, Medium or Low (each shows how many tasks it has) on its own or together with tags. The button counts both, and Clear resets both.',
         kn: 'ಕೆಲಸಗಳ ಹಲಗೆಯ ಹಣೆಪಟ್ಟಿ ಸೋಸುವಿಕೆಯಲ್ಲಿ ಈಗ ಆದ್ಯತೆ ಮೂಲಕವೂ ಸೋಸಬಹುದು: ಹೆಚ್ಚಿನ, ಸಾದಾರಣ ಅಥವಾ ಕಡಿಮೆ ಆಯ್ಕೆಮಾಡಿ (ಪ್ರತಿಯೊಂದರಲ್ಲಿ ಎಶ್ಟು ಕೆಲಸಗಳಿವೆ ಎಂದು ತೋರಿಸುತ್ತದೆ), ಒಂದೇ ಆಗಿ ಅಥವಾ ಹಣೆಪಟ್ಟಿಗಳ ಜೊತೆಗೆ. ಗುಂಡಿ ಎರಡನ್ನೂ ಎಣಿಸುತ್ತದೆ, ಮತ್ತು ತೆರವುಗೊಳಿಸಿ ಎರಡನ್ನೂ ಮರುಹೊಂದಿಸುತ್ತದೆ.',
     },
