@@ -591,8 +591,11 @@ body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(21, 48, 5
 body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(17, 32, 31)"],
 body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(27, 49, 51)"],
 body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(0, 0, 0)"],
-body.dark-mode .admin-page .admin-note-text-editor [style*="color: #15303A"],
-body.dark-mode .admin-page .admin-note-text-editor [style*="color: #15303A"] {
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(44, 62, 80)"],
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: rgb(28, 42, 42)"],
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: #15303A" i],
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: #2C3E50" i],
+body.dark-mode .admin-page .admin-note-text-editor [style*="color: #1C2A2A" i] {
     color: var(--ui-text-strong) !important;
 }
 

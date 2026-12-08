@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-08
     {
         date: '2026-12-08',
+        area: 'dashboard',
+        en: 'Pinned notes in dark mode: headings pasted from a light page no longer show in a dim navy; they now match the other headings.',
+        kn: 'ಕತ್ತಲಿನ ಬಣ್ಣದಲ್ಲಿ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಗಳು: ತಿಳಿ ಬಣ್ಣದ ಪುಟದಿಂದ ಅಂಟಿಸಿದ ತಲೆಬರಹಗಳು ಇನ್ನು ಮಸುಕಾದ ನೀಲಿಯಲ್ಲಿ ಕಾಣುವುದಿಲ್ಲ; ಈಗ ಅವು ಉಳಿದ ತಲೆಬರಹಗಳಂತೆಯೇ ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-08',
         area: 'todo',
         en: 'The To-Do board\'s filter button is now called Filter, and its dropdown is more compact: smaller section labels instead of full header bars, tighter rows and a narrower menu.',
         kn: 'ಕೆಲಸಗಳ ಹಲಗೆಯ ಸೋಸುವ ಗುಂಡಿಯ ಹೆಸರು ಈಗ ಸೋಸಿ, ಮತ್ತು ಅದರ ಪಟ್ಟಿ ಹೆಚ್ಚು ಒತ್ತಾಗಿದೆ: ಅಗಲವಾದ ತಲೆಪಟ್ಟೆಗಳ ಬದಲು ಸಣ್ಣ ಬಾಗದ ಹೆಸರುಗಳು, ಹತ್ತಿರದ ಅಡ್ಡಸಾಲುಗಳು ಮತ್ತು ಕಿರಿದಾದ ಪಟ್ಟಿ.',
