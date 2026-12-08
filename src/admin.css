@@ -20213,3 +20213,13 @@ body.dark-mode .admin-notes-fullscreen:hover {
     background: var(--ui-surface-raised);
     color: #F7F4EC;
 }
+
+/* To-Do filter dropdown: priority section sits above tags */
+.admin-todo-priority-filter-list {
+    max-height: none;
+    border-bottom: 1px solid var(--g-line);
+}
+
+.admin-todo-tag-dropdown-header--section {
+    border-top: 0;
+}

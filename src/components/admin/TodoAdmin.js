@@ -73,6 +73,15 @@ const TodoAdmin = () => {
             return new Set();
         }
     });
+    const SELECTED_PRIORITIES_KEY = 'admin_todo_selected_priorities';
+    const [selectedPriorities, setSelectedPriorities] = useState(() => {
+        try {
+            const saved = localStorage.getItem(SELECTED_PRIORITIES_KEY);
+            return saved ? new Set(JSON.parse(saved)) : new Set();
+        } catch {
+            return new Set();
+        }
+    });
     const [isTagDropdownOpen, setIsTagDropdownOpen] = useState(false);
     const [tagFilterSearch, setTagFilterSearch] = useState('');
     const tagDropdownRef = useRef(null);
@@ -121,6 +130,17 @@ const TodoAdmin = () => {
             // ignore
         }
     }, [selectedTags]);
+
+    useEffect(() => {
+        try {
+            localStorage.setItem(
+                SELECTED_PRIORITIES_KEY,
+                JSON.stringify(Array.from(selectedPriorities))
+            );
+        } catch (e) {
+            // ignore
+        }
+    }, [selectedPriorities]);
 
     useEffect(() => {
         try {
@@ -257,9 +277,44 @@ const TodoAdmin = () => {
         setSelectedTags(allKeys);
     }, [allAvailableTags]);
 
+    const priorityCounts = useMemo(() => {
+        const counts = { high: 0, medium: 0, low: 0 };
+        todos.forEach((todo) => {
+            if (isMasterTask(todo)) return;
+            if (!isRecurringChildVisible(todo, todos)) return;
+            const key = counts[todo.priority] !== undefined ? todo.priority : 'medium';
+            counts[key] += 1;
+        });
+        return counts;
+    }, [todos]);
+
+    const togglePriority = useCallback((key) => {
+        setSelectedPriorities((prev) => {
+            const next = new Set(prev);
+            if (next.has(key)) {
+                next.delete(key);
+            } else {
+                next.add(key);
+            }
+            return next;
+        });
+    }, []);
+
     const clearAllTags = useCallback(() => {
         setSelectedTags(new Set());
+        setSelectedPriorities(new Set());
     }, []);
+
+    const matchesPriorityFilter = useCallback(
+        (todo) =>
+            selectedPriorities.size === 0 ||
+            selectedPriorities.has(
+                ['high', 'medium', 'low'].includes(todo.priority) ? todo.priority : 'medium'
+            ),
+        [selectedPriorities]
+    );
+
+    const activeFilterCount = selectedTags.size + selectedPriorities.size;
 
     const displayTodos = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -283,6 +338,10 @@ const TodoAdmin = () => {
                 }
             }
 
+            if (!matchesPriorityFilter(todo)) {
+                return false;
+            }
+
             if (query) {
                 const titleMatch = (todo.title || '').toLowerCase().includes(query);
                 const descMatch = (todo.description || '').toLowerCase().includes(query);
@@ -300,7 +359,7 @@ const TodoAdmin = () => {
 
             return true;
         });
-    }, [todos, search, selectedTags]);
+    }, [todos, search, selectedTags, matchesPriorityFilter]);
 
 
     const pendingCount = useMemo(
@@ -436,6 +495,8 @@ const TodoAdmin = () => {
                     if (!hasMatchingTag) return false;
                 }
 
+                if (!matchesPriorityFilter(todo)) return false;
+
                 if (query) {
                     const titleMatch = (todo.title || '').toLowerCase().includes(query);
                     const descMatch = (todo.description || '').toLowerCase().includes(query);
@@ -454,7 +515,7 @@ const TodoAdmin = () => {
                 return true;
             })
             .sort((a, b) => (a.order ?? a.serialNumber ?? 0) - (b.order ?? b.serialNumber ?? 0));
-    }, [todos, search, selectedTags]);
+    }, [todos, search, selectedTags, matchesPriorityFilter]);
 
     const urgentTodos = useMemo(
         () =>
@@ -1078,7 +1139,7 @@ const TodoAdmin = () => {
                         <div className="admin-todo-tag-filter-wrap" ref={tagDropdownRef}>
                             <button
                                 type="button"
-                                className={`admin-todo-tag-filter-btn ${selectedTags.size > 0 ? 'has-active' : ''} ${isTagDropdownOpen ? 'is-open' : ''}`}
+                                className={`admin-todo-tag-filter-btn ${activeFilterCount > 0 ? 'has-active' : ''} ${isTagDropdownOpen ? 'is-open' : ''}`}
                                 onClick={() => setIsTagDropdownOpen((prev) => !prev)}
                                 aria-expanded={isTagDropdownOpen}
                                 title={t('admin.todoSection.filterByTags')}
@@ -1088,9 +1149,9 @@ const TodoAdmin = () => {
                                     <line x1="7" y1="7" x2="7.01" y2="7" />
                                 </svg>
                                 <span>{t('admin.todoSection.tags')}</span>
-                                {selectedTags.size > 0 && (
+                                {activeFilterCount > 0 && (
                                     <span className="admin-todo-tag-filter-badge">
-                                        {formatNumber(selectedTags.size)}
+                                        {formatNumber(activeFilterCount)}
                                     </span>
                                 )}
                                 <svg className={`admin-todo-tag-filter-arrow ${isTagDropdownOpen ? 'rotated' : ''}`} width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -1101,6 +1162,39 @@ const TodoAdmin = () => {
                             {isTagDropdownOpen && (
                                 <div className="admin-todo-tag-dropdown-menu">
                                     <div className="admin-todo-tag-dropdown-header">
+                                        <span className="admin-todo-tag-dropdown-title">
+                                            {t('admin.todoSection.filterByPriority')}
+                                        </span>
+                                    </div>
+                                    <div className="admin-todo-tag-dropdown-list admin-todo-priority-filter-list">
+                                        {['high', 'medium', 'low'].map((key) => {
+                                            const isSelected = selectedPriorities.has(key);
+                                            return (
+                                                <button
+                                                    key={key}
+                                                    type="button"
+                                                    className={`admin-todo-tag-dropdown-item ${isSelected ? 'is-selected' : ''}`}
+                                                    onClick={() => togglePriority(key)}
+                                                >
+                                                    <span className={`admin-todo-tag-checkbox ${isSelected ? 'checked' : ''}`}>
+                                                        {isSelected && (
+                                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+                                                                <polyline points="20 6 9 17 4 12" />
+                                                            </svg>
+                                                        )}
+                                                    </span>
+                                                    <span className="admin-todo-tag-dropdown-item-name">
+                                                        {t(`admin.todoSection.priorities.${key}`)}
+                                                    </span>
+                                                    <span className="admin-todo-tag-dropdown-item-count">
+                                                        {formatNumber(priorityCounts[key])}
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="admin-todo-tag-dropdown-header admin-todo-tag-dropdown-header--section">
                                         <span className="admin-todo-tag-dropdown-title">
                                             {t('admin.todoSection.filterByTags')}
                                         </span>
@@ -1157,13 +1251,13 @@ const TodoAdmin = () => {
                                         )}
                                     </div>
 
-                                    {allAvailableTags.length > 0 && (
+                                    {(allAvailableTags.length > 0 || activeFilterCount > 0) && (
                                         <div className="admin-todo-tag-dropdown-footer">
                                             <span className="admin-todo-tag-dropdown-summary">
-                                                {t('admin.todoSection.selectedCount').replace('{count}', formatNumber(selectedTags.size))}
+                                                {t('admin.todoSection.selectedCount').replace('{count}', formatNumber(activeFilterCount))}
                                             </span>
                                             <div className="admin-todo-tag-dropdown-footer-actions">
-                                                {selectedTags.size < allAvailableTags.length && (
+                                                {allAvailableTags.length > 0 && selectedTags.size < allAvailableTags.length && (
                                                     <button
                                                         type="button"
                                                         className="admin-todo-tag-dropdown-select-all-btn"
@@ -1172,7 +1266,7 @@ const TodoAdmin = () => {
                                                         {t('admin.todoSection.selectAllTags')}
                                                     </button>
                                                 )}
-                                                {selectedTags.size > 0 && (
+                                                {activeFilterCount > 0 && (
                                                     <button
                                                         type="button"
                                                         className="admin-todo-tag-dropdown-clear-btn"
@@ -1231,13 +1325,13 @@ const TodoAdmin = () => {
                         <p className="admin-loading-text">{t('admin.todoSection.loading')}</p>
                     ) : (
                         <>
-                        {(search.trim() || selectedTags.size > 0) &&
+                        {(search.trim() || activeFilterCount > 0) &&
                             ((activeTab === 'all' && displayTodos.length === 0) ||
                                 (activeTab === 'other' && recurringTodos.length === 0 && scheduledTodos.length === 0 && completedTodos.length === 0)) && (
                             <p className="admin-empty">
-                                {selectedTags.size > 0 && search.trim()
+                                {activeFilterCount > 0 && search.trim()
                                     ? t('admin.todoSection.noMatchingFilterTasks')
-                                    : selectedTags.size > 0
+                                    : activeFilterCount > 0
                                     ? t('admin.todoSection.noMatchingTagTasks')
                                     : t('admin.todoSection.noMatchingSearchTasks')}
                             </p>
