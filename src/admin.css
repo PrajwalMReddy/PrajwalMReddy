@@ -11293,29 +11293,24 @@ body.dark-mode .memo-news-headline-link:hover {
     padding: 0.3rem 0.7rem;
     font-size: 0.78rem;
     font-weight: 600;
-    color: var(--ui-text-muted);
+    color: var(--g-mute);
     border-radius: var(--ui-radius-sm);
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease;
 }
 
-.memo-news-feed-btn:hover {
-    color: var(--ui-text-strong);
+.memo-news-feed-btn:hover:not(.active) {
+    color: var(--g-ink);
 }
 
 .memo-news-feed-btn.active {
-    background: var(--ui-surface-muted);
-    color: var(--ui-text-strong);
+    background: var(--g-ink);
+    color: var(--g-bg);
 }
 
 .memo-news-author {
     color: var(--ui-text-muted);
     font-style: italic;
-}
-
-body.dark-mode .memo-news-feed-btn.active {
-    background: var(--ui-border);
-    color: #F7F4EC;
 }
 
 body.dark-mode .memo-news-source {
