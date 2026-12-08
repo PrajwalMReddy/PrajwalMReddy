@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-08
     {
         date: '2026-12-08',
+        area: 'admin',
+        en: 'Admin colours now follow the site theme wherever colour is only decoration: the sky and Outlook blues in To-Do, the day planner, Notes, Data, Budget, tables, CMS and the timetable became the theme accents, checked for contrast in light and dark. Colours that carry meaning (priorities, networking card states, note callouts, data categories, calendar events in the planner) are unchanged. The Notes primary button, which had low-contrast white text, now meets contrast guidelines.',
+        kn: 'ಬಣ್ಣ ಕೇವಲ ಅಲಂಕಾರವಾಗಿರುವ ಕಡೆಗಳಲ್ಲೆಲ್ಲಾ ಆಡಳಿತದ ಬಣ್ಣಗಳು ಈಗ ಜಾಲತಾಣದ ಬಣ್ಣಗಳನ್ನೇ ಅನುಸರಿಸುತ್ತವೆ: ಕೆಲಸಗಳು, ದಿನದ ಹಮ್ಮುಗೆ, ಟಿಪ್ಪಣಿಗಳು, ಮಾಹಿತಿ, ಮುಂಗಡಪತ್ರ, ಕೋಶ್ಟಕಗಳು, ಒಳವಿಶಯ ಮತ್ತು ವೇಳಾಪಟ್ಟಿಯಲ್ಲಿದ್ದ ನೀಲಿ ಬಣ್ಣಗಳು ಈಗ ಜಾಲತಾಣದ ಮುಕ್ಯ ಬಣ್ಣಗಳಾಗಿವೆ; ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಓದಲು ಸುಲಬವೆಂದು ಒರೆಹಚ್ಚಲಾಗಿದೆ. ಅರ್ತವಿರುವ ಬಣ್ಣಗಳು (ಆದ್ಯತೆಗಳು, ನಂಟುಗಳ ಚೀಟಿಗಳ ಸ್ತಿತಿ, ಟಿಪ್ಪಣಿಯ ಸೂಚನೆಗಳು, ಮಾಹಿತಿಯ ಬಗೆಗಳು, ಹಮ್ಮುಗೆಯಲ್ಲಿನ ಹೊತ್ತುಪಟ್ಟಿಯ ಕಾರ್ಯಕ್ರಮಗಳು) ಬದಲಾಗಿಲ್ಲ. ಮಸುಕಾದ ಬಿಳಿ ಅಕ್ಶರಗಳಿದ್ದ ಟಿಪ್ಪಣಿಗಳ ಮುಕ್ಯ ಗುಂಡಿ ಈಗ ಓದಲು ಸುಲಬವಾಗಿದೆ.',
+    },
+    {
+        date: '2026-12-08',
         area: 'dashboard',
         en: 'Dashboard Settings now uses the site’s own colours instead of sky blue: tags, tabs, badges and focus rings follow the green (light) or gold (dark) accent, and buttons use the admin button colour.',
         kn: 'ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳು ಈಗ ತಿಳಿನೀಲಿಯ ಬದಲು ಜಾಲತಾಣದ ಸ್ವಂತ ಬಣ್ಣಗಳನ್ನು ಬಳಸುತ್ತವೆ: ಹಣೆಪಟ್ಟಿಗಳು, ಹಾಳೆಗಳು, ಬಿಲ್ಲೆಗಳು ತಿಳಿ ಬಣ್ಣದಲ್ಲಿ ಹಸಿರು, ಕತ್ತಲಿನ ಬಣ್ಣದಲ್ಲಿ ಹೊಂಬಣ್ಣ; ಗುಂಡಿಗಳು ಆಡಳಿತದ ಗುಂಡಿಗಳ ಬಣ್ಣದಲ್ಲಿವೆ.',

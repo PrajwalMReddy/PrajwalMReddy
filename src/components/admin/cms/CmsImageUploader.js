@@ -237,7 +237,7 @@ const CmsImageUploader = ({
                                 ) : isLocalHosted ? (
                                     <span style={{ color: '#059669', fontWeight: 500 }}>{t('admin.ui.cmsImageUploader.hostedImage', { p0: previewSrc })}</span>
                                 ) : (
-                                    <span style={{ color: '#2563eb', fontWeight: 500 }}>
+                                    <span style={{ color: 'var(--ui-accent-text)', fontWeight: 500 }}>
                                         {t('admin.ui.cmsImageUploader.externalImageLink')}
                                     </span>
                                 )}
@@ -366,9 +366,9 @@ const CmsImageUploader = ({
                                             cursor: 'pointer',
                                             borderRadius: '6px',
                                             overflow: 'hidden',
-                                            border: isSelected ? '2px solid #2563eb' : '1px solid #e2e8f0',
+                                            border: isSelected ? '2px solid var(--ui-accent-text)' : '1px solid var(--ui-border)',
                                             background: '#f8fafc',
-                                            boxShadow: isSelected ? '0 0 0 2px rgba(37, 99, 235, 0.25)' : 'none',
+                                            boxShadow: isSelected ? 'var(--ui-focus-ring)' : 'none',
                                             aspectRatio: '1',
                                             transition: 'transform 0.1s ease',
                                         }}
@@ -408,7 +408,7 @@ const CmsImageUploader = ({
                                                     position: 'absolute',
                                                     top: 3,
                                                     right: 3,
-                                                    background: '#2563eb',
+                                                    background: 'var(--ui-accent)',
                                                     color: '#ffffff',
                                                     borderRadius: '50%',
                                                     width: '16px',

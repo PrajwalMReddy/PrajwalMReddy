@@ -1208,8 +1208,8 @@ body.dark-mode .cms-search-input {
 }
 
 body.dark-mode .cms-search-input:focus {
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    border-color:  var(--ui-accent-text);
+    box-shadow: var(--ui-focus-ring);
 }
 
 body.dark-mode .cms-search-input::placeholder {
@@ -1227,8 +1227,8 @@ body.dark-mode .cms-select {
 }
 
 body.dark-mode .cms-select:focus {
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    border-color:  var(--ui-accent-text);
+    box-shadow: var(--ui-focus-ring);
 }
 
 body.dark-mode .cms-select option {
@@ -1376,11 +1376,11 @@ body.dark-mode .cms-item-date {
 }
 
 body.dark-mode .cms-item-link {
-    color: #38bdf8;
+    color: var(--ui-accent-text);
 }
 
 body.dark-mode .cms-item-link:hover {
-    color: #7dd3fc;
+    color: var(--ui-accent-text);
 }
 
 /* Badges & Tags */
@@ -1458,8 +1458,8 @@ body.dark-mode .cms-textarea {
 
 body.dark-mode .cms-input:focus,
 body.dark-mode .cms-textarea:focus {
-    border-color: #38bdf8;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    border-color:  var(--ui-accent-text);
+    box-shadow: var(--ui-focus-ring);
 }
 
 body.dark-mode .cms-checkbox-label {
