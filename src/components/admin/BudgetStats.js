@@ -337,7 +337,7 @@ const BudgetStats = ({ stats }) => {
                 month: String(m.month || ''),
                 expenses,
                 income,
-                realSpent: m.realSpent !== undefined ? num(m.realSpent) : expenses - repayment,
+                realSpent: m.realSpent !== undefined ? num(m.realSpent) : expenses - income,
                 netExpenses: m.netExpenses !== undefined ? num(m.netExpenses) : expenses - repayment,
             };
         });

@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-08',
         area: 'budget',
+        en: 'Budget: Real Spent is now expenses minus all income (repayments, income and injections), so it no longer matches Net Expenses. The to-date surpluses, monthly and ayana averages and months left still measure spending as expenses minus repayments, so their values are unchanged.',
+        kn: 'ಮುಂಗಡಪತ್ರ: ನಿಜವಾದ ಕರ್ಚು ಈಗ ಕರ್ಚಿನಿಂದ ಎಲ್ಲಾ ವರಮಾನವನ್ನು (ಮರುಪಾವತಿ, ವರಮಾನ ಮತ್ತು ಹೂಡಿಕೆ) ಕಳೆಯುತ್ತದೆ, ಹಾಗಾಗಿ ಅದು ಇನ್ನು ನಿವ್ವಳ ಕರ್ಚಿನಂತೆಯೇ ಇರುವುದಿಲ್ಲ. ಇಲ್ಲಿಯವರೆಗಿನ ಉಳಿತಾಯ, ತಿಂಗಳ ಮತ್ತು ಆಯನದ ಸರಾಸರಿ ಮತ್ತು ಉಳಿದ ತಿಂಗಳುಗಳು ಈಗಲೂ ಕರ್ಚಿನಿಂದ ಮರುಪಾವತಿಗಳನ್ನು ಕಳೆದೇ ಲೆಕ್ಕ ಹಾಕುತ್ತವೆ, ಹಾಗಾಗಿ ಅವುಗಳ ಬೆಲೆ ಬದಲಾಗಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'budget',
         en: 'Budget trend chart: Net Expenses is now expenses minus repayments only, so income and injections no longer reduce it. The chart tabs are now Expenses, Net Expenses, Income, Real Spent, Together.',
         kn: 'ಮುಂಗಡಪತ್ರದ ಏರಿಳಿತದ ನಕ್ಶೆ: ನಿವ್ವಳ ಕರ್ಚು ಈಗ ಕರ್ಚಿನಿಂದ ಮರುಪಾವತಿಗಳನ್ನು ಮಾತ್ರ ಕಳೆಯುತ್ತದೆ; ವರಮಾನ ಮತ್ತು ಹೂಡಿಕೆಗಳು ಇನ್ನು ಅದನ್ನು ಕಡಿಮೆ ಮಾಡುವುದಿಲ್ಲ. ನಕ್ಶೆಯ ಆಯ್ಕೆಗಳ ಕ್ರಮ ಈಗ: ಕರ್ಚು, ನಿವ್ವಳ ಕರ್ಚು, ವರಮಾನ, ನಿಜವಾದ ಕರ್ಚು, ಒಟ್ಟಿಗೆ.',
     },
