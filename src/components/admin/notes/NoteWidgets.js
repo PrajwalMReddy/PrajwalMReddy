@@ -7,6 +7,11 @@ import {
     getStatusKey,
     getCurrentMonthValue,
     getHabitCalendarDays,
+    getRichFieldHtml,
+    getWidgetColor,
+    readRichField,
+    RICH_FIELD_KINDS,
+    WIDGET_COLORS,
     getLinkHref,
     getNotePreview,
     getTextEditorHtml,
@@ -488,6 +493,45 @@ export const NoteBlock = ({
     );
 
     const emptyHint = (text) => <div className="admin-nw-empty">{text}</div>;
+
+    // A field that takes the toolbar's formatting. Its editor id is "<block id>::<field>", and
+    // data-rich-kind tells the toolbar which tools apply: inline (bold, italic, underline,
+    // strike) or block (those plus lists and alignment).
+    const renderRichField = ({ field, value, onChange, kind = RICH_FIELD_KINDS.block, className = '', placeholder = '', ariaLabel = '', as: Tag = 'div' }) => {
+        if (readOnly) {
+            return <Tag className={className} dangerouslySetInnerHTML={{ __html: getRichFieldHtml(value) }} />;
+        }
+        const editorId = `${block.id}::${field}`;
+        const select = () => saveTextSelection?.(editorId);
+        return (
+            <div
+                className={`admin-nw-rich ${className}`}
+                contentEditable
+                suppressContentEditableWarning
+                ref={(element) => {
+                    if (!element || document.activeElement === element) return;
+                    const html = getRichFieldHtml(value);
+                    if (element.innerHTML !== html) element.innerHTML = html;
+                }}
+                data-text-editor-id={editorId}
+                data-rich-kind={kind}
+                role="textbox"
+                aria-multiline={kind === RICH_FIELD_KINDS.block}
+                aria-label={ariaLabel || placeholder}
+                data-placeholder={placeholder}
+                onFocus={() => {
+                    setActiveTextBlockId?.(editorId);
+                    select();
+                }}
+                onKeyDown={kind === RICH_FIELD_KINDS.inline ? (event) => {
+                    if (event.key === 'Enter') event.preventDefault();
+                } : undefined}
+                onKeyUp={select}
+                onMouseUp={select}
+                onInput={(event) => onChange(readRichField(event.currentTarget))}
+            />
+        );
+    };
 
     /* ---------- helpers for individual widgets ---------- */
 
@@ -1383,17 +1427,15 @@ export const NoteBlock = ({
 
     const renderQuote = () =>
         renderShell({
-            body: readOnly ? (
-                <blockquote className="admin-nw-quote-text">{block.text}</blockquote>
-            ) : (
-                <textarea
-                    className="admin-nw-quote-text"
-                    value={block.text || ''}
-                    placeholder={blockPlaceholder}
-                    aria-label={typeName}
-                    onChange={(event) => set({ text: event.target.value })}
-                />
-            ),
+            body: renderRichField({
+                field: 'text',
+                value: block.text,
+                onChange: (text) => set({ text }),
+                className: 'admin-nw-quote-text',
+                placeholder: blockPlaceholder,
+                ariaLabel: typeName,
+                as: 'blockquote',
+            }),
             bodyClassName: 'is-scroll',
             footer: readOnly ? (
                 String(block.author || '').trim() ? <cite className="admin-nw-quote-author">— {block.author}</cite> : null
@@ -1581,19 +1623,19 @@ export const NoteBlock = ({
                             <tr key={`${block.id}-${rowIndex}`} className={rowIndex === 0 ? 'is-header' : ''}>
                                 {row.map((cell, cellIndex) => (
                                     <td key={`${block.id}-${rowIndex}-${cellIndex}`}>
-                                        {readOnly ? (
-                                            <span>{cell}</span>
-                                        ) : (
-                                            <input
-                                                value={cell || ''}
-                                                aria-label={`${t('admin.notesSection.widgetsDetail.rows')} ${formatNumber(rowIndex + 1)}, ${t('admin.notesSection.widgetsDetail.columns')} ${formatNumber(cellIndex + 1)}`}
-                                                onChange={(event) => {
-                                                    const next = rows.map((currentRow) => [...currentRow]);
-                                                    next[rowIndex][cellIndex] = event.target.value;
-                                                    setRows(next);
-                                                }}
-                                            />
-                                        )}
+                                        {renderRichField({
+                                            field: `cell-${rowIndex}-${cellIndex}`,
+                                            value: cell,
+                                            kind: RICH_FIELD_KINDS.inline,
+                                            className: 'admin-nw-table-cell',
+                                            as: 'span',
+                                            ariaLabel: `${t('admin.notesSection.widgetsDetail.rows')} ${formatNumber(rowIndex + 1)}, ${t('admin.notesSection.widgetsDetail.columns')} ${formatNumber(cellIndex + 1)}`,
+                                            onChange: (text) => {
+                                                const next = rows.map((currentRow) => [...currentRow]);
+                                                next[rowIndex][cellIndex] = text;
+                                                setRows(next);
+                                            },
+                                        })}
                                     </td>
                                 ))}
                             </tr>
@@ -1712,17 +1754,14 @@ export const NoteBlock = ({
                     <span className={`admin-nw-callout-icon is-${variant}`} aria-hidden="true">
                         <CalloutIcon type={variant} size={16} />
                     </span>
-                    {readOnly ? (
-                        <div className="admin-nw-callout-text">{block.text || ''}</div>
-                    ) : (
-                        <textarea
-                            className="admin-nw-callout-text"
-                            value={block.text || ''}
-                            placeholder={blockPlaceholder}
-                            aria-label={typeName}
-                            onChange={(event) => set({ text: event.target.value })}
-                        />
-                    )}
+                    {renderRichField({
+                        field: 'text',
+                        value: block.text,
+                        onChange: (text) => set({ text }),
+                        className: 'admin-nw-callout-text',
+                        placeholder: blockPlaceholder,
+                        ariaLabel: typeName,
+                    })}
                 </div>
             ),
             bodyClassName: 'is-scroll',
@@ -1846,6 +1885,13 @@ export const NoteBlock = ({
     if (readOnly && isWidgetEmpty(block)) return null;
 
     const span = normalizeBlockSpan(block.span, block.type);
+    const canColor = block.type !== 'divider' && block.type !== 'callout';
+    const widgetColor = canColor ? getWidgetColor(block) : 'default';
+    const nextWidgetColor = WIDGET_COLORS[(WIDGET_COLORS.indexOf(widgetColor) + 1) % WIDGET_COLORS.length];
+    const colorLabel = t('admin.notesSection.widgetsDetail.widgetColor', {
+        color: t(`admin.notesSection.widgetColors.${widgetColor}`),
+        next: t(`admin.notesSection.widgetColors.${nextWidgetColor}`),
+    });
     const col = Math.max(1, Math.min(position.col || 1, 13 - span));
     const height = Math.max(1, block.height || type.height || type.defaultHeight || 4);
 
@@ -1855,7 +1901,7 @@ export const NoteBlock = ({
                 statusKey ? ` admin-note-status-${statusKey}` : ''
             }${
                 block.type === 'callout' ? ` admin-note-callout-block-${CALLOUT_VARIANTS[block.calloutType] ? block.calloutType : 'info'}` : ''
-            }${draggingBlockId === block.id ? ' is-dragging' : ''}${isGrouped ? ' is-grouped' : ''}${readOnly ? ' is-readonly' : ''}`}
+            }${widgetColor !== 'default' ? ` admin-note-color-${widgetColor}` : ''}${draggingBlockId === block.id ? ' is-dragging' : ''}${isGrouped ? ' is-grouped' : ''}${readOnly ? ' is-readonly' : ''}`}
             key={block.id}
             data-block-id={block.id}
             style={{
@@ -1887,6 +1933,16 @@ export const NoteBlock = ({
                 >
                     ×
                 </button>
+            )}
+            {!readOnly && canColor && (
+                <button
+                    type="button"
+                    className={`admin-note-block-color is-${widgetColor}`}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={() => set({ color: nextWidgetColor === 'default' ? undefined : nextWidgetColor })}
+                    aria-label={colorLabel}
+                    title={colorLabel}
+                />
             )}
             {!readOnly && block.type !== 'divider' && (
                 <button

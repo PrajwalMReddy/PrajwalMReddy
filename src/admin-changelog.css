@@ -66,7 +66,7 @@ body .admin-page .changelog-filter.active {
 }
 
 body .admin-page .changelog-filter.active .changelog-filter-count {
-    color: rgba(255, 255, 255, 0.8);
+    color: var(--ui-on-fill);
 }
 
 body .admin-page .changelog-filter.active .changelog-dot {

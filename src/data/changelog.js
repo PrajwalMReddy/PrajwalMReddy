@@ -25,6 +25,30 @@ export const CHANGELOG = [
     // 2026-12-08
     {
         date: '2026-12-08',
+        area: 'notes',
+        en: 'Notes: table cells, callouts and quotes now take formatting from the Text styling toolbar. Table cells take bold, italic, underline and strikethrough; callouts and quotes also take lists and alignment. Formatting carries into the pinned view, Markdown and PDF.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಕೋಶ್ಟಕದ ಕೋಣೆಗಳು, ಸೂಚನಾ ಪೆಟ್ಟಿಗೆಗಳು ಮತ್ತು ಉಲ್ಲೇಖಗಳಲ್ಲೂ ಈಗ ಬರಹದ ಬಗೆಯನ್ನು ಬದಲಿಸಬಹುದು. ಕೋಶ್ಟಕದ ಕೋಣೆಗಳಲ್ಲಿ ದಪ್ಪ, ಓರೆ, ಅಡಿಗೆರೆ ಮತ್ತು ಹೊಡೆಗೆರೆ; ಸೂಚನಾ ಪೆಟ್ಟಿಗೆ ಮತ್ತು ಉಲ್ಲೇಖಗಳಲ್ಲಿ ಪಟ್ಟಿಗಳು ಮತ್ತು ಜೋಡಣೆಯೂ ಸಿಗುತ್ತವೆ. ಈ ಬಗೆ ಮೇಲೆ ಸಿಕ್ಕಿಸಿದ ನೋಟ, ಮಾರ್ಕ್‌ಡೌನ್ ಮತ್ತು ಪಿಡಿಎಫ್‌ನಲ್ಲೂ ಉಳಿಯುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'notes',
+        en: 'Notes: each widget has a small colour swatch under its remove button. Clicking it cycles the widget through Plain, Red, Amber, Green, Blue and Violet, soft tints of the theme colours that keep text readable in light and dark.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಪ್ರತಿ ತುಣುಕಿನ ತೆಗೆದುಹಾಕುವ ಗುಂಡಿಯ ಕೆಳಗೆ ಒಂದು ಸಣ್ಣ ಬಣ್ಣದ ಚುಕ್ಕೆ ಇದೆ. ಅದನ್ನು ಒತ್ತಿದಂತೆ ತುಣುಕಿನ ಬಣ್ಣ ಸರಳ, ಕೆಂಪು, ಹಳದಿ, ಹಸಿರು, ನೀಲಿ, ನೇರಳೆ ಎಂದು ಸುತ್ತುತ್ತದೆ; ಇವು ಜಾಲತಾಣದ ಬಣ್ಣಗಳ ತಿಳಿ ಛಾಯೆಗಳು, ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಬರಹ ಓದಲು ಸುಲಬ.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'admin',
+        en: 'Admin colours are now consistent with the site theme across every page. The old blue-grey and cream palette, the per-widget accents in Notes and the leftover hard-coded colours now use theme colours. The theme gained status colours (red, amber, green, blue, violet), each with text, tint, border and fill versions that pass contrast checks in light and dark, so statuses, warnings and budget figures keep their meaning in the theme’s look. Text that failed contrast (event urgency tags, the planner’s current-time pill, To-Do card dates and counts, the dark-mode active menu link) now passes.',
+        kn: 'ಆಡಳಿತದ ಎಲ್ಲಾ ಪುಟಗಳ ಬಣ್ಣಗಳು ಈಗ ಜಾಲತಾಣದ ಬಣ್ಣಗಳಿಗೆ ಹೊಂದಿಕೊಂಡಿವೆ. ಹಳೆಯ ನೀಲಿ-ಬೂದು ಮತ್ತು ಕೆನೆ ಬಣ್ಣಗಳು, ಟಿಪ್ಪಣಿಗಳ ತುಣುಕುಗಳ ಬೇರೆ ಬೇರೆ ಬಣ್ಣಗಳು ಮತ್ತು ಉಳಿದ ಹಳೆಯ ಬಣ್ಣಗಳು ಈಗ ಜಾಲತಾಣದ ಬಣ್ಣಗಳನ್ನೇ ಬಳಸುತ್ತವೆ. ಸ್ತಿತಿ ತೋರಿಸುವ ಬಣ್ಣಗಳು (ಕೆಂಪು, ಹಳದಿ, ಹಸಿರು, ನೀಲಿ, ನೇರಳೆ) ಹೊಸದಾಗಿ ಸೇರಿವೆ; ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಓದಲು ಸುಲಬವೆಂದು ಒರೆಹಚ್ಚಲಾಗಿದೆ, ಹಾಗಾಗಿ ಸ್ತಿತಿ, ಎಚ್ಚರಿಕೆ ಮತ್ತು ಮುಂಗಡಪತ್ರದ ಅಂಕಿಗಳ ಅರ್ತ ಉಳಿಯುತ್ತದೆ. ಓದಲು ಕಶ್ಟವಾಗಿದ್ದ ಬರಹಗಳು (ಕಾರ್ಯಕ್ರಮದ ತುರ್ತು ಚೀಟಿಗಳು, ಹಮ್ಮುಗೆಯ ಈಗಿನ ಹೊತ್ತು, ಕೆಲಸದ ಚೀಟಿಗಳ ದಿನಾಂಕ ಮತ್ತು ಎಣಿಕೆ, ಕತ್ತಲಿನಲ್ಲಿ ಆಯ್ದ ಪಟ್ಟಿಯ ಕೊಂಡಿ) ಈಗ ಓದಲು ಸುಲಬ.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'budget',
+        en: 'Budget statistics: the four summary cards are now equal width, and the Real Spent card is now Net Expenses (expenses minus repayments), since Real Spent only repeated Net Balance with the sign flipped. Real Spent stays in the trend chart.',
+        kn: 'ಮುಂಗಡಪತ್ರದ ಅಂಕಿಅಂಶಗಳು: ನಾಲ್ಕು ಸಾರಾಂಶ ಚೀಟಿಗಳು ಈಗ ಒಂದೇ ಅಗಲದಲ್ಲಿವೆ, ಮತ್ತು ನಿಜವಾದ ಕರ್ಚಿನ ಚೀಟಿ ಈಗ ನಿವ್ವಳ ಕರ್ಚು (ಕರ್ಚಿನಿಂದ ಮರುಪಾವತಿಗಳನ್ನು ಕಳೆದು) ತೋರಿಸುತ್ತದೆ; ನಿಜವಾದ ಕರ್ಚು ನಿವ್ವಳ ಬಾಕಿಯನ್ನೇ ಉಲ್ಟಾ ಚಿಹ್ನೆಯೊಂದಿಗೆ ತೋರಿಸುತ್ತಿತ್ತು. ನಿಜವಾದ ಕರ್ಚು ಏರಿಳಿತದ ನಕ್ಶೆಯಲ್ಲಿ ಉಳಿದಿದೆ.',
+    },
+    {
+        date: '2026-12-08',
         area: 'budget',
         en: 'Budget: "Real Avg / Month" and "Real Avg / Ayana" are now "Net Avg / Month" and "Net Avg / Ayana", since they measure spending as net expenses (expenses minus repayments).',
         kn: 'ಮುಂಗಡಪತ್ರ: ತಿಂಗಳ ಮತ್ತು ಆಯನದ ಸರಾಸರಿಗಳ ಹೆಸರು ಈಗ "ತಿಂಗಳ ನಿವ್ವಳ ಸರಾಸರಿ" ಮತ್ತು "ಆಯನದ ನಿವ್ವಳ ಸರಾಸರಿ"; ಅವು ಕರ್ಚನ್ನು ನಿವ್ವಳ ಕರ್ಚಾಗಿ (ಕರ್ಚಿನಿಂದ ಮರುಪಾವತಿಗಳನ್ನು ಕಳೆದು) ಲೆಕ್ಕ ಹಾಕುತ್ತವೆ.',

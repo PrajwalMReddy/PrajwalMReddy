@@ -6,57 +6,111 @@
    ========================================================================== */
 
 .admin-note-blocks {
-    --nw-text: #1f2d3d;
-    --nw-muted: var(--g-mute);
-    --nw-faint: var(--g-mute);
-    --nw-line: #EEE5D5;
-    --nw-field: #FBF6ED;
-    --nw-surface: #ffffff;
-    --nw-focus: color-mix(in srgb, var(--ui-accent) 35%, transparent);
+    --nw-text: var(--ui-text);
+    --nw-muted: var(--ui-text-muted);
+    --nw-faint: var(--ui-text-muted);
+    --nw-line: var(--ui-border);
+    --nw-field: var(--ui-surface-muted);
+    --nw-surface: var(--ui-surface);
+    --nw-focus: var(--ui-focus-ring);
+    --nw-on-accent: var(--ui-on-fill);
 }
 
+/* Accents are light in dark mode, so text on an accent fill is dark there. */
 body.dark-mode .admin-note-blocks {
-    --nw-text: #E2DDCE;
-    --nw-muted: var(--g-mute);
-    --nw-faint: var(--g-mute);
-    --nw-line: #30474B;
-    --nw-field: rgba(147, 163, 158, 0.08);
-    --nw-surface: #1e242b;
-    --nw-focus: rgba(56, 189, 248, 0.4);
+    --nw-on-accent: var(--g-bg);
 }
 
-/* ---------- Accent colour per widget type ---------- */
+/* ---------- Accent colour ----------
+   Widgets share the theme accent. Colour that means something (status, callout type)
+   uses the status tokens, and a colour the user picks with the cycler tints the whole widget. */
 
-.admin-note-block { --nw-accent: var(--g-mute); }
-.admin-note-block-heading { --nw-accent: #477eaf; }
-.admin-note-block-code { --nw-accent: var(--g-mute); }
-.admin-note-block-table { --nw-accent: #0ea5e9; }
-.admin-note-block-image { --nw-accent: #d97706; }
-.admin-note-block-list,
-.admin-note-block-todo,
-.admin-note-block-habit { --nw-accent: #10b981; }
-.admin-note-block-progress { --nw-accent: #22a06b; }
-.admin-note-block-date { --nw-accent: #a855f7; }
-.admin-note-block-counter,
-.admin-note-block-equation { --nw-accent: #0891b2; }
-.admin-note-block-link,
-.admin-note-block-chart { --nw-accent: var(--ui-accent); }
-.admin-note-block-note_link { --nw-accent: #6c86ad; }
-.admin-note-block-rating { --nw-accent: #eab308; }
-.admin-note-block-countdown { --nw-accent: #f97316; }
-.admin-note-block-flashcards { --nw-accent: #8b5cf6; }
-.admin-note-block-picker { --nw-accent: #db2777; }
-.admin-note-block-quote { --nw-accent: #818cf8; }
-.admin-note-block-timeline { --nw-accent: #5686b2; }
-.admin-note-block-status { --nw-accent: var(--ui-accent); }
-.admin-note-block-status.admin-note-status-not-started { --nw-accent: var(--g-mute); }
-.admin-note-block-status.admin-note-status-blocked { --nw-accent: #ef4444; }
-.admin-note-block-status.admin-note-status-done { --nw-accent: #10b981; }
-.admin-note-callout-block-info { --nw-accent: var(--ui-accent); }
-.admin-note-callout-block-tip { --nw-accent: #10b981; }
-.admin-note-callout-block-warning { --nw-accent: #f59e0b; }
-.admin-note-callout-block-danger { --nw-accent: #ef4444; }
-.admin-note-callout-block-idea { --nw-accent: #8b5cf6; }
+.admin-note-block { --nw-accent: var(--ui-accent-text); }
+.admin-note-block-code,
+.admin-note-block-status.admin-note-status-not-started { --nw-accent: var(--ui-text-muted); }
+.admin-note-block-status.admin-note-status-blocked,
+.admin-note-callout-block-danger { --nw-accent: var(--ui-danger); }
+.admin-note-block-status.admin-note-status-done,
+.admin-note-callout-block-tip { --nw-accent: var(--ui-success); }
+.admin-note-callout-block-warning { --nw-accent: var(--ui-warning); }
+.admin-note-callout-block-info { --nw-accent: var(--ui-info); }
+.admin-note-callout-block-idea { --nw-accent: var(--ui-violet); }
+
+/* User-chosen widget colours: a soft tint of a theme status colour; text keeps --ui-text. */
+.admin-note-block.admin-note-color-red { --nw-tint: var(--ui-danger); }
+.admin-note-block.admin-note-color-amber { --nw-tint: var(--ui-warning); }
+.admin-note-block.admin-note-color-green { --nw-tint: var(--ui-success); }
+.admin-note-block.admin-note-color-blue { --nw-tint: var(--ui-info); }
+.admin-note-block.admin-note-color-violet { --nw-tint: var(--ui-violet); }
+
+body .admin-note-block[class*='admin-note-color-'] {
+    --nw-accent: var(--nw-tint);
+    --nw-surface: color-mix(in srgb, var(--nw-tint) 6%, var(--ui-surface));
+    --nw-field: color-mix(in srgb, var(--nw-tint) 10%, var(--ui-surface));
+    --nw-line: color-mix(in srgb, var(--nw-tint) 28%, var(--ui-surface));
+    background: color-mix(in srgb, var(--nw-tint) 9%, var(--ui-surface));
+    border-color: color-mix(in srgb, var(--nw-tint) 45%, var(--ui-surface));
+}
+
+/* The cycler: a small swatch under the remove button, shown on hover or focus like it. */
+.admin-note-block .admin-note-block-color {
+    position: absolute;
+    top: 2rem;
+    right: 0.45rem;
+    width: 0.8rem;
+    height: 0.8rem;
+    padding: 0;
+    border: 1.5px solid var(--ui-border-strong);
+    border-radius: 50%;
+    background: var(--ui-surface);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.admin-note-block .admin-note-block-color[class*=' is-']:not(.is-default) {
+    border-color: var(--nw-tint);
+    background: var(--nw-tint);
+}
+
+.admin-note-block:hover .admin-note-block-color,
+.admin-note-block:focus-within .admin-note-block-color,
+.admin-note-block .admin-note-block-color:focus-visible {
+    opacity: 1;
+}
+
+.admin-note-block .admin-note-block-color:hover {
+    transform: scale(1.2);
+}
+
+.admin-note-block .admin-note-block-color:focus-visible {
+    outline: 2px solid var(--ui-accent-text);
+    outline-offset: 2px;
+}
+
+@media (hover: none) {
+    .admin-note-block .admin-note-block-color {
+        opacity: 1;
+    }
+}
+
+/* Formatted fields (table cells, callout and quote text) are contenteditable. */
+.admin-note-block .admin-nw-rich {
+    outline: none;
+    cursor: text;
+}
+
+.admin-note-block .admin-nw-rich:empty::before {
+    content: attr(data-placeholder);
+    color: var(--ui-placeholder);
+    pointer-events: none;
+}
+
+.admin-note-block .admin-nw-rich ul,
+.admin-note-block .admin-nw-rich ol {
+    margin: 0.2rem 0;
+    padding-left: 1.3rem;
+}
 
 /* ---------- The widget card (editor board) ---------- */
 
@@ -315,11 +369,11 @@ body.dark-mode .admin-note-blocks .admin-note-block-divider[data-block-id] {
 .admin-note-block .admin-nw .admin-nw-btn.is-primary {
     border-color: var(--nw-accent);
     background: var(--nw-accent);
-    color: #ffffff;
+    color: var(--nw-on-accent);
 }
 
 .admin-note-block .admin-nw .admin-nw-btn.is-primary:hover:not(:disabled) {
-    color: #ffffff;
+    color: var(--nw-on-accent);
     filter: brightness(1.08);
 }
 
@@ -369,7 +423,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-input {
 }
 
 body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
-    color: #ffffff;
+    color: var(--ui-text-strong);
 }
 
 .admin-note-block .admin-nw .admin-nw-input::placeholder,
@@ -694,7 +748,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
 
 .admin-note-block .admin-nw .admin-nw-item-remove:hover:not(:disabled) {
     border-color: transparent;
-    color: #e11d48;
+    color: var(--ui-danger);
 }
 
 .admin-note-block .admin-nw .admin-nw-check {
@@ -808,7 +862,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
 
 body.dark-mode .admin-note-block .admin-nw .admin-nw-pill {
     color-scheme: dark;
-    color: color-mix(in srgb, var(--nw-accent) 55%, #ffffff);
+    color: color-mix(in srgb, var(--nw-accent) 55%, var(--ui-text-strong));
 }
 
 /* ---------- Countdown ---------- */
@@ -863,7 +917,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button {
 
 .admin-note-block .admin-nw .admin-nw-stars button.is-on,
 body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
-    color: #eab308;
+    color: var(--ui-warning);
 }
 
 .admin-note-block .admin-nw .admin-nw-stars button:hover:not(:disabled) {
@@ -1144,7 +1198,8 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
 }
 
 .admin-note-block .admin-nw .admin-nw-table input,
-.admin-note-block .admin-nw-table td > span {
+.admin-note-block .admin-nw-table td > span,
+.admin-note-block .admin-nw-table .admin-nw-table-cell {
     display: block;
     width: 100%;
     height: 30px;
@@ -1160,7 +1215,8 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     white-space: nowrap;
 }
 
-.admin-note-block .admin-nw .admin-nw-table input:focus {
+.admin-note-block .admin-nw .admin-nw-table input:focus,
+.admin-note-block .admin-nw-table .admin-nw-table-cell:focus {
     box-shadow: inset 0 0 0 2px var(--nw-accent);
 }
 
@@ -1247,7 +1303,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
 .admin-note-block .admin-nw-milestone.is-completed .admin-nw-milestone-node {
     border-color: var(--nw-accent);
     background: var(--nw-accent);
-    color: #ffffff;
+    color: var(--nw-on-accent);
 }
 
 .admin-note-block .admin-nw-milestone-card {
@@ -1497,14 +1553,14 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
 }
 
 .admin-note-widget-palette .admin-note-text-tools button.is-active:not(:disabled) {
-    border-color: rgba(71, 126, 175, 0.55);
-    background: rgba(71, 126, 175, 0.12);
-    color: #2f5f8a;
+    border-color: rgba(var(--g-ink-rgb), 0.55);
+    background: rgba(var(--g-ink-rgb), 0.12);
+    color: var(--ui-text);
 }
 
 body.dark-mode .admin-note-widget-palette .admin-note-text-tools button.is-active:not(:disabled) {
-    background: rgba(125, 170, 210, 0.18);
-    color: #cfe2f3;
+    background: rgba(var(--g-ink-rgb), 0.18);
+    color: var(--ui-accent-text);
 }
 
 .admin-note-widget-palette .admin-note-text-tools button:disabled,

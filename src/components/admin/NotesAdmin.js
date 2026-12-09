@@ -1267,7 +1267,7 @@ const NotesAdmin = () => {
         if (!editor) return;
         restoreTextSelection(editor);
         document.execCommand(style.command, false);
-        updateBlock(editor.dataset.textEditorId, { text: editor.innerHTML });
+        if (!editor.dataset.richKind) updateBlock(editor.dataset.textEditorId, { text: editor.innerHTML });
     };
 
     const applyTextAlign = (option) => {
@@ -1280,7 +1280,7 @@ const NotesAdmin = () => {
         if (!editor) return;
         restoreTextSelection(editor);
         document.execCommand(option.command, false);
-        updateBlock(editor.dataset.textEditorId, { text: editor.innerHTML });
+        if (!editor.dataset.richKind) updateBlock(editor.dataset.textEditorId, { text: editor.innerHTML });
     };
 
     const applyTextSize = (nextSize) => {
@@ -2035,8 +2035,13 @@ const NotesAdmin = () => {
     const activeTextBlock = activeTextBlockId
         ? draft.blocks.find((b) => b.id === activeTextBlockId)
         : null;
+    // Table cells, callouts and quotes take formatting too; their editor ids are "<block id>::<field>".
+    const activeRichField = activeTextBlockId?.includes('::') ? activeTextBlockId.split('::')[1] : null;
+    const activeRichKind = activeRichField ? (activeRichField.startsWith('cell-') ? 'inline' : 'block') : null;
     const isTextActive = activeTextBlock?.type === 'text';
-    const isAlignActive = isTextActive || activeTextBlock?.type === 'heading';
+    const canStyleText = isTextActive || Boolean(activeRichKind);
+    const canFormatBlocks = isTextActive || activeRichKind === 'block';
+    const isAlignActive = canFormatBlocks || activeTextBlock?.type === 'heading';
     const activeHeadingAlign = activeTextBlock?.type === 'heading'
         ? activeTextBlock.align || 'left'
         : null;
@@ -2635,7 +2640,7 @@ const NotesAdmin = () => {
                                                             saveTextSelection();
                                                         }}
                                                         onClick={() => applyTextStyle(style)}
-                                                        disabled={!isTextActive}
+                                                        disabled={!canStyleText}
                                                     >
                                                         {t(`admin.notesSection.textStyles.${style.command}`)}
                                                     </button>
@@ -2649,7 +2654,7 @@ const NotesAdmin = () => {
                                                             saveTextSelection();
                                                         }}
                                                         onClick={() => applyTextStyle(style)}
-                                                        disabled={!isTextActive}
+                                                        disabled={!canFormatBlocks}
                                                     >
                                                         {t(`admin.notesSection.textStyles.${style.command}`)}
                                                     </button>
@@ -2662,7 +2667,7 @@ const NotesAdmin = () => {
                                                         aria-pressed={activeHeadingAlign ? activeHeadingAlign === option.value : undefined}
                                                         onMouseDown={(event) => {
                                                             event.preventDefault();
-                                                            if (isTextActive) saveTextSelection();
+                                                            if (canFormatBlocks) saveTextSelection();
                                                         }}
                                                         onClick={() => applyTextAlign(option)}
                                                         disabled={!isAlignActive}

@@ -12,11 +12,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    background: var(--card-bg, var(--ui-surface));
+    background: var(--ui-surface);
     border: 1px solid var(--card-border, var(--ui-border));
     border-radius: var(--ui-radius);
     padding: 12px 18px;
-    box-shadow: var(--card-shadow, 0 2px 8px rgba(0,0,0,0.04));
+    box-shadow: var(--ui-shadow);
 }
 
 .konami-levels-nav {
@@ -29,7 +29,7 @@
 .konami-tab-item {
     display: inline-flex;
     align-items: center;
-    background: var(--gray, var(--ui-hover));
+    background: var(--ui-chrome);
     border-radius: var(--ui-radius-sm);
     transition: all 0.15s ease;
 }
@@ -51,7 +51,7 @@
 .konami-tab-delete {
     background: transparent;
     border: none;
-    color: var(--text-muted, var(--g-mute));
+    color: var(--ui-text-muted);
     font-size: 16px;
     line-height: 1;
     padding: 6px 10px 6px 4px;
@@ -61,17 +61,17 @@
 }
 
 .konami-tab-item.active .konami-tab-delete {
-    color: rgba(255, 255, 255, 0.75);
+    color: var(--ui-on-fill);
 }
 
 .konami-tab-delete:hover {
-    color: #ef4444 !important;
-    background: rgba(239, 68, 68, 0.12);
+    color: var(--ui-danger) !important;
+    background: color-mix(in srgb, var(--ui-danger) 12%, transparent);
 }
 
 .konami-level-tab {
-    background: var(--gray, var(--ui-hover));
-    color: var(--text, #2d3748);
+    background: var(--ui-chrome);
+    color: var(--ui-text);
     border: 1px solid transparent;
     padding: 6px 14px;
     border-radius: var(--ui-radius-sm);
@@ -82,7 +82,7 @@
 }
 
 .konami-level-tab:hover {
-    background: var(--hover-bg, #E2DDCE);
+    background: var(--ui-hover);
 }
 
 .konami-level-tab.active {
@@ -93,7 +93,7 @@
 .konami-add-level-btn {
     background: transparent;
     border: 1px dashed var(--card-border, var(--ui-border-input));
-    color: var(--text-muted, var(--g-mute));
+    color: var(--ui-text-muted);
     padding: 6px 12px;
     border-radius: var(--ui-radius-sm);
     font-size: 13px;
@@ -113,9 +113,9 @@
 }
 
 .konami-delete-btn {
-    background: #fff1f2;
-    color: #e11d48;
-    border: 1px solid #fecdd3;
+    background: var(--ui-surface-muted);
+    color: var(--ui-danger);
+    border: 1px solid var(--ui-danger-border);
     padding: 8px 18px;
     border-radius: var(--ui-radius-sm);
     font-weight: 600;
@@ -128,9 +128,9 @@
 }
 
 .konami-delete-btn:hover:not(:disabled) {
-    background: #e11d48;
+    background: color-mix(in srgb, var(--ui-danger-fill) 85%, #000000);
     color: #ffffff;
-    border-color: #e11d48;
+    border-color: var(--ui-danger);
 }
 
 .konami-delete-btn:disabled {
@@ -139,18 +139,18 @@
 }
 
 body.dark-mode .konami-delete-btn {
-    background: rgba(225, 29, 72, 0.12);
-    border-color: rgba(225, 29, 72, 0.35);
-    color: #fb7185;
+    background: color-mix(in srgb, var(--ui-danger) 12%, transparent);
+    border-color: var(--ui-danger-border);
+    color: var(--ui-danger);
 }
 
 body.dark-mode .konami-delete-btn:hover:not(:disabled) {
-    background: #e11d48;
-    color: #ffffff;
+    background: color-mix(in srgb, var(--ui-danger-fill) 85%, #000000);
+    color: var(--ui-on-fill);
 }
 
 .konami-save-btn {
-    background: #2b8a3e;
+    background: var(--ui-success-fill);
     color: #ffffff;
     border: none;
     padding: 8px 18px;
@@ -165,7 +165,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 }
 
 .konami-save-btn:hover:not(:disabled) {
-    background: #237032;
+    background: color-mix(in srgb, var(--ui-success-fill) 85%, #000000);
 }
 
 .konami-save-btn:disabled {
@@ -174,7 +174,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 }
 
 .konami-toolbar-panel {
-    background: var(--card-bg, var(--ui-surface));
+    background: var(--ui-surface);
     border: 1px solid var(--card-border, var(--ui-border));
     border-radius: var(--ui-radius);
     padding: 14px 18px;
@@ -183,7 +183,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    box-shadow: var(--card-shadow, 0 2px 8px rgba(0,0,0,0.04));
+    box-shadow: var(--ui-shadow);
 }
 
 .konami-meta-controls {
@@ -202,9 +202,9 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 }
 
 .konami-input-group input {
-    background: var(--background, var(--ui-surface-muted));
+    background: var(--ui-page-bg);
     border: 1px solid var(--card-border, var(--ui-border-input));
-    color: var(--text, #1B3133);
+    color: var(--ui-text);
     padding: 6px 10px;
     border-radius: var(--ui-radius-sm);
     font-size: 13px;
@@ -221,9 +221,9 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     display: flex;
     align-items: center;
     gap: 6px;
-    background: var(--gray, var(--ui-hover));
+    background: var(--ui-chrome);
     border: 2px solid transparent;
-    color: var(--text, #1B3133);
+    color: var(--ui-text);
     padding: 6px 12px;
     border-radius: var(--ui-radius-sm);
     font-size: 13px;
@@ -238,7 +238,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 
 .konami-tool-btn.active {
     border-color: var(--ui-accent);
-    background: rgba(58, 127, 130, 0.12);
+    background: color-mix(in srgb, var(--ui-accent-text) 12%, transparent);
     font-weight: 700;
 }
 
@@ -256,7 +256,7 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--text-muted, var(--g-mute));
+    color: var(--ui-text-muted);
     white-space: nowrap;
 }
 
@@ -271,9 +271,9 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--gray, var(--ui-hover));
+    background: var(--ui-chrome);
     border: 1px solid var(--card-border, var(--ui-border-input));
-    color: var(--text, #30474B);
+    color: var(--ui-text);
     padding: 6px 12px;
     border-radius: var(--ui-radius-sm);
     font-size: 13px;
@@ -288,13 +288,13 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 }
 
 .konami-bulk-btn:hover {
-    background: var(--hover-bg, #E2DDCE);
+    background: var(--ui-hover);
     border-color: var(--ui-border-strong);
     transform: translateY(-1px);
 }
 
 .konami-bulk-btn.active {
-    background: rgba(58, 127, 130, 0.12);
+    background: color-mix(in srgb, var(--ui-accent-text) 12%, transparent);
     border-color: var(--ui-accent);
     color: var(--ui-accent-hover);
     font-weight: 700;
@@ -302,12 +302,12 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
 }
 
 .konami-bulk-btn-danger {
-    color: #dc2626;
+    color: var(--ui-danger);
 }
 
 .konami-bulk-btn-danger:hover {
-    background: #ef4444;
-    border-color: #ef4444;
+    background: color-mix(in srgb, var(--ui-danger-fill) 85%, #000000);
+    border-color: var(--ui-danger);
     color: #ffffff;
 }
 
@@ -318,7 +318,7 @@ body.dark-mode .konami-bulk-group {
 body.dark-mode .konami-bulk-btn {
     background: rgba(255, 255, 255, 0.05);
     border-color: rgba(255, 255, 255, 0.12);
-    color: #E2DDCE;
+    color: var(--ui-text-strong);
 }
 
 body.dark-mode .konami-bulk-btn:hover {
@@ -327,20 +327,20 @@ body.dark-mode .konami-bulk-btn:hover {
 }
 
 body.dark-mode .konami-bulk-btn.active {
-    background: rgba(58, 127, 130, 0.25);
+    background: color-mix(in srgb, var(--ui-accent-text) 25%, transparent);
     border-color: var(--g-link);
     color: var(--g-link);
     box-shadow: 0 0 0 1px var(--g-link);
 }
 
 body.dark-mode .konami-bulk-btn-danger {
-    color: #f87171;
+    color: var(--ui-danger);
 }
 
 body.dark-mode .konami-bulk-btn-danger:hover {
-    background: #ef4444;
-    border-color: #ef4444;
-    color: #ffffff;
+    background: color-mix(in srgb, var(--ui-danger-fill) 85%, #000000);
+    border-color: var(--ui-danger);
+    color: var(--ui-on-fill);
 }
 
 /* Scrollable Grid Container */
@@ -390,45 +390,45 @@ body.dark-mode .konami-bulk-btn-danger:hover {
 }
 
 .konami-cell-block {
-    background: #3e3e3e;
-    border-top: 3px solid #777777;
+    background: var(--g-ink);
+    border-top: 3px solid var(--ui-border-strong);
 }
 
 .konami-cell-coin {
-    background: rgba(255, 215, 0, 0.15);
+    background: color-mix(in srgb, var(--ui-warning) 15%, transparent);
 }
 
 .konami-cell-coin::after {
     content: 'C';
     font-size: 13px;
     font-weight: 700;
-    color: #eab308;
+    color: var(--ui-warning);
 }
 
 .konami-cell-enemy {
-    background: rgba(239, 68, 68, 0.2);
+    background: color-mix(in srgb, var(--ui-danger) 20%, transparent);
 }
 
 .konami-cell-enemy::after {
     content: 'E';
     font-size: 13px;
     font-weight: 700;
-    color: #ef4444;
+    color: var(--ui-danger);
 }
 
 .konami-cell-flag {
-    background: rgba(34, 197, 94, 0.2);
+    background: color-mix(in srgb, var(--ui-success) 20%, transparent);
 }
 
 .konami-cell-flag::after {
     content: 'F';
     font-size: 13px;
     font-weight: 700;
-    color: #22c55e;
+    color: var(--ui-success);
 }
 
 .konami-cell-spawn {
-    background: rgba(58, 127, 130, 0.2);
+    background: color-mix(in srgb, var(--ui-accent-text) 20%, transparent);
 }
 
 .konami-cell-spawn::after {
@@ -455,7 +455,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
 /* Group Selection & Movement */
 .konami-grid-cell.is-group-selected {
     box-shadow: inset 0 0 0 2px var(--ui-accent);
-    background-color: rgba(58, 127, 130, 0.25) !important;
+    background-color: color-mix(in srgb, var(--ui-accent-text) 25%, transparent) !important;
     cursor: grab !important;
 }
 
@@ -466,8 +466,8 @@ body.dark-mode .konami-bulk-btn-danger:hover {
 }
 
 .konami-grid-cell.is-preview-target {
-    box-shadow: inset 0 0 0 2px #10b981 !important;
-    background-color: rgba(16, 185, 129, 0.4) !important;
+    box-shadow: inset 0 0 0 2px var(--ui-success) !important;
+    background-color: color-mix(in srgb, var(--ui-success) 30%, transparent) !important;
 }
 
 /* Floating Group Selection Bar */
@@ -487,7 +487,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     background: rgba(17, 32, 31, 0.95);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(58, 127, 130, 0.45);
+    border: 1px solid var(--ui-accent-border);
     padding: 0.35rem 0.6rem 0.35rem 0.65rem;
     border-radius: var(--ui-radius-pill);
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
@@ -536,7 +536,7 @@ body.dark-mode .konami-bulk-btn-danger:hover {
 .konami-group-nudge-btn {
     background: transparent;
     border: none;
-    color: #E2DDCE;
+    color: var(--ui-text-muted);
     font-size: 11px;
     line-height: 1;
     padding: 3px 6px;
@@ -604,14 +604,14 @@ body.dark-mode .konami-bulk-btn-danger:hover {
 }
 
 .konami-group-action-btn.konami-group-action-danger {
-    background: rgba(239, 68, 68, 0.18);
-    border-color: rgba(239, 68, 68, 0.4);
-    color: #fca5a5;
+    background: color-mix(in srgb, var(--ui-danger) 18%, transparent);
+    border-color: var(--ui-danger-border);
+    color: var(--ui-danger);
 }
 
 .konami-group-action-btn.konami-group-action-danger:hover {
-    background: #ef4444;
-    border-color: #ef4444;
+    background: color-mix(in srgb, var(--ui-danger-fill) 85%, #000000);
+    border-color: var(--ui-danger);
     color: #ffffff;
 }
 

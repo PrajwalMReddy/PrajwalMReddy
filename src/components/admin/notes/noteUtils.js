@@ -399,7 +399,7 @@ export const convertBlockToMarkdown = (block) => {
             return label ? `**${label}**\n${fence}` : fence;
         }
         case 'quote': {
-            const text = (block.text || block.label || '').trim();
+            const text = htmlToMarkdown(block.text || block.label || '').trim();
             const author = (block.author || '').trim();
             if (!text && !author) return '';
             const lines = [];
@@ -434,9 +434,10 @@ export const convertBlockToMarkdown = (block) => {
             if (!rows.length) return label ? `**${label}**` : '';
             const header = rows[0] || [];
             const dataRows = rows.slice(1);
-            const headerLine = `| ${header.map((c) => (c || ' ').trim()).join(' | ')} |`;
+            const cellText = (c) => htmlToMarkdown(c || '').replace(/\n+/g, ' ').replace(/\|/g, '\\|').trim() || ' ';
+            const headerLine = `| ${header.map(cellText).join(' | ')} |`;
             const sepLine = `| ${header.map(() => '---').join(' | ')} |`;
-            const dataLines = dataRows.map((r) => `| ${r.map((c) => (c || ' ').trim()).join(' | ')} |`);
+            const dataLines = dataRows.map((r) => `| ${r.map(cellText).join(' | ')} |`);
             const tableMarkdown = [headerLine, sepLine, ...dataLines].join('\n');
             return label ? `**${label}**\n\n${tableMarkdown}` : tableMarkdown;
         }
@@ -708,6 +709,28 @@ export const getLinkDomain = (value) => {
         return value || tStatic('admin.notesSection.addDestination');
     }
 };
+
+// Formatted widget fields (table cells, callout and quote text) store HTML once styled, and plain text until then.
+export const RICH_FIELD_KINDS = { inline: 'inline', block: 'block' };
+
+export const getRichFieldHtml = (value = '') => {
+    const text = String(value ?? '');
+    return /<[a-z][^>]*>/i.test(text) ? text : escapeHtml(text).replace(/\n/g, '<br>');
+};
+
+export const readRichField = (element) => {
+    const html = element.innerHTML;
+    if (!/<(?!br\b|div\b)[a-z][^>]*>/i.test(html)) {
+        return element.innerText.replace(/\n$/, '');
+    }
+    return html;
+};
+
+// Widget background colours a user can cycle through. Each maps to a theme status token.
+export const WIDGET_COLORS = ['default', 'red', 'amber', 'green', 'blue', 'violet'];
+
+export const getWidgetColor = (block) =>
+    WIDGET_COLORS.includes(block?.color) ? block.color : 'default';
 
 export const getTextEditorHtml = (value = '') =>
     /<[^>]+>/.test(value) ? value : renderMarkdownWithFootnotes(value);

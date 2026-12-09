@@ -22,7 +22,7 @@
     color: var(--ui-text, #15303A);
     border: 1px solid var(--ui-border, var(--ui-border));
     border-radius: var(--ui-radius-lg, 12px);
-    box-shadow: 0 24px 60px -20px rgba(17, 32, 31, 0.45);
+    box-shadow: 0 24px 60px -20px rgba(var(--g-ink-rgb), 0.45);
     overflow: hidden;
 }
 
@@ -196,7 +196,7 @@
     color: var(--ui-text);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
-    box-shadow: 0 28px 70px -24px rgba(17, 32, 31, 0.55), 0 2px 6px rgba(17, 32, 31, 0.08);
+    box-shadow: 0 28px 70px -24px rgba(var(--g-ink-rgb), 0.55), 0 2px 6px rgba(var(--g-ink-rgb), 0.08);
     animation: admin-dialog-pop 0.16s var(--ui-ease, ease-out);
     font-family: var(--ui-font);
 }
@@ -310,8 +310,8 @@
 }
 
 .admin-dialog-btn.is-danger:hover {
-    background: color-mix(in srgb, var(--ui-danger) 85%, #000000);
-    border-color: color-mix(in srgb, var(--ui-danger) 85%, #000000);
+    background: color-mix(in srgb, var(--ui-danger) 85%, var(--g-ink));
+    border-color: color-mix(in srgb, var(--ui-danger) 85%, var(--ui-border-strong));
 }
 
 .admin-dialog-btn.is-danger:focus-visible {

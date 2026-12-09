@@ -35,6 +35,30 @@ body {
     --ui-accent-soft: color-mix(in srgb, var(--g-accent) 10%, transparent);
     --ui-hover: color-mix(in srgb, var(--g-surface) 70%, var(--g-raised));
     --ui-danger: var(--g-danger);
+    /* Status colours: text/icons, soft background, border, and a fill that holds white text.
+       Each passes WCAG AA in its mode (text >= 4.5:1 on any surface, white on fill >= 5.9:1). */
+    --ui-danger-fill: #B42318;
+    --ui-success: #2F6B2A;
+    --ui-success-fill: #2F6B2A;
+    --ui-warning: #8A5A0B;
+    --ui-warning-fill: #8A5A0B;
+    --ui-info: #2C6584;
+    --ui-info-fill: #2C6584;
+    --ui-violet: #6A4C9C;
+    --ui-violet-fill: #6A4C9C;
+    --ui-on-fill: #FFFFFF;
+    --ui-danger-soft: color-mix(in srgb, var(--ui-danger) 10%, transparent);
+    --ui-danger-border: color-mix(in srgb, var(--ui-danger) 40%, transparent);
+    --ui-success-soft: color-mix(in srgb, var(--ui-success) 10%, transparent);
+    --ui-success-border: color-mix(in srgb, var(--ui-success) 40%, transparent);
+    --ui-warning-soft: color-mix(in srgb, var(--ui-warning) 10%, transparent);
+    --ui-warning-border: color-mix(in srgb, var(--ui-warning) 40%, transparent);
+    --ui-info-soft: color-mix(in srgb, var(--ui-info) 10%, transparent);
+    --ui-info-border: color-mix(in srgb, var(--ui-info) 40%, transparent);
+    --ui-violet-soft: color-mix(in srgb, var(--ui-violet) 10%, transparent);
+    --ui-violet-border: color-mix(in srgb, var(--ui-violet) 40%, transparent);
+    --ui-accent-border: color-mix(in srgb, var(--ui-accent-text) 40%, transparent);
+    --ui-accent-tint: color-mix(in srgb, var(--ui-accent-text) 10%, transparent);
     --ui-input-bg: color-mix(in srgb, var(--g-raised) 60%, #FFFFFF);
     --ui-header-bg: color-mix(in srgb, var(--g-bg) 92%, transparent);
     --ui-focus-ring: 0 0 0 3px color-mix(in srgb, var(--g-accent) 18%, transparent);
@@ -77,6 +101,22 @@ body.dark-mode {
     --ui-accent-soft: color-mix(in srgb, var(--g-link) 14%, transparent);
     --ui-hover: rgba(var(--g-ink-rgb), 0.06);
     --ui-danger: var(--g-danger);
+    --ui-success: #8DB07A;
+    --ui-warning: #E0B04E;
+    --ui-info: #8CC0DF;
+    --ui-violet: #BBA6E6;
+    --ui-danger-soft: color-mix(in srgb, var(--ui-danger) 14%, transparent);
+    --ui-danger-border: color-mix(in srgb, var(--ui-danger) 40%, transparent);
+    --ui-success-soft: color-mix(in srgb, var(--ui-success) 14%, transparent);
+    --ui-success-border: color-mix(in srgb, var(--ui-success) 40%, transparent);
+    --ui-warning-soft: color-mix(in srgb, var(--ui-warning) 14%, transparent);
+    --ui-warning-border: color-mix(in srgb, var(--ui-warning) 40%, transparent);
+    --ui-info-soft: color-mix(in srgb, var(--ui-info) 14%, transparent);
+    --ui-info-border: color-mix(in srgb, var(--ui-info) 40%, transparent);
+    --ui-violet-soft: color-mix(in srgb, var(--ui-violet) 14%, transparent);
+    --ui-violet-border: color-mix(in srgb, var(--ui-violet) 40%, transparent);
+    --ui-accent-border: color-mix(in srgb, var(--ui-accent-text) 40%, transparent);
+    --ui-accent-tint: color-mix(in srgb, var(--ui-accent-text) 14%, transparent);
     --ui-input-bg: var(--g-bg);
     --ui-header-bg: color-mix(in srgb, var(--g-bg) 92%, transparent);
     --ui-focus-ring: 0 0 0 3px color-mix(in srgb, var(--g-link) 28%, transparent);
@@ -119,6 +159,11 @@ body .admin-page .admin-header-link:hover {
 body .admin-page .admin-nav-item.active {
     color: var(--g-laterite);
     border-bottom-color: var(--g-laterite);
+}
+
+/* Laterite text is 4.4:1 on the dark header; a lighter mix keeps the hue and passes AA. */
+body.dark-mode .admin-page .admin-nav-item.active {
+    color: color-mix(in srgb, var(--g-laterite) 80%, #ffffff);
 }
 
 
@@ -804,7 +849,7 @@ body .admin-page .bs-stack {
 
 body .admin-page .bs-kpis {
     display: grid;
-    grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1rem;
 }
 
