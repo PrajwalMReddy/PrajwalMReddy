@@ -1,0 +1,59 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:api"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "first-version",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8123",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:/Users/prajw/AppData/Local/Temp/claude/s/891988575820/scratchpad/versions"
+      ],
+      "port": 8123
+    },
+    {
+      "name": "notes-harness",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "webpack",
+        "serve",
+        "--config",
+        "scratch/notes-harness/webpack.config.js"
+      ],
+      "port": 8099
+    },
+    {
+      "name": "cms-harness",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "webpack",
+        "serve",
+        "--config",
+        "scratch/cms-harness/webpack.config.js"
+      ],
+      "port": 8098
+    }
+  ]
+}

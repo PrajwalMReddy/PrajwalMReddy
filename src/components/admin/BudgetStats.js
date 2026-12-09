@@ -418,8 +418,8 @@ const BudgetStats = ({ stats }) => {
                     sub={`${formatNumber(Math.round(spentShare * 100))}% ${S('ofTotalFunds')}`}
                 />
                 <Kpi
-                    label={S('realSpent')}
-                    value={formatVal(spending.realSpent)}
+                    label={S('netExpenses')}
+                    value={formatVal(spending.netExpenses)}
                     sub={`${S('expenses')} ${formatVal(totalExpenses)}`}
                 />
                 <Kpi
