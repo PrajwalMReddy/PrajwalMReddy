@@ -6179,14 +6179,13 @@ body.dark-mode .admin-todo-days-dropdown-check {
 }
 
 /* Priority is told by colour, so the three dots keep clearly different hues
-   (red, amber, green), each at least 3:1 against the cards in both modes. */
+   (red, amber, green). No ring on any dot. */
 .admin-todo-card-avatar.priority-high {
     background: #D33A2C;
 }
 
 .admin-todo-card-avatar.priority-medium {
     background: #E5B83F;
-    box-shadow: inset 0 0 0 1.5px #946300;
 }
 
 .admin-todo-card-avatar.priority-low {
@@ -6195,10 +6194,6 @@ body.dark-mode .admin-todo-days-dropdown-check {
 
 body.dark-mode .admin-todo-card-avatar.priority-high {
     background: #F26B5B;
-}
-
-body.dark-mode .admin-todo-card-avatar.priority-medium {
-    box-shadow: none;
 }
 
 body.dark-mode .admin-todo-card-avatar.priority-low {
