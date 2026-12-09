@@ -26,8 +26,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-09',
         area: 'todo',
-        en: 'To-Do: urgent task cards (high priority or overdue) are now a clear red instead of a faint beige that looked almost like the other cards, in light and dark mode. Their link chips are red to match.',
-        kn: 'ಕೆಲಸಗಳು: ತುರ್ತು ಕೆಲಸದ ಚೀಟಿಗಳು (ಹೆಚ್ಚು ಆದ್ಯತೆಯವು ಅಥವಾ ಗಡು ಮೀರಿದವು) ಈಗ ಸ್ಪಶ್ಟವಾದ ಕೆಂಪು ಬಣ್ಣದಲ್ಲಿವೆ; ಮೊದಲು ಅವು ಉಳಿದ ಚೀಟಿಗಳಂತೆಯೇ ಕಾಣುವ ತಿಳಿ ಬಣ್ಣದಲ್ಲಿದ್ದವು. ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಹೀಗೆಯೇ. ಅವುಗಳ ಕೊಂಡಿಗಳೂ ಕೆಂಪಾಗಿವೆ.',
+        en: 'To-Do: urgent task cards (high priority or overdue) are now a clear red instead of a faint beige that looked almost like the other cards, in light and dark mode. Their link chips are red to match. Task cards no longer have borders.',
+        kn: 'ಕೆಲಸಗಳು: ತುರ್ತು ಕೆಲಸದ ಚೀಟಿಗಳು (ಹೆಚ್ಚು ಆದ್ಯತೆಯವು ಅಥವಾ ಗಡು ಮೀರಿದವು) ಈಗ ಸ್ಪಶ್ಟವಾದ ಕೆಂಪು ಬಣ್ಣದಲ್ಲಿವೆ; ಮೊದಲು ಅವು ಉಳಿದ ಚೀಟಿಗಳಂತೆಯೇ ಕಾಣುವ ತಿಳಿ ಬಣ್ಣದಲ್ಲಿದ್ದವು. ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಹೀಗೆಯೇ. ಅವುಗಳ ಕೊಂಡಿಗಳೂ ಕೆಂಪಾಗಿವೆ. ಕೆಲಸದ ಚೀಟಿಗಳಿಗೆ ಇನ್ನು ಅಂಚಿನ ಗೆರೆ ಇಲ್ಲ.',
     },
     // 2026-12-08
     {

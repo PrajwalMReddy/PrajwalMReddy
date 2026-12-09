@@ -543,9 +543,9 @@ body .admin-page .admin-todo-nav-bar .admin-tabs {
     margin-bottom: 0;
 }
 
-/* Cards: soft outline in light mode */
+/* Cards: no outline; the background tint and shadow set them apart */
 body .admin-page .admin-todo-card {
-    border: 1px solid rgba(var(--g-ink-rgb), 0.06);
+    border: none;
 }
 
 body .admin-page .admin-todo-card:hover {
@@ -556,22 +556,15 @@ body .admin-page .admin-todo-card:hover {
 body.dark-mode .admin-page .admin-todo-card,
 body.dark-mode .admin-page .admin-todo-column-body .admin-todo-card.tone-normal:nth-child(n) {
     background-color: var(--ui-surface-raised);
-    border-color: var(--ui-border);
     box-shadow: var(--ui-shadow);
-}
-
-body .admin-page .admin-todo-card.tone-urgent {
-    border-color: var(--ui-danger-border);
 }
 
 body.dark-mode .admin-page .admin-todo-card.tone-urgent {
     background-color: color-mix(in srgb, var(--ui-danger) 24%, var(--ui-surface-raised));
-    border-color: var(--ui-danger-border);
 }
 
 body.dark-mode .admin-page .admin-todo-card.tone-done {
     background-color: var(--ui-surface-muted);
-    border-color: var(--ui-border);
 }
 
 body.dark-mode .admin-page .admin-todo-card-title {

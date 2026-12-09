@@ -6144,7 +6144,6 @@ body.dark-mode .admin-todo-days-dropdown-check {
 
 .admin-todo-card.tone-done {
     background-color: var(--ui-surface-muted);
-    border-color: var(--ui-border);
 }
 
 /* ============================================================
