@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-08',
         area: 'budget',
+        en: 'Budget: "Real Avg / Month" and "Real Avg / Ayana" are now "Net Avg / Month" and "Net Avg / Ayana", since they measure spending as net expenses (expenses minus repayments).',
+        kn: 'ಮುಂಗಡಪತ್ರ: ತಿಂಗಳ ಮತ್ತು ಆಯನದ ಸರಾಸರಿಗಳ ಹೆಸರು ಈಗ "ತಿಂಗಳ ನಿವ್ವಳ ಸರಾಸರಿ" ಮತ್ತು "ಆಯನದ ನಿವ್ವಳ ಸರಾಸರಿ"; ಅವು ಕರ್ಚನ್ನು ನಿವ್ವಳ ಕರ್ಚಾಗಿ (ಕರ್ಚಿನಿಂದ ಮರುಪಾವತಿಗಳನ್ನು ಕಳೆದು) ಲೆಕ್ಕ ಹಾಕುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-08',
+        area: 'budget',
         en: 'Budget: Real Spent is now expenses minus all income (repayments, income and injections), so it no longer matches Net Expenses. The to-date surpluses, monthly and ayana averages and months left still measure spending as expenses minus repayments, so their values are unchanged.',
         kn: 'ಮುಂಗಡಪತ್ರ: ನಿಜವಾದ ಕರ್ಚು ಈಗ ಕರ್ಚಿನಿಂದ ಎಲ್ಲಾ ವರಮಾನವನ್ನು (ಮರುಪಾವತಿ, ವರಮಾನ ಮತ್ತು ಹೂಡಿಕೆ) ಕಳೆಯುತ್ತದೆ, ಹಾಗಾಗಿ ಅದು ಇನ್ನು ನಿವ್ವಳ ಕರ್ಚಿನಂತೆಯೇ ಇರುವುದಿಲ್ಲ. ಇಲ್ಲಿಯವರೆಗಿನ ಉಳಿತಾಯ, ತಿಂಗಳ ಮತ್ತು ಆಯನದ ಸರಾಸರಿ ಮತ್ತು ಉಳಿದ ತಿಂಗಳುಗಳು ಈಗಲೂ ಕರ್ಚಿನಿಂದ ಮರುಪಾವತಿಗಳನ್ನು ಕಳೆದೇ ಲೆಕ್ಕ ಹಾಕುತ್ತವೆ, ಹಾಗಾಗಿ ಅವುಗಳ ಬೆಲೆ ಬದಲಾಗಿಲ್ಲ.',
     },
