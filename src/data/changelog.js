@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-09
+    {
+        date: '2026-12-09',
+        area: 'todo',
+        en: 'To-Do: priority is now a coloured strip down the left edge of each task card: red for high, amber for medium, grey for low. It replaces the small dot. Cards no longer change background for urgent tasks, so the background no longer mixes up priority and due date; an overdue task shows only its date in red.',
+        kn: 'ಕೆಲಸಗಳು: ಆದ್ಯತೆ ಈಗ ಪ್ರತಿ ಕೆಲಸದ ಚೀಟಿಯ ಎಡ ಅಂಚಿನಲ್ಲಿ ಬಣ್ಣದ ಗೆರೆಯಾಗಿ ಕಾಣುತ್ತದೆ: ಹೆಚ್ಚಿಗೆ ಕೆಂಪು, ನಡುವಣಕ್ಕೆ ಹಳದಿ, ಕಡಿಮೆಗೆ ಬೂದು. ಇದು ಸಣ್ಣ ಚುಕ್ಕೆಯ ಬದಲಿಗೆ ಬಂದಿದೆ. ತುರ್ತು ಕೆಲಸಗಳಿಗೆ ಚೀಟಿಯ ಹಿನ್ನೆಲೆ ಬಣ್ಣ ಇನ್ನು ಬದಲಾಗುವುದಿಲ್ಲ, ಹಾಗಾಗಿ ಆದ್ಯತೆ ಮತ್ತು ಗಡು ಬೆರೆಯುವುದಿಲ್ಲ; ಗಡು ಮೀರಿದ ಕೆಲಸದ ದಿನಾಂಕ ಮಾತ್ರ ಕೆಂಪಾಗಿ ಕಾಣುತ್ತದೆ.',
+    },
     // 2026-12-08
     {
         date: '2026-12-08',

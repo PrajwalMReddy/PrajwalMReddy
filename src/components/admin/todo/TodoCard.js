@@ -66,15 +66,15 @@ const TodoCard = ({
     const isRecurringInstance = Boolean((todo.recurrence && todo.recurrence !== 'none') || todo.recurrenceSeriesId);
     const isRecurringAny = Boolean(isRecurring || isRecurringInstance);
 
+    // Tone only says whether the task is done or overdue; priority has its
+    // own signal (the coloured edge), so the two never mix.
     const tone = todo.completed
         ? 'done'
-        : isRecurring
-            ? todo.priority === 'high'
-                ? 'urgent'
-                : 'normal'
-            : dueState === 'overdue' || todo.priority === 'high'
-                ? 'urgent'
-                : 'normal';
+        : !isRecurring && dueState === 'overdue'
+            ? 'urgent'
+            : 'normal';
+    const priority = ['high', 'medium', 'low'].includes(todo.priority) ? todo.priority : 'medium';
+    const priorityLabel = `${t('admin.todoSection.priority')}: ${t(`admin.todoSection.priorities.${priority}`)}`;
 
     const hasSubtasks = todo.subtasks && todo.subtasks.length > 0;
     const description = typeof todo.description === 'string' ? todo.description.trim() : '';
@@ -94,7 +94,7 @@ const TodoCard = ({
 
     return (
         <div
-            className={`admin-todo-card tone-${tone} ${
+            className={`admin-todo-card tone-${tone} priority-${priority} ${
                 todo.completed ? 'complete' : ''
             } ${isRecurring ? 'is-master-task is-recurring-task' : ''} ${draggedId === todo.id ? 'dragging' : ''} ${
                 dragOverId === todo.id ? 'drag-over' : ''
@@ -112,8 +112,10 @@ const TodoCard = ({
         >
             <div className="admin-todo-card-top">
                 <span
-                    className={`admin-todo-card-avatar priority-${todo.priority}`}
-                    title={`${t('admin.todoSection.priority')}: ${t(`admin.todoSection.priorities.${todo.priority}`)}`}
+                    className={`admin-todo-card-avatar priority-${priority}`}
+                    title={priorityLabel}
+                    role="img"
+                    aria-label={priorityLabel}
                 />
 
                 <div className="admin-todo-card-check">

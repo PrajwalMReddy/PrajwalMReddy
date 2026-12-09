@@ -552,7 +552,7 @@ body .admin-page .admin-todo-card:hover {
     box-shadow: var(--ui-shadow-hover);
 }
 
-/* Dark mode: raised theme surface; urgent cards get a soft amber tint, as in light mode */
+/* Dark mode: raised theme surface for every open card; priority is the coloured left strip */
 body.dark-mode .admin-page .admin-todo-card,
 body.dark-mode .admin-page .admin-todo-column-body .admin-todo-card.tone-normal:nth-child(n) {
     background-color: var(--ui-surface-raised);
@@ -561,8 +561,8 @@ body.dark-mode .admin-page .admin-todo-column-body .admin-todo-card.tone-normal:
 }
 
 body.dark-mode .admin-page .admin-todo-card.tone-urgent {
-    background-color: color-mix(in srgb, var(--ui-warning) 5%, var(--ui-surface-raised));
-    border-color: var(--ui-warning-border);
+    background-color: var(--ui-surface-raised);
+    border-color: var(--ui-border);
 }
 
 body.dark-mode .admin-page .admin-todo-card.tone-done {

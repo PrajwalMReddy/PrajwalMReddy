@@ -6137,7 +6137,7 @@ body.dark-mode .admin-todo-days-dropdown-check {
 }
 
 .admin-todo-card.tone-urgent {
-    background-color: var(--ui-warning-soft);
+    background-color: var(--ui-accent-tint);
 }
 
 .admin-todo-card.tone-done {
@@ -6160,36 +6160,39 @@ body.dark-mode .admin-todo-days-dropdown-check {
 /*
  * Priority indicator.
  *
- * This used to be defined twice in the original CSS.
- * It is now consistently a small coloured dot.
+ * Priority is shown as a coloured strip down the card's left edge, so it can
+ * be read at a glance across a whole column: red = high, amber = medium,
+ * grey = low. The strip goes from strong to faint as priority drops, so the
+ * order reads even without telling the hues apart. The span itself is the
+ * strip (it carries the tooltip and the screen-reader label).
  */
 
-.admin-todo-card-avatar {
-    flex: 0 0 9px;
-
-    width: 9px;
-    height: 9px;
-
-    margin-top: 0.45rem;
-
-    border-radius: 50%;
-
-    box-shadow: none;
+.admin-todo-card {
+    position: relative;
+    padding-left: calc(0.85rem + 3px);
 }
 
-/* Priority is told by colour, so the three dots keep clearly different hues
-   (red, amber, green), each at least 3:1 against the cards in both modes. */
+.admin-todo-card-avatar {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+
+    width: 5px;
+
+    border-radius: var(--ui-radius-lg) 0 0 var(--ui-radius-lg);
+}
+
 .admin-todo-card-avatar.priority-high {
-    background: #D33A2C;
+    background: #C8321F;
 }
 
 .admin-todo-card-avatar.priority-medium {
-    background: #E5B83F;
-    box-shadow: inset 0 0 0 1.5px #946300;
+    background: #D99A1E;
 }
 
 .admin-todo-card-avatar.priority-low {
-    background: #2E8A4E;
+    background: color-mix(in srgb, var(--ui-text-muted) 45%, transparent);
 }
 
 body.dark-mode .admin-todo-card-avatar.priority-high {
@@ -6197,11 +6200,15 @@ body.dark-mode .admin-todo-card-avatar.priority-high {
 }
 
 body.dark-mode .admin-todo-card-avatar.priority-medium {
-    box-shadow: none;
+    background: #E5B83F;
 }
 
 body.dark-mode .admin-todo-card-avatar.priority-low {
-    background: #6CC08A;
+    background: color-mix(in srgb, var(--ui-text-muted) 55%, transparent);
+}
+
+.admin-todo-card.complete .admin-todo-card-avatar {
+    opacity: 0.35;
 }
 
 .admin-todo-card-check {
@@ -6293,7 +6300,7 @@ body.dark-mode .admin-todo-card-avatar.priority-low {
      * Align metadata with the title rather than the
      * priority dot.
      */
-    padding-left: calc(9px + 0.5rem);
+    padding-left: 0;
 }
 
 .admin-todo-card-due {
@@ -6323,7 +6330,7 @@ body.dark-mode .admin-todo-card-avatar.priority-low {
 
 .admin-todo-card-link-row {
     margin-top: 0.35rem;
-    padding-left: calc(9px + 0.5rem);
+    padding-left: 0;
     display: flex;
     align-items: center;
     min-width: 0;
