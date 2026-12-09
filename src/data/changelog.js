@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-08
     {
         date: '2026-12-08',
+        area: 'todo',
+        en: 'To-Do: priority dots are clearly red (high), amber (medium) and green (low) again, after the theme update had made them similar dark shades. Each stands out from the card in light and dark; the amber dot has a darker ring in light mode. Dark-mode task cards now use the theme surfaces, with a soft amber tint for urgent tasks.',
+        kn: 'ಕೆಲಸಗಳು: ಆದ್ಯತೆಯ ಚುಕ್ಕೆಗಳು ಮತ್ತೆ ಸ್ಪಶ್ಟವಾಗಿ ಕೆಂಪು (ಹೆಚ್ಚು), ಹಳದಿ (ನಡುವಣ) ಮತ್ತು ಹಸಿರು (ಕಡಿಮೆ) ಆಗಿವೆ; ಬಣ್ಣಗಳ ಬದಲಾವಣೆಯಿಂದ ಅವು ಒಂದೇ ತರಹದ ಕಡು ಬಣ್ಣಗಳಾಗಿದ್ದವು. ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಅವು ಚೀಟಿಯಿಂದ ಎದ್ದು ಕಾಣುತ್ತವೆ; ತಿಳಿ ಬಣ್ಣದಲ್ಲಿ ಹಳದಿ ಚುಕ್ಕೆಗೆ ಕಡು ಅಂಚು ಇದೆ. ಕತ್ತಲಿನಲ್ಲಿ ಕೆಲಸದ ಚೀಟಿಗಳು ಈಗ ಜಾಲತಾಣದ ಬಣ್ಣಗಳನ್ನು ಬಳಸುತ್ತವೆ; ತುರ್ತು ಕೆಲಸಗಳಿಗೆ ತಿಳಿ ಹಳದಿ ಛಾಯೆ ಇದೆ.',
+    },
+    {
+        date: '2026-12-08',
         area: 'notes',
         en: 'Notes: table cells, callouts and quotes now take formatting from the Text styling toolbar. Table cells take bold, italic, underline and strikethrough; callouts and quotes also take lists and alignment. Formatting carries into the pinned view, Markdown and PDF.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಕೋಶ್ಟಕದ ಕೋಣೆಗಳು, ಸೂಚನಾ ಪೆಟ್ಟಿಗೆಗಳು ಮತ್ತು ಉಲ್ಲೇಖಗಳಲ್ಲೂ ಈಗ ಬರಹದ ಬಗೆಯನ್ನು ಬದಲಿಸಬಹುದು. ಕೋಶ್ಟಕದ ಕೋಣೆಗಳಲ್ಲಿ ದಪ್ಪ, ಓರೆ, ಅಡಿಗೆರೆ ಮತ್ತು ಹೊಡೆಗೆರೆ; ಸೂಚನಾ ಪೆಟ್ಟಿಗೆ ಮತ್ತು ಉಲ್ಲೇಖಗಳಲ್ಲಿ ಪಟ್ಟಿಗಳು ಮತ್ತು ಜೋಡಣೆಯೂ ಸಿಗುತ್ತವೆ. ಈ ಬಗೆ ಮೇಲೆ ಸಿಕ್ಕಿಸಿದ ನೋಟ, ಮಾರ್ಕ್‌ಡೌನ್ ಮತ್ತು ಪಿಡಿಎಫ್‌ನಲ್ಲೂ ಉಳಿಯುತ್ತದೆ.',

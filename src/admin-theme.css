@@ -364,7 +364,7 @@ body .admin-page .konami-save-btn:hover:not(:disabled),
 body .admin-page .admin-note-actions button.primary:hover:not(:disabled) {
     background: var(--ui-accent-hover);
     transform: translateY(-1px);
-    box-shadow: 0 3px 8px -2px rgba(21, 48, 58, 0.3);
+    box-shadow: 0 3px 8px -2px rgba(var(--g-ink-rgb), 0.3);
 }
 
 body .admin-page .admin-todo-submit:active:not(:disabled),
@@ -545,24 +545,24 @@ body .admin-page .admin-todo-nav-bar .admin-tabs {
 
 /* Cards: soft outline in light mode */
 body .admin-page .admin-todo-card {
-    border: 1px solid rgba(31, 45, 61, 0.06);
+    border: 1px solid rgba(var(--g-ink-rgb), 0.06);
 }
 
 body .admin-page .admin-todo-card:hover {
     box-shadow: var(--ui-shadow-hover);
 }
 
-/* Dark mode: tinted dark cards so the dark-mode text inside stays readable */
+/* Dark mode: raised theme surface; urgent cards get a soft amber tint, as in light mode */
 body.dark-mode .admin-page .admin-todo-card,
 body.dark-mode .admin-page .admin-todo-column-body .admin-todo-card.tone-normal:nth-child(n) {
-    background-color: #222a33;
-    border-color: rgba(125, 155, 190, 0.18);
+    background-color: var(--ui-surface-raised);
+    border-color: var(--ui-border);
     box-shadow: var(--ui-shadow);
 }
 
 body.dark-mode .admin-page .admin-todo-card.tone-urgent {
-    background-color: #33241f;
-    border-color: rgba(248, 140, 110, 0.28);
+    background-color: color-mix(in srgb, var(--ui-warning) 5%, var(--ui-surface-raised));
+    border-color: var(--ui-warning-border);
 }
 
 body.dark-mode .admin-page .admin-todo-card.tone-done {
@@ -585,11 +585,11 @@ body.dark-mode .admin-page .admin-todo-card-delete:hover {
 }
 
 body.dark-mode .admin-page .admin-todo-card.tone-urgent .admin-todo-card-due {
-    color: #f4a58c;
+    color: var(--ui-danger);
 }
 
 body.dark-mode .admin-page .admin-todo-card-tag {
-    background: rgba(125, 155, 190, 0.16);
+    background: var(--ui-accent-tint);
     color: var(--ui-accent-text);
 }
 
@@ -701,18 +701,18 @@ body .admin-page .cms-meta-dot {
 /* Card edit/delete icons a touch stronger */
 body .admin-page .admin-todo-card-edit,
 body .admin-page .admin-todo-card-delete {
-    color: rgba(31, 45, 61, 0.55);
+    color: var(--ui-text-muted);
 }
 
 body .admin-page .admin-todo-card-edit:hover,
 body .admin-page .admin-todo-card-delete:hover {
-    color: rgba(31, 45, 61, 0.9);
+    color: var(--ui-text);
 }
 
 /* Planner "under budget" green was too light on white */
 body:not(.dark-mode) .admin-page .admin-budget-planner .positive,
 body:not(.dark-mode) .admin-page .admin-budget-planner .positive strong {
-    color: #13805a;
+    color: var(--ui-success);
 }
 
 /* ============================================================
@@ -900,7 +900,7 @@ body .admin-page .bs-kpi-primary .bs-kpi-value {
 }
 
 body .admin-page .bs-kpi-primary.bs-tone-bad {
-    background: linear-gradient(135deg, #c43a3a 0%, #a32e2e 100%);
+    background: linear-gradient(135deg, var(--ui-danger-fill) 0%, color-mix(in srgb, var(--ui-danger-fill) 85%, #000000) 100%);
 }
 
 /* ---------- Period cards & meters ---------- */
