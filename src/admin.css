@@ -6185,7 +6185,7 @@ body.dark-mode .admin-todo-days-dropdown-check {
 }
 
 .admin-todo-card-avatar.priority-medium {
-    background: #E5B83F;
+    background: #B07A00;
 }
 
 .admin-todo-card-avatar.priority-low {
@@ -6194,6 +6194,10 @@ body.dark-mode .admin-todo-days-dropdown-check {
 
 body.dark-mode .admin-todo-card-avatar.priority-high {
     background: #F26B5B;
+}
+
+body.dark-mode .admin-todo-card-avatar.priority-medium {
+    background: #E5B83F;
 }
 
 body.dark-mode .admin-todo-card-avatar.priority-low {
