@@ -12,9 +12,9 @@ const pickRepayment = (obj = {}) => num(obj.repayment ?? obj.repayments ?? obj.o
 // Series keep the same color in every view (color follows the entity).
 const TREND_SERIES = [
     { key: 'expenses', labelKey: 'expenses', colorVar: '--bs-series-1' },
-    { key: 'realSpent', labelKey: 'realSpent', colorVar: '--bs-series-2', tipKey: 'realSpentTooltip' },
-    { key: 'income', labelKey: 'income', colorVar: '--bs-series-3' },
     { key: 'netExpenses', labelKey: 'netExpenses', colorVar: '--bs-series-4', tipKey: 'netExpensesTooltip' },
+    { key: 'income', labelKey: 'income', colorVar: '--bs-series-3' },
+    { key: 'realSpent', labelKey: 'realSpent', colorVar: '--bs-series-2', tipKey: 'realSpentTooltip' },
 ];
 
 const useElementWidth = () => {
@@ -338,7 +338,7 @@ const BudgetStats = ({ stats }) => {
                 expenses,
                 income,
                 realSpent: m.realSpent !== undefined ? num(m.realSpent) : expenses - repayment,
-                netExpenses: m.netExpenses !== undefined ? num(m.netExpenses) : expenses - income,
+                netExpenses: m.netExpenses !== undefined ? num(m.netExpenses) : expenses - repayment,
             };
         });
     }, [stats]);

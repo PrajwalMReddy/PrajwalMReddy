@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-08
     {
         date: '2026-12-08',
+        area: 'budget',
+        en: 'Budget trend chart: Net Expenses is now expenses minus repayments only, so income and injections no longer reduce it. The chart tabs are now Expenses, Net Expenses, Income, Real Spent, Together.',
+        kn: 'ಮುಂಗಡಪತ್ರದ ಏರಿಳಿತದ ನಕ್ಶೆ: ನಿವ್ವಳ ಕರ್ಚು ಈಗ ಕರ್ಚಿನಿಂದ ಮರುಪಾವತಿಗಳನ್ನು ಮಾತ್ರ ಕಳೆಯುತ್ತದೆ; ವರಮಾನ ಮತ್ತು ಹೂಡಿಕೆಗಳು ಇನ್ನು ಅದನ್ನು ಕಡಿಮೆ ಮಾಡುವುದಿಲ್ಲ. ನಕ್ಶೆಯ ಆಯ್ಕೆಗಳ ಕ್ರಮ ಈಗ: ಕರ್ಚು, ನಿವ್ವಳ ಕರ್ಚು, ವರಮಾನ, ನಿಜವಾದ ಕರ್ಚು, ಒಟ್ಟಿಗೆ.',
+    },
+    {
+        date: '2026-12-08',
         area: 'admin',
         en: 'Admin colours now follow the site theme wherever colour is only decoration: the sky and Outlook blues in To-Do, the day planner, Notes, Data, Budget, tables, CMS and the timetable became the theme accents, checked for contrast in light and dark. Colours that carry meaning (priorities, networking card states, note callouts, data categories, calendar events in the planner) are unchanged. The Notes primary button, which had low-contrast white text, now meets contrast guidelines.',
         kn: 'ಬಣ್ಣ ಕೇವಲ ಅಲಂಕಾರವಾಗಿರುವ ಕಡೆಗಳಲ್ಲೆಲ್ಲಾ ಆಡಳಿತದ ಬಣ್ಣಗಳು ಈಗ ಜಾಲತಾಣದ ಬಣ್ಣಗಳನ್ನೇ ಅನುಸರಿಸುತ್ತವೆ: ಕೆಲಸಗಳು, ದಿನದ ಹಮ್ಮುಗೆ, ಟಿಪ್ಪಣಿಗಳು, ಮಾಹಿತಿ, ಮುಂಗಡಪತ್ರ, ಕೋಶ್ಟಕಗಳು, ಒಳವಿಶಯ ಮತ್ತು ವೇಳಾಪಟ್ಟಿಯಲ್ಲಿದ್ದ ನೀಲಿ ಬಣ್ಣಗಳು ಈಗ ಜಾಲತಾಣದ ಮುಕ್ಯ ಬಣ್ಣಗಳಾಗಿವೆ; ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಓದಲು ಸುಲಬವೆಂದು ಒರೆಹಚ್ಚಲಾಗಿದೆ. ಅರ್ತವಿರುವ ಬಣ್ಣಗಳು (ಆದ್ಯತೆಗಳು, ನಂಟುಗಳ ಚೀಟಿಗಳ ಸ್ತಿತಿ, ಟಿಪ್ಪಣಿಯ ಸೂಚನೆಗಳು, ಮಾಹಿತಿಯ ಬಗೆಗಳು, ಹಮ್ಮುಗೆಯಲ್ಲಿನ ಹೊತ್ತುಪಟ್ಟಿಯ ಕಾರ್ಯಕ್ರಮಗಳು) ಬದಲಾಗಿಲ್ಲ. ಮಸುಕಾದ ಬಿಳಿ ಅಕ್ಶರಗಳಿದ್ದ ಟಿಪ್ಪಣಿಗಳ ಮುಕ್ಯ ಗುಂಡಿ ಈಗ ಓದಲು ಸುಲಬವಾಗಿದೆ.',
