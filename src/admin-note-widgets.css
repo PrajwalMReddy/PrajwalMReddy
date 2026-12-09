@@ -52,11 +52,16 @@ body .admin-note-block[class*='admin-note-color-'] {
     border-color: color-mix(in srgb, var(--nw-tint) 45%, var(--ui-surface));
 }
 
-/* The cycler: a small swatch under the remove button, shown on hover or focus like it. */
+/* The cycler: a small swatch to the left of the remove button, always visible.
+   Widgets that have it get extra right padding so it never covers the header controls. */
+.admin-note-blocks .admin-note-block[data-block-id]:has(> .admin-note-block-color) {
+    padding-right: 2.9rem;
+}
+
 .admin-note-block .admin-note-block-color {
     position: absolute;
-    top: 2rem;
-    right: 0.45rem;
+    top: 0.85rem;
+    right: 1.9rem;
     width: 0.8rem;
     height: 0.8rem;
     padding: 0;
@@ -64,19 +69,12 @@ body .admin-note-block[class*='admin-note-color-'] {
     border-radius: 50%;
     background: var(--ui-surface);
     cursor: pointer;
-    opacity: 0;
-    transition: opacity 0.15s ease, transform 0.15s ease;
+    transition: transform 0.15s ease;
 }
 
 .admin-note-block .admin-note-block-color[class*=' is-']:not(.is-default) {
     border-color: var(--nw-tint);
     background: var(--nw-tint);
-}
-
-.admin-note-block:hover .admin-note-block-color,
-.admin-note-block:focus-within .admin-note-block-color,
-.admin-note-block .admin-note-block-color:focus-visible {
-    opacity: 1;
 }
 
 .admin-note-block .admin-note-block-color:hover {
@@ -86,12 +84,6 @@ body .admin-note-block[class*='admin-note-color-'] {
 .admin-note-block .admin-note-block-color:focus-visible {
     outline: 2px solid var(--ui-accent-text);
     outline-offset: 2px;
-}
-
-@media (hover: none) {
-    .admin-note-block .admin-note-block-color {
-        opacity: 1;
-    }
 }
 
 /* Formatted fields (table cells, callout and quote text) are contenteditable. */

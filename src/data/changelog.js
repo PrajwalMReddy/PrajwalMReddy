@@ -32,8 +32,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-08',
         area: 'notes',
-        en: 'Notes: each widget has a small colour swatch under its remove button. Clicking it cycles the widget through Plain, Red, Amber, Green, Blue and Violet, soft tints of the theme colours that keep text readable in light and dark.',
-        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಪ್ರತಿ ತುಣುಕಿನ ತೆಗೆದುಹಾಕುವ ಗುಂಡಿಯ ಕೆಳಗೆ ಒಂದು ಸಣ್ಣ ಬಣ್ಣದ ಚುಕ್ಕೆ ಇದೆ. ಅದನ್ನು ಒತ್ತಿದಂತೆ ತುಣುಕಿನ ಬಣ್ಣ ಸರಳ, ಕೆಂಪು, ಹಳದಿ, ಹಸಿರು, ನೀಲಿ, ನೇರಳೆ ಎಂದು ಸುತ್ತುತ್ತದೆ; ಇವು ಜಾಲತಾಣದ ಬಣ್ಣಗಳ ತಿಳಿ ಛಾಯೆಗಳು, ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಬರಹ ಓದಲು ಸುಲಬ.',
+        en: 'Notes: each widget has a small colour swatch, always visible, to the left of its remove button. Clicking it cycles the widget through Plain, Red, Amber, Green, Blue and Violet, soft tints of the theme colours that keep text readable in light and dark.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಪ್ರತಿ ತುಣುಕಿನ ತೆಗೆದುಹಾಕುವ ಗುಂಡಿಯ ಎಡಕ್ಕೆ ಯಾವಾಗಲೂ ಕಾಣುವ ಒಂದು ಸಣ್ಣ ಬಣ್ಣದ ಚುಕ್ಕೆ ಇದೆ. ಅದನ್ನು ಒತ್ತಿದಂತೆ ತುಣುಕಿನ ಬಣ್ಣ ಸರಳ, ಕೆಂಪು, ಹಳದಿ, ಹಸಿರು, ನೀಲಿ, ನೇರಳೆ ಎಂದು ಸುತ್ತುತ್ತದೆ; ಇವು ಜಾಲತಾಣದ ಬಣ್ಣಗಳ ತಿಳಿ ಛಾಯೆಗಳು, ತಿಳಿ ಮತ್ತು ಕತ್ತಲಿನ ಬಣ್ಣಗಳೆರಡರಲ್ಲೂ ಬರಹ ಓದಲು ಸುಲಬ.',
     },
     {
         date: '2026-12-08',
