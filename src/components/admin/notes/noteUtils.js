@@ -8,6 +8,7 @@ import cpp from 'highlight.js/lib/languages/cpp';
 import 'highlight.js/styles/atom-one-dark.min.css';
 import { renderMarkdownWithFootnotes } from '../../../utils/markdownUtils';
 import { tStatic } from '../../../locales';
+import { cityFromZone, getLocalTimeZone, osmLink } from './NoteMediaWidgets';
 
 hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('js', javascript);
@@ -65,6 +66,10 @@ export const BLOCK_TYPES = {
     habit: { icon: '✓︎', span: 6, height: 6 },
     note_link: { icon: '⧉', span: 4, height: 2 },
     timeline: { icon: '⫶', span: 12, height: 6, initialHeight: 5 },
+    world_clock: { icon: '◔', span: 4, height: 4, initialHeight: 5 },
+    voice: { icon: '◉', span: 4, height: 4 },
+    sketch: { icon: '✎', span: 6, height: 8 },
+    map: { icon: '⌖', span: 6, height: 9 },
 };
 
 export const CALLOUT_VARIANTS = {
@@ -173,6 +178,12 @@ export const createBlock = (type = 'text') => {
             { id: `m-1-${Date.now()}`, date: '', title: '', desc: '', status: 'pending' },
             { id: `m-2-${Date.now() + 1}`, date: '', title: '', desc: '', status: 'pending' },
         ] : undefined,
+        clocks: type === 'world_clock' ? [{ id: `clock-${Date.now()}`, zone: getLocalTimeZone(), label: '' }] : undefined,
+        clockFormat: type === 'world_clock' ? '12' : undefined,
+        mediaId: type === 'voice' ? '' : undefined,
+        strokes: type === 'sketch' ? [] : undefined,
+        sketchPaper: type === 'sketch' ? 'plain' : undefined,
+        pins: type === 'map' ? [] : undefined,
         span: config.span,
         // initialHeight sizes new widgets to fit their starting content; `height` stays the
         // fallback for older blocks saved without one, so their layout never shifts.
@@ -542,6 +553,41 @@ export const convertBlockToMarkdown = (block) => {
             if (label && events) return `**${label}**\n\n${events}`;
             return events || (label ? `**${label}**` : '');
         }
+        case 'world_clock': {
+            const label = (block.label || '').trim() || tStatic('admin.notesSection.blockTypes.world_clock');
+            const clocks = (Array.isArray(block.clocks) ? block.clocks : [])
+                .filter((c) => c && c.zone)
+                .map((c) => `- ${(c.label || '').trim() || cityFromZone(c.zone)} (${c.zone})`)
+                .join('\n');
+            return clocks ? `**${label}**\n${clocks}` : '';
+        }
+        case 'voice': {
+            if (!block.mediaId) return '';
+            const label = (block.label || '').trim() || tStatic('admin.notesSection.blockTypes.voice');
+            const total = Math.round(Number(block.duration) || 0);
+            const duration = `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+            return `**${label}:** ${tStatic('admin.notesSection.export.voiceMemo', { duration })}`;
+        }
+        case 'sketch': {
+            const count = (Array.isArray(block.strokes) ? block.strokes : []).length;
+            if (!count) return '';
+            const label = (block.label || '').trim() || tStatic('admin.notesSection.blockTypes.sketch');
+            return `**${label}:** ${tStatic('admin.notesSection.export.sketchStrokes', { count })}`;
+        }
+        case 'map': {
+            const pins = (Array.isArray(block.pins) ? block.pins : []).filter(
+                (p) => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))
+            );
+            if (!pins.length) return '';
+            const label = (block.label || '').trim() || tStatic('admin.notesSection.blockTypes.map');
+            const lines = pins
+                .map((p, idx) => {
+                    const name = (p.label || '').trim() || tStatic('admin.notesSection.widgetsDetail.mapPinNumber', { n: idx + 1 });
+                    return `- [${name}](${osmLink(p)}) (${Number(p.lat).toFixed(5)}, ${Number(p.lng).toFixed(5)})`;
+                })
+                .join('\n');
+            return `**${label}**\n${lines}`;
+        }
         case 'divider':
             return '---';
         default: {
@@ -570,6 +616,12 @@ export const getNotePreview = (note) => {
                 }
                 if (block.type === 'status') {
                     return [block.label, block.status].filter(Boolean).join(' ');
+                }
+                if (block.type === 'world_clock' && Array.isArray(block.clocks)) {
+                    return [block.label, ...block.clocks.map((c) => c && (c.label || cityFromZone(c.zone)))].filter(Boolean).join(' ');
+                }
+                if (block.type === 'map' && Array.isArray(block.pins)) {
+                    return [block.label, ...block.pins.map((p) => p && p.label)].filter(Boolean).join(' ');
                 }
                 if (block.type === 'timeline' && Array.isArray(block.timelineEvents)) {
                     return block.timelineEvents.map((ev) => [ev.date, ev.title, ev.desc].filter(Boolean).join(' ')).join(' ');

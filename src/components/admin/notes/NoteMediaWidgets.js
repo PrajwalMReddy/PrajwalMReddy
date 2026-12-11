@@ -1,0 +1,1483 @@
+/*
+ * Note widgets that need more than a form: a world clock, a voice memo, a sketch pad and a map.
+ * Each is a component (they keep local state: a recording, a stroke being drawn, the map's view)
+ * and draws itself with the same shell as every other widget, passed in as `kit` by NoteBlock.
+ */
+import React from 'react';
+import { MERIDIEM_REGISTRY } from '../../../utils/ContentContext';
+
+const { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } = React;
+
+const detailKey = (key) => `admin.notesSection.widgetsDetail.${key}`;
+const newId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+// The PDF is always printed light, like paper, so widgets that resolve colours themselves
+// use these instead of the screen theme there.
+const PAPER_COLORS = {
+    ink: '#1C2A2A',
+    red: '#B42318',
+    amber: '#8A5A0B',
+    green: '#2F6B2A',
+    blue: '#2C6584',
+    violet: '#6A4C9C',
+    line: 'rgba(28, 42, 42, 0.16)',
+};
+const COLOR_TOKENS = {
+    ink: '--ui-text',
+    red: '--ui-danger',
+    amber: '--ui-warning',
+    green: '--ui-success',
+    blue: '--ui-info',
+    violet: '--ui-violet',
+    line: '--ui-border-strong',
+};
+export const SKETCH_COLORS = ['ink', 'red', 'amber', 'green', 'blue', 'violet'];
+
+const isPrintView = (element) => Boolean(element?.closest('.admin-note-print-host'));
+
+// Bumps whenever the site switches between light and dark.
+const useThemeVersion = () => {
+    const [version, setVersion] = useState(0);
+    useEffect(() => {
+        const observer = new MutationObserver(() => setVersion((v) => v + 1));
+        observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        return () => observer.disconnect();
+    }, []);
+    return version;
+};
+
+// SVG drawn into a PDF cannot read CSS variables, so stroke colours are resolved to plain values.
+const usePalette = (ref) => {
+    const version = useThemeVersion();
+    const [palette, setPalette] = useState(PAPER_COLORS);
+    useLayoutEffect(() => {
+        const element = ref.current;
+        if (!element) return;
+        if (isPrintView(element)) {
+            setPalette(PAPER_COLORS);
+            return;
+        }
+        const styles = window.getComputedStyle(element);
+        const next = {};
+        Object.entries(COLOR_TOKENS).forEach(([key, token]) => {
+            next[key] = styles.getPropertyValue(token).trim() || PAPER_COLORS[key];
+        });
+        setPalette(next);
+    }, [ref, version]);
+    return palette;
+};
+
+const useElementSize = (ref) => {
+    const [size, setSize] = useState({ width: 0, height: 0 });
+    useLayoutEffect(() => {
+        const element = ref.current;
+        if (!element) return undefined;
+        const measure = () => {
+            const rect = element.getBoundingClientRect();
+            setSize((current) =>
+                Math.round(current.width) === Math.round(rect.width) && Math.round(current.height) === Math.round(rect.height)
+                    ? current
+                    : { width: rect.width, height: rect.height }
+            );
+        };
+        measure();
+        if (typeof ResizeObserver === 'undefined') return undefined;
+        const observer = new ResizeObserver(measure);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, [ref]);
+    return size;
+};
+
+/* ==========================================================================
+   World clock
+   ========================================================================== */
+
+export const getLocalTimeZone = () => {
+    try {
+        return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    } catch (error) {
+        return 'UTC';
+    }
+};
+
+export const cityFromZone = (zone) => String(zone || '').split('/').pop().replace(/_/g, ' ');
+
+const formatterCache = new Map();
+const getFormatter = (locale, options) => {
+    const key = `${locale}|${JSON.stringify(options)}`;
+    if (!formatterCache.has(key)) formatterCache.set(key, new Intl.DateTimeFormat(locale, options));
+    return formatterCache.get(key);
+};
+
+const isValidZone = (zone) => {
+    try {
+        getFormatter('en-US', { timeZone: zone });
+        return true;
+    } catch (error) {
+        return false;
+    }
+};
+
+// Wall-clock parts of `date` in `zone`.
+const zoneParts = (zone, date) => {
+    const parts = getFormatter('en-US', {
+        timeZone: zone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(date);
+    const get = (type) => parts.find((part) => part.type === type)?.value || '0';
+    return {
+        hour: Number(get('hour')) % 24,
+        minute: Number(get('minute')),
+        dayKey: `${get('year')}-${get('month')}-${get('day')}`,
+    };
+};
+
+// Minutes ahead of UTC.
+const zoneOffset = (zone, date) => {
+    try {
+        const name = getFormatter('en-US', { timeZone: zone, timeZoneName: 'longOffset' })
+            .formatToParts(date)
+            .find((part) => part.type === 'timeZoneName')?.value || 'GMT';
+        const match = name.match(/GMT([+-])(\d{1,2})(?::?(\d{2}))?/);
+        if (!match) return 0;
+        const minutes = Number(match[2]) * 60 + Number(match[3] || 0);
+        return match[1] === '-' ? -minutes : minutes;
+    } catch (error) {
+        return 0;
+    }
+};
+
+const zoneDisplayName = (zone, language, date) => {
+    try {
+        return (
+            getFormatter(language === 'kn' ? 'kn-IN' : 'en-US', { timeZone: zone, timeZoneName: 'longGeneric' })
+                .formatToParts(date)
+                .find((part) => part.type === 'timeZoneName')?.value || zone
+        );
+    } catch (error) {
+        return zone;
+    }
+};
+
+const FALLBACK_ZONES = [
+    'UTC', 'Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Asia/Tokyo', 'Asia/Shanghai', 'Australia/Sydney',
+    'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'Africa/Nairobi', 'America/New_York', 'America/Chicago',
+    'America/Denver', 'America/Los_Angeles', 'America/Sao_Paulo', 'Pacific/Auckland', 'Pacific/Honolulu',
+];
+const zoneOptionsCache = {};
+const getZoneOptions = (language) => {
+    if (zoneOptionsCache[language]) return zoneOptionsCache[language];
+    let zones = FALLBACK_ZONES;
+    try {
+        if (typeof Intl.supportedValuesOf === 'function') zones = Intl.supportedValuesOf('timeZone');
+    } catch (error) {
+        // keep the short list
+    }
+    const now = new Date();
+    zoneOptionsCache[language] = zones.map((zone) => ({
+        zone,
+        city: cityFromZone(zone),
+        name: zoneDisplayName(zone, language, now),
+    }));
+    return zoneOptionsCache[language];
+};
+
+// What someone types ("tokyo", "Asia/Tokyo", "India Standard Time") to a time zone id.
+const findZone = (query, language) => {
+    const wanted = String(query || '').trim().toLowerCase();
+    if (!wanted) return null;
+    const options = getZoneOptions(language);
+    const exact = options.find((o) => o.zone.toLowerCase() === wanted || o.city.toLowerCase() === wanted);
+    if (exact) return exact.zone;
+    const partial = options.filter(
+        (o) => o.zone.toLowerCase().includes(wanted) || o.name.toLowerCase().includes(wanted)
+    );
+    return partial.length ? partial[0].zone : null;
+};
+
+const SunIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </svg>
+);
+const MoonIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+    </svg>
+);
+
+export const WorldClockWidget = ({ kit }) => {
+    const { block, set, readOnly, t, formatNumber, language, renderShell, renderTitle, iconButton, emptyHint, currentTime } = kit;
+    const [query, setQuery] = useState('');
+    const [notFound, setNotFound] = useState(false);
+    const clocks = Array.isArray(block.clocks) ? block.clocks.filter((c) => c && isValidZone(c.zone)) : [];
+    const use24 = block.clockFormat === '24';
+    const now = new Date(currentTime || Date.now());
+    const localZone = getLocalTimeZone();
+    const localOffset = zoneOffset(localZone, now);
+    const localDay = zoneParts(localZone, now).dayKey;
+    const listId = `nw-zones-${block.id}`;
+    const zoneOptions = useMemo(() => (readOnly ? [] : getZoneOptions(language)), [readOnly, language]);
+
+    const addZone = (zone) => {
+        if (!zone) return false;
+        if (!clocks.some((c) => c.zone === zone)) {
+            set({ clocks: [...clocks, { id: newId('clock'), zone, label: '' }] });
+        }
+        setQuery('');
+        setNotFound(false);
+        return true;
+    };
+
+    const describeOffset = (diff) => {
+        if (diff === 0) return t(detailKey('clockSameTime'));
+        const abs = Math.abs(diff);
+        const h = Math.floor(abs / 60);
+        const m = abs % 60;
+        const amount = h && m
+            ? t('admin.ui.time.hoursMinutes', { h: formatNumber(h), m: formatNumber(m) })
+            : h
+                ? t('admin.ui.time.hours', { h: formatNumber(h) })
+                : t('admin.ui.time.minutes', { m: formatNumber(m) });
+        return t(detailKey(diff > 0 ? 'clockAhead' : 'clockBehind'), { diff: amount });
+    };
+
+    const rows = clocks.map((clock) => {
+        const parts = zoneParts(clock.zone, now);
+        const isDay = parts.hour >= 6 && parts.hour < 18;
+        const isLocal = clock.zone === localZone;
+        const offsetText = isLocal ? t(detailKey('clockLocal')) : describeOffset(zoneOffset(clock.zone, now) - localOffset);
+        let dayText = '';
+        if (parts.dayKey > localDay) dayText = t(detailKey('clockTomorrow'));
+        else if (parts.dayKey < localDay) dayText = t(detailKey('clockYesterday'));
+        const meridiems = MERIDIEM_REGISTRY[language] || MERIDIEM_REGISTRY.en;
+        const time = use24
+            ? formatNumber(`${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`)
+            : formatNumber(`${parts.hour % 12 || 12}:${String(parts.minute).padStart(2, '0')}`);
+        const meridiem = use24 ? '' : meridiems[parts.hour >= 12 ? 'pm' : 'am'];
+        const city = String(clock.label || '').trim() || cityFromZone(clock.zone);
+        return (
+            <li key={clock.id || clock.zone} className={`admin-nw-clock${isDay ? ' is-day' : ' is-night'}${isLocal ? ' is-local' : ''}`}>
+                <span
+                    className="admin-nw-clock-icon"
+                    role="img"
+                    aria-label={t(detailKey(isDay ? 'clockDay' : 'clockNight'))}
+                    title={t(detailKey(isDay ? 'clockDay' : 'clockNight'))}
+                >
+                    {isDay ? <SunIcon /> : <MoonIcon />}
+                </span>
+                <span className="admin-nw-clock-place">
+                    {readOnly ? (
+                        <span className="admin-nw-clock-city">{city}</span>
+                    ) : (
+                        <input
+                            className="admin-nw-clock-city admin-nw-item-input"
+                            value={clock.label ?? ''}
+                            placeholder={cityFromZone(clock.zone)}
+                            aria-label={t(detailKey('clockCityName'))}
+                            onChange={(event) =>
+                                set({ clocks: clocks.map((c) => (c === clock ? { ...c, label: event.target.value } : c)) })
+                            }
+                        />
+                    )}
+                    <span className="admin-nw-clock-zone" title={clock.zone}>
+                        {zoneDisplayName(clock.zone, language, now)} · {offsetText}
+                    </span>
+                </span>
+                <span className="admin-nw-clock-time">
+                    <strong>{time}</strong>
+                    {(meridiem || dayText) && <small>{[meridiem, dayText].filter(Boolean).join(' · ')}</small>}
+                </span>
+                {!readOnly &&
+                    iconButton(`${t(detailKey('clockRemove'))}: ${city}`, '×', () => set({ clocks: clocks.filter((c) => c !== clock) }), {
+                        className: 'admin-nw-item-remove',
+                    })}
+            </li>
+        );
+    });
+
+    return renderShell({
+        title: renderTitle(t('admin.notesSection.placeholders.world_clock')),
+        actions: readOnly ? null : (
+            <select
+                className="admin-nw-select"
+                value={use24 ? '24' : '12'}
+                aria-label={t(detailKey('clockFormat'))}
+                onChange={(event) => set({ clockFormat: event.target.value })}
+            >
+                <option value="12">{t(detailKey('clock12'))}</option>
+                <option value="24">{t(detailKey('clock24'))}</option>
+            </select>
+        ),
+        body: rows.length ? <ul className="admin-nw-clocks">{rows}</ul> : emptyHint(t(detailKey('clockEmpty'))),
+        bodyClassName: rows.length ? 'is-scroll' : 'is-centered',
+        footer: readOnly ? null : (
+            <div className="admin-nw-clock-add">
+                <input
+                    className="admin-nw-input is-compact"
+                    list={listId}
+                    value={query}
+                    placeholder={t(detailKey('clockAddCity'))}
+                    aria-label={t(detailKey('clockAddCity'))}
+                    aria-invalid={notFound || undefined}
+                    onChange={(event) => {
+                        const { value } = event.target;
+                        setNotFound(false);
+                        // Picking from the suggestions puts the zone id itself in the field
+                        if (zoneOptions.some((o) => o.zone === value)) addZone(value);
+                        else setQuery(value);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                        event.preventDefault();
+                        if (!addZone(findZone(query, language))) setNotFound(Boolean(query.trim()));
+                    }}
+                />
+                <datalist id={listId}>
+                    {zoneOptions.map((o) => (
+                        <option key={o.zone} value={o.zone}>{`${o.city} · ${o.name}`}</option>
+                    ))}
+                </datalist>
+                {notFound && <span className="admin-nw-error" role="status">{t(detailKey('clockUnknownZone'))}</span>}
+            </div>
+        ),
+    });
+};
+
+/* ==========================================================================
+   Voice memo
+   ========================================================================== */
+
+const MEDIA_API = '/api/notes/media';
+const MAX_RECORDING_SECONDS = 5 * 60;
+const WAVEFORM_BARS = 48;
+const PLAYBACK_SPEEDS = [1, 1.5, 2];
+const audioUrls = new Map();
+
+const pickRecordingType = () => {
+    if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
+    return ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/webm'].find((type) =>
+        MediaRecorder.isTypeSupported(type)
+    ) || '';
+};
+
+const blobToBase64 = (blob) =>
+    new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+    });
+
+const base64ToBlob = (base64, type) => {
+    const bytes = atob(base64);
+    const array = new Uint8Array(bytes.length);
+    for (let i = 0; i < bytes.length; i += 1) array[i] = bytes.charCodeAt(i);
+    return new Blob([array], { type });
+};
+
+const loadRecording = async (mediaId) => {
+    if (audioUrls.has(mediaId)) return audioUrls.get(mediaId);
+    const response = await fetch(`${MEDIA_API}/${encodeURIComponent(mediaId)}`, { credentials: 'include' });
+    if (!response.ok) throw new Error(`Recording ${response.status}`);
+    const { data, mime } = await response.json();
+    const url = URL.createObjectURL(base64ToBlob(data, mime));
+    audioUrls.set(mediaId, url);
+    return url;
+};
+
+// Squeezes the loudness samples taken while recording into a fixed number of bars, 0–1.
+const toWaveform = (levels) => {
+    if (!levels.length) return Array(WAVEFORM_BARS).fill(0.08);
+    const bars = Array.from({ length: WAVEFORM_BARS }, (_, index) => {
+        const start = Math.floor((index * levels.length) / WAVEFORM_BARS);
+        const end = Math.max(start + 1, Math.floor(((index + 1) * levels.length) / WAVEFORM_BARS));
+        return Math.max(...levels.slice(start, end));
+    });
+    const peak = Math.max(...bars, 0.05);
+    return bars.map((bar) => Math.round(clamp(bar / peak, 0.06, 1) * 100) / 100);
+};
+
+const MicIcon = ({ size = 18 }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="9" y="2" width="6" height="12" rx="3" />
+        <path d="M5 10a7 7 0 0 0 14 0" />
+        <path d="M12 17v4" />
+    </svg>
+);
+const PlayIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" /></svg>
+);
+const PauseIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1" /><rect x="13.8" y="4.5" width="4.2" height="15" rx="1" /></svg>
+);
+
+export const VoiceMemoWidget = ({ kit }) => {
+    const { block, set, readOnly, t, formatNumber, formatDate, renderShell, renderTitle, iconButton, emptyHint, noteId } = kit;
+    const [phase, setPhase] = useState('idle'); // idle | starting | recording | saving | error
+    const [elapsed, setElapsed] = useState(0);
+    const [liveLevels, setLiveLevels] = useState([]);
+    const [error, setError] = useState('');
+    const [playing, setPlaying] = useState(false);
+    const [loadingAudio, setLoadingAudio] = useState(false);
+    const [position, setPosition] = useState(0);
+    const [speed, setSpeed] = useState(1);
+    const recordingRef = useRef(null);
+    const pendingRef = useRef(null);
+    const audioRef = useRef(null);
+    const blockRef = useRef(block);
+    blockRef.current = block;
+
+    const duration = Number(block.duration) || 0;
+    const waveform = Array.isArray(block.waveform) && block.waveform.length ? block.waveform : null;
+    const hasRecording = Boolean(block.mediaId);
+    const clock = (seconds) => {
+        const total = Math.max(0, Math.floor(seconds + 0.05));
+        return formatNumber(`${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`);
+    };
+
+    const releaseRecorder = useCallback(() => {
+        const rec = recordingRef.current;
+        if (!rec) return;
+        window.clearInterval(rec.timer);
+        rec.stream.getTracks().forEach((track) => track.stop());
+        rec.audioContext?.close?.().catch(() => {});
+    }, []);
+
+    // Leaving the note (or removing the widget) mid-recording throws the recording away.
+    useEffect(
+        () => () => {
+            const rec = recordingRef.current;
+            if (rec) {
+                rec.cancelled = true;
+                if (rec.recorder.state !== 'inactive') rec.recorder.stop();
+                releaseRecorder();
+            }
+            audioRef.current?.pause();
+        },
+        [releaseRecorder]
+    );
+
+    const upload = async (pending) => {
+        setPhase('saving');
+        setError('');
+        try {
+            const data = await blobToBase64(pending.blob);
+            const response = await fetch(MEDIA_API, {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ noteId: noteId || '', mime: pending.blob.type, data, duration: pending.duration }),
+            });
+            if (!response.ok) throw new Error(`Upload ${response.status}`);
+            const { id } = await response.json();
+            audioUrls.set(id, URL.createObjectURL(pending.blob));
+            pendingRef.current = null;
+            setPosition(0);
+            set({
+                mediaId: id,
+                duration: Math.round(pending.duration * 10) / 10,
+                waveform: pending.waveform,
+                recordedAt: new Date().toISOString(),
+            });
+            setPhase('idle');
+        } catch (uploadError) {
+            pendingRef.current = pending;
+            setError(t(detailKey('voiceSaveFailed')));
+            setPhase('error');
+        }
+    };
+
+    const stopRecording = (cancel = false) => {
+        const rec = recordingRef.current;
+        if (!rec) return;
+        rec.cancelled = cancel;
+        if (rec.recorder.state !== 'inactive') rec.recorder.stop();
+    };
+
+    const startRecording = async () => {
+        if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+            setError(t(detailKey('voiceUnsupported')));
+            setPhase('error');
+            return;
+        }
+        audioRef.current?.pause();
+        setError('');
+        setPhase('starting');
+        let stream;
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+        } catch (micError) {
+            setError(t(detailKey(micError?.name === 'NotAllowedError' ? 'voiceMicBlocked' : 'voiceMicMissing')));
+            setPhase('error');
+            return;
+        }
+        const type = pickRecordingType();
+        const recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 32000 });
+        const chunks = [];
+        const levels = [];
+        let audioContext = null;
+        let analyser = null;
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            audioContext = new AudioContextClass();
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = 1024;
+            audioContext.createMediaStreamSource(stream).connect(analyser);
+        } catch (analyserError) {
+            analyser = null;
+        }
+        const samples = new Float32Array(1024);
+        const startedAt = performance.now();
+        const timer = window.setInterval(() => {
+            let level = 0.1;
+            if (analyser) {
+                analyser.getFloatTimeDomainData(samples);
+                let sum = 0;
+                for (let i = 0; i < samples.length; i += 1) sum += samples[i] * samples[i];
+                level = Math.min(1, Math.sqrt(sum / samples.length) * 5);
+            }
+            levels.push(level);
+            setLiveLevels(levels.slice(-36));
+            const seconds = (performance.now() - startedAt) / 1000;
+            setElapsed(seconds);
+            if (seconds >= MAX_RECORDING_SECONDS) stopRecording();
+        }, 100);
+
+        recorder.ondataavailable = (event) => {
+            if (event.data && event.data.size) chunks.push(event.data);
+        };
+        recorder.onstop = () => {
+            const rec = recordingRef.current;
+            releaseRecorder();
+            recordingRef.current = null;
+            setLiveLevels([]);
+            if (!rec || rec.cancelled) {
+                setPhase('idle');
+                return;
+            }
+            const recordedSeconds = (performance.now() - startedAt) / 1000;
+            const blob = new Blob(chunks, { type: recorder.mimeType || type || 'audio/webm' });
+            if (!blob.size || recordedSeconds < 0.4) {
+                setPhase('idle');
+                return;
+            }
+            upload({ blob, duration: recordedSeconds, waveform: toWaveform(levels) });
+        };
+
+        recordingRef.current = { recorder, stream, audioContext, timer, cancelled: false };
+        recorder.start(1000);
+        setElapsed(0);
+        setPhase('recording');
+    };
+
+    const ensureLoaded = async () => {
+        const audio = audioRef.current;
+        if (!audio || !block.mediaId) return false;
+        if (audio.dataset.mediaId === block.mediaId) return true;
+        setLoadingAudio(true);
+        try {
+            audio.src = await loadRecording(block.mediaId);
+            audio.dataset.mediaId = block.mediaId;
+            return true;
+        } catch (loadError) {
+            setError(t(detailKey('voiceLoadFailed')));
+            return false;
+        } finally {
+            setLoadingAudio(false);
+        }
+    };
+
+    const togglePlay = async () => {
+        const audio = audioRef.current;
+        if (!audio) return;
+        if (playing) {
+            audio.pause();
+            return;
+        }
+        if (!(await ensureLoaded())) return;
+        setError('');
+        audio.playbackRate = speed;
+        try {
+            await audio.play();
+        } catch (playError) {
+            setError(t(detailKey('voiceLoadFailed')));
+        }
+    };
+
+    const seekTo = async (seconds) => {
+        const audio = audioRef.current;
+        if (!audio || !duration) return;
+        if (!(await ensureLoaded())) return;
+        const next = clamp(seconds, 0, duration);
+        audio.currentTime = next;
+        setPosition(next);
+    };
+
+    // Smooth progress while playing (timeupdate alone is only a few times a second).
+    useEffect(() => {
+        if (!playing) return undefined;
+        let frame;
+        const tick = () => {
+            if (audioRef.current) setPosition(audioRef.current.currentTime);
+            frame = window.requestAnimationFrame(tick);
+        };
+        frame = window.requestAnimationFrame(tick);
+        return () => window.cancelAnimationFrame(frame);
+    }, [playing]);
+
+    // A new recording replaces the old one in the player.
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (audio && audio.dataset.mediaId && audio.dataset.mediaId !== block.mediaId) {
+            audio.pause();
+            audio.removeAttribute('src');
+            delete audio.dataset.mediaId;
+            setPosition(0);
+        }
+    }, [block.mediaId]);
+
+    const download = async () => {
+        if (!(await ensureLoaded())) return;
+        const link = document.createElement('a');
+        link.href = audioRef.current.src;
+        const extension = /mp4|m4a|aac/.test(block.mime || audioRef.current.src) ? 'm4a' : /ogg/.test(block.mime || '') ? 'ogg' : 'webm';
+        link.download = `${String(block.label || '').trim() || t('admin.notesSection.blockTypes.voice')}.${extension}`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    };
+
+    const progress = duration ? clamp(position / duration, 0, 1) : 0;
+    const bars = waveform || Array(WAVEFORM_BARS).fill(0.12);
+
+    let body;
+    if (phase === 'recording' || phase === 'starting') {
+        const shown = [...Array(Math.max(0, 36 - liveLevels.length)).fill(0), ...liveLevels];
+        body = (
+            <div className="admin-nw-voice-live" aria-live="polite">
+                <span className="admin-nw-voice-dot" aria-hidden="true" />
+                <span className="admin-nw-voice-elapsed">
+                    {phase === 'starting' ? t(detailKey('voiceStarting')) : t(detailKey('voiceRecordingFor'), { time: clock(elapsed) })}
+                </span>
+                <span className="admin-nw-voice-meter" aria-hidden="true">
+                    {shown.map((level, index) => (
+                        <span key={index} style={{ height: `${Math.round(10 + level * 90)}%` }} />
+                    ))}
+                </span>
+            </div>
+        );
+    } else if (phase === 'saving') {
+        body = emptyHint(t('admin.actions.saving'));
+    } else if (hasRecording) {
+        body = (
+            <div className="admin-nw-voice-player">
+                <button
+                    type="button"
+                    className={`admin-nw-voice-play${playing ? ' is-playing' : ''}`}
+                    onClick={togglePlay}
+                    disabled={loadingAudio}
+                    aria-label={t(detailKey(playing ? 'voicePause' : 'voicePlay'))}
+                    title={t(detailKey(playing ? 'voicePause' : 'voicePlay'))}
+                >
+                    {playing ? <PauseIcon /> : <PlayIcon />}
+                </button>
+                <div
+                    className="admin-nw-voice-wave"
+                    role="slider"
+                    tabIndex={0}
+                    aria-label={t(detailKey('voicePosition'))}
+                    aria-valuemin={0}
+                    aria-valuemax={Math.round(duration)}
+                    aria-valuenow={Math.round(position)}
+                    aria-valuetext={`${clock(position)} / ${clock(duration)}`}
+                    onClick={(event) => {
+                        const rect = event.currentTarget.getBoundingClientRect();
+                        seekTo(((event.clientX - rect.left) / rect.width) * duration);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === 'ArrowRight') seekTo(position + 5);
+                        else if (event.key === 'ArrowLeft') seekTo(position - 5);
+                        else if (event.key === ' ' || event.key === 'Enter') togglePlay();
+                        else return;
+                        event.preventDefault();
+                    }}
+                >
+                    {bars.map((bar, index) => (
+                        <span
+                            key={index}
+                            className={(index + 0.5) / bars.length <= progress ? 'is-played' : ''}
+                            style={{ height: `${Math.round(bar * 100)}%` }}
+                        />
+                    ))}
+                </div>
+                <span className="admin-nw-voice-time">
+                    {position > 0 || playing ? `${clock(position)} / ${clock(duration)}` : clock(duration)}
+                </span>
+            </div>
+        );
+    } else if (!readOnly) {
+        body = (
+            <button type="button" className="admin-nw-voice-record" onClick={startRecording}>
+                <MicIcon size={22} />
+                <span>{t(detailKey('voiceRecord'))}</span>
+                <small>{t(detailKey('voiceLimit'), { minutes: formatNumber(MAX_RECORDING_SECONDS / 60) })}</small>
+            </button>
+        );
+    } else {
+        body = emptyHint('—');
+    }
+
+    let footer = null;
+    if (phase === 'recording' || phase === 'starting') {
+        footer = !readOnly && (
+            <>
+                <button type="button" className="admin-nw-btn" onClick={() => stopRecording(true)}>
+                    {t('admin.actions.cancel')}
+                </button>
+                <span className="admin-nw-foot-spacer" />
+                <button type="button" className="admin-nw-btn is-primary" onClick={() => stopRecording()} disabled={phase === 'starting'}>
+                    {t(detailKey('voiceStop'))}
+                </button>
+            </>
+        );
+    } else if (phase === 'error' || error) {
+        footer = (
+            <>
+                <span className="admin-nw-error" role="alert">{error}</span>
+                <span className="admin-nw-foot-spacer" />
+                {pendingRef.current && !readOnly && (
+                    <button type="button" className="admin-nw-btn is-primary" onClick={() => upload(pendingRef.current)}>
+                        {t('admin.actions.retry')}
+                    </button>
+                )}
+                <button
+                    type="button"
+                    className="admin-nw-btn"
+                    onClick={() => {
+                        pendingRef.current = null;
+                        setError('');
+                        setPhase('idle');
+                    }}
+                >
+                    {t('admin.actions.close')}
+                </button>
+            </>
+        );
+    } else if (hasRecording) {
+        footer = (
+            <>
+                {block.recordedAt && (
+                    <span className="admin-nw-meta">{formatDate(block.recordedAt, { month: 'long' })}</span>
+                )}
+                <span className="admin-nw-foot-spacer" />
+                <button
+                    type="button"
+                    className="admin-nw-btn"
+                    onClick={() => {
+                        const next = PLAYBACK_SPEEDS[(PLAYBACK_SPEEDS.indexOf(speed) + 1) % PLAYBACK_SPEEDS.length];
+                        setSpeed(next);
+                        if (audioRef.current) audioRef.current.playbackRate = next;
+                    }}
+                    aria-label={t(detailKey('voiceSpeed'), { speed: formatNumber(speed) })}
+                    title={t(detailKey('voiceSpeed'), { speed: formatNumber(speed) })}
+                >
+                    {formatNumber(speed)}×
+                </button>
+                {iconButton(t(detailKey('voiceDownload')), '↓', download)}
+                {!readOnly &&
+                    iconButton(t(detailKey('voiceRecordAgain')), <MicIcon size={14} />, startRecording)}
+            </>
+        );
+    }
+
+    return renderShell({
+        title: renderTitle(t('admin.notesSection.placeholders.voice')),
+        body: (
+            <>
+                {body}
+                <audio
+                    ref={audioRef}
+                    preload="none"
+                    onPlay={() => setPlaying(true)}
+                    onPause={() => setPlaying(false)}
+                    onEnded={() => {
+                        setPlaying(false);
+                        setPosition(0);
+                    }}
+                    onTimeUpdate={(event) => !playing && setPosition(event.currentTarget.currentTime)}
+                />
+            </>
+        ),
+        bodyClassName: 'is-centered',
+        footer,
+        className: phase === 'recording' ? 'is-recording' : '',
+    });
+};
+
+/* ==========================================================================
+   Sketch
+   ========================================================================== */
+
+const SKETCH_WIDTHS = [2, 4, 8];
+const SKETCH_PAPERS = ['plain', 'grid', 'dots', 'lines'];
+
+const strokePath = (points) => {
+    if (points.length < 4) return `M${points[0]} ${points[1]}l0.01 0`;
+    let d = `M${points[0]} ${points[1]}`;
+    for (let i = 2; i < points.length - 2; i += 2) {
+        const midX = (points[i] + points[i + 2]) / 2;
+        const midY = (points[i + 1] + points[i + 3]) / 2;
+        d += `Q${points[i]} ${points[i + 1]} ${midX} ${midY}`;
+    }
+    return `${d}L${points[points.length - 2]} ${points[points.length - 1]}`;
+};
+
+const distanceToSegment = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lengthSq = dx * dx + dy * dy;
+    const tt = lengthSq ? clamp(((px - ax) * dx + (py - ay) * dy) / lengthSq, 0, 1) : 0;
+    return Math.hypot(px - (ax + tt * dx), py - (ay + tt * dy));
+};
+
+const strokeHit = (stroke, x, y, radius) => {
+    const p = stroke.p || [];
+    const reach = radius + (stroke.w || 2) / 2;
+    if (p.length < 4) return Math.hypot(p[0] - x, p[1] - y) <= reach;
+    for (let i = 0; i < p.length - 2; i += 2) {
+        if (distanceToSegment(x, y, p[i], p[i + 1], p[i + 2], p[i + 3]) <= reach) return true;
+    }
+    return false;
+};
+
+const PenIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+);
+const MarkerIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg>
+);
+const EraserIcon = () => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21" /><path d="M22 21H7" /><path d="m5 11 9 9" /></svg>
+);
+
+export const SketchWidget = ({ kit }) => {
+    const { block, set, readOnly, t, formatNumber, renderShell, renderTitle, iconButton } = kit;
+    const surfaceRef = useRef(null);
+    const svgRef = useRef(null);
+    const palette = usePalette(surfaceRef);
+    const size = useElementSize(surfaceRef);
+    const [tool, setTool] = useState('pen');
+    const [color, setColor] = useState('ink');
+    const [width, setWidth] = useState(SKETCH_WIDTHS[0]);
+    const [live, setLive] = useState(null);
+    const [erased, setErased] = useState(() => new Set());
+    const liveRef = useRef(null);
+    const erasingRef = useRef(false);
+
+    const strokes = Array.isArray(block.strokes) ? block.strokes.filter((s) => Array.isArray(s?.p) && s.p.length >= 2) : [];
+    const paper = SKETCH_PAPERS.includes(block.sketchPaper) ? block.sketchPaper : 'plain';
+
+    // Drawing units: one unit is one screen pixel when the first stroke is drawn. Later the
+    // drawing keeps its proportions; extra space (a wider or taller widget) is added on the
+    // right or bottom, so nothing is stretched.
+    const view = useMemo(() => {
+        const w = size.width || 400;
+        const h = size.height || 240;
+        const storedW = Number(block.sketchW) || 0;
+        const storedH = Number(block.sketchH) || 0;
+        if (!storedW || !storedH) return { w, h };
+        const aspect = w / h;
+        return storedW / storedH < aspect ? { w: storedH * aspect, h: storedH } : { w: storedW, h: storedW / aspect };
+    }, [size.width, size.height, block.sketchW, block.sketchH]);
+
+    const toPoint = (event) => {
+        const svg = svgRef.current;
+        const matrix = svg?.getScreenCTM();
+        if (!matrix) return [0, 0];
+        const point = svg.createSVGPoint();
+        point.x = event.clientX;
+        point.y = event.clientY;
+        const local = point.matrixTransform(matrix.inverse());
+        return [Math.round(clamp(local.x, 0, view.w)), Math.round(clamp(local.y, 0, view.h))];
+    };
+
+    const commit = (nextStrokes) =>
+        set({ strokes: nextStrokes, sketchW: Math.round(view.w), sketchH: Math.round(view.h) });
+
+    const eraseAt = (x, y) => {
+        const radius = 6 * (view.w / Math.max(size.width || view.w, 1));
+        setErased((current) => {
+            let changed = false;
+            const next = new Set(current);
+            strokes.forEach((stroke, index) => {
+                if (!next.has(index) && strokeHit(stroke, x, y, radius)) {
+                    next.add(index);
+                    changed = true;
+                }
+            });
+            return changed ? next : current;
+        });
+    };
+
+    const handlePointerDown = (event) => {
+        if (readOnly || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        const [x, y] = toPoint(event);
+        if (tool === 'eraser') {
+            erasingRef.current = true;
+            eraseAt(x, y);
+            return;
+        }
+        const stroke = { c: color, w: tool === 'marker' ? width * 4 : width, p: [x, y] };
+        if (tool === 'marker') stroke.m = 1;
+        liveRef.current = stroke;
+        setLive({ ...stroke });
+    };
+
+    const handlePointerMove = (event) => {
+        if (readOnly) return;
+        if (erasingRef.current) {
+            const [x, y] = toPoint(event);
+            eraseAt(x, y);
+            return;
+        }
+        const stroke = liveRef.current;
+        if (!stroke) return;
+        const [x, y] = toPoint(event);
+        const p = stroke.p;
+        if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) < 2) return;
+        p.push(x, y);
+        setLive({ ...stroke, p: [...p] });
+    };
+
+    const handlePointerUp = () => {
+        if (readOnly) return;
+        if (erasingRef.current) {
+            erasingRef.current = false;
+            if (erased.size) commit(strokes.filter((_, index) => !erased.has(index)));
+            setErased(new Set());
+            return;
+        }
+        const stroke = liveRef.current;
+        liveRef.current = null;
+        setLive(null);
+        if (stroke) commit([...strokes, stroke]);
+    };
+
+    const renderStroke = (stroke, key, faded = false) => (
+        <path
+            key={key}
+            d={strokePath(stroke.p)}
+            fill="none"
+            stroke={palette[stroke.c] || palette.ink}
+            strokeWidth={stroke.w || 2}
+            strokeOpacity={stroke.m ? 0.35 : faded ? 0.25 : 1}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        />
+    );
+
+    const gap = 24 * (view.w / Math.max(size.width || view.w, 1));
+    const paperPattern = paper === 'plain' ? null : (
+        <defs>
+            <pattern id={`nw-paper-${block.id}`} width={gap} height={gap} patternUnits="userSpaceOnUse">
+                {paper === 'grid' && <path d={`M${gap} 0H0V${gap}`} fill="none" stroke={palette.line} strokeWidth="1" />}
+                {paper === 'lines' && <path d={`M0 ${gap}H${gap}`} fill="none" stroke={palette.line} strokeWidth="1" />}
+                {paper === 'dots' && <circle cx={gap / 2} cy={gap / 2} r="1.3" fill={palette.line} />}
+            </pattern>
+        </defs>
+    );
+
+    const toolButton = (key, label, icon) => (
+        <button
+            type="button"
+            key={key}
+            className={`admin-nw-icon-btn admin-nw-tool${tool === key ? ' is-active' : ''}`}
+            aria-pressed={tool === key}
+            aria-label={label}
+            title={label}
+            onClick={() => setTool(key)}
+        >
+            {icon}
+        </button>
+    );
+
+    const colorName = (key) => (key === 'ink' ? t(detailKey('sketchInk')) : t(`admin.notesSection.widgetColors.${key}`));
+
+    return renderShell({
+        title: renderTitle(t('admin.notesSection.placeholders.sketch')),
+        actions: readOnly ? null : (
+            <>
+                <select
+                    className="admin-nw-select"
+                    value={paper}
+                    aria-label={t(detailKey('sketchPaper'))}
+                    title={t(detailKey('sketchPaper'))}
+                    onChange={(event) => set({ sketchPaper: event.target.value })}
+                >
+                    {SKETCH_PAPERS.map((key) => (
+                        <option key={key} value={key}>{t(detailKey(`sketchPaper_${key}`))}</option>
+                    ))}
+                </select>
+                {iconButton(t(detailKey('sketchUndo')), '↶', () => commit(strokes.slice(0, -1)), { disabled: !strokes.length })}
+                {iconButton(t('admin.actions.clear'), '⌫', () => commit([]), { disabled: !strokes.length })}
+            </>
+        ),
+        body: (
+            <div
+                ref={surfaceRef}
+                className={`admin-nw-sketch is-${tool}${readOnly ? ' is-readonly' : ''}`}
+                data-no-drag=""
+            >
+                <svg
+                    ref={svgRef}
+                    viewBox={`0 0 ${view.w} ${view.h}`}
+                    preserveAspectRatio="xMinYMin meet"
+                    role="img"
+                    aria-label={t(detailKey('sketchLabel'), { count: formatNumber(strokes.length) })}
+                    onPointerDown={handlePointerDown}
+                    onPointerMove={handlePointerMove}
+                    onPointerUp={handlePointerUp}
+                    onPointerCancel={handlePointerUp}
+                >
+                    {paperPattern}
+                    {paperPattern && <rect width={view.w} height={view.h} fill={`url(#nw-paper-${block.id})`} />}
+                    {strokes.map((stroke, index) => renderStroke(stroke, index, erased.has(index)))}
+                    {live && renderStroke(live, 'live')}
+                </svg>
+                {!readOnly && !strokes.length && !live && (
+                    <span className="admin-nw-sketch-hint" aria-hidden="true">{t(detailKey('sketchHint'))}</span>
+                )}
+            </div>
+        ),
+        bodyClassName: 'is-canvas',
+        footer: readOnly ? null : (
+            <div className="admin-nw-sketch-tools" role="toolbar" aria-label={t(detailKey('sketchTools'))}>
+                {toolButton('pen', t(detailKey('sketchPen')), <PenIcon />)}
+                {toolButton('marker', t(detailKey('sketchMarker')), <MarkerIcon />)}
+                {toolButton('eraser', t(detailKey('sketchEraser')), <EraserIcon />)}
+                <span className="admin-nw-tool-sep" aria-hidden="true" />
+                {SKETCH_COLORS.map((key) => (
+                    <button
+                        type="button"
+                        key={key}
+                        className={`admin-nw-swatch${color === key && tool !== 'eraser' ? ' is-active' : ''}`}
+                        style={{ '--swatch': palette[key] }}
+                        aria-pressed={color === key}
+                        aria-label={colorName(key)}
+                        title={colorName(key)}
+                        onClick={() => {
+                            setColor(key);
+                            if (tool === 'eraser') setTool('pen');
+                        }}
+                    />
+                ))}
+                <span className="admin-nw-tool-sep" aria-hidden="true" />
+                {SKETCH_WIDTHS.map((value, index) => {
+                    const label = t(detailKey(['sketchThin', 'sketchMedium', 'sketchThick'][index]));
+                    return (
+                        <button
+                            type="button"
+                            key={value}
+                            className={`admin-nw-icon-btn admin-nw-tool${width === value ? ' is-active' : ''}`}
+                            aria-pressed={width === value}
+                            aria-label={label}
+                            title={label}
+                            onClick={() => setWidth(value)}
+                        >
+                            <span className="admin-nw-width-dot" style={{ width: value + 2, height: value + 2 }} aria-hidden="true" />
+                        </button>
+                    );
+                })}
+            </div>
+        ),
+    });
+};
+
+/* ==========================================================================
+   Map (OpenStreetMap tiles, no library)
+   ========================================================================== */
+
+const TILE_SIZE = 256;
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 18;
+const TILE_URL = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
+const worldSize = (zoom) => TILE_SIZE * 2 ** zoom;
+const lngToX = (lng, zoom) => ((lng + 180) / 360) * worldSize(zoom);
+const latToY = (lat, zoom) => {
+    const sin = Math.sin((clamp(lat, -85.05, 85.05) * Math.PI) / 180);
+    return (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * worldSize(zoom);
+};
+const xToLng = (x, zoom) => {
+    const lng = (x / worldSize(zoom)) * 360 - 180;
+    return ((((lng + 180) % 360) + 360) % 360) - 180;
+};
+const yToLat = (y, zoom) => {
+    const n = Math.PI - (2 * Math.PI * y) / worldSize(zoom);
+    return (180 / Math.PI) * Math.atan(Math.sinh(n));
+};
+const round6 = (value) => Math.round(value * 1e6) / 1e6;
+export const osmLink = (pin) =>
+    `https://www.openstreetmap.org/?mlat=${pin.lat}&mlon=${pin.lng}#map=15/${pin.lat}/${pin.lng}`;
+
+// The view that shows every pin, or the whole world when there are none.
+const fitView = (pins, width, height) => {
+    if (!pins.length) return { lat: 20, lng: 0, zoom: width > 520 ? 2 : 1 };
+    if (pins.length === 1) return { lat: pins[0].lat, lng: pins[0].lng, zoom: 12 };
+    for (let zoom = 15; zoom >= MIN_ZOOM; zoom -= 1) {
+        const xs = pins.map((p) => lngToX(p.lng, zoom));
+        const ys = pins.map((p) => latToY(p.lat, zoom));
+        const spanX = Math.max(...xs) - Math.min(...xs);
+        const spanY = Math.max(...ys) - Math.min(...ys);
+        if (spanX <= width - 70 && spanY <= height - 80) {
+            return {
+                lng: xToLng((Math.max(...xs) + Math.min(...xs)) / 2, zoom),
+                lat: yToLat((Math.max(...ys) + Math.min(...ys)) / 2 - 12, zoom),
+                zoom,
+            };
+        }
+    }
+    return { lat: 20, lng: 0, zoom: MIN_ZOOM };
+};
+
+export const MapWidget = ({ kit }) => {
+    const { block, set, readOnly, t, formatNumber, language, renderShell, renderTitle, iconButton } = kit;
+    const surfaceRef = useRef(null);
+    const size = useElementSize(surfaceRef);
+    const pins = Array.isArray(block.pins)
+        ? block.pins.filter((p) => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng))).map((p) => ({ ...p, lat: Number(p.lat), lng: Number(p.lng) }))
+        : [];
+    const [view, setView] = useState(null);
+    const [selectedId, setSelectedId] = useState(null);
+    const [query, setQuery] = useState('');
+    const [results, setResults] = useState(null);
+    const [searchState, setSearchState] = useState('idle'); // idle | busy | empty | failed
+    const dragRef = useRef(null);
+    const clickTimerRef = useRef(null);
+    const pinsKey = pins.map((p) => `${p.lat},${p.lng}`).join('|');
+
+    // Open fitted to the pins once the widget has a size; read-only views refit when pins change.
+    useEffect(() => {
+        if (!size.width || !size.height) return;
+        if (!view || readOnly) setView(fitView(pins, size.width, size.height));
+    }, [size.width, size.height, readOnly ? pinsKey : '']); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => () => window.clearTimeout(clickTimerRef.current), []);
+
+    const zoom = view?.zoom ?? 2;
+    const centerX = view ? lngToX(view.lng, zoom) : 0;
+    const centerY = view ? latToY(view.lat, zoom) : 0;
+    const left = centerX - size.width / 2;
+    const top = centerY - size.height / 2;
+    const world = worldSize(zoom);
+
+    const pointAt = (clientX, clientY, atZoom = zoom) => {
+        const rect = surfaceRef.current.getBoundingClientRect();
+        const scale = worldSize(atZoom) / world;
+        const x = (left + clientX - rect.left) * scale;
+        const y = (top + clientY - rect.top) * scale;
+        return { lng: xToLng(x, atZoom), lat: yToLat(y, atZoom) };
+    };
+
+    const zoomAround = (nextZoom, clientX, clientY) => {
+        if (!view) return;
+        const target = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
+        if (target === zoom) return;
+        const rect = surfaceRef.current.getBoundingClientRect();
+        const offsetX = clientX === undefined ? size.width / 2 : clientX - rect.left;
+        const offsetY = clientY === undefined ? size.height / 2 : clientY - rect.top;
+        const scale = 2 ** (target - zoom);
+        const anchorX = (left + offsetX) * scale;
+        const anchorY = (top + offsetY) * scale;
+        const nextCenterX = anchorX - offsetX + size.width / 2;
+        const nextCenterY = anchorY - offsetY + size.height / 2;
+        setView({ zoom: target, lng: xToLng(nextCenterX, target), lat: yToLat(nextCenterY, target) });
+    };
+
+    // Ctrl/⌘ + scroll zooms; plain scrolling keeps scrolling the page.
+    useEffect(() => {
+        const element = surfaceRef.current;
+        if (!element) return undefined;
+        const onWheel = (event) => {
+            if (!event.ctrlKey && !event.metaKey) return;
+            event.preventDefault();
+            zoomAround(zoom + (event.deltaY < 0 ? 1 : -1), event.clientX, event.clientY);
+        };
+        element.addEventListener('wheel', onWheel, { passive: false });
+        return () => element.removeEventListener('wheel', onWheel);
+    });
+
+    const addPin = (pin) => {
+        const next = { id: newId('pin'), label: '', ...pin, lat: round6(pin.lat), lng: round6(pin.lng) };
+        set({ pins: [...pins, next] });
+        setSelectedId(next.id);
+    };
+    const updatePin = (id, changes) => set({ pins: pins.map((p) => (p.id === id ? { ...p, ...changes } : p)) });
+    const removePin = (id) => {
+        set({ pins: pins.filter((p) => p.id !== id) });
+        setSelectedId(null);
+    };
+    const focusPin = (pin) => {
+        setSelectedId(pin.id);
+        setView({ lat: pin.lat, lng: pin.lng, zoom: Math.max(zoom, 12) });
+    };
+
+    const handlePointerDown = (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (event.target.closest('button, input, a, .admin-nw-map-popup')) return;
+        event.stopPropagation();
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        dragRef.current = { x: event.clientX, y: event.clientY, centerX, centerY, moved: false };
+    };
+    const handlePointerMove = (event) => {
+        const drag = dragRef.current;
+        if (!drag || !view) return;
+        const dx = event.clientX - drag.x;
+        const dy = event.clientY - drag.y;
+        if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+        drag.moved = true;
+        const nextY = clamp(drag.centerY - dy, 0, world);
+        setView({ zoom, lng: xToLng(drag.centerX - dx, zoom), lat: yToLat(nextY, zoom) });
+    };
+    const handlePointerUp = (event) => {
+        const drag = dragRef.current;
+        dragRef.current = null;
+        if (!drag || drag.moved || !view) return;
+        if (selectedId) {
+            setSelectedId(null);
+            return;
+        }
+        if (readOnly) return;
+        // A single click drops a pin; wait a moment so a double-click can zoom instead.
+        const point = pointAt(event.clientX, event.clientY);
+        window.clearTimeout(clickTimerRef.current);
+        clickTimerRef.current = window.setTimeout(() => addPin(point), 260);
+    };
+    const handleDoubleClick = (event) => {
+        if (event.target.closest('button, input, a, .admin-nw-map-popup')) return;
+        window.clearTimeout(clickTimerRef.current);
+        zoomAround(zoom + 1, event.clientX, event.clientY);
+    };
+
+    const search = async () => {
+        const q = query.trim();
+        if (!q) return;
+        setSearchState('busy');
+        setResults(null);
+        try {
+            const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=${language === 'kn' ? 'kn,en' : 'en'}&q=${encodeURIComponent(q)}`;
+            const response = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error(`Search ${response.status}`);
+            const found = (await response.json()).filter((r) => r && r.lat && r.lon);
+            setResults(found);
+            setSearchState(found.length ? 'idle' : 'empty');
+        } catch (searchError) {
+            setSearchState('failed');
+        }
+    };
+    const chooseResult = (result) => {
+        const lat = Number(result.lat);
+        const lng = Number(result.lon);
+        const label = result.name || String(result.display_name || '').split(',')[0];
+        addPin({ lat, lng, label });
+        setView({ lat, lng, zoom: Math.max(zoom, 13) });
+        setResults(null);
+        setQuery('');
+        setSearchState('idle');
+    };
+
+    // Tiles covering the widget
+    const tiles = [];
+    if (view && size.width && size.height) {
+        const count = 2 ** zoom;
+        for (let tx = Math.floor(left / TILE_SIZE); tx <= Math.floor((left + size.width) / TILE_SIZE); tx += 1) {
+            for (let ty = Math.max(0, Math.floor(top / TILE_SIZE)); ty <= Math.min(count - 1, Math.floor((top + size.height) / TILE_SIZE)); ty += 1) {
+                const wrappedX = ((tx % count) + count) % count;
+                tiles.push(
+                    <img
+                        key={`${zoom}/${tx}/${ty}`}
+                        className="admin-nw-map-tile"
+                        src={TILE_URL(zoom, wrappedX, ty)}
+                        alt=""
+                        crossOrigin="anonymous"
+                        draggable={false}
+                        style={{ left: Math.round(tx * TILE_SIZE - left), top: Math.round(ty * TILE_SIZE - top) }}
+                    />
+                );
+            }
+        }
+    }
+
+    // Where a pin sits on screen, taking the copy of the world nearest the centre.
+    const placePin = (pin) => {
+        let x = lngToX(pin.lng, zoom);
+        while (x - centerX > world / 2) x -= world;
+        while (centerX - x > world / 2) x += world;
+        return { x: x - left, y: latToY(pin.lat, zoom) - top };
+    };
+    const pinName = (pin, index) => String(pin.label || '').trim() || t(detailKey('mapPinNumber'), { n: formatNumber(index + 1) });
+    const coords = (pin) => `${formatNumber(pin.lat.toFixed(4))}, ${formatNumber(pin.lng.toFixed(4))}`;
+    const selectedIndex = pins.findIndex((p) => p.id === selectedId);
+    const selected = selectedIndex >= 0 ? pins[selectedIndex] : null;
+
+    return renderShell({
+        title: renderTitle(t('admin.notesSection.placeholders.map')),
+        actions: readOnly ? null : (
+            // Not a <form>: the note editor around it already is one
+            <div className="admin-nw-map-search" role="search">
+                <input
+                    className="admin-nw-input is-compact"
+                    type="search"
+                    value={query}
+                    placeholder={t(detailKey('mapSearch'))}
+                    aria-label={t(detailKey('mapSearch'))}
+                    onChange={(event) => {
+                        setQuery(event.target.value);
+                        if (searchState !== 'busy') setSearchState('idle');
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                            event.preventDefault();
+                            search();
+                        } else if (event.key === 'Escape') {
+                            setResults(null);
+                            setSearchState('idle');
+                        }
+                    }}
+                />
+                {(results?.length > 0 || searchState !== 'idle') && (
+                    <div className="admin-nw-map-results" role="listbox" aria-label={t(detailKey('mapSearch'))}>
+                        {searchState === 'busy' && <div className="admin-nw-map-result is-note">{t(detailKey('mapSearching'))}</div>}
+                        {searchState === 'empty' && <div className="admin-nw-map-result is-note">{t(detailKey('mapNoResults'))}</div>}
+                        {searchState === 'failed' && <div className="admin-nw-map-result is-note">{t(detailKey('mapSearchFailed'))}</div>}
+                        {(results || []).map((result) => (
+                            <button
+                                type="button"
+                                role="option"
+                                aria-selected="false"
+                                key={result.place_id || `${result.lat},${result.lon}`}
+                                className="admin-nw-map-result"
+                                onClick={() => chooseResult(result)}
+                            >
+                                {result.display_name}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+        ),
+        body: (
+            <div
+                ref={surfaceRef}
+                className={`admin-nw-map${readOnly ? ' is-readonly' : ''}`}
+                data-no-drag=""
+                role="application"
+                aria-label={t(detailKey('mapLabel'), { count: formatNumber(pins.length) })}
+                onPointerDown={handlePointerDown}
+                onPointerMove={handlePointerMove}
+                onPointerUp={handlePointerUp}
+                onPointerCancel={() => {
+                    dragRef.current = null;
+                }}
+                onDoubleClick={handleDoubleClick}
+            >
+                <div className="admin-nw-map-tiles" aria-hidden="true">{tiles}</div>
+                {view &&
+                    pins.map((pin, index) => {
+                        const { x, y } = placePin(pin);
+                        if (x < -30 || y < -10 || x > size.width + 30 || y > size.height + 50) return null;
+                        return (
+                            <button
+                                type="button"
+                                key={pin.id || index}
+                                className={`admin-nw-map-pin${pin.id === selectedId ? ' is-selected' : ''}`}
+                                style={{ left: x, top: y }}
+                                aria-label={pinName(pin, index)}
+                                title={pinName(pin, index)}
+                                onClick={() => setSelectedId(pin.id === selectedId ? null : pin.id)}
+                            >
+                                <span>{formatNumber(index + 1)}</span>
+                            </button>
+                        );
+                    })}
+                {view && selected && (() => {
+                    const { x, y } = placePin(selected);
+                    // Above the pin, or below it when the pin is near the top edge
+                    const below = y < 150;
+                    return (
+                        <div
+                            className={`admin-nw-map-popup${below ? ' is-below' : ''}`}
+                            style={{ left: clamp(x, 110, Math.max(110, size.width - 110)), top: below ? y + 6 : y - 44 }}
+                            onPointerDown={(event) => event.stopPropagation()}
+                        >
+                            {readOnly ? (
+                                <strong>{pinName(selected, selectedIndex)}</strong>
+                            ) : (
+                                <input
+                                    autoFocus
+                                    className="admin-nw-input is-compact"
+                                    value={selected.label || ''}
+                                    placeholder={t(detailKey('mapPinName'))}
+                                    aria-label={t(detailKey('mapPinName'))}
+                                    onChange={(event) => updatePin(selected.id, { label: event.target.value })}
+                                    onKeyDown={(event) => {
+                                        if (event.key === 'Enter' || event.key === 'Escape') {
+                                            event.preventDefault();
+                                            setSelectedId(null);
+                                        }
+                                    }}
+                                />
+                            )}
+                            <span className="admin-nw-map-coords">{coords(selected)}</span>
+                            <span className="admin-nw-map-popup-actions">
+                                <a href={osmLink(selected)} target="_blank" rel="noopener noreferrer">
+                                    {t(detailKey('mapOpen'))} ↗
+                                </a>
+                                {!readOnly && (
+                                    <button type="button" className="admin-nw-btn is-danger" onClick={() => removePin(selected.id)}>
+                                        {t(detailKey('mapRemovePin'))}
+                                    </button>
+                                )}
+                            </span>
+                        </div>
+                    );
+                })()}
+                <div className="admin-nw-map-controls">
+                    {iconButton(t(detailKey('mapZoomIn')), '+', () => zoomAround(zoom + 1), { disabled: zoom >= MAX_ZOOM })}
+                    {iconButton(t(detailKey('mapZoomOut')), '−', () => zoomAround(zoom - 1), { disabled: zoom <= MIN_ZOOM })}
+                    {iconButton(t(detailKey('mapFit')), '⤢', () => setView(fitView(pins, size.width, size.height)))}
+                </div>
+                <a className="admin-nw-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">
+                    {t(detailKey('mapCredit'))}
+                </a>
+                {!readOnly && !pins.length && <span className="admin-nw-map-hint">{t(detailKey('mapHint'))}</span>}
+            </div>
+        ),
+        bodyClassName: 'is-canvas',
+        footer: pins.length ? (
+            <div className="admin-nw-chips admin-nw-map-chips">
+                {pins.map((pin, index) => (
+                    <button
+                        type="button"
+                        key={pin.id || index}
+                        className={`admin-nw-chip${pin.id === selectedId ? ' is-active' : ''}`}
+                        onClick={() => focusPin(pin)}
+                    >
+                        {formatNumber(index + 1)} · {pinName(pin, index)}
+                    </button>
+                ))}
+            </div>
+        ) : null,
+    });
+};

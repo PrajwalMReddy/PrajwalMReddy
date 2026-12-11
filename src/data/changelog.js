@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-11
     {
         date: '2026-12-11',
+        area: 'notes',
+        en: 'Notes: four new widgets. World clock shows the time in any cities you add, how far ahead or behind you they are, and whether it is day or night there. Voice memo records up to five minutes from your microphone and plays it back with a waveform you can click to jump, at 1×, 1.5× or 2×. Sketch is a drawing pad with a pen, a highlighter, an eraser, six theme-matched inks and plain, grid, dotted or lined paper. Map shows OpenStreetMap with numbered pins: click to drop one, or search for a place, and name it. All four work on the dashboard\'s pinned note and in downloaded PDFs, and the clock\'s cities and the map\'s pins are part of the note\'s text for search and connected AI apps. Recordings are kept in their own Voice memos collection (shown under Database & Storage), and one no note uses is removed a day later.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ನಾಲ್ಕು ಹೊಸ ತುಣುಕುಗಳು. ಜಗದ ಗಡಿಯಾರ ನೀವು ಸೇರಿಸುವ ಊರುಗಳ ಹೊತ್ತು, ಅವು ನಿಮಗಿಂತ ಎಶ್ಟು ಮುಂದೆ ಅಥವಾ ಹಿಂದೆ ಇವೆ, ಮತ್ತು ಅಲ್ಲಿ ಹಗಲೋ ರಾತ್ರಿಯೋ ಎಂಬುದನ್ನು ತೋರಿಸುತ್ತದೆ. ದನಿ ಟಿಪ್ಪಣಿ ೫ ನಿಮಿಶಗಳವರೆಗೆ ದನಿಯನ್ನು ಮುದ್ರಿಸುತ್ತದೆ; ಒತ್ತಿ ಬೇಕಾದ ಜಾಗಕ್ಕೆ ಹಾರಬಹುದಾದ ಅಲೆಗೆರೆಯೊಂದಿಗೆ ೧×, ೧.೫× ಅಥವಾ ೨× ವೇಗದಲ್ಲಿ ಕೇಳಬಹುದು. ರೇಕಾಚಿತ್ರ ಒಂದು ಬಿಡಿಸುವ ಹಾಳೆ: ಬರೆಯಲು, ಎದ್ದುತೋರಿಸಲು, ಅಳಿಸಲು ಸಲಕರಣೆಗಳು, ಬಣ್ಣಹೊಂದಿಕೆಯ ಆರು ಮಸಿಗಳು ಮತ್ತು ಸರಳ, ಚೌಕ, ಚುಕ್ಕೆ ಅಥವಾ ಗೆರೆಯ ಹಾಳೆ. ಬೂಪಟ OpenStreetMap ಅನ್ನು ಅಂಕೆಯ ಗುರುತುಗಳೊಂದಿಗೆ ತೋರಿಸುತ್ತದೆ: ಗುರುತು ಹಾಕಲು ಒತ್ತಿ ಅಥವಾ ಜಾಗವನ್ನು ಹುಡುಕಿ, ಮತ್ತು ಹೆಸರಿಡಿ. ನಾಲ್ಕೂ ಹಲಗೆಯ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಮತ್ತು ಇಳಿಸಿಕೊಂಡ ಪಿಡಿಎಫ್‌ಗಳಲ್ಲಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ; ಗಡಿಯಾರದ ಊರುಗಳು ಮತ್ತು ಬೂಪಟದ ಗುರುತುಗಳು ಹುಡುಕಾಟಕ್ಕೂ ಜೋಡಿಸಿದ ತಂತ್ರಾಂಶಗಳಿಗೂ ಟಿಪ್ಪಣಿಯ ಬರಹದಲ್ಲಿ ಸಿಗುತ್ತವೆ. ಮುದ್ರಿಸಿದ ದನಿಗಳು ತಮ್ಮದೇ ದನಿ ಟಿಪ್ಪಣಿಗಳು ಸಂಗ್ರಹದಲ್ಲಿರುತ್ತವೆ (ದತ್ತಸಂಚಯ ಮತ್ತು ಸಂಗ್ರಹಣೆಯಲ್ಲಿ ಕಾಣುತ್ತದೆ); ಯಾವ ಟಿಪ್ಪಣಿಯೂ ಬಳಸದ ದನಿಯನ್ನು ಒಂದು ದಿನದ ಬಳಿಕ ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
         area: 'site',
         en: 'Site: on phones the footer is now two tidy rows: the logo and copyright, then a thin rule, then the light/dark switch and the language picker side by side at either end. The language picker\'s label is still read out by screen readers.',
         kn: 'ಜಾಲತಾಣ: ಪೋನುಗಳಲ್ಲಿ ಪುಟದ ಕೆಳಬಾಗ ಈಗ ಅಚ್ಚುಕಟ್ಟಾದ ಎರಡು ಸಾಲುಗಳು: ಮೊದಲು ಗುರುತು ಮತ್ತು ಹೆಸರು, ಆಮೇಲೆ ತೆಳುವಾದ ಗೆರೆ, ಅದರ ಕೆಳಗೆ ಬೆಳಕು/ಕತ್ತಲೆ ಬದಲಿಸುವ ಗುಂಡಿ ಮತ್ತು ನುಡಿ ಆಯ್ಕೆ ಎರಡು ತುದಿಗಳಲ್ಲಿ ಅಕ್ಕಪಕ್ಕ.',

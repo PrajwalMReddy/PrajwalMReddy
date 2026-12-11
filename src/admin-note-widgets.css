@@ -1526,3 +1526,634 @@ body.dark-mode .admin-note-widget-palette .admin-note-text-tools button.is-activ
         width: auto;
     }
 }
+
+/* ==========================================================================
+   World clock, voice memo, sketch and map
+   ========================================================================== */
+
+/* A body that holds a drawing surface or a map fills the widget and does not scroll. */
+.admin-note-block .admin-nw-body.is-canvas {
+    overflow: hidden;
+}
+
+.admin-note-block .admin-nw-error {
+    color: var(--ui-danger);
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+/* ---------- World clock ---------- */
+
+.admin-note-block .admin-nw-clocks {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.admin-note-block .admin-nw-clock {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--nw-line);
+}
+
+.admin-note-block .admin-nw-clock:last-child {
+    border-bottom: 0;
+}
+
+.admin-note-block .admin-nw-clock-icon {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--nw-field);
+    color: var(--nw-muted);
+}
+
+.admin-note-block .admin-nw-clock.is-day .admin-nw-clock-icon {
+    background: var(--ui-warning-soft, var(--nw-field));
+    color: var(--ui-warning);
+}
+
+.admin-note-block .admin-nw-clock.is-night .admin-nw-clock-icon {
+    background: var(--ui-info-soft, var(--nw-field));
+    color: var(--ui-info);
+}
+
+.admin-note-block .admin-nw-clock-place {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw .admin-nw-clock-city {
+    min-width: 0;
+    color: var(--nw-text);
+    font-size: 0.86rem;
+    font-weight: 650;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw-clock-zone {
+    color: var(--nw-muted);
+    font-size: 0.72rem;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw-clock-time {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.15;
+}
+
+.admin-note-block .admin-nw-clock-time strong {
+    color: var(--nw-text);
+    font-size: 1.05rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw-clock.is-local .admin-nw-clock-time strong {
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-clock-time small {
+    color: var(--nw-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.admin-note-block .admin-nw-clock .admin-nw-item-remove {
+    flex: 0 0 auto;
+}
+
+.admin-note-block .admin-nw-clock:hover .admin-nw-item-remove,
+.admin-note-block .admin-nw-clock:focus-within .admin-nw-item-remove {
+    opacity: 1;
+}
+
+.admin-note-block .admin-nw-clock-add {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw .admin-nw-clock-add .admin-nw-input {
+    width: 100%;
+}
+
+/* ---------- Voice memo ---------- */
+
+.admin-note-block .admin-nw .admin-nw-voice-record {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    align-self: center;
+    margin: 0;
+    padding: 0.55rem 1.2rem;
+    border: 1px dashed var(--nw-line);
+    border-radius: var(--ui-radius-md);
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    cursor: pointer;
+    transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.admin-note-block .admin-nw .admin-nw-voice-record svg {
+    color: var(--ui-danger);
+}
+
+.admin-note-block .admin-nw .admin-nw-voice-record span {
+    font-size: 0.86rem;
+    font-weight: 650;
+}
+
+.admin-note-block .admin-nw .admin-nw-voice-record small {
+    color: var(--nw-muted);
+    font-size: 0.72rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-voice-record:hover {
+    border-style: solid;
+    border-color: var(--ui-danger);
+    background: color-mix(in srgb, var(--ui-danger) 6%, transparent);
+}
+
+.admin-note-block .admin-nw .admin-nw-voice-record:focus-visible,
+.admin-note-block .admin-nw .admin-nw-voice-play:focus-visible,
+.admin-note-block .admin-nw .admin-nw-voice-wave:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--nw-focus);
+}
+
+.admin-note-block .admin-nw-voice-live {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw-voice-dot {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--ui-danger);
+    animation: admin-nw-voice-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes admin-nw-voice-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-note-block .admin-nw-voice-dot { animation: none; }
+}
+
+.admin-note-block .admin-nw-voice-elapsed {
+    flex: 0 0 auto;
+    color: var(--nw-text);
+    font-size: 0.82rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-note-block .admin-nw-voice-meter,
+.admin-note-block .admin-nw-voice-wave {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    height: 34px;
+}
+
+.admin-note-block .admin-nw-voice-meter span,
+.admin-note-block .admin-nw-voice-wave span {
+    flex: 1 1 0;
+    min-width: 1px;
+    max-width: 5px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--nw-muted) 45%, transparent);
+}
+
+.admin-note-block .admin-nw-voice-meter span {
+    background: var(--ui-danger);
+    transition: height 0.08s linear;
+}
+
+.admin-note-block .admin-nw-voice-wave {
+    cursor: pointer;
+    border-radius: var(--ui-radius-sm);
+}
+
+.admin-note-block .admin-nw-voice-wave span.is-played {
+    background: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-voice-player {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw .admin-nw-voice-play {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin: 0;
+    padding: 0 0 0 2px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--nw-accent);
+    color: var(--nw-on-accent);
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw .admin-nw-voice-play.is-playing {
+    padding-left: 0;
+}
+
+.admin-note-block .admin-nw .admin-nw-voice-play:disabled {
+    opacity: 0.55;
+    cursor: progress;
+}
+
+.admin-note-block .admin-nw-voice-time {
+    flex: 0 0 auto;
+    color: var(--nw-muted);
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw.is-recording {
+    --nw-accent: var(--ui-danger);
+}
+
+/* ---------- Sketch ---------- */
+
+.admin-note-block .admin-nw-sketch {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    border: 1px solid var(--nw-line);
+    border-radius: var(--ui-radius);
+    background: var(--nw-surface);
+    overflow: hidden;
+    touch-action: none;
+    cursor: crosshair;
+}
+
+.admin-note-block .admin-nw-sketch.is-eraser {
+    cursor: cell;
+}
+
+.admin-note-block .admin-nw-sketch.is-readonly {
+    border-color: transparent;
+    background: transparent;
+    cursor: default;
+    touch-action: auto;
+}
+
+.admin-note-block .admin-nw-sketch svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.admin-note-block .admin-nw-sketch-hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--nw-faint);
+    font-size: 0.8rem;
+    pointer-events: none;
+}
+
+.admin-note-block .admin-nw-sketch-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-tool.is-active {
+    border-color: var(--nw-accent);
+    background: color-mix(in srgb, var(--nw-accent) 12%, var(--nw-surface));
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-tool-sep {
+    width: 1px;
+    height: 18px;
+    margin: 0 0.15rem;
+    background: var(--nw-line);
+}
+
+.admin-note-block .admin-nw .admin-nw-swatch {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--nw-surface);
+    border-radius: 50%;
+    background: var(--swatch);
+    box-shadow: 0 0 0 1px var(--nw-line);
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw .admin-nw-swatch.is-active {
+    box-shadow: 0 0 0 2px var(--nw-text);
+}
+
+.admin-note-block .admin-nw .admin-nw-swatch:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--nw-text), 0 0 0 5px var(--nw-focus);
+}
+
+.admin-note-block .admin-nw-width-dot {
+    display: block;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* ---------- Map ---------- */
+
+.admin-note-block .admin-nw-map {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    border: 1px solid var(--nw-line);
+    border-radius: var(--ui-radius);
+    background: var(--nw-field);
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+}
+
+.admin-note-block .admin-nw-map:active {
+    cursor: grabbing;
+}
+
+.admin-note-block .admin-nw-map-tiles {
+    position: absolute;
+    inset: 0;
+}
+
+.admin-note-block .admin-nw-map-tile {
+    position: absolute;
+    width: 256px;
+    height: 256px;
+    max-width: none;
+    pointer-events: none;
+}
+
+/* Map tiles are light; in dark mode they are inverted so the map does not glare. */
+body.dark-mode .admin-note-block .admin-nw-map-tiles {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9);
+}
+
+.admin-note-block .admin-nw .admin-nw-map-pin {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 2px solid var(--ui-surface);
+    border-radius: 50% 50% 50% 0;
+    background: var(--nw-accent);
+    color: var(--nw-on-accent);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    /* The pointed corner, turned to face down, sits on the pinned spot. */
+    transform: translate(-50%, calc(-50% - 18px)) rotate(-45deg);
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw .admin-nw-map-pin span {
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 1;
+    transform: rotate(45deg);
+}
+
+.admin-note-block .admin-nw .admin-nw-map-pin.is-selected {
+    z-index: 3;
+    background: var(--ui-danger);
+    color: var(--ui-on-fill);
+}
+
+.admin-note-block .admin-nw .admin-nw-map-pin:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--nw-focus);
+}
+
+.admin-note-block .admin-nw-map-popup {
+    position: absolute;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    width: 210px;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--nw-line);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+    color: var(--nw-text);
+    box-shadow: var(--ui-shadow-hover);
+    transform: translate(-50%, -100%);
+    cursor: default;
+}
+
+.admin-note-block .admin-nw-map-popup.is-below {
+    transform: translate(-50%, 0);
+}
+
+.admin-note-block .admin-nw-map-popup strong {
+    font-size: 0.84rem;
+}
+
+.admin-note-block .admin-nw-map-coords {
+    color: var(--nw-muted);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-note-block .admin-nw-map-popup-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    font-size: 0.76rem;
+}
+
+.admin-note-block .admin-nw-map-popup-actions a {
+    color: var(--ui-accent-text);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-note-block .admin-nw-map-popup-actions a:hover {
+    text-decoration: underline;
+}
+
+.admin-note-block .admin-nw-map-controls {
+    position: absolute;
+    top: 0.45rem;
+    left: 0.45rem;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-map-controls .admin-nw-icon-btn {
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow);
+}
+
+.admin-note-block .admin-nw-map-credit {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    padding: 0.05rem 0.35rem;
+    border-top-left-radius: var(--ui-radius-sm);
+    background: color-mix(in srgb, var(--ui-surface) 85%, transparent);
+    color: var(--nw-muted);
+    font-size: 0.64rem;
+    text-decoration: none;
+}
+
+.admin-note-block .admin-nw-map-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 0.6rem;
+    z-index: 3;
+    max-width: calc(100% - 2rem);
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--ui-radius-pill);
+    background: color-mix(in srgb, var(--ui-surface) 92%, transparent);
+    color: var(--nw-text);
+    font-size: 0.74rem;
+    text-align: center;
+    box-shadow: var(--ui-shadow);
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.admin-note-block .admin-nw-map-search {
+    position: relative;
+    margin: 0;
+}
+
+.admin-note-block .admin-nw .admin-nw-map-search .admin-nw-input {
+    width: 11rem;
+    max-width: 100%;
+}
+
+.admin-note-block .admin-nw-map-results {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    width: 17rem;
+    max-width: 70vw;
+    padding: 0.25rem;
+    border: 1px solid var(--nw-line);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-hover);
+}
+
+.admin-note-block .admin-nw .admin-nw-map-result {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0.35rem 0.45rem;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    text-align: left;
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw .admin-nw-map-result:hover,
+.admin-note-block .admin-nw .admin-nw-map-result:focus-visible {
+    outline: none;
+    background: var(--nw-field);
+}
+
+.admin-note-block .admin-nw .admin-nw-map-result.is-note {
+    color: var(--nw-muted);
+    cursor: default;
+}
+
+.admin-note-block .admin-nw-map-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.admin-note-block .admin-nw .admin-nw-map-chips .admin-nw-chip {
+    flex: 0 0 auto;
+    margin: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 0.74rem;
+    cursor: pointer;
+}
+
+/* The search results may spill below a short map widget. */
+.admin-note-block-map .admin-nw-head,
+.admin-note-block-map .admin-nw {
+    overflow: visible;
+}
+
+/* On paper, controls that only work on screen are left out. */
+.admin-note-print-host .admin-nw-map-controls,
+.admin-note-print-host .admin-nw-type-voice .admin-nw-foot button,
+.admin-note-print-host .admin-nw-type-voice .admin-nw-voice-play {
+    display: none;
+}

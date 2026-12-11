@@ -105,7 +105,7 @@ const findSafeBreaks = (root) => {
 // Heights where a page may end inside a tall widget: between lines of text, never through a
 // line, picture, chart or equation. Used when ending the page between widgets would leave
 // much of it blank.
-const UNSPLITTABLE = 'img, svg, canvas, hr, input, select, textarea, .katex, .admin-nw-countdown, .admin-nw-progress, .admin-nw-flashcard, .admin-nw-habit, .admin-nw-stars';
+const UNSPLITTABLE = 'img, svg, canvas, hr, input, select, textarea, .katex, .admin-nw-countdown, .admin-nw-progress, .admin-nw-flashcard, .admin-nw-habit, .admin-nw-stars, .admin-nw-map, .admin-nw-clock, .admin-nw-voice-player';
 const findSoftBreaks = (root) => {
     const top = root.getBoundingClientRect().top;
     const spans = [];
@@ -173,6 +173,9 @@ const NotePdfExport = ({ note, notes, onDone }) => {
         const run = async () => {
             const root = rootRef.current;
             if (!root) return;
+            // Widgets that size themselves after layout (map tiles, sketch colours) draw a
+            // frame later; let them, so their pictures are in place before waiting on them.
+            await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
             await waitForAssets(root);
             const [{ jsPDF }, { default: html2canvas }] = await Promise.all([
                 import(/* webpackChunkName: "pdf" */ 'jspdf'),

@@ -159,6 +159,7 @@ export const adminUi = {
                 collectionNames: {
                     todos: 'Tasks',
                     notes: 'Notes',
+                    note_media: 'Voice memos',
                     recurring_reminders: 'Reminders',
                     notification_reads: 'Read notifications',
                     expenses: 'Expenses',
@@ -537,6 +538,7 @@ export const adminUi = {
                 collectionNames: {
                     todos: 'ಕೆಲಸಗಳು',
                     notes: 'ಟಿಪ್ಪಣಿಗಳು',
+                    note_media: 'ದನಿ ಟಿಪ್ಪಣಿಗಳು',
                     recurring_reminders: 'ನೆನಪುಗಳು',
                     notification_reads: 'ಓದಿದ ಸೂಚನೆಗಳು',
                     expenses: 'ಕರ್ಚುಗಳು',

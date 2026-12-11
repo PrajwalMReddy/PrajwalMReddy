@@ -617,9 +617,13 @@ const NotesAdmin = () => {
         'link',
         'note_link',
         'image',
+        'sketch',
+        'voice',
+        'map',
         'chart',
         'date',
         'countdown',
+        'world_clock',
         'timeline',
         'status',
         'progress',
@@ -1479,7 +1483,7 @@ const NotesAdmin = () => {
             event.target.closest(
                 // Anything a widget lets you click, type into or select stays clickable: a drag would
                 // capture the pointer and swallow the click (e.g. flipping a flashcard).
-                'a, input, textarea, select, button, label, [role="button"], [role="textbox"], [contenteditable="true"], [tabindex]:not(.admin-note-block), .admin-note-image-display, .admin-note-text-editor, .admin-note-block-resize'
+                'a, input, textarea, select, button, label, [role="button"], [role="textbox"], [contenteditable="true"], [tabindex]:not(.admin-note-block), .admin-note-image-display, .admin-note-text-editor, .admin-note-block-resize, [data-no-drag]'
             )
         ) {
             return;

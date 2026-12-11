@@ -21,6 +21,7 @@ import {
     STATUS_LABEL_KEYS,
     stripHtml,
 } from './noteUtils';
+import { MapWidget, SketchWidget, VoiceMemoWidget, WorldClockWidget } from './NoteMediaWidgets';
 
 export const CalloutIcon = ({ type = 'info', size = 15, className = '' }) => {
     switch (type) {
@@ -333,6 +334,14 @@ export const isWidgetEmpty = (block) => {
             return !hasText(block.label) && !Number(block.counterValue);
         case 'rating':
             return !hasText(block.label) && !Number(block.rating);
+        case 'world_clock':
+            return !(block.clocks || []).some((clock) => clock && hasText(clock.zone));
+        case 'voice':
+            return !hasText(block.mediaId);
+        case 'sketch':
+            return !(block.strokes || []).some((stroke) => Array.isArray(stroke?.p) && stroke.p.length >= 2);
+        case 'map':
+            return !(block.pins || []).some((pin) => pin && Number.isFinite(Number(pin.lat)) && Number.isFinite(Number(pin.lng)));
         default:
             return !hasText(block.text) && !hasText(block.label);
     }
@@ -429,7 +438,7 @@ export const NoteBlock = ({
     saveTextSelection,
     readOnly = false,
 }) => {
-    const { t, formatNumber, formatDate, formatTime } = useContent();
+    const { t, formatNumber, formatDate, formatTime, language } = useContent();
     const localTimerRef = React.useRef(null);
     const clickTimerRef = linkClickTimerRef || localTimerRef;
     // Read-only views (the pinned-note dashboard) flip and page flashcards locally, without saving.
@@ -1903,7 +1912,30 @@ export const NoteBlock = ({
             bodyClassName: 'is-scroll',
         });
 
+    // The world clock, voice memo, sketch and map keep their own state, so they are components
+    // that draw themselves with the same shell and controls as the widgets above.
+    const kit = {
+        block,
+        set,
+        readOnly,
+        t,
+        formatNumber,
+        formatDate,
+        formatTime,
+        language,
+        renderShell,
+        renderTitle,
+        iconButton,
+        emptyHint,
+        currentTime,
+        noteId: selectedId,
+    };
+
     const renderers = {
+        world_clock: () => <WorldClockWidget kit={kit} />,
+        voice: () => <VoiceMemoWidget kit={kit} />,
+        sketch: () => <SketchWidget kit={kit} />,
+        map: () => <MapWidget kit={kit} />,
         divider: () => <hr />,
         counter: renderCounter,
         picker: renderPicker,

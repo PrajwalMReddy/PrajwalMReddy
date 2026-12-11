@@ -66,6 +66,8 @@ export const adminMessages = {
             export: {
                 optionCount: '{count} options',
                 habitDaysThisMonth: '{count} days completed this month',
+                voiceMemo: '{duration} voice memo',
+                sketchStrokes: 'sketch of {count} strokes',
             },
             placeholders: { divider: '', note_link: '' },
             textSizes: { p: 'Body text', h6: 'Heading 6', h5: 'Heading 5', h4: 'Heading 4', h3: 'Heading 3', h2: 'Heading 2', h1: 'Heading 1' },
@@ -160,6 +162,8 @@ export const adminMessages = {
             export: {
                 optionCount: '{count} ಆಯ್ಕೆಗಳು',
                 habitDaysThisMonth: 'ಈ ತಿಂಗಳು {count} ದಿನ ಮುಗಿದಿದೆ',
+                voiceMemo: '{duration} ದನಿ ಟಿಪ್ಪಣಿ',
+                sketchStrokes: '{count} ಗೆರೆಗಳ ರೇಕಾಚಿತ್ರ',
             },
             placeholders: { divider: '', note_link: '' },
             textSizes: { p: 'ಮುಕ್ಯ ಬರಹ', h6: 'ತಲೆಬರಹ ೬', h5: 'ತಲೆಬರಹ ೫', h4: 'ತಲೆಬರಹ ೪', h3: 'ತಲೆಬರಹ ೩', h2: 'ತಲೆಬರಹ ೨', h1: 'ತಲೆಬರಹ ೧' },

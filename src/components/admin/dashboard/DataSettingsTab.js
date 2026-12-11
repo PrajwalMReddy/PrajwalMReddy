@@ -15,6 +15,7 @@ import { notify, showAlert } from '../../../utils/adminDialog';
 const KNOWN_COLLECTIONS = {
     todos: 'tasks',
     notes: 'notes',
+    note_media: 'notes',
     recurring_reminders: 'reminders',
     notification_reads: 'reminders',
     expenses: 'budget',
