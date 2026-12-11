@@ -1063,20 +1063,43 @@ body.dark-mode #app-root .footer-logo {
     justify-content: flex-start;
 }
 
+/* Phones: logo and copyright on one line, then a rule, then the theme switch and the
+   language picker side by side at either end. */
 @media (max-width: 768px) {
     #app-root .footer-div {
         grid-template-columns: auto 1fr;
         justify-items: start;
+        align-items: center;
+        gap: 0.9rem 0.75rem;
         text-align: left;
     }
 
     #app-root #footer-third {
         grid-column: 1 / -1;
-        justify-self: start;
+        justify-self: stretch;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--g-line);
     }
 
     #app-root #settings-grid {
-        align-items: flex-start;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    #app-root .settings-item {
+        align-items: center;
+    }
+
+    /* The picker shows the language already; the label stays for screen readers */
+    #app-root .settings-item .settings-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
     }
 }
 

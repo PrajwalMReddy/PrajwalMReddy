@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-11
     {
         date: '2026-12-11',
+        area: 'site',
+        en: 'Site: on phones the footer is now two tidy rows: the logo and copyright, then a thin rule, then the light/dark switch and the language picker side by side at either end. The language picker\'s label is still read out by screen readers.',
+        kn: 'ಜಾಲತಾಣ: ಪೋನುಗಳಲ್ಲಿ ಪುಟದ ಕೆಳಬಾಗ ಈಗ ಅಚ್ಚುಕಟ್ಟಾದ ಎರಡು ಸಾಲುಗಳು: ಮೊದಲು ಗುರುತು ಮತ್ತು ಹೆಸರು, ಆಮೇಲೆ ತೆಳುವಾದ ಗೆರೆ, ಅದರ ಕೆಳಗೆ ಬೆಳಕು/ಕತ್ತಲೆ ಬದಲಿಸುವ ಗುಂಡಿ ಮತ್ತು ನುಡಿ ಆಯ್ಕೆ ಎರಡು ತುದಿಗಳಲ್ಲಿ ಅಕ್ಕಪಕ್ಕ.',
+    },
+    {
+        date: '2026-12-11',
         area: 'notes',
         en: 'Notes: downloaded PDFs no longer leave most of a page blank before a tall widget. A page still ends between widgets when that keeps it mostly full; otherwise a long widget carries on to the next page, split between two lines of text and never through a line, picture or chart.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಇಳಿಸಿಕೊಂಡ ಪಿಡಿಎಫ್‌ಗಳಲ್ಲಿ ಎತ್ತರದ ತುಣುಕಿನ ಮೊದಲು ಪುಟದ ಹೆಚ್ಚಿನ ಬಾಗ ಇನ್ನು ಖಾಲಿ ಉಳಿಯುವುದಿಲ್ಲ. ಪುಟ ಹೆಚ್ಚುಕಡಿಮೆ ತುಂಬಿದ್ದರೆ ಅದು ತುಣುಕುಗಳ ನಡುವೆಯೇ ಮುಗಿಯುತ್ತದೆ; ಇಲ್ಲದಿದ್ದರೆ ಉದ್ದದ ತುಣುಕು ಮುಂದಿನ ಪುಟಕ್ಕೆ ಮುಂದುವರಿಯುತ್ತದೆ, ಎರಡು ಸಾಲುಗಳ ನಡುವೆ ಒಡೆದು; ಯಾವುದೇ ಸಾಲು, ಚಿತ್ರ ಅಥವಾ ನಕ್ಶೆಯ ಮದ್ಯದಲ್ಲಿ ಅಲ್ಲ.',
