@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes expressions: minutes and seconds where widgets keep time: a countdown\'s minutes and seconds left (they update every second), a voice memo\'s length in seconds and minutes, and the hour and minute now on each world clock. A link\'s text and address and an image\'s address and caption can now come from expressions, and expressions can read them.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಸಮಯ ಇಡುವ ತುಣುಕುಗಳಲ್ಲಿ ನಿಮಿಶ ಮತ್ತು ಸೆಕೆಂಡುಗಳು: ಹಿನ್ನೆಣಿಕೆಯಲ್ಲಿ ಉಳಿದ ನಿಮಿಶ ಮತ್ತು ಸೆಕೆಂಡುಗಳು (ಪ್ರತಿ ಸೆಕೆಂಡಿಗೂ ಬದಲಾಗುತ್ತವೆ), ದನಿ ಟಿಪ್ಪಣಿಯ ಉದ್ದ ಸೆಕೆಂಡು ಮತ್ತು ನಿಮಿಶಗಳಲ್ಲಿ, ಮತ್ತು ಪ್ರತಿ ಜಗದ ಗಡಿಯಾರದಲ್ಲಿ ಈಗಿನ ಗಂಟೆ ಮತ್ತು ನಿಮಿಶ. ಕೊಂಡಿಯ ಬರಹ ಮತ್ತು ವಿಳಾಸ, ಚಿತ್ರದ ವಿಳಾಸ ಮತ್ತು ಅಡಿಬರಹ ಈಗ ಸೂತ್ರಗಳಿಂದ ಬರಬಹುದು, ಮತ್ತು ಸೂತ್ರಗಳು ಅವನ್ನು ಓದಬಹುದು.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
+        en: 'Notes charts: redrawn to match the other widgets: theme colours in light and dark mode, readable at any widget size, and the data form opens from the ✎ button (or a double-click) instead of always showing. New sideways bar and area charts; up to 24 values; negative values; a tidy scale; a dashed target line; a pie with its total and a legend; total and average under the chart; each value shows on hover. Labels and the target take expressions too, and expressions read {Chart}.labels, .total and .target. Markdown and PDF exports draw the same chart.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ನಕ್ಶೆಗಳು: ಉಳಿದ ತುಣುಕುಗಳಂತೆ ಕಾಣುವಂತೆ ಹೊಸದಾಗಿ ಬಿಡಿಸಲಾಗಿದೆ: ಬೆಳಕು ಮತ್ತು ಕತ್ತಲೆ ಎರಡರಲ್ಲೂ ತಾಣದ ಬಣ್ಣಗಳು, ತುಣುಕು ಯಾವ ಗಾತ್ರದಲ್ಲಿದ್ದರೂ ಓದಲು ಆಗುವ ಬರಹ, ಮತ್ತು ಬೆಲೆಗಳ ನಮೂನೆ ಯಾವಾಗಲೂ ಕಾಣುವ ಬದಲು ✎ ಗುಂಡಿಯಿಂದ (ಅಥವಾ ಎರಡು ಸಲ ಒತ್ತಿದರೆ) ತೆರೆಯುತ್ತದೆ. ಹೊಸದಾಗಿ ಅಡ್ಡ ಸ್ತಂಬ ಮತ್ತು ತುಂಬಿದ ಗೆರೆ ನಕ್ಶೆಗಳು; ೨೪ರ ವರೆಗೆ ಬೆಲೆಗಳು; ಕಳೆ ಬೆಲೆಗಳು; ಅಚ್ಚುಕಟ್ಟಾದ ಅಳತೆ; ಚುಕ್ಕಿ ಗೆರೆಯ ಗುರಿ; ಒಟ್ಟು ಮತ್ತು ಹೆಸರುಪಟ್ಟಿಯೊಂದಿಗೆ ವೃತ್ತ; ನಕ್ಶೆಯ ಕೆಳಗೆ ಒಟ್ಟು ಮತ್ತು ಸರಾಸರಿ; ಸ್ತಂಬ ಅಥವಾ ಚುಕ್ಕಿಯ ಮೇಲೆ ಸುಳಿದಾಡಿದರೆ ಅದರ ಬೆಲೆ ಕಾಣುತ್ತದೆ. ಹೆಸರುಗಳು ಮತ್ತು ಗುರಿಗೂ ಸೂತ್ರಗಳನ್ನು ಬಳಸಬಹುದು, ಮತ್ತು ಸೂತ್ರಗಳು {Chart}.labels, .total ಮತ್ತು .target ಅನ್ನು ಓದುತ್ತವೆ. ಹೊರತೆಗೆದ Markdown ಮತ್ತು PDF ಕಡತಗಳಲ್ಲೂ ಇದೇ ನಕ್ಶೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes tables: a linked cell keeps the table\'s normal background instead of a tint.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ಕೊಂಡಿ ಹಾಕಿದ ಚೌಕಕ್ಕೆ ಈಗ ಬೇರೆ ಬಣ್ಣವಿಲ್ಲ; ಉಳಿದ ಚೌಕಗಳಂತೆಯೇ ಕಾಣುತ್ತದೆ.',
     },

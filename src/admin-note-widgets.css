@@ -981,36 +981,257 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
 }
 
 /* ---------- Chart ---------- */
+/* The chart itself (.nchart) is shared with the Markdown and PDF exports, so it is not scoped to
+   the widget. Its colours are the theme's: one series takes the widget's accent, and a pie's
+   slices take the theme's named colours in turn. */
 
-.admin-note-block .admin-nw-chart {
+.nchart {
+    --nchart-color: var(--ui-accent-text);
+    --nchart-bg: var(--ui-surface);
+    width: 100%;
+    height: 100%;
+    color: var(--ui-text-muted);
+}
+
+.nchart-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    overflow: visible;
+    font-family: inherit;
+    font-size: 10px;
+}
+
+.nchart-svg text {
+    fill: var(--ui-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.nchart-grid {
+    stroke: var(--ui-border);
+    stroke-width: 0.6;
+}
+
+.nchart-axis {
+    stroke: var(--ui-border-strong);
+    stroke-width: 0.9;
+}
+
+.nchart-bar {
+    fill: var(--nchart-color);
+}
+
+.nchart-line {
+    fill: none;
+    stroke: var(--nchart-color);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.nchart-area {
+    fill: color-mix(in srgb, var(--nchart-color) 18%, transparent);
+}
+
+.nchart-dot {
+    fill: var(--ui-surface);
+    stroke: var(--nchart-color);
+    stroke-width: 1.6;
+}
+
+.nchart-mark:hover .nchart-bar,
+.nchart-mark:hover .nchart-slice {
+    opacity: 0.82;
+}
+
+.nchart-mark:hover .nchart-dot {
+    fill: var(--nchart-color);
+}
+
+.nchart-svg .nchart-value {
+    fill: var(--ui-text);
+    font-weight: 650;
+    paint-order: stroke;
+    stroke: var(--nchart-bg);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
+
+.nchart-svg .nchart-axis-title {
+    font-weight: 650;
+    letter-spacing: 0.03em;
+}
+
+.nchart-target {
+    stroke: var(--ui-warning);
+    stroke-width: 1.2;
+    stroke-dasharray: 4 3;
+}
+
+/* An outline in the background colour keeps the label readable where it crosses a bar. */
+.nchart-svg .nchart-target-text {
+    fill: var(--ui-warning);
+    font-weight: 650;
+    paint-order: stroke;
+    stroke: var(--nchart-bg);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+}
+
+.nchart-pie-wrap {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex: 1 1 auto;
+    gap: 0.75rem;
+    width: 100%;
+    height: 100%;
     min-height: 0;
+}
+
+.nchart-svg.nchart-pie {
+    flex: 0 1 auto;
+    width: auto;
+    height: 100%;
+    max-width: 55%;
+    aspect-ratio: 1;
+}
+
+.nchart-svg .nchart-pie-total {
+    fill: var(--ui-text);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.nchart-svg .nchart-pie-caption {
+    font-size: 8px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.nchart-s0 { fill: var(--nchart-color); background: var(--nchart-color); }
+.nchart-s1 { fill: var(--ui-info); background: var(--ui-info); }
+.nchart-s2 { fill: var(--ui-warning); background: var(--ui-warning); }
+.nchart-s3 { fill: var(--ui-violet); background: var(--ui-violet); }
+.nchart-s4 { fill: var(--ui-danger); background: var(--ui-danger); }
+.nchart-s5 { fill: var(--ui-success); background: var(--ui-success); }
+.nchart-s6 { fill: color-mix(in srgb, var(--ui-info) 50%, var(--ui-surface)); background: color-mix(in srgb, var(--ui-info) 50%, var(--ui-surface)); }
+.nchart-s7 { fill: color-mix(in srgb, var(--ui-warning) 50%, var(--ui-surface)); background: color-mix(in srgb, var(--ui-warning) 50%, var(--ui-surface)); }
+
+.nchart-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.74rem;
+}
+
+.nchart-legend-item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.nchart-swatch {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 2px;
+}
+
+.nchart-legend-label {
+    overflow: hidden;
+    color: var(--ui-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nchart-legend-value {
+    color: var(--ui-text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.admin-note-block .nchart {
+    --nchart-color: var(--nw-accent);
+    --nchart-bg: var(--nw-surface);
 }
 
 .admin-note-block .admin-nw-chart {
     position: relative;
+    flex: 1 1 auto;
+    align-self: stretch;
+    width: 100%;
     min-height: 80px;
 }
 
-.admin-note-block .admin-nw-chart .admin-note-chart-plot {
+/* Drawn over the box, so the drawing never changes the size it is measured from. */
+.admin-note-block .admin-nw-chart-draw {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
-    max-height: none;
-    margin: 0;
 }
 
-.admin-note-block .admin-nw-chart .admin-note-chart-pie {
-    width: auto;
-    height: 100%;
-    max-height: 180px;
-    min-height: 90px;
-    aspect-ratio: 1;
-    margin: 0 auto;
+.admin-note-block .admin-nw-chart.is-pie {
+    container-type: size;
+}
+
+/* In a tall, narrow widget a pie's legend goes under it. */
+@container (max-aspect-ratio: 4 / 5) {
+    .admin-note-block .nchart-pie-wrap {
+        flex-direction: column;
+    }
+
+    .admin-note-block .nchart-svg.nchart-pie {
+        width: 100%;
+        max-width: none;
+        height: auto;
+        max-height: 62%;
+    }
+}
+
+/* The data form: one row per value, label then number. */
+.admin-note-block .admin-nw-chart-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+}
+
+.admin-note-block .admin-nw-chart-rows {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 1.4rem;
+    align-items: center;
+    gap: 0.3rem 0.4rem;
+}
+
+.admin-note-block .admin-nw-chart-rows .admin-nw-input.is-number {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.admin-note-block .admin-nw-chart-rows .admin-nw-input.is-invalid {
+    border-color: var(--ui-danger);
+}
+
+.admin-note-block .admin-nw-chart-rows .admin-nw-item-remove {
+    opacity: 1;
+}
+
+.admin-note-block .admin-nw-chart-linked {
+    overflow: hidden;
+    min-height: 1.9rem;
+    padding: 0 0.5rem;
+    line-height: 1.9rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw-chart-add {
+    align-self: flex-start;
 }
 
 /* ---------- Equation ---------- */

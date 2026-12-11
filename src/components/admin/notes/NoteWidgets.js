@@ -23,6 +23,7 @@ import {
 } from './noteUtils';
 import { MapWidget, SketchWidget, VoiceMemoWidget, WorldClockWidget } from './NoteMediaWidgets';
 import NoteLinkEditor, { LinkGlyph, WarnGlyph, flashSources, linkErrorText } from './NoteLinkEditor';
+import { CHART_MAX_POINTS, chartHtml, chartPoints, chartStyle, chartSummary, splitChartList } from './noteChart';
 import { cellAddress, getInputSpec, linkFieldLabel, listInputs, parseCellAddress, resolveNoteLinks, tableCellInput, tableRows, toDisplayExpression } from './noteLinks';
 
 export const CalloutIcon = ({ type = 'info', size = 15, className = '' }) => {
@@ -125,151 +126,6 @@ export const renderEquation = (value) =>
         throwOnError: false,
     });
 
-export const renderChart = (block, t = (k, f) => f) => {
-    const values = String(block.chartValues || '')
-        .split(',')
-        .map((value) => Math.max(0, Number(value.trim()) || 0))
-        .slice(0, 8);
-    const labels = String(block.chartLabels || '')
-        .split(',')
-        .map((label) => label.trim())
-        .slice(0, values.length);
-    const max = Math.max(...values, 1);
-
-    if (block.chartStyle === 'pie') {
-        const total = Math.max(
-            values.reduce((sum, value) => sum + value, 0),
-            1
-        );
-        let cursor = 0;
-        const segments = values.map((value, index) => {
-            const start = cursor;
-            cursor += (value / total) * 360;
-            return `${['#6fa47d', '#6f8eaa', '#c08b36', '#9a789f'][index % 4]} ${start}deg ${cursor}deg`;
-        });
-        return (
-            <div
-                className="admin-note-chart-pie"
-                style={{ background: `conic-gradient(${segments.join(', ')})` }}
-                aria-label={t('admin.ui.noteWidgets.pieChartPreview')}
-            />
-        );
-    }
-
-    if (block.chartStyle === 'line') {
-        const points = values
-            .map(
-                (value, index) =>
-                    `${values.length === 1 ? 50 : 12 + (index / (values.length - 1)) * 84},${
-                        86 - (value / max) * 70
-                    }`
-            )
-            .join(' ');
-        return (
-            <svg
-                className="admin-note-chart-plot"
-                viewBox="0 0 110 110"
-                role="img"
-                aria-label={`${block.label || t('admin.notesSection.widgetsDetail.line')} ${t('admin.notesSection.blockTypes.chart')}`}
-            >
-                <line x1="12" y1="10" x2="12" y2="86" />
-                <line x1="12" y1="86" x2="98" y2="86" />
-                {[0, 0.5, 1].map((tick) => (
-                    <text key={tick} x="9" y={88 - tick * 70} textAnchor="end">
-                        {Math.round(max * tick)}
-                    </text>
-                ))}
-                <polyline
-                    points={points}
-                    fill="none"
-                    stroke="#5d8f70"
-                    strokeWidth="3"
-                    vectorEffect="non-scaling-stroke"
-                />
-                {values.map((value, index) => (
-                    <text
-                        key={index}
-                        x={values.length === 1 ? 50 : 12 + (index / (values.length - 1)) * 84}
-                        y="98"
-                        textAnchor="middle"
-                    >
-                        {labels[index] || index + 1}
-                    </text>
-                ))}
-                <text className="admin-note-chart-axis-label" x="55" y="108" textAnchor="middle">
-                    {block.chartXAxis || t('admin.notesSection.widgetsDetail.category')}
-                </text>
-                <text
-                    className="admin-note-chart-axis-label"
-                    x="2"
-                    y="48"
-                    textAnchor="middle"
-                    transform="rotate(-90 2 48)"
-                >
-                    {block.chartYAxis || t('admin.notesSection.widgetsDetail.value')}
-                </text>
-            </svg>
-        );
-    }
-
-    return (
-        <svg
-            className="admin-note-chart-plot"
-            viewBox="0 0 110 110"
-            role="img"
-            aria-label={`${block.label || t('admin.notesSection.widgetsDetail.bar')} ${t('admin.notesSection.blockTypes.chart')}`}
-        >
-            <line x1="12" y1="10" x2="12" y2="86" />
-            <line x1="12" y1="86" x2="98" y2="86" />
-            {[0, 0.5, 1].map((tick) => (
-                <text key={tick} x="9" y={88 - tick * 70} textAnchor="end">
-                    {Math.round(max * tick)}
-                </text>
-            ))}
-            {values.map((value, index) => {
-                const x = 14 + index * (84 / Math.max(values.length, 1));
-                const height = (value / max) * 70;
-                return (
-                    <g key={index}>
-                        <rect
-                            x={x}
-                            y={86 - height}
-                            width={Math.max(3, 58 / Math.max(values.length, 1))}
-                            height={height}
-                            rx="1"
-                        />
-                        <text x={x + 2} y={82 - height} textAnchor="middle">
-                            {value}
-                        </text>
-                        <text x={x + 2} y="98" textAnchor="middle">
-                            {labels[index] || index + 1}
-                        </text>
-                    </g>
-                );
-            })}
-            <text className="admin-note-chart-axis-label" x="55" y="108" textAnchor="middle">
-                {block.chartXAxis || t('admin.notesSection.widgetsDetail.category')}
-            </text>
-            <text
-                className="admin-note-chart-axis-label"
-                x="2"
-                y="48"
-                textAnchor="middle"
-                transform="rotate(-90 2 48)"
-            >
-                {block.chartYAxis || t('admin.notesSection.widgetsDetail.value')}
-            </text>
-        </svg>
-    );
-};
-
-
-const parseChartValues = (block) =>
-    String(block.chartValues ?? '')
-        .split(',')
-        .map((value) => value.trim())
-        .filter((value) => value !== '' && !Number.isNaN(Number(value)));
-
 // Checklist items: the `todos` array, or (for older notes) one item per line of `text`.
 export const getTodoItems = (block) => {
     if (Array.isArray(block.todos)) return block.todos;
@@ -321,7 +177,7 @@ export const isWidgetEmpty = (block) => {
         case 'countdown':
             return !hasText(block.dateTime);
         case 'chart':
-            return parseChartValues(block).length === 0;
+            return chartPoints(block).length === 0;
         case 'picker':
             return !hasText(block.pickerChoice) && !hasText(block.pickerOptions);
         case 'flashcards':
@@ -523,9 +379,28 @@ export const NoteBlock = ({
     const [localCard, setLocalCard] = React.useState({ index: 0, flipped: false });
     // Widgets with an edit form (link, image, note link, flashcards, equation) go back to their
     // resting view as soon as the user clicks anywhere outside the widget, focused or not.
+    // A chart's data form is open in this widget only, so its state lives here.
+    const [editingChart, setEditingChart] = React.useState(false);
+    // A chart is drawn at the size of its box, in pixels, so its text keeps one size however big
+    // the widget is. (clientWidth ignores the canvas zoom, which scales the drawing as a whole.)
+    const [chartSize, setChartSize] = React.useState(null);
+    const chartObserver = React.useRef(null);
+    const chartBoxRef = React.useCallback((node) => {
+        chartObserver.current?.disconnect();
+        chartObserver.current = null;
+        if (!node || typeof ResizeObserver === 'undefined') return;
+        const measure = () => {
+            const width = node.clientWidth;
+            const height = node.clientHeight;
+            setChartSize((cur) => (cur && Math.abs(cur.width - width) < 1 && Math.abs(cur.height - height) < 1 ? cur : { width, height }));
+        };
+        chartObserver.current = new ResizeObserver(measure);
+        chartObserver.current.observe(node);
+        measure();
+    }, []);
     const isEditingHere =
         !readOnly &&
-        [editingLinkId, editingImageId, editingNoteLinkId, editingFlashcardId, editingEquationId].includes(block.id);
+        (editingChart || [editingLinkId, editingImageId, editingNoteLinkId, editingFlashcardId, editingEquationId].includes(block.id));
     React.useEffect(() => {
         if (!isEditingHere) return undefined;
         const closeIfOutside = (event) => {
@@ -536,6 +411,7 @@ export const NoteBlock = ({
             setEditingNoteLinkId((cur) => (cur === block.id ? null : cur));
             setEditingFlashcardId((cur) => (cur === block.id ? null : cur));
             setEditingEquationId((cur) => (cur === block.id ? null : cur));
+            setEditingChart(false);
         };
         document.addEventListener('pointerdown', closeIfOutside);
         return () => document.removeEventListener('pointerdown', closeIfOutside);
@@ -997,19 +873,25 @@ export const NoteBlock = ({
                     }}
                 >
                     <div className="admin-nw-body admin-nw-stack">
-                        <input
-                            autoFocus={editingLinkId === block.id}
-                            className="admin-nw-input"
-                            value={block.label || ''}
-                            placeholder={blockPlaceholder}
-                            aria-label={blockPlaceholder}
-                            onChange={(event) => {
-                                setEditingLinkId(block.id);
-                                set({ label: event.target.value });
-                            }}
-                            onKeyDown={closeOnKeys(() => setEditingLinkId(null))}
-                        />
-                        <input
+                        {renderLinkable(
+                            'text',
+                            <input
+                                autoFocus={editingLinkId === block.id}
+                                className="admin-nw-input"
+                                value={block.label || ''}
+                                placeholder={blockPlaceholder}
+                                aria-label={blockPlaceholder}
+                                onChange={(event) => {
+                                    setEditingLinkId(block.id);
+                                    set({ label: event.target.value });
+                                }}
+                                onKeyDown={closeOnKeys(() => setEditingLinkId(null))}
+                            />,
+                            <span className="admin-nw-linked-value">{block.label}</span>
+                        )}
+                        {renderLinkable(
+                            'url',
+                            <input
                             className="admin-nw-input"
                             type="url"
                             value={block.url || ''}
@@ -1020,7 +902,9 @@ export const NoteBlock = ({
                                 set({ url: event.target.value });
                             }}
                             onKeyDown={closeOnKeys(() => setEditingLinkId(null))}
-                        />
+                        />,
+                            <span className="admin-nw-linked-value">{block.url}</span>
+                        )}
                     </div>
                 </div>
             );
@@ -1539,56 +1423,192 @@ export const NoteBlock = ({
     };
 
     const renderChartWidget = () => {
-        const hasValues = parseChartValues(block).length > 0;
-        const chartField = (field, captionKey, ariaKey, placeholder) => {
-            const control = (
-                <input
-                    className="admin-nw-input"
-                    value={block[field] ?? ''}
-                    placeholder={placeholder}
-                    aria-label={t(ariaKey)}
-                    onChange={(event) => set({ [field]: event.target.value })}
-                />
+        const style = chartStyle(block);
+        const points = chartPoints(block);
+        const summary = chartSummary(points);
+        const valuesLink = linkOf('values');
+        const labelsLink = linkOf('labels');
+        const caption = (key) => t(`admin.notesSection.widgetsDetail.${key}`);
+        const styleName = caption(style);
+        const html = chartHtml(block, {
+            fmt: (n) => formatNumber(n),
+            size: chartSize,
+            labels: { total: caption('total'), target: caption('target'), aria: `${block.label || styleName} · ${t('admin.notesSection.blockTypes.chart')}` },
+        });
+        // An empty chart opens straight to its form, like an empty image.
+        const editing = !readOnly && (editingChart || (!points.length && !valuesLink));
+        const closeChartEditor = closeOnKeys(() => setEditingChart(false));
+        const linkError = valuesLink?.error || labelsLink?.error;
+
+        const typeSelect = readOnly ? null : (
+            <select
+                className={`admin-nw-select${editing ? '' : ' admin-nw-hover-only'}`}
+                value={style}
+                aria-label={t('admin.ui.noteWidgets.chartType')}
+                onChange={(event) => set({ chartStyle: event.target.value })}
+            >
+                {['bar', 'hbar', 'line', 'area', 'pie'].map((name) => (
+                    <option key={name} value={name}>
+                        {caption(name)}
+                    </option>
+                ))}
+            </select>
+        );
+
+        if (editing) {
+            // Rows are written to the stored widget, so a linked column's computed values are never saved.
+            const stored = noteBlocks?.find((b) => b.id === block.id) || block;
+            const values = splitChartList(valuesLink ? block.chartValues : stored.chartValues);
+            const labels = splitChartList(labelsLink ? block.chartLabels : stored.chartLabels);
+            const count = Math.max(values.length, labels.length, 1);
+            const pad = (list) => Array.from({ length: count }, (_, i) => list[i] ?? '');
+            const rowValues = pad(values);
+            const rowLabels = pad(labels);
+            const write = (nextLabels, nextValues) =>
+                set({
+                    ...(labelsLink ? {} : { chartLabels: nextLabels.join(', ') }),
+                    ...(valuesLink ? {} : { chartValues: nextValues.join(', ') }),
+                });
+            const noCommas = (text) => text.replace(/,/g, '');
+            const editRow = (index, label, value) => {
+                const nextLabels = [...rowLabels];
+                const nextValues = [...rowValues];
+                if (label !== null) nextLabels[index] = noCommas(label);
+                if (value !== null) nextValues[index] = noCommas(value).trim();
+                write(nextLabels, nextValues);
+            };
+            const removeRow = (index) => write(rowLabels.filter((_, i) => i !== index), rowValues.filter((_, i) => i !== index));
+            const addRow = () => write([...rowLabels, ''], [...rowValues, '']);
+            const linkedCell = (link, text) => (
+                <span className={`admin-nw-linked admin-nw-chart-linked${link.error ? ' is-error' : ''}`} title={linkTip(link)}>
+                    {text}
+                </span>
             );
-            return (
-                <label className="admin-nw-field">
-                    <span>{t(captionKey)}</span>
-                    {field === 'chartValues'
-                        ? renderLinkable('values', control, <span className="admin-nw-linked-value">{block.chartValues}</span>)
-                        : control}
+            const field = (key, labelKey, value, placeholder, onChange, inputMode) => (
+                <label className="admin-nw-field" key={key}>
+                    <span>{t(labelKey)}</span>
+                    <input
+                        className="admin-nw-input"
+                        value={value ?? ''}
+                        placeholder={placeholder}
+                        inputMode={inputMode}
+                        onChange={(event) => onChange(event.target.value)}
+                        onKeyDown={closeChartEditor}
+                    />
                 </label>
             );
-        };
+            return renderShell({
+                title: renderTitle(blockPlaceholder),
+                actions: (
+                    <>
+                        {typeSelect}
+                        {iconButton(t('admin.notesSection.widgetsDetail.doneEditing'), '✓', () => setEditingChart(false))}
+                    </>
+                ),
+                className: 'is-editing',
+                bodyClassName: 'is-scroll',
+                body: (
+                    <div className="admin-nw-chart-editor">
+                        <div className="admin-nw-chart-rows" role="group" aria-label={t('admin.ui.noteWidgets.chartValues')}>
+                            <span className="admin-nw-caption">{caption('categories')}</span>
+                            <span className="admin-nw-caption">{caption('values')}</span>
+                            <span />
+                            {rowLabels.map((label, index) => (
+                                <React.Fragment key={index}>
+                                    {labelsLink ? (
+                                        linkedCell(labelsLink, label)
+                                    ) : (
+                                        <input
+                                            className="admin-nw-input"
+                                            value={label}
+                                            placeholder={formatNumber(index + 1)}
+                                            aria-label={`${caption('categories')} ${formatNumber(index + 1)}`}
+                                            onChange={(event) => editRow(index, event.target.value, null)}
+                                            onKeyDown={closeChartEditor}
+                                        />
+                                    )}
+                                    {valuesLink ? (
+                                        linkedCell(valuesLink, rowValues[index])
+                                    ) : (
+                                        <input
+                                            className={`admin-nw-input is-number${rowValues[index] !== '' && !Number.isFinite(Number(rowValues[index])) ? ' is-invalid' : ''}`}
+                                            value={rowValues[index]}
+                                            inputMode="decimal"
+                                            placeholder="0"
+                                            aria-label={`${caption('values')} ${formatNumber(index + 1)}`}
+                                            onChange={(event) => editRow(index, null, event.target.value)}
+                                            onKeyDown={closeChartEditor}
+                                        />
+                                    )}
+                                    {labelsLink && valuesLink ? (
+                                        <span />
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            className="admin-nw-item-remove"
+                                            aria-label={`${caption('removePoint')} ${formatNumber(index + 1)}`}
+                                            title={caption('removePoint')}
+                                            disabled={count <= 1}
+                                            onClick={() => removeRow(index)}
+                                        >
+                                            ×
+                                        </button>
+                                    )}
+                                </React.Fragment>
+                            ))}
+                        </div>
+                        {!(labelsLink && valuesLink) && (
+                            <button type="button" className="admin-nw-btn admin-nw-chart-add" onClick={addRow} disabled={count >= CHART_MAX_POINTS}>
+                                + {caption('addPoint')}
+                            </button>
+                        )}
+                        {style !== 'pie' && (
+                            <div className="admin-nw-field-grid">
+                                {field('x', 'admin.notesSection.widgetsDetail.xAxis', block.chartXAxis, caption('category'), (v) => set({ chartXAxis: v }))}
+                                {field('y', 'admin.notesSection.widgetsDetail.yAxis', block.chartYAxis, caption('value'), (v) => set({ chartYAxis: v }))}
+                                {linkOf('target') ? (
+                                    <label className="admin-nw-field">
+                                        <span>{caption('target')}</span>
+                                        {renderLinkable('target', null, <span className="admin-nw-linked-value">{formatNumber(block.chartTarget)}</span>)}
+                                    </label>
+                                ) : (
+                                    field('target', 'admin.notesSection.widgetsDetail.target', block.chartTarget, '—', (v) => set({ chartTarget: noCommas(v).trim() }), 'decimal')
+                                )}
+                            </div>
+                        )}
+                    </div>
+                ),
+            });
+        }
+
+        const meta =
+            summary && style !== 'pie' ? (
+                <span className="admin-nw-meta">
+                    {caption('total')} {formatNumber(Math.round(summary.total * 100) / 100)} · {caption('average')} {formatNumber(Math.round(summary.average * 100) / 100)}
+                </span>
+            ) : null;
         return renderShell({
             title: renderTitle(blockPlaceholder),
             actions: readOnly ? null : (
-                <select
-                    className="admin-nw-select"
-                    value={block.chartStyle || 'bar'}
-                    aria-label={t('admin.ui.noteWidgets.chartType')}
-                    onChange={(event) => set({ chartStyle: event.target.value })}
-                >
-                    <option value="bar">{t('admin.notesSection.widgetsDetail.bar')}</option>
-                    <option value="line">{t('admin.notesSection.widgetsDetail.line')}</option>
-                    <option value="pie">{t('admin.notesSection.widgetsDetail.pie')}</option>
-                </select>
+                <>
+                    {typeSelect}
+                    {iconButton(t('admin.actions.edit'), '✎', () => setEditingChart(true), { className: 'admin-nw-hover-only' })}
+                </>
             ),
-            body: hasValues ? (
-                <div className="admin-nw-chart">{renderChart(block, t)}</div>
+            body: linkError ? (
+                <span className="admin-nw-linked is-error" title={linkTip(valuesLink?.error ? valuesLink : labelsLink)}>
+                    <WarnGlyph />
+                    <span>{linkErrorText(t, linkError)}</span>
+                </span>
+            ) : html ? (
+                <div className={`admin-nw-chart is-${style}`} ref={chartBoxRef} onDoubleClick={readOnly ? undefined : () => setEditingChart(true)}>
+                    <div className="admin-nw-chart-draw" dangerouslySetInnerHTML={{ __html: html }} />
+                </div>
             ) : (
                 emptyHint(t('admin.notesSection.widgetsDetail.chartNeedsValues'))
             ),
             bodyClassName: 'is-centered',
-            footer: readOnly ? null : (
-                <div className="admin-nw-field-grid">
-                    {chartField('chartValues', 'admin.notesSection.widgetsDetail.values', 'admin.ui.noteWidgets.chartValues', '25, 50, 35, 70')}
-                    {chartField('chartLabels', 'admin.notesSection.widgetsDetail.categories', 'admin.ui.noteWidgets.chartCategoryLabels', 'A, B, C, D')}
-                    {block.chartStyle !== 'pie' &&
-                        chartField('chartXAxis', 'admin.notesSection.widgetsDetail.xAxis', 'admin.ui.noteWidgets.xAxisLabel', t('admin.notesSection.widgetsDetail.category'))}
-                    {block.chartStyle !== 'pie' &&
-                        chartField('chartYAxis', 'admin.notesSection.widgetsDetail.yAxis', 'admin.ui.noteWidgets.yAxisLabel', t('admin.notesSection.widgetsDetail.value'))}
-                </div>
-            ),
+            footer: meta,
         });
     };
 
@@ -1801,7 +1821,9 @@ export const NoteBlock = ({
                     <div className="admin-nw-body admin-nw-stack is-centered">
                         <label className="admin-nw-field">
                             <span>{t('admin.notesSection.widgetsDetail.imageUrl')}</span>
-                            <input
+                            {renderLinkable(
+                                'url',
+                                <input
                                 autoFocus={editingImageId === block.id}
                                 className="admin-nw-input"
                                 type="url"
@@ -1814,18 +1836,24 @@ export const NoteBlock = ({
                                     set({ url: event.target.value });
                                 }}
                                 onKeyDown={closeImageEditor}
-                            />
+                            />,
+                                <span className="admin-nw-linked-value">{block.url}</span>
+                            )}
                         </label>
                         <label className="admin-nw-field">
                             <span>{t('admin.notesSection.widgetsDetail.caption')}</span>
-                            <input
+                            {renderLinkable(
+                                'caption',
+                                <input
                                 className="admin-nw-input"
                                 value={block.alt || ''}
                                 placeholder={t('admin.notesSection.widgetsDetail.caption')}
                                 aria-label={t('admin.ui.noteWidgets.imageLabel')}
                                 onChange={(event) => set({ alt: event.target.value })}
                                 onKeyDown={closeImageEditor}
-                            />
+                            />,
+                                <span className="admin-nw-linked-value">{block.alt}</span>
+                            )}
                         </label>
                     </div>
                 </div>

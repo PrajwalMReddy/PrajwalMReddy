@@ -11,8 +11,11 @@
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
 import { dateText, evaluate, isError, makeError, parseDateText, typeOf } from './noteExpressions.js';
+import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 
-const HOUR_MS = 60 * 60 * 1000;
+const SECOND_MS = 1000;
+const MINUTE_MS = 60 * SECOND_MS;
+const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
 const dayKey = (date) =>
@@ -46,12 +49,41 @@ const todoItems = (block) => {
 
 const ratingStars = (value) => Math.max(0, Math.min(5, Math.round(Number(value) || 0)));
 
-const chartValues = (block) =>
-    String(block.chartValues ?? '')
-        .split(',')
-        .map((value) => value.trim())
-        .filter((value) => value !== '' && !Number.isNaN(Number(value)))
-        .map(Number);
+// The values and labels drawn: a chart's points, value N with label N.
+const chartValues = (block) => chartPoints(block).map((p) => p.value);
+const chartLabels = (block) => chartPoints(block).map((p) => p.label);
+const chartNumber = (n) => String(Math.round(n * 1e6) / 1e6);
+// Time left until a countdown's date and time, in whole units (negative once it has passed), or
+// null when no date is set.
+const countdownLeft = (block, now, unit) => {
+    const target = block.dateTime ? new Date(block.dateTime).getTime() : NaN;
+    return Number.isNaN(target) ? null : Math.floor((target - now) / unit);
+};
+
+// A voice memo's length in seconds, or null before anything is recorded.
+const voiceSeconds = (block) => {
+    const seconds = Number(block.duration);
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+};
+
+// The time now on each of a world clock's clocks, in the order shown: [{ hour, minute }].
+const clockTimes = (block, now) =>
+    (Array.isArray(block.clocks) ? block.clocks : [])
+        .map((clock) => {
+            try {
+                const parts = new Intl.DateTimeFormat('en-US', { timeZone: clock?.zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+                const get = (type) => Number(parts.find((part) => part.type === type)?.value);
+                return clock?.zone ? { hour: get('hour') % 24, minute: get('minute') } : null;
+            } catch (error) {
+                return null;
+            }
+        })
+        .filter(Boolean);
+
+const trimmedText = (value) => String(value ?? '').trim() || null;
+
+// A label as a chart stores it: text, with commas (which separate labels) turned to spaces.
+const chartLabelText = (item) => (typeof item === 'number' ? chartNumber(item) : String(item)).replace(/,/g, ' ').trim();
 
 // The day of a stored date ("2026-12-25", or a countdown's "2026-12-25T09:00"), or null when unset
 // or unreadable. Expressions see only the day.
@@ -136,22 +168,42 @@ export const WIDGET_OUTPUTS = {
             type: 'number',
             description: 'Whole days left until the date; negative once it has passed. No value until a date is set.',
             input: 'date',
-            get: (block, { now }) => {
-                const target = block.dateTime ? new Date(block.dateTime).getTime() : NaN;
-                if (Number.isNaN(target)) return null;
-                return Math.floor((target - now) / DAY_MS);
-            },
+            get: (block, { now }) => countdownLeft(block, now, DAY_MS),
         },
         hours: {
             type: 'number',
             description: 'Whole hours left until the date and time; negative once it has passed. No value until a date is set.',
             input: 'date',
-            get: (block, { now }) => {
-                const target = block.dateTime ? new Date(block.dateTime).getTime() : NaN;
-                if (Number.isNaN(target)) return null;
-                return Math.floor((target - now) / HOUR_MS);
-            },
+            get: (block, { now }) => countdownLeft(block, now, HOUR_MS),
         },
+        minutes: {
+            type: 'number',
+            description: 'Whole minutes left until the date and time; negative once it has passed. No value until a date is set.',
+            input: 'date',
+            get: (block, { now }) => countdownLeft(block, now, MINUTE_MS),
+        },
+        seconds: {
+            type: 'number',
+            description: 'Whole seconds left until the date and time; negative once it has passed. No value until a date is set.',
+            input: 'date',
+            get: (block, { now }) => countdownLeft(block, now, SECOND_MS),
+        },
+    },
+    world_clock: {
+        hours: { type: 'list', description: 'The hour now (0–23) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.hour) },
+        minutes: { type: 'list', description: 'The minute now (0–59) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.minute) },
+    },
+    voice: {
+        seconds: { type: 'number', description: 'The recording\'s length in whole seconds. No value until something is recorded.', get: (block) => (voiceSeconds(block) === null ? null : Math.round(voiceSeconds(block))) },
+        minutes: { type: 'number', description: 'The recording\'s length in minutes (1.5 is a minute and a half). No value until something is recorded.', get: (block) => (voiceSeconds(block) === null ? null : Math.round((voiceSeconds(block) / 60) * 100) / 100) },
+    },
+    link: {
+        text: { type: 'text', description: 'The link\'s text. No value when it has none.', input: 'text', get: (block) => trimmedText(block.label) },
+        url: { type: 'text', description: 'The address linked to. No value until one is set.', input: 'url', get: (block) => trimmedText(block.url) },
+    },
+    image: {
+        url: { type: 'text', description: 'The image\'s address. No value until one is set.', input: 'url', get: (block) => trimmedText(block.url) },
+        caption: { type: 'text', description: 'The image\'s caption. No value when it has none.', input: 'caption', get: (block) => trimmedText(block.alt) },
     },
     counter: {
         value: { type: 'number', description: 'The count shown.', input: 'value', get: (block) => Number(block.counterValue) || 0 },
@@ -166,7 +218,10 @@ export const WIDGET_OUTPUTS = {
         state: { type: 'text', description: 'The status: "Not started", "In progress", "Blocked" or "Done".', input: 'state', get: (block) => statusOf(block) },
     },
     chart: {
-        values: { type: 'list', description: 'The chart\'s values as a list of numbers.', input: 'values', get: (block) => chartValues(block) },
+        values: { type: 'list', description: `The values drawn, as a list of numbers (at most ${CHART_MAX_POINTS}).`, input: 'values', get: (block) => chartValues(block) },
+        labels: { type: 'list', description: 'The label of each value drawn, as a list of text (an unlabelled value gives "").', input: 'labels', get: (block) => chartLabels(block) },
+        total: { type: 'number', description: 'The sum of the values drawn.', input: 'values', get: (block) => chartValues(block).reduce((sum, n) => sum + n, 0) },
+        target: { type: 'number', description: 'The target line\'s value. No value until a target is set.', input: 'target', get: (block) => chartTarget(block) },
     },
     picker: {
         choice: { type: 'text', description: 'The option last picked. No value until one is picked.', get: (block) => String(block.pickerChoice ?? '').trim() || null },
@@ -236,6 +291,34 @@ const matchOption = (options, value) => {
 };
 
 export const LINKABLE_INPUTS = {
+    link: {
+        text: {
+            accepts: 'text',
+            description: 'The link\'s text: any text.',
+            read: (block) => trimmedText(block.label),
+            apply: (value) => ({ label: value }),
+        },
+        url: {
+            accepts: 'text',
+            description: 'The address linked to: text such as "https://example.com" (an address without https:// gets it).',
+            read: (block) => trimmedText(block.url),
+            apply: (value) => ({ url: value.trim() }),
+        },
+    },
+    image: {
+        url: {
+            accepts: 'text',
+            description: 'The image\'s address: text such as "https://example.com/photo.jpg".',
+            read: (block) => trimmedText(block.url),
+            apply: (value) => ({ url: value.trim() }),
+        },
+        caption: {
+            accepts: 'text',
+            description: 'The image\'s caption: any text.',
+            read: (block) => trimmedText(block.alt),
+            apply: (value) => ({ alt: value }),
+        },
+    },
     date: {
         date: {
             accepts: 'date',
@@ -279,10 +362,24 @@ export const LINKABLE_INPUTS = {
     chart: {
         values: {
             accepts: 'list',
-            description: 'The chart\'s values: a list of numbers (the first 8 are drawn; negatives draw as 0).',
+            description: `The chart's values: a list of numbers, value N going with label N (the first ${CHART_MAX_POINTS} are drawn).`,
             read: (block) => chartValues(block),
-            apply: (value) => ({ chartValues: value.map((n) => String(Math.round(n * 1e6) / 1e6)).join(', ') }),
+            apply: (value) => ({ chartValues: value.map(chartNumber).join(', ') }),
             check: (value) => value.every((item) => typeof item === 'number'),
+        },
+        labels: {
+            accepts: 'list',
+            itemType: 'text',
+            description: 'The chart\'s labels: a list of text or numbers, label N going with value N. Commas in a label become spaces.',
+            read: (block) => chartLabels(block),
+            apply: (value) => ({ chartLabels: value.map(chartLabelText).join(', ') }),
+            check: (value) => value.every((item) => typeof item === 'number' || typeof item === 'string'),
+        },
+        target: {
+            accepts: 'number',
+            description: 'A target drawn as a dashed line across a bar, line or area chart.',
+            read: (block) => chartTarget(block),
+            apply: (value) => ({ chartTarget: chartNumber(value) }),
         },
     },
     status: {
@@ -421,7 +518,7 @@ export const linkFieldLabel = (t, input) =>
         ? t('admin.notesSection.links.cellField', { address: input })
         : t(`admin.notesSection.links.inputs.${input}`);
 
-const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', date: 'date' };
+const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', date: 'date' };
 const acceptsValue = (spec, value) => (spec.accepts === 'cell' ? ['number', 'text'].includes(typeOf(value)) : typeOf(value) === ACCEPTS_TYPE[spec.accepts]);
 
 /* ---------- references ---------- */
@@ -498,7 +595,7 @@ const createNoteResolver = (blocks, now) => {
         else if (!acceptsValue(spec, value)) {
             result = { expression, error: makeError('typeMismatch', { start: 0, end: expression.length }, { expected: ACCEPTS_TYPE[spec.accepts] || 'number', found: typeOf(value) }) };
         } else if (spec.check && !spec.check(value)) {
-            result = { expression, error: makeError(spec.accepts === 'list' ? 'typeMismatch' : 'invalidValue', { start: 0, end: expression.length }, { expected: 'number', value }) };
+            result = { expression, error: makeError(spec.accepts === 'list' ? 'typeMismatch' : 'invalidValue', { start: 0, end: expression.length }, { expected: spec.itemType || 'number', value }) };
         } else result = { expression, value };
         state.set(key, result);
         results[block.id] = { ...(results[block.id] || {}), [input]: result };

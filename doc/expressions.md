@@ -180,11 +180,24 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Countdown | `date` | date | The day counted down to. No value until a date is set. |
 | Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
+| Countdown | `minutes` | number | Whole minutes left until the date and time; negative once it has passed. No value until a date is set. |
+| Countdown | `seconds` | number | Whole seconds left until the date and time; negative once it has passed. No value until a date is set. |
+| World clock | `hours` | list | The hour now (0–23) on each clock, in the order shown. |
+| World clock | `minutes` | list | The minute now (0–59) on each clock, in the order shown. |
+| Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
+| Voice memo | `minutes` | number | The recording's length in minutes (1.5 is a minute and a half). No value until something is recorded. |
+| Link | `text` | text | The link's text. No value when it has none. |
+| Link | `url` | text | The address linked to. No value until one is set. |
+| Image | `url` | text | The image's address. No value until one is set. |
+| Image | `caption` | text | The image's caption. No value when it has none. |
 | Counter | `value` | number | The count shown. |
 | Progress bar | `percent` | number | The bar's percentage, 0–100. |
 | Rating | `stars` | number | Stars given, 0–5. |
 | Status | `state` | text | The status: "Not started", "In progress", "Blocked" or "Done". |
-| Chart | `values` | list | The chart's values as a list of numbers. |
+| Chart | `values` | list | The values drawn, as a list of numbers (at most 24). |
+| Chart | `labels` | list | The label of each value drawn, as a list of text (an unlabelled value gives ""). |
+| Chart | `total` | number | The sum of the values drawn. |
+| Chart | `target` | number | The target line's value. No value until a target is set. |
 | Picker | `choice` | text | The option last picked. No value until one is picked. |
 | Picker | `options` | list | The options, as a list of text. |
 | Flashcards | `cards` | number | Cards in the deck. |
@@ -221,9 +234,15 @@ column. A linked cell's value is what the cell gives, and a column includes its 
 | Progress bar | `percent` | number | The bar's percentage, rounded to a whole number and kept between 0 and 100. |
 | Counter | `value` | number | The count shown, rounded to 2 decimal places. While linked, the + and − buttons are hidden. |
 | Rating | `stars` | number | Stars given, rounded to a whole number and kept between 0 and 5. |
-| Chart | `values` | list | The chart's values: a list of numbers (the first 8 are drawn; negatives draw as 0). |
+| Chart | `values` | list | The chart's values: a list of numbers, value N going with label N (the first 24 are drawn). |
+| Chart | `labels` | list | The chart's labels: a list of text or numbers, label N going with value N. Commas in a label become spaces. |
+| Chart | `target` | number | A target drawn as a dashed line across a bar, line or area chart. |
 | Status | `state` | option | One of "Not started", "In progress", "Blocked", "Done" (case does not matter). |
 | Table | *cell address* | cell | Any body cell, by its address (B2 is column B, row 2; row 1 is the header row): a number or text. While linked, the cell shows the computed value and can't be typed in. |
+| Link | `text` | text | The link's text: any text. |
+| Link | `url` | text | The address linked to: text such as "https://example.com" (an address without https:// gets it). |
+| Image | `url` | text | The image's address: text such as "https://example.com/photo.jpg". |
+| Image | `caption` | text | The image's caption: any text. |
 | Every widget with a colour | `color` | option | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
 
 An expression for an *option* field must give text that is one of the options; anything else

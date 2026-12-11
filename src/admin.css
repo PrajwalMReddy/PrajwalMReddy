@@ -4738,6 +4738,11 @@ body.dark-mode .admin-note-block-todo {
     font-family: inherit;
 }
 
+/* A pie and its legend get a fixed height; bar, line and area charts keep their shape. */
+.admin-markdown-chart-container .nchart-pie-wrap {
+    height: 170px;
+}
+
 .admin-markdown-chart-title {
     margin-bottom: 0.75rem;
     font-size: 0.98rem;

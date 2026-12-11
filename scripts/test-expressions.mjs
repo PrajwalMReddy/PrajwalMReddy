@@ -116,6 +116,10 @@ const WIDGET_NAMES = {
     Flashcards: 'flashcards',
     Date: 'date',
     Timeline: 'timeline',
+    'World clock': 'world_clock',
+    'Voice memo': 'voice',
+    Link: 'link',
+    Image: 'image',
     'Every widget with a colour': '*',
 };
 
@@ -393,6 +397,51 @@ check('a cell takes a number or text only', listCell.results.t.C2.error?.code ==
 check('outside the table is not a cell', evaluateInNote(grid({}), '{T}.Z1', { now: NOW }).error?.code === 'unknownOutput');
 check('an empty cell has no value', evaluateInNote(grid({}), '{T}.C3', { now: NOW }).error?.code === 'noValue');
 check('a header named like an address is the column', evaluateInNote([{ id: 'h', type: 'table', label: 'H', rows: [['B2', 'x'], ['4', '5']] }], '{H}.B2', { now: NOW }).value?.[0] === 4);
+
+/* ---------- 6. charts, time widgets, links and images ---------- */
+
+const chartNote = (links, extra = {}) => [{ id: 'c', type: 'chart', label: 'C', chartValues: '10, 30, x, 20', chartLabels: 'Jan, Feb, Bad, Mar', ...extra, links }];
+const inChart = (expr, extra) => evaluateInNote(chartNote(undefined, extra), expr, { now: NOW });
+check('chart labels go with the values drawn', JSON.stringify(inChart('{C}.labels').value) === '["Jan","Feb","Mar"]');
+check('chart total sums the values drawn', inChart('{C}.total').value === 60);
+check('chart target has no value until set', inChart('{C}.target').error?.code === 'noValue');
+check('chart target reads the stored target', inChart('{C}.target', { chartTarget: '25' }).value === 25);
+const linkedChart = resolveNoteLinks(chartNote({ labels: '["A, B", 2, "C"]', target: '{C}.total / 3' }), { now: NOW });
+check('chart labels take text and numbers, commas become spaces', linkedChart.blocks[0].chartLabels === 'A  B, 2, C');
+check('a chart target can follow its own values', linkedChart.blocks[0].chartTarget === '20');
+check('chart labels refuse a list of lists', resolveNoteLinks(chartNote({ labels: '[[1]]' }), { now: NOW }).results.c.labels.error?.code === 'typeMismatch');
+
+const soon = new Date(NOW + 90 * 60 * 1000 + 30 * 1000);
+const pad2 = (n) => String(n).padStart(2, '0');
+const local = `${soon.getFullYear()}-${pad2(soon.getMonth() + 1)}-${pad2(soon.getDate())}T${pad2(soon.getHours())}:${pad2(soon.getMinutes())}`;
+const cd = [{ id: 'd', type: 'countdown', label: 'D', dateTime: local }];
+const left = (out) => evaluateInNote(cd, `{D}.${out}`, { now: NOW }).value;
+check('countdown minutes left', left('minutes') === Math.floor((new Date(local).getTime() - NOW) / 60000));
+check('countdown seconds left', left('seconds') === Math.floor((new Date(local).getTime() - NOW) / 1000));
+check('countdown seconds have no value without a date', evaluateInNote([{ id: 'd', type: 'countdown', label: 'D' }], '{D}.seconds', { now: NOW }).error?.code === 'noValue');
+
+const voice = (duration) => [{ id: 'v', type: 'voice', label: 'V', duration }];
+check('voice seconds', evaluateInNote(voice(89.6), '{V}.seconds', { now: NOW }).value === 90);
+check('voice minutes', evaluateInNote(voice(90), '{V}.minutes', { now: NOW }).value === 1.5);
+check('voice has no length before recording', evaluateInNote(voice(0), '{V}.minutes', { now: NOW }).error?.code === 'noValue');
+
+const clocks = [{ id: 'w', type: 'world_clock', label: 'W', clocks: [{ zone: 'UTC' }, { zone: 'Asia/Kolkata' }, { zone: 'Not/AZone' }] }];
+const utc = new Date(NOW);
+check('world clock hours, one per readable clock', JSON.stringify(evaluateInNote(clocks, '{W}.hours', { now: NOW }).value) === JSON.stringify([utc.getUTCHours(), (utc.getUTCHours() + (utc.getUTCMinutes() + 30 >= 60 ? 6 : 5)) % 24]));
+check('world clock minutes', evaluateInNote(clocks, '{W}.minutes', { now: NOW }).value[1] === (utc.getUTCMinutes() + 30) % 60);
+
+const web = resolveNoteLinks(
+    [
+        { id: 'p', type: 'picker', label: 'P', pickerOptions: 'docs\nblog', pickerChoice: 'docs' },
+        { id: 'l', type: 'link', label: 'L', url: 'old.example', links: { url: 'concat("https://example.com/", {P}.choice)', text: 'upper({P}.choice)' } },
+        { id: 'i', type: 'image', label: 'I', links: { url: 'concat({L}.url, ".png")', caption: 'concat("A ", {P}.choice)' } },
+    ],
+    { now: NOW }
+);
+check('a link\'s address from an expression', web.blocks[1].url === 'https://example.com/docs');
+check('a link\'s text from an expression', web.blocks[1].label === 'DOCS');
+check('an image\'s address can read a linked link', web.blocks[2].url === 'https://example.com/docs.png' && web.blocks[2].alt === 'A docs');
+check('a link\'s address must be text', resolveNoteLinks([{ id: 'l', type: 'link', label: 'L', links: { url: '5' } }], { now: NOW }).results.l.url.error?.code === 'typeMismatch');
 
 console.log(`expressions: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

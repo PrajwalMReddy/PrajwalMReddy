@@ -1,3 +1,4 @@
+import { chartHtml, chartStyle, escapeChartText } from './noteChart';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import hljs from 'highlight.js/lib/core';
@@ -270,78 +271,19 @@ export const htmlToMarkdown = (raw = '') => {
         .trim();
 };
 
+// The same chart the widget draws (see noteChart.js), under the widget's title.
 export const renderChartHtml = (block) => {
-    const values = String(block?.chartValues || '')
-        .split(',')
-        .map((val) => Math.max(0, Number(val.trim()) || 0))
-        .slice(0, 8);
-    const labels = String(block?.chartLabels || '')
-        .split(',')
-        .map((label) => label.trim())
-        .slice(0, values.length);
-    const max = Math.max(...values, 1);
     const title = (block?.label || '').trim();
-    const xAxis = (block?.chartXAxis || '').trim();
-    const yAxis = (block?.chartYAxis || '').trim();
-
-    if (!values.length || (values.length === 1 && values[0] === 0 && !labels.length)) {
-        return title ? `**${title}**` : '';
-    }
-
-    const gradId = `chart-grad-${Math.random().toString(36).substring(2, 8)}`;
-    const areaId = `chart-area-${Math.random().toString(36).substring(2, 8)}`;
-    let chartBody = '';
-
-    if (block?.chartStyle === 'pie') {
-        const total = Math.max(values.reduce((sum, v) => sum + v, 0), 1);
-        let currentDeg = 0;
-        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316', '#6366f1'];
-        const segments = values.map((val, idx) => {
-            const startDeg = currentDeg;
-            currentDeg += (val / total) * 360;
-            return `${colors[idx % colors.length]} ${startDeg}deg ${currentDeg}deg`;
-        });
-        const legendItems = labels
-            .map((label, idx) => {
-                const color = colors[idx % colors.length];
-                const val = values[idx] !== undefined ? values[idx] : 0;
-                const pct = Math.round((val / total) * 100);
-                return `<div class="admin-markdown-chart-legend-item"><span class="admin-markdown-chart-legend-dot" style="background-color: ${color}"></span><span class="admin-markdown-chart-legend-label">${label || idx + 1}</span><span class="admin-markdown-chart-legend-val">${val} <small>(${pct}%)</small></span></div>`;
-            })
-            .join('');
-        chartBody = `<div class="admin-markdown-chart-pie-wrap"><div class="admin-markdown-chart-donut" style="background: conic-gradient(${segments.join(', ')});" role="img" aria-label="${tStatic('admin.notesSection.chartTypes.pie')}"></div>${legendItems ? `<div class="admin-markdown-chart-legend">${legendItems}</div>` : ''}</div>`;
-    } else if (block?.chartStyle === 'line') {
-        const points = values.map((val, idx) => ({
-            x: values.length === 1 ? 131 : 36 + (idx / Math.max(values.length - 1, 1)) * 190,
-            y: 130 - (val / max) * 90,
-        }));
-        const areaPath = `M ${points[0].x} 130 L ${points.map((p) => `${p.x} ${p.y}`).join(' L ')} L ${points[points.length - 1].x} 130 Z`;
-        const linePath = `M ${points.map((p) => `${p.x} ${p.y}`).join(' L ')}`;
-        const dots = points
-            .map(
-                (p, idx) =>
-                    `<g><circle cx="${p.x}" cy="${p.y}" r="4" fill="#ffffff" stroke="#3b82f6" stroke-width="2.5" /><text x="${p.x}" y="${Math.max(16, p.y - 7)}" text-anchor="middle" class="admin-markdown-chart-val-text">${values[idx]}</text><text x="${p.x}" y="144" text-anchor="middle" class="admin-markdown-chart-cat-text">${labels[idx] || idx + 1}</text></g>`
-            )
-            .join('');
-
-        chartBody = `<svg class="admin-markdown-chart-plot" viewBox="0 0 240 160" role="img" aria-label="${tStatic('admin.notesSection.chartTypes.line')}"><defs><linearGradient id="${areaId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" stop-opacity="0.28" /><stop offset="100%" stop-color="#3b82f6" stop-opacity="0.0" /></linearGradient></defs>${yAxis ? `<text class="admin-markdown-chart-axis-title" x="36" y="11" text-anchor="start">${yAxis}</text>` : ''}<line x1="36" y1="40" x2="226" y2="40" class="admin-markdown-chart-grid" /><line x1="36" y1="85" x2="226" y2="85" class="admin-markdown-chart-grid" /><line x1="36" y1="130" x2="226" y2="130" class="admin-markdown-chart-baseline" /><text x="30" y="43" text-anchor="end" class="admin-markdown-chart-tick">${max}</text><text x="30" y="88" text-anchor="end" class="admin-markdown-chart-tick">${Math.round(0.5 * max)}</text><text x="30" y="133" text-anchor="end" class="admin-markdown-chart-tick">0</text><path d="${areaPath}" fill="url(#${areaId})" /><path d="${linePath}" fill="none" stroke="#3b82f6" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />${dots}${xAxis ? `<text class="admin-markdown-chart-axis-title" x="131" y="157" text-anchor="middle">${xAxis}</text>` : ''}</svg>`;
-    } else {
-        const barAreaWidth = 190 / Math.max(values.length, 1);
-        const barWidth = Math.min(36, Math.max(10, 0.58 * barAreaWidth));
-        const bars = values
-            .map((val, idx) => {
-                const centerX = 36 + (idx + 0.5) * barAreaWidth;
-                const barX = centerX - barWidth / 2;
-                const barH = Math.max(2, (val / max) * 90);
-                const barY = 130 - barH;
-                return `<g><rect x="${barX}" y="${barY}" width="${barWidth}" height="${barH}" rx="4" fill="url(#${gradId})" /><text x="${centerX}" y="${Math.max(16, barY - 5)}" text-anchor="middle" class="admin-markdown-chart-val-text">${val}</text><text x="${centerX}" y="144" text-anchor="middle" class="admin-markdown-chart-cat-text">${labels[idx] || idx + 1}</text></g>`;
-            })
-            .join('');
-
-        chartBody = `<svg class="admin-markdown-chart-plot" viewBox="0 0 240 160" role="img" aria-label="${tStatic('admin.notesSection.chartTypes.bar')}"><defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3b82f6" /><stop offset="100%" stop-color="#1d4ed8" /></linearGradient></defs>${yAxis ? `<text class="admin-markdown-chart-axis-title" x="36" y="11" text-anchor="start">${yAxis}</text>` : ''}<line x1="36" y1="40" x2="226" y2="40" class="admin-markdown-chart-grid" /><line x1="36" y1="85" x2="226" y2="85" class="admin-markdown-chart-grid" /><line x1="36" y1="130" x2="226" y2="130" class="admin-markdown-chart-baseline" /><text x="30" y="43" text-anchor="end" class="admin-markdown-chart-tick">${max}</text><text x="30" y="88" text-anchor="end" class="admin-markdown-chart-tick">${Math.round(0.5 * max)}</text><text x="30" y="133" text-anchor="end" class="admin-markdown-chart-tick">0</text>${bars}${xAxis ? `<text class="admin-markdown-chart-axis-title" x="131" y="157" text-anchor="middle">${xAxis}</text>` : ''}</svg>`;
-    }
-
-    return `<div class="admin-markdown-chart-container">${title ? `<div class="admin-markdown-chart-title">${title}</div>` : ''}${chartBody}</div>`.replace(/\n\s+/g, '');
+    const style = chartStyle(block);
+    const chart = chartHtml(block, {
+        labels: {
+            total: tStatic('admin.notesSection.widgetsDetail.total'),
+            target: tStatic('admin.notesSection.widgetsDetail.target'),
+            aria: `${title || tStatic(`admin.notesSection.widgetsDetail.${style}`)} · ${tStatic('admin.notesSection.blockTypes.chart')}`,
+        },
+    });
+    if (!chart) return title ? `**${escapeChartText(title)}**` : '';
+    return `<div class="admin-markdown-chart-container is-${style}">${title ? `<div class="admin-markdown-chart-title">${escapeChartText(title)}</div>` : ''}${chart}</div>`;
 };
 
 export const convertBlockToMarkdown = (block) => {
