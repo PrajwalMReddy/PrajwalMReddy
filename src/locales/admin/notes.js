@@ -132,6 +132,7 @@ export const adminNotes = {
                     values: 'Values',
                     state: 'Status',
                     stars: 'Stars',
+                    date: 'Date',
                     color: 'Colour',
                 },
                 types: {
@@ -140,6 +141,7 @@ export const adminNotes = {
                     boolean: 'true or false',
                     list: 'a list',
                     function: 'a function',
+                    date: 'a date',
                     none: 'a value',
                 },
                 errors: {
@@ -486,6 +488,7 @@ export const adminNotes = {
                     values: 'ಬೆಲೆಗಳು',
                     state: 'ಸ್ತಿತಿ',
                     stars: 'ನಕ್ಶತ್ರಗಳು',
+                    date: 'ದಿನಾಂಕ',
                     color: 'ಬಣ್ಣ',
                 },
                 types: {
@@ -494,6 +497,7 @@ export const adminNotes = {
                     boolean: 'ಹೌದು ಅಥವಾ ಇಲ್ಲ',
                     list: 'ಪಟ್ಟಿ',
                     function: 'ಕಾರ್ಯ',
+                    date: 'ದಿನಾಂಕ',
                     none: 'ಬೆಲೆ',
                 },
                 errors: {

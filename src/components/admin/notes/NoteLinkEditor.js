@@ -124,7 +124,7 @@ const suggestionsAt = (text, caret, noteBlocks) => {
 const POPOVER_WIDTH = 440;
 const MAX_ROWS = 8;
 // The type each linkable field takes, as the language names it.
-const FIELD_TYPES = { number: 'number', list: 'list', option: 'text' };
+const FIELD_TYPES = { number: 'number', list: 'list', option: 'text', date: 'date' };
 
 const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);

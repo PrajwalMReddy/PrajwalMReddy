@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes expressions: a date type (today(), now(), date("2026-12-25") and year, month, day, weekday, hour, minute, adddays, addmonths, daysbetween; dates compare with < and > and sort), and append for adding to a list. Widgets give dates: a countdown\'s and a date widget\'s date, a habit\'s ticked days and last day, and a timeline\'s milestone dates, next open milestone, and done and total counts. A date widget\'s date and a countdown\'s date can be linked.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ದಿನಾಂಕದ ಬಗೆ (today(), now(), date("2026-12-25") ಮತ್ತು year, month, day, weekday, hour, minute, adddays, addmonths, daysbetween; ದಿನಾಂಕಗಳನ್ನು < ಮತ್ತು > ಇಂದ ಹೋಲಿಸಬಹುದು, ಕ್ರಮದಲ್ಲಿ ಜೋಡಿಸಬಹುದು), ಮತ್ತು ಪಟ್ಟಿಗೆ ಸೇರಿಸಲು append. ತುಣುಕುಗಳು ದಿನಾಂಕಗಳನ್ನು ಕೊಡುತ್ತವೆ: ಹಿನ್ನೆಣಿಕೆ ಮತ್ತು ದಿನಾಂಕ ತುಣುಕಿನ ದಿನಾಂಕ, ಅಬ್ಯಾಸದ ಗುರುತು ಹಾಕಿದ ದಿನಗಳು ಮತ್ತು ಕೊನೆಯ ದಿನ, ಕಾಲರೇಕೆಯ ಮೈಲಿಗಲ್ಲುಗಳ ದಿನಾಂಕಗಳು, ಮುಂದಿನ ಮುಗಿಯದ ಮೈಲಿಗಲ್ಲು, ಮುಗಿದವು ಮತ್ತು ಒಟ್ಟು ಎಣಿಕೆ. ದಿನಾಂಕ ತುಣುಕು ಮತ್ತು ಹಿನ್ನೆಣಿಕೆಯ ದಿನಾಂಕಕ್ಕೆ ಕೊಂಡಿ ಹಾಕಬಹುದು.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes widgets: a widget only shows a scrollbar when something in it is really cut off. A linked value\'s hidden hover tooltip no longer counts as content (it is now the browser\'s own tooltip), and an overflow of a pixel or two, such as a large number\'s glyphs, gets no scrollbar.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ತುಣುಕುಗಳು: ತುಣುಕಿನಲ್ಲಿ ಏನಾದರೂ ನಿಜವಾಗಿಯೂ ಕತ್ತರಿಸಿ ಹೋದಾಗ ಮಾತ್ರ ಸರಿಸುವ ಪಟ್ಟಿ ಕಾಣುತ್ತದೆ. ಕೊಂಡಿಯಾದ ಬೆಲೆಯ ಮೇಲೆ ಸುಳಿದಾಗ ಕಾಣುವ ಅಡಗಿದ ಸುಳಿವು ಇನ್ನು ಜಾಗ ಹಿಡಿಯುವುದಿಲ್ಲ (ಅದು ಈಗ ಜಾಲವೀಕ್ಶಕದ್ದೇ ಸುಳಿವು), ಮತ್ತು ದೊಡ್ಡ ಸಂಕ್ಯೆಯ ಅಕ್ಶರಗಳಂತೆ ಒಂದೆರಡು ಬಿಂದುಗಳಶ್ಟು ಹೊರಚಾಚಿದರೆ ಸರಿಸುವ ಪಟ್ಟಿ ಬರುವುದಿಲ್ಲ.',
     },

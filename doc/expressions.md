@@ -53,6 +53,7 @@ Opening the editor briefly outlines the widgets the link reads.
 | text | `"Done"`, `"say \"hi\""` (curly quotes “ ” work too) |
 | boolean | `true`, `false` |
 | list | `[1, 2, 3]`, `[]`, `["a", "b"]` |
+| date | `today()`, `now()`, `date("2026-12-25")`, `date("2026-12-25 09:00")` |
 
 ### Widget references
 
@@ -139,16 +140,22 @@ map([1], x => x(1))                           → error: notCallable
 
 ## Types
 
-Every value is a **number**, **text**, **boolean** or **list**. Functions are not values: a
+Every value is a **number**, **text**, **boolean**, **list** or **date**. Functions are not values: a
 lambda exists only as the function argument of `map`, `filter`, `reduce`, `any` or `all`.
 
 Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
 or `text` to build text from numbers, and `number` to read a number from text. Arithmetic and `<`, `<=`, `>`, `>=` take numbers; `and`, `or`, `not`
 and `if` conditions take booleans; `=` and `!=` compare any two values.
 
+A **date** is a calendar day in local time, with or without a time of day. Dates compare with
+`<`, `<=`, `>`, `>=` (earlier is smaller) but don't do arithmetic: use `adddays`, `addmonths` and
+`daysbetween`. Results show as `date("2026-12-25")`, which is also how to write one.
+
 ```expr
 concat("Chapter ", 3, " of ", 12)     → "Chapter 3 of 12"
 1 + "2"                               → error: typeMismatch
+today() + 1                           → error: typeMismatch
+{Exam}.date > today()                 → true
 if 1 then 2 else 3                    → error: typeMismatch
 ```
 
@@ -167,6 +174,9 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Habit tracker | `days` | number | Days ticked in the month the widget shows. |
 | Habit tracker | `streak` | number | Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet). |
 | Habit tracker | `total` | number | Days ticked in every month. |
+| Habit tracker | `dates` | list | Every day ticked, as a list of dates, earliest first. |
+| Habit tracker | `last` | date | The last day ticked. No value until a day is ticked. |
+| Countdown | `date` | date | The date and time counted down to. No value until a date is set. |
 | Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
 | Counter | `value` | number | The count shown. |
@@ -177,6 +187,11 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Picker | `choice` | text | The option last picked. No value until one is picked. |
 | Picker | `options` | list | The options, as a list of text. |
 | Flashcards | `cards` | number | Cards in the deck. |
+| Date | `date` | date | The date shown. No value until a date is set. |
+| Timeline | `total` | number | Milestones in the timeline. |
+| Timeline | `done` | number | Milestones marked done. |
+| Timeline | `dates` | list | The milestones' dates, in the order shown (milestones without a date are skipped). |
+| Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
 | Table | *column header* | list | One output per column, named by its header: the column's numbers as a list. Cells that are not numbers are skipped. |
 
 A table cell counts as a number when it is one, with an optional unit or symbol around it:
@@ -187,6 +202,8 @@ A table cell counts as a number when it is one, with an optional unit or symbol 
 <!-- inputs-table: checked against LINKABLE_INPUTS and COLOR_INPUT in noteLinks.js -->
 | Widget | Field | Accepts | Notes |
 |---|---|---|---|
+| Date | `date` | date | The date shown. A time of day is dropped. |
+| Countdown | `date` | date | The date and time counted down to; a date without a time counts down to its midnight. |
 | Progress bar | `percent` | number | The bar's percentage, rounded to a whole number and kept between 0 and 100. |
 | Counter | `value` | number | The count shown, rounded to 2 decimal places. While linked, the + and − buttons are hidden. |
 | Rating | `stars` | number | Stars given, rounded to a whole number and kept between 0 and 5. |
@@ -339,7 +356,8 @@ median({Hours}.Hours)    → 2.75
 ### Lists
 
 #### `sort`
-`sort(list) → list`: the list in order, smallest or A first. All items must be numbers, or all text.
+`sort(list) → list`: the list in order, smallest, A or earliest first. All items must be numbers,
+all text or all dates.
 ```expr
 sort([3, 1, 2])                  → [1, 2, 3]
 sort(["pear", "Apple", "fig"])   → ["Apple", "fig", "pear"]
@@ -364,6 +382,14 @@ first([])                → error: noValue
 `last(list) → value`: the last item. An empty list has none.
 ```expr
 last([4, 8, 15])         → 15
+```
+
+#### `append`
+`append(list, value, …) → list`: the list with the values added at the end. The list itself is not
+changed.
+```expr
+append([1, 2], 3)                                    → [1, 2, 3]
+reduce([1, 2, 3], (acc, x) => append(acc, x * x), [])   → [1, 4, 9]
 ```
 
 #### `range`
@@ -506,6 +532,82 @@ repeat("ab", 600)                        → error: stepLimit
 ```
 
 
+### Dates
+
+#### `today`
+`today() → date`: today's date, without a time.
+```expr
+today()                  → date("2026-12-11")
+```
+
+#### `now`
+`now() → date`: today's date with the time now, to the minute.
+```expr
+now()                    → date("2026-12-11 12:00")
+```
+
+#### `date`
+`date(text) or date(year, month, day) → date`: a date from "2026-12-25" (or "2026-12-25 09:00"), or from its year, month and day. A day that doesn't exist is an invalid value.
+```expr
+date(2026, 12, 25)       → date("2026-12-25")
+date("2026-02-30")       → error: invalidValue
+```
+
+#### `year`
+`year(date) → number`: the year.
+```expr
+year(date("2026-12-25"))         → 2026
+```
+
+#### `month`
+`month(date) → number`: the month, 1 (January) to 12.
+```expr
+month(date("2026-12-25"))        → 12
+```
+
+#### `day`
+`day(date) → number`: the day of the month, 1 to 31.
+```expr
+day(date("2026-12-25"))          → 25
+```
+
+#### `weekday`
+`weekday(date) → number`: the day of the week, 1 (Monday) to 7 (Sunday).
+```expr
+weekday(date("2026-12-25"))      → 5
+```
+
+#### `hour`
+`hour(date) → number`: the hour, 0 to 23 (0 for a date without a time).
+```expr
+hour({Exam}.date)                → 9
+```
+
+#### `minute`
+`minute(date) → number`: the minute, 0 to 59 (0 for a date without a time).
+```expr
+minute(date("2026-12-25 09:30")) → 30
+```
+
+#### `adddays`
+`adddays(date, days) → date`: the date that many days later (earlier for a negative number). Parts of a day are dropped.
+```expr
+adddays(date("2026-12-25"), 10)  → date("2027-01-04")
+```
+
+#### `addmonths`
+`addmonths(date, months) → date`: the same day that many months later, or the month's last day when it is shorter.
+```expr
+addmonths(date("2026-01-31"), 1) → date("2026-02-28")
+```
+
+#### `daysbetween`
+`daysbetween(from, to) → number`: whole calendar days from the first date to the second; negative when the second is earlier. Times of day are ignored.
+```expr
+daysbetween(today(), {Exam}.date)   → 14
+daysbetween(today(), {Plan}.next)   → 9
+```
+
 ## Errors
 
 An error shows in the linked field as a warning sign and a short message, with the expression in
@@ -559,8 +661,8 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 | Title | Widget | Contents | Outputs |
 |---|---|---|---|
 | Chapters | Checklist | 5 items, 3 ticked | `done` 3, `total` 5, `left` 2, `percent` 60 |
-| Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4, `total` 7 |
-| Exam | Countdown | 25 December 2026, 9:00 | `days` 13, `hours` 333 |
+| Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4, `total` 7, `last` date("2026-12-11") |
+| Exam | Countdown | 25 December 2026, 9:00 | `date` date("2026-12-25 09:00"), `days` 13, `hours` 333 |
 | Pages | Counter | 120 | `value` 120 |
 | Essay | Progress bar | 40% | `percent` 40 |
 | Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` [], `Hours` [2, 3.5, 1, 4], `Pages` [10, 25, 0, 30] |
@@ -568,6 +670,8 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 | Stage | Status | Blocked | `state` "Blocked" |
 | Lunch | Picker | Soup, Salad, Curry; Curry picked | `choice` "Curry", `options` ["Soup", "Salad", "Curry"] |
 | Words | Flashcards | 3 cards | `cards` 3 |
+| Due | Date | 15 January 2027 | `date` date("2027-01-15") |
+| Plan | Timeline | Outline 1 Dec (done), Draft 20 Dec, Final 10 Jan 2027 | `total` 3, `done` 1, `next` date("2026-12-20") |
 
 ## Recipes
 
@@ -651,4 +755,11 @@ round({Chapters}.left / max({Exam}.days, 1), 2)          → 0.15
 ```expr
 if startswith({Lunch}.choice, "c") then "amber" else "default"     → "amber"
 upper(first(split({Stage}.state)))                              → "BLOCKED"
+```
+
+**A countdown to the next milestone** (countdown `date`), and **days of the week studied** (counter `value`).
+
+```expr
+{Plan}.next                                              → date("2026-12-20")
+count(filter({Study}.dates, d => weekday(d) <= 5))       → 7
 ```

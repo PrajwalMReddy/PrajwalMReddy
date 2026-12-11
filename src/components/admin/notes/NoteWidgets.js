@@ -1058,26 +1058,28 @@ export const NoteBlock = ({
         });
     };
 
-    const renderDate = () =>
-        renderShell({
+    const renderDate = () => {
+        const shown = block.date ? <div className="admin-nw-big-text">{formatDate(block.date, { month: 'long' })}</div> : emptyHint('—');
+        return renderShell({
             title: renderTitle(blockPlaceholder),
-            body: readOnly ? (
-                block.date ? (
-                    <div className="admin-nw-big-text">{formatDate(block.date, { month: 'long' })}</div>
+            body: renderLinkable(
+                'date',
+                readOnly ? (
+                    shown
                 ) : (
-                    emptyHint('—')
-                )
-            ) : (
-                <input
-                    className="admin-nw-input"
-                    type="date"
-                    value={block.date || ''}
-                    aria-label={t('admin.ui.noteWidgets.noteDate')}
-                    onChange={(event) => set({ date: event.target.value })}
-                />
+                    <input
+                        className="admin-nw-input"
+                        type="date"
+                        value={block.date || ''}
+                        aria-label={t('admin.ui.noteWidgets.noteDate')}
+                        onChange={(event) => set({ date: event.target.value })}
+                    />
+                ),
+                shown
             ),
             bodyClassName: 'is-centered',
         });
+    };
 
     const renderList = () => {
         const numbered = block.listStyle === 'numbered';
@@ -1341,22 +1343,26 @@ export const NoteBlock = ({
                 emptyHint(t('admin.notesSection.widgetsDetail.chooseDateTime'))
             ),
             bodyClassName: 'is-centered',
-            footer: readOnly ? (
-                hasTarget ? (
+            footer: (() => {
+                const when = hasTarget ? (
                     <span className="admin-nw-meta">
                         {formatDate(target, { month: 'long' })} · {formatTime(target)}
                     </span>
-                ) : null
-            ) : (
-                <input
-                    className="admin-nw-input is-compact"
-                    type="datetime-local"
-                    value={block.dateTime || ''}
-                    aria-label={t('admin.ui.noteWidgets.countdownDateAndTime')}
-                    onFocus={unlockCountdownAudio}
-                    onChange={(event) => set({ dateTime: event.target.value })}
-                />
-            ),
+                ) : null;
+                if (readOnly) return renderLinkable('date', when);
+                return renderLinkable(
+                    'date',
+                    <input
+                        className="admin-nw-input is-compact"
+                        type="datetime-local"
+                        value={block.dateTime || ''}
+                        aria-label={t('admin.ui.noteWidgets.countdownDateAndTime')}
+                        onFocus={unlockCountdownAudio}
+                        onChange={(event) => set({ dateTime: event.target.value })}
+                    />,
+                    when
+                );
+            })(),
         });
     };
 

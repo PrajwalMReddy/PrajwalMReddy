@@ -48,6 +48,17 @@ const sample = [
     { id: 'focus', type: 'rating', label: 'Focus', rating: 4 },
     { id: 'stage', type: 'status', label: 'Stage', status: 'Blocked' },
     { id: 'lunch', type: 'picker', label: 'Lunch', pickerOptions: 'Soup\nSalad\nCurry', pickerChoice: 'Curry' },
+    { id: 'due', type: 'date', label: 'Due', date: '2027-01-15' },
+    {
+        id: 'plan',
+        type: 'timeline',
+        label: 'Plan',
+        timelineEvents: [
+            { id: 'm1', date: '2026-12-01', title: 'Outline', status: 'completed' },
+            { id: 'm2', date: '2026-12-20', title: 'Draft', status: 'in-progress' },
+            { id: 'm3', date: '2027-01-10', title: 'Final', status: 'pending' },
+        ],
+    },
     { id: 'words', type: 'flashcards', label: 'Words', cards: [{ front: 'a', back: 'b' }, { front: 'c', back: 'd' }, { front: 'e', back: 'f' }] },
 ];
 
@@ -103,6 +114,8 @@ const WIDGET_NAMES = {
     Rating: 'rating',
     Picker: 'picker',
     Flashcards: 'flashcards',
+    Date: 'date',
+    Timeline: 'timeline',
     'Every widget with a colour': '*',
 };
 
@@ -127,7 +140,7 @@ check('doc inputs table matches LINKABLE_INPUTS', JSON.stringify(inputsInDoc.sor
 
 Object.entries(BUILTINS).forEach(([name, spec]) => {
     check(`doc documents ${name}`, doc.includes(`#### \`${name}\``) && doc.includes(`\`${spec.signature}\``), 'needs a "#### `name`" section with its signature');
-    const { value, error } = evaluate(spec.example);
+    const { value, error } = evaluate(spec.example, { now: NOW });
     check(`${name}'s own example`, !error && formatValue(value) === spec.result, `${spec.example} gave ${error ? error.code : formatValue(value)}, says ${spec.result}`);
 });
 Object.keys(BUILTIN_ALIASES).forEach((alias) => check(`doc mentions alias ${alias}`, doc.includes(`\`${alias}\``)));
@@ -223,6 +236,25 @@ fails('pow(10, 400)', 'invalidValue');
 is('number(7)', '7');
 fails('number("")', 'invalidValue');
 fails('upper(1)', 'typeMismatch');
+// dates and append
+fails('today() + 1', 'typeMismatch');
+fails('date("2026-02-30")', 'invalidValue');
+fails('date(2026, 13, 1)', 'invalidValue');
+fails('date("soon")', 'invalidValue');
+fails('date(2026, 12)', 'wrongArgs');
+fails('year(2026)', 'typeMismatch');
+fails('today() < 5', 'typeMismatch');
+is('date("2026-03-29 12:00") > date("2026-03-29")', 'true');
+is('daysbetween(date("2026-03-28"), date("2026-03-30"))', '2');
+is('daysbetween(date("2026-12-25 23:59"), date("2026-12-26 00:01"))', '1');
+is('addmonths(date("2026-03-31"), -13)', 'date("2025-02-28")');
+is('adddays(date("2026-12-25 09:30"), 1)', 'date("2026-12-26 09:30")');
+is('date(date("2026-01-02"))', 'date("2026-01-02")');
+is('sort([date("2027-01-01"), date("2026-01-01")])', '[date("2026-01-01"), date("2027-01-01")]');
+is('contains([date("2026-01-01")], date("2026-01-01"))', 'true');
+is('append([], [1])', '[[1]]');
+fails('append(5, 1)', 'typeMismatch');
+fails('let f = append in 1', 'functionPlacement', 'append');
 // text built-ins
 is('split("")', '[]');
 is('split("ab", "")', '["a", "b"]');
@@ -303,6 +335,21 @@ check('rating stars are kept to 5', more.blocks.find((b) => b.id === 'r2').ratin
 check('a rating\'s output gives its linked value', more.results.c2.value.value === 40);
 check('a status\'s output gives its linked value', more.results.k2.color.value === 'amber');
 check('a picker with nothing picked has no choice', more.results.c3.value.error?.code === 'noValue');
+
+const dated = resolveNoteLinks(
+    [
+        ...sample,
+        { id: 'd1', type: 'date', label: 'D1', date: '2026-01-01', links: { date: 'adddays({Exam}.date, 1)' } },
+        { id: 'cd', type: 'countdown', label: 'CD', dateTime: '', links: { date: 'date("2026-12-21")' } },
+        { id: 'k3', type: 'counter', label: 'K3', links: { value: '{CD}.days' } },
+        { id: 'k4', type: 'counter', label: 'K4', links: { value: 'today()' } },
+    ],
+    { now: NOW }
+);
+check('a linked date drops the time', dated.blocks.find((b) => b.id === 'd1').date === '2026-12-26');
+check('a linked countdown date gets midnight', dated.blocks.find((b) => b.id === 'cd').dateTime === '2026-12-21T00:00');
+check('a countdown\'s days follow its linked date', dated.results.k3.value.value === 9);
+check('a number field rejects a date', dated.results.k4.value.error?.code === 'typeMismatch');
 
 const dup = [
     { id: 'd1', type: 'counter', label: 'Same' },

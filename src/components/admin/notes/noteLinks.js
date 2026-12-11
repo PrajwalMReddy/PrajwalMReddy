@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { evaluate, isError, makeError, typeOf } from './noteExpressions.js';
+import { dateText, evaluate, isError, makeError, parseDateText, typeOf } from './noteExpressions.js';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -52,6 +52,18 @@ const chartValues = (block) =>
         .map((value) => value.trim())
         .filter((value) => value !== '' && !Number.isNaN(Number(value)))
         .map(Number);
+
+// Dates as widgets store them ("2026-12-25", "2026-12-25T09:00"), or null when unset or unreadable.
+const storedDate = (text) => parseDateText(text) || null;
+
+const habitDates = (block) =>
+    Object.entries(block.habitCompletions || {})
+        .filter(([, done]) => done)
+        .map(([key]) => storedDate(key))
+        .filter(Boolean)
+        .sort((a, b) => a.ms - b.ms);
+
+const timelineEvents = (block) => (Array.isArray(block.timelineEvents) ? block.timelineEvents : []).filter((ev) => ev && (String(ev.title || '').trim() || ev.date || String(ev.desc || '').trim()));
 
 // Status widgets store their label; anything unknown shows as In progress, as the widget does.
 const statusOf = (block) => matchOption(STATUS_OPTIONS, block.status || '') || 'In progress';
@@ -107,11 +119,22 @@ export const WIDGET_OUTPUTS = {
             description: 'Days ticked in every month.',
             get: (block) => Object.values(block.habitCompletions || {}).filter(Boolean).length,
         },
+        dates: { type: 'list', description: 'Every day ticked, as a list of dates, earliest first.', get: (block) => habitDates(block) },
+        last: {
+            type: 'date',
+            description: 'The last day ticked. No value until a day is ticked.',
+            get: (block) => {
+                const dates = habitDates(block);
+                return dates.length ? dates[dates.length - 1] : null;
+            },
+        },
     },
     countdown: {
+        date: { type: 'date', description: 'The date and time counted down to. No value until a date is set.', input: 'date', get: (block) => storedDate(block.dateTime) },
         days: {
             type: 'number',
             description: 'Whole days left until the date; negative once it has passed. No value until a date is set.',
+            input: 'date',
             get: (block, { now }) => {
                 const target = block.dateTime ? new Date(block.dateTime).getTime() : NaN;
                 if (Number.isNaN(target)) return null;
@@ -121,6 +144,7 @@ export const WIDGET_OUTPUTS = {
         hours: {
             type: 'number',
             description: 'Whole hours left until the date and time; negative once it has passed. No value until a date is set.',
+            input: 'date',
             get: (block, { now }) => {
                 const target = block.dateTime ? new Date(block.dateTime).getTime() : NaN;
                 if (Number.isNaN(target)) return null;
@@ -149,6 +173,26 @@ export const WIDGET_OUTPUTS = {
     },
     flashcards: {
         cards: { type: 'number', description: 'Cards in the deck.', get: (block) => (Array.isArray(block.cards) ? block.cards.length : 0) },
+    },
+    date: {
+        date: { type: 'date', description: 'The date shown. No value until a date is set.', input: 'date', get: (block) => storedDate(block.date) },
+    },
+    timeline: {
+        total: { type: 'number', description: 'Milestones in the timeline.', get: (block) => timelineEvents(block).length },
+        done: { type: 'number', description: 'Milestones marked done.', get: (block) => timelineEvents(block).filter((ev) => ev.status === 'completed').length },
+        dates: { type: 'list', description: 'The milestones\' dates, in the order shown (milestones without a date are skipped).', get: (block) => timelineEvents(block).map((ev) => storedDate(ev.date)).filter(Boolean) },
+        next: {
+            type: 'date',
+            description: 'The earliest date of a milestone not done yet. No value when every dated milestone is done.',
+            get: (block) => {
+                const open = timelineEvents(block)
+                    .filter((ev) => ev.status !== 'completed')
+                    .map((ev) => storedDate(ev.date))
+                    .filter(Boolean)
+                    .sort((a, b) => a.ms - b.ms);
+                return open[0] || null;
+            },
+        },
     },
 };
 
@@ -191,6 +235,22 @@ const matchOption = (options, value) => {
 };
 
 export const LINKABLE_INPUTS = {
+    date: {
+        date: {
+            accepts: 'date',
+            description: 'The date shown. A time of day is dropped.',
+            read: (block) => storedDate(block.date),
+            apply: (value) => ({ date: dateText({ ...value, time: false }) }),
+        },
+    },
+    countdown: {
+        date: {
+            accepts: 'date',
+            description: 'The date and time counted down to; a date without a time counts down to its midnight.',
+            read: (block) => storedDate(block.dateTime),
+            apply: (value) => ({ dateTime: dateText({ ...value, time: true }).replace(' ', 'T') }),
+        },
+    },
     progress: {
         percent: {
             accepts: 'number',
@@ -261,7 +321,7 @@ export const listInputs = (block) => {
 
 export const getInputSpec = (block, input) => listInputs(block)[input] || null;
 
-const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text' };
+const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', date: 'date' };
 
 /* ---------- references ---------- */
 
@@ -330,6 +390,7 @@ const createNoteResolver = (blocks, now) => {
         state.set(key, 'visiting');
         const { value, error } = evaluate(expression, {
             resolveRef: (source, output, node) => outputValue(source, output, node),
+            now,
         });
         let result;
         if (error) result = { expression, error };
@@ -372,7 +433,7 @@ const createNoteResolver = (blocks, now) => {
 export const evaluateInNote = (sourceBlocks, expression, { now = Date.now() } = {}) => {
     const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
     const { outputValue } = createNoteResolver(blocks, now);
-    return evaluate(expression, { resolveRef: outputValue });
+    return evaluate(expression, { resolveRef: outputValue, now });
 };
 
 export const resolveNoteLinks = (sourceBlocks, { now = Date.now() } = {}) => {
