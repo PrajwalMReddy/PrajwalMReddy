@@ -12,7 +12,8 @@
  */
 import { evaluate, isError, makeError, typeOf } from './noteExpressions.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 const dayKey = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -43,12 +44,31 @@ const todoItems = (block) => {
         .map((m) => ({ checked: m[1].toLowerCase() === 'x' }));
 };
 
+const ratingStars = (value) => Math.max(0, Math.min(5, Math.round(Number(value) || 0)));
+
+const chartValues = (block) =>
+    String(block.chartValues ?? '')
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => value !== '' && !Number.isNaN(Number(value)))
+        .map(Number);
+
+// Status widgets store their label; anything unknown shows as In progress, as the widget does.
+const statusOf = (block) => matchOption(STATUS_OPTIONS, block.status || '') || 'In progress';
+
+const pickerOptions = (block) =>
+    String(block.pickerOptions ?? '')
+        .split('\n')
+        .map((option) => option.trim())
+        .filter(Boolean);
+
 /* ---------- outputs: what a widget offers ---------- */
 
 export const WIDGET_OUTPUTS = {
     todo: {
         done: { type: 'number', description: 'Items ticked off.', get: (block) => todoItems(block).filter((item) => item.checked).length },
         total: { type: 'number', description: 'Items in the list (empty lines are not counted).', get: (block) => todoItems(block).length },
+        left: { type: 'number', description: 'Items not ticked off yet.', get: (block) => todoItems(block).filter((item) => !item.checked).length },
         percent: {
             type: 'number',
             description: 'Share of items ticked off, 0–100 (0 when the list is empty).',
@@ -82,6 +102,11 @@ export const WIDGET_OUTPUTS = {
                 return streak;
             },
         },
+        total: {
+            type: 'number',
+            description: 'Days ticked in every month.',
+            get: (block) => Object.values(block.habitCompletions || {}).filter(Boolean).length,
+        },
     },
     countdown: {
         days: {
@@ -93,12 +118,37 @@ export const WIDGET_OUTPUTS = {
                 return Math.floor((target - now) / DAY_MS);
             },
         },
+        hours: {
+            type: 'number',
+            description: 'Whole hours left until the date and time; negative once it has passed. No value until a date is set.',
+            get: (block, { now }) => {
+                const target = block.dateTime ? new Date(block.dateTime).getTime() : NaN;
+                if (Number.isNaN(target)) return null;
+                return Math.floor((target - now) / HOUR_MS);
+            },
+        },
     },
     counter: {
         value: { type: 'number', description: 'The count shown.', input: 'value', get: (block) => Number(block.counterValue) || 0 },
     },
     progress: {
         percent: { type: 'number', description: 'The bar\'s percentage, 0–100.', input: 'percent', get: (block) => Math.max(0, Math.min(100, Number(block.value) || 0)) },
+    },
+    rating: {
+        stars: { type: 'number', description: 'Stars given, 0–5.', input: 'stars', get: (block) => ratingStars(block.rating) },
+    },
+    status: {
+        state: { type: 'text', description: 'The status: "Not started", "In progress", "Blocked" or "Done".', input: 'state', get: (block) => statusOf(block) },
+    },
+    chart: {
+        values: { type: 'list', description: 'The chart\'s values as a list of numbers.', input: 'values', get: (block) => chartValues(block) },
+    },
+    picker: {
+        choice: { type: 'text', description: 'The option last picked. No value until one is picked.', get: (block) => String(block.pickerChoice ?? '').trim() || null },
+        options: { type: 'list', description: 'The options, as a list of text.', get: (block) => pickerOptions(block) },
+    },
+    flashcards: {
+        cards: { type: 'number', description: 'Cards in the deck.', get: (block) => (Array.isArray(block.cards) ? block.cards.length : 0) },
     },
 };
 
@@ -157,16 +207,19 @@ export const LINKABLE_INPUTS = {
             apply: (value) => ({ counterValue: Math.round(value * 100) / 100 }),
         },
     },
+    rating: {
+        stars: {
+            accepts: 'number',
+            description: 'Stars given, rounded to a whole number and kept between 0 and 5.',
+            read: (block) => ratingStars(block.rating),
+            apply: (value) => ({ rating: ratingStars(value) }),
+        },
+    },
     chart: {
         values: {
             accepts: 'list',
             description: 'The chart\'s values: a list of numbers (the first 8 are drawn; negatives draw as 0).',
-            read: (block) =>
-                String(block.chartValues ?? '')
-                    .split(',')
-                    .map((value) => value.trim())
-                    .filter((value) => value !== '' && !Number.isNaN(Number(value)))
-                    .map(Number),
+            read: (block) => chartValues(block),
             apply: (value) => ({ chartValues: value.map((n) => String(Math.round(n * 1e6) / 1e6)).join(', ') }),
             check: (value) => value.every((item) => typeof item === 'number'),
         },

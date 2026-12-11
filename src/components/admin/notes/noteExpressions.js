@@ -4,7 +4,7 @@
  * Pure and self-contained: a hand-written tokenizer, parser and interpreter. Nothing here uses
  * eval or new Function, nothing writes anywhere, and every expression terminates by design:
  * functions are not values. A lambda may only be written directly as the function argument of
- * map, filter or reduce, and only built-ins can be called, so nothing can call itself (no
+ * map, filter, reduce, any or all, and only built-ins can be called, so nothing can call itself (no
  * `let f = x => x(x) in f(f)`). checkPlacement enforces this after parsing; a step limit and a
  * nesting limit stay as a backstop.
  *
@@ -395,7 +395,7 @@ export const parse = (source) => {
 };
 
 // The built-ins that take a function, and which argument it is. A lambda is legal there only.
-export const FUNCTION_ARGUMENTS = { map: 1, filter: 1, reduce: 1, fold: 1 };
+export const FUNCTION_ARGUMENTS = { map: 1, filter: 1, reduce: 1, fold: 1, any: 1, all: 1 };
 
 /**
  * Rejects every use of a function except a literal lambda as the function argument of map,
@@ -610,6 +610,221 @@ export const BUILTINS = {
         run: ([value], { node }) => {
             if (typeof value === 'string' || Array.isArray(value)) return value.length;
             return fail('typeMismatch', node, { expected: 'text', found: typeOf(value) });
+        },
+    },
+    floor: {
+        signature: 'floor(number) → number',
+        description: 'Rounds down to a whole number.',
+        example: 'floor(3.7)',
+        result: '3',
+        arity: [1, 1],
+        run: ([value], { node }) => Math.floor(want(value, 'number', node)),
+    },
+    ceil: {
+        signature: 'ceil(number) → number',
+        description: 'Rounds up to a whole number.',
+        example: 'ceil(3.2)',
+        result: '4',
+        arity: [1, 1],
+        run: ([value], { node }) => Math.ceil(want(value, 'number', node)),
+    },
+    clamp: {
+        signature: 'clamp(number, low, high) → number',
+        description: 'Keeps the number between low and high.',
+        example: 'clamp(140, 0, 100)',
+        result: '100',
+        arity: [3, 3],
+        run: ([value, low, high], { node }) => {
+            const lo = want(low, 'number', node);
+            const hi = want(high, 'number', node);
+            if (lo > hi) fail('invalidValue', node);
+            return Math.max(lo, Math.min(hi, want(value, 'number', node)));
+        },
+    },
+    mod: {
+        signature: 'mod(number, divisor) → number',
+        description: 'The remainder after dividing, with the divisor\'s sign.',
+        example: 'mod(17, 5)',
+        result: '2',
+        arity: [2, 2],
+        run: ([a, b], { node }) => {
+            const n = want(a, 'number', node);
+            const d = want(b, 'number', node);
+            if (d === 0) fail('divideByZero', node);
+            return ((n % d) + d) % d;
+        },
+    },
+    pow: {
+        signature: 'pow(number, power) → number',
+        description: 'The number raised to the power.',
+        example: 'pow(2, 10)',
+        result: '1024',
+        arity: [2, 2],
+        run: ([a, b], { node }) => {
+            const value = want(a, 'number', node) ** want(b, 'number', node);
+            if (!Number.isFinite(value)) fail('invalidValue', node);
+            return value;
+        },
+    },
+    sqrt: {
+        signature: 'sqrt(number) → number',
+        description: 'The square root. Negative numbers have none.',
+        example: 'sqrt(81)',
+        result: '9',
+        arity: [1, 1],
+        run: ([value], { node }) => {
+            const n = want(value, 'number', node);
+            if (n < 0) fail('invalidValue', node);
+            return Math.sqrt(n);
+        },
+    },
+    median: {
+        signature: 'median(list) → number',
+        description: 'The middle number once the list is sorted (the mean of the two middle ones for an even count).',
+        example: 'median([7, 1, 4, 10])',
+        result: '5.5',
+        arity: [1, 1],
+        run: ([list], { node }) => {
+            const nums = [...numbersOf(want(list, 'list', node), node)].sort((a, b) => a - b);
+            if (!nums.length) fail('noValue', node);
+            const mid = Math.floor(nums.length / 2);
+            return nums.length % 2 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+        },
+    },
+    sort: {
+        signature: 'sort(list) → list',
+        description: 'The list in order, smallest or A first. All items must be numbers, or all text.',
+        example: 'sort([3, 1, 2])',
+        result: '[1, 2, 3]',
+        arity: [1, 1],
+        run: ([list], { node }) => {
+            const items = want(list, 'list', node);
+            if (!items.length) return [];
+            const type = typeOf(items[0]);
+            if (type !== 'number' && type !== 'text') fail('typeMismatch', node, { expected: 'number', found: type });
+            items.forEach((item) => want(item, type, node));
+            return [...items].sort(type === 'number' ? (a, b) => a - b : (a, b) => a.localeCompare(b));
+        },
+    },
+    reverse: {
+        signature: 'reverse(list) → list',
+        description: 'The list back to front.',
+        example: 'reverse([1, 2, 3])',
+        result: '[3, 2, 1]',
+        arity: [1, 1],
+        run: ([list], { node }) => [...want(list, 'list', node)].reverse(),
+    },
+    first: {
+        signature: 'first(list) → value',
+        description: 'The first item. An empty list has none.',
+        example: 'first([4, 8, 15])',
+        result: '4',
+        arity: [1, 1],
+        run: ([list], { node }) => {
+            const items = want(list, 'list', node);
+            if (!items.length) fail('noValue', node);
+            return items[0];
+        },
+    },
+    last: {
+        signature: 'last(list) → value',
+        description: 'The last item. An empty list has none.',
+        example: 'last([4, 8, 15])',
+        result: '15',
+        arity: [1, 1],
+        run: ([list], { node }) => {
+            const items = want(list, 'list', node);
+            if (!items.length) fail('noValue', node);
+            return items[items.length - 1];
+        },
+    },
+    range: {
+        signature: 'range(start, end) → list',
+        description: 'The whole numbers from start to end, both included (at most 1,000).',
+        example: 'range(1, 5)',
+        result: '[1, 2, 3, 4, 5]',
+        arity: [2, 2],
+        run: ([a, b], { node }) => {
+            const from = Math.ceil(want(a, 'number', node));
+            const to = Math.floor(want(b, 'number', node));
+            if (to - from + 1 > 1000) fail('stepLimit', node);
+            return to < from ? [] : Array.from({ length: to - from + 1 }, (_, i) => from + i);
+        },
+    },
+    any: {
+        signature: 'any(list, item => boolean) → boolean',
+        description: 'True when the function returns true for at least one item.',
+        example: 'any([3, 9, 4], x => x > 8)',
+        result: 'true',
+        arity: [2, 2],
+        run: ([list, fn], { node, call }) =>
+            want(list, 'list', node).some((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
+    },
+    all: {
+        signature: 'all(list, item => boolean) → boolean',
+        description: 'True when the function returns true for every item (and for an empty list).',
+        example: 'all([3, 9, 4], x => x > 2)',
+        result: 'true',
+        arity: [2, 2],
+        run: ([list, fn], { node, call }) =>
+            want(list, 'list', node).every((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
+    },
+    contains: {
+        signature: 'contains(list or text, value) → boolean',
+        description: 'Whether the list has the value, or the text has the other text in it. Text ignores case.',
+        example: 'contains([1, 2, 3], 2)',
+        result: 'true',
+        arity: [2, 2],
+        run: ([where, value], { node }) => {
+            if (Array.isArray(where)) return where.some((item) => deepEqual(item, value));
+            if (typeof where === 'string') return where.toLowerCase().includes(want(value, 'text', node).toLowerCase());
+            return fail('typeMismatch', node, { expected: 'list', found: typeOf(where) });
+        },
+    },
+    join: {
+        signature: 'join(list) or join(list, separator) → text',
+        description: 'Writes the items out as one text, with ", " or the separator between them.',
+        example: 'join([1, 2, 3], " + ")',
+        result: '"1 + 2 + 3"',
+        arity: [1, 2],
+        run: ([list, separator = ', '], { node }) => want(list, 'list', node).map(toText).join(want(separator, 'text', node)),
+    },
+    upper: {
+        signature: 'upper(text) → text',
+        description: 'The text in capitals.',
+        example: 'upper("done")',
+        result: '"DONE"',
+        arity: [1, 1],
+        run: ([value], { node }) => want(value, 'text', node).toUpperCase(),
+    },
+    lower: {
+        signature: 'lower(text) → text',
+        description: 'The text in small letters.',
+        example: 'lower("Green")',
+        result: '"green"',
+        arity: [1, 1],
+        run: ([value], { node }) => want(value, 'text', node).toLowerCase(),
+    },
+    text: {
+        signature: 'text(value) → text',
+        description: 'The value written out as text, the way concat writes it.',
+        example: 'text(3.5)',
+        result: '"3.5"',
+        arity: [1, 1],
+        run: ([value]) => toText(value),
+    },
+    number: {
+        signature: 'number(text) → number',
+        description: 'Reads a number from text; a number is returned as it is. Text that is not a number is an invalid value.',
+        example: 'number("42")',
+        result: '42',
+        arity: [1, 1],
+        run: ([value], { node }) => {
+            if (typeof value === 'number') return value;
+            const textValue = want(value, 'text', node).trim().replace(/,/g, '');
+            const n = textValue === '' ? NaN : Number(textValue);
+            if (!Number.isFinite(n)) fail('invalidValue', node);
+            return n;
         },
     },
 };

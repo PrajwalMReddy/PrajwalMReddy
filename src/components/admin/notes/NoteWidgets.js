@@ -1328,27 +1328,30 @@ export const NoteBlock = ({
         });
     };
 
-    const renderRating = () =>
-        renderShell({
+    const renderRating = () => {
+        // While linked, the stars show the computed value and can't be clicked.
+        const stars = (locked) => (
+            <div className="admin-nw-stars" aria-label={`${formatNumber(block.rating || 0)} / ${formatNumber(5)}`}>
+                {Array.from({ length: 5 }, (_, idx) => (
+                    <button
+                        type="button"
+                        key={idx}
+                        className={idx < (block.rating || 0) ? 'is-on' : ''}
+                        disabled={locked}
+                        onClick={() => set({ rating: block.rating === idx + 1 ? 0 : idx + 1 })}
+                        aria-label={`${formatNumber(idx + 1)} / ${formatNumber(5)}`}
+                    >
+                        ★
+                    </button>
+                ))}
+            </div>
+        );
+        return renderShell({
             title: renderTitle(blockPlaceholder),
-            actions: (
-                <div className="admin-nw-stars" aria-label={`${formatNumber(block.rating || 0)} / ${formatNumber(5)}`}>
-                    {Array.from({ length: 5 }, (_, idx) => (
-                        <button
-                            type="button"
-                            key={idx}
-                            className={idx < (block.rating || 0) ? 'is-on' : ''}
-                            disabled={readOnly}
-                            onClick={() => set({ rating: block.rating === idx + 1 ? 0 : idx + 1 })}
-                            aria-label={`${formatNumber(idx + 1)} / ${formatNumber(5)}`}
-                        >
-                            ★
-                        </button>
-                    ))}
-                </div>
-            ),
+            actions: renderLinkable('stars', stars(readOnly), stars(true)),
             className: 'is-single-row',
         });
+    };
 
     const renderFlashcards = () => {
         const cards = getFlashcards(block);

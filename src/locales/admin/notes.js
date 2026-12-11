@@ -128,6 +128,7 @@ export const adminNotes = {
                     value: 'Count',
                     values: 'Values',
                     state: 'Status',
+                    stars: 'Stars',
                     color: 'Colour',
                 },
                 types: {
@@ -150,7 +151,7 @@ export const adminNotes = {
                     divideByZero: 'Division by zero',
                     wrongArgs: 'Wrong number of values given',
                     stepLimit: 'Too much to work out',
-                    functionPlacement: 'Functions can only be used inside map, filter or reduce',
+                    functionPlacement: 'Functions can only be used inside map, filter, reduce, any or all',
                     notCallable: 'Only built-in functions can be called',
                 },
             },
@@ -478,6 +479,7 @@ export const adminNotes = {
                     value: 'ಎಣಿಕೆ',
                     values: 'ಬೆಲೆಗಳು',
                     state: 'ಸ್ತಿತಿ',
+                    stars: 'ನಕ್ಶತ್ರಗಳು',
                     color: 'ಬಣ್ಣ',
                 },
                 types: {
@@ -500,7 +502,7 @@ export const adminNotes = {
                     divideByZero: 'ಸೊನ್ನೆಯಿಂದ ಬಾಗಿಸಲಾಗದು',
                     wrongArgs: 'ಕೊಟ್ಟ ಬೆಲೆಗಳ ಎಣಿಕೆ ತಪ್ಪು',
                     stepLimit: 'ಲೆಕ್ಕ ತುಂಬಾ ದೊಡ್ಡದು',
-                    functionPlacement: 'ಕಾರ್ಯಗಳನ್ನು map, filter ಅಥವಾ reduce ಒಳಗೆ ಮಾತ್ರ ಬಳಸಬಹುದು',
+                    functionPlacement: 'ಕಾರ್ಯಗಳನ್ನು map, filter, reduce, any ಅಥವಾ all ಒಳಗೆ ಮಾತ್ರ ಬಳಸಬಹುದು',
                     notCallable: 'ಒಳಗೇ ಇರುವ ಕಾರ್ಯಗಳನ್ನು ಮಾತ್ರ ಕರೆಯಬಹುದು',
                 },
             },

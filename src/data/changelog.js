@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes expressions: 20 more built-in functions (floor, ceil, clamp, mod, pow, sqrt, median, sort, reverse, first, last, range, any, all, contains, join, upper, lower, text, number), with any and all taking a function like map and filter. More widgets offer values: a checklist\'s items left, a habit\'s total days, a countdown\'s hours, a rating\'s stars, a status\'s state, a chart\'s values, a picker\'s choice and options, and a flashcard deck\'s card count. A rating\'s stars can now be linked too.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ೨೦ ಹೊಸ ಒಳಗಿನ ಕಾರ್ಯಗಳು (floor, ceil, clamp, mod, pow, sqrt, median, sort, reverse, first, last, range, any, all, contains, join, upper, lower, text, number); any ಮತ್ತು all ಕೂಡ map, filter ಗಳಂತೆ ಕಾರ್ಯವನ್ನು ಪಡೆಯುತ್ತವೆ. ಇನ್ನಶ್ಟು ತುಣುಕುಗಳು ಬೆಲೆಗಳನ್ನು ಕೊಡುತ್ತವೆ: ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯಲ್ಲಿ ಉಳಿದವು, ಅಬ್ಯಾಸದ ಒಟ್ಟು ದಿನಗಳು, ಹಿನ್ನೆಣಿಕೆಯ ಗಂಟೆಗಳು, ಅಂಕದ ನಕ್ಶತ್ರಗಳು, ಸ್ತಿತಿ, ನಕ್ಶೆಯ ಬೆಲೆಗಳು, ಚೀಟಿ ಎತ್ತುವಿಕೆಯ ಆಯ್ಕೆ ಮತ್ತು ಆಯ್ಕೆಗಳು, ಮತ್ತು ನೆನಪಿನ ಚೀಟಿಗಳ ಎಣಿಕೆ. ಅಂಕದ ನಕ್ಶತ್ರಗಳಿಗೂ ಈಗ ಕೊಂಡಿ ಹಾಕಬಹುದು.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes: the link editor is now expression-only and works like a small code editor. Its header shows the field as {Widget}.field : type; the box has line numbers, scrolls sideways instead of wrapping, and marks the line with an error; the result reads like a console (→ 10.6 number, or ✕ 2:24 with the problem); a status or colour lists its allowed values as a union; Ctrl+Enter links, and the footer shows the keys. The Simple tab is gone. Link icons are tidied on every widget: the counter\'s sits beside or under the number instead of on its corner, and the colour dot\'s is centred under the dot.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಕೊಂಡಿ ಸಂಪಾದಕದಲ್ಲಿ ಈಗ ಸೂತ್ರ ಮಾತ್ರ, ಮತ್ತು ಅದು ಸಣ್ಣ ಕೋಡ್ ಸಂಪಾದಕದಂತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಮೇಲ್ಬಾಗದಲ್ಲಿ ತುಣುಕಿನ ಹೆಸರು, ಬಾಗ ಮತ್ತು ಬಗೆ ಕಾಣುತ್ತವೆ; ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಸಾಲುಗಳ ಸಂಕ್ಯೆಗಳಿವೆ, ತಪ್ಪಿರುವ ಸಾಲು ಗುರುತಾಗುತ್ತದೆ; ಉತ್ತರವು ಬೆಲೆ ಮತ್ತು ಅದರ ಬಗೆಯೊಂದಿಗೆ, ತಪ್ಪಾದರೆ ಸಾಲು:ಸ್ತಾನದೊಂದಿಗೆ ಕಾಣುತ್ತದೆ; ಸ್ತಿತಿ ಅಥವಾ ಬಣ್ಣಕ್ಕೆ ಸರಿಯಾದ ಬೆಲೆಗಳ ಪಟ್ಟಿ ಇದೆ; Ctrl+Enter ಕೊಂಡಿ ಹಾಕುತ್ತದೆ, ಕೆಳಗೆ ಕೀಲಿಗಳ ನೆರವು ಕಾಣುತ್ತದೆ. ಸರಳ ಬಾಗವನ್ನು ತೆಗೆಯಲಾಗಿದೆ. ಎಲ್ಲಾ ತುಣುಕುಗಳಲ್ಲಿ ಕೊಂಡಿಯ ಗುರುತುಗಳನ್ನು ಸರಿಯಾಗಿ ಜೋಡಿಸಲಾಗಿದೆ: ಎಣಿಕೆಯದು ಸಂಕ್ಯೆಯ ಪಕ್ಕ ಅಥವಾ ಕೆಳಗೆ, ಬಣ್ಣದ ಚುಕ್ಕೆಯದು ಚುಕ್ಕೆಯ ಕೆಳಗೆ ನಡುವಿನಲ್ಲಿ ಇದೆ.',
     },

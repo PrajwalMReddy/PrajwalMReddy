@@ -115,7 +115,7 @@ let x = 1 in let x = 5 in x                → 5
 ### Lambdas
 
 `x => body` and `(a, b) => body` are functions. They can only be written directly as the
-function argument of `map`, `filter` or `reduce` (`fold`), and only built-ins can be called.
+function argument of `map`, `filter`, `reduce` (`fold`), `any` or `all`, and only built-ins can be called.
 Functions are not values: they can't be named with `let`, put in a list, returned from `if` or
 `let`, passed by name (`map(xs, abs)`), or called directly. See [Limits](#limits) for why.
 
@@ -135,10 +135,10 @@ map([1], x => x(1))                           → error: notCallable
 ## Types
 
 Every value is a **number**, **text**, **boolean** or **list**. Functions are not values: a
-lambda exists only as the function argument of `map`, `filter` or `reduce`.
+lambda exists only as the function argument of `map`, `filter`, `reduce`, `any` or `all`.
 
 Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
-to build text from numbers. Arithmetic and `<`, `<=`, `>`, `>=` take numbers; `and`, `or`, `not`
+or `text` to build text from numbers, and `number` to read a number from text. Arithmetic and `<`, `<=`, `>`, `>=` take numbers; `and`, `or`, `not`
 and `if` conditions take booleans; `=` and `!=` compare any two values.
 
 ```expr
@@ -149,19 +149,29 @@ if 1 then 2 else 3                    → error: typeMismatch
 
 ## What widgets offer (outputs)
 
-These are the only values an expression can read. The list is kept deliberately short.
+These are the only values an expression can read. A linked field's output (a counter's `value`,
+a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linked value.
 
 <!-- outputs-table: checked against WIDGET_OUTPUTS and TABLE_COLUMN_OUTPUT in noteLinks.js -->
 | Widget | Output | Type | Value |
 |---|---|---|---|
 | Checklist | `done` | number | Items ticked off. |
 | Checklist | `total` | number | Items in the list (empty lines are not counted). |
+| Checklist | `left` | number | Items not ticked off yet. |
 | Checklist | `percent` | number | Share of items ticked off, 0–100 (0 when the list is empty). |
 | Habit tracker | `days` | number | Days ticked in the month the widget shows. |
 | Habit tracker | `streak` | number | Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet). |
+| Habit tracker | `total` | number | Days ticked in every month. |
 | Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
+| Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
 | Counter | `value` | number | The count shown. |
 | Progress bar | `percent` | number | The bar's percentage, 0–100. |
+| Rating | `stars` | number | Stars given, 0–5. |
+| Status | `state` | text | The status: "Not started", "In progress", "Blocked" or "Done". |
+| Chart | `values` | list | The chart's values as a list of numbers. |
+| Picker | `choice` | text | The option last picked. No value until one is picked. |
+| Picker | `options` | list | The options, as a list of text. |
+| Flashcards | `cards` | number | Cards in the deck. |
 | Table | *column header* | list | One output per column, named by its header: the column's numbers as a list. Cells that are not numbers are skipped. |
 
 A table cell counts as a number when it is one, with an optional unit or symbol around it:
@@ -174,6 +184,7 @@ A table cell counts as a number when it is one, with an optional unit or symbol 
 |---|---|---|---|
 | Progress bar | `percent` | number | The bar's percentage, rounded to a whole number and kept between 0 and 100. |
 | Counter | `value` | number | The count shown, rounded to 2 decimal places. While linked, the + and − buttons are hidden. |
+| Rating | `stars` | number | Stars given, rounded to a whole number and kept between 0 and 5. |
 | Chart | `values` | list | The chart's values: a list of numbers (the first 8 are drawn; negatives draw as 0). |
 | Status | `state` | option | One of "Not started", "In progress", "Blocked", "Done" (case does not matter). |
 | Every widget with a colour | `color` | option | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
@@ -267,6 +278,159 @@ length("hello")          → 5
 length([1, 2])           → 2
 ```
 
+### Numbers
+
+#### `floor`
+`floor(number) → number`: rounds down to a whole number.
+```expr
+floor(3.7)               → 3
+floor(-3.2)              → -4
+```
+
+#### `ceil`
+`ceil(number) → number`: rounds up to a whole number.
+```expr
+ceil(3.2)                → 4
+```
+
+#### `clamp`
+`clamp(number, low, high) → number`: keeps the number between low and high.
+```expr
+clamp(140, 0, 100)       → 100
+clamp(-5, 0, 100)        → 0
+clamp(5, 10, 0)          → error: invalidValue
+```
+
+#### `mod`
+`mod(number, divisor) → number`: the remainder after dividing, with the divisor's sign.
+```expr
+mod(17, 5)               → 2
+mod(-1, 7)               → 6
+mod(3, 0)                → error: divideByZero
+```
+
+#### `pow`
+`pow(number, power) → number`: the number raised to the power.
+```expr
+pow(2, 10)               → 1024
+pow(9, 0.5)              → 3
+```
+
+#### `sqrt`
+`sqrt(number) → number`: the square root. Negative numbers have none.
+```expr
+sqrt(81)                 → 9
+sqrt(-1)                 → error: invalidValue
+```
+
+#### `median`
+`median(list) → number`: the middle number once the list is sorted (the mean of the two middle
+ones for an even count).
+```expr
+median([7, 1, 4, 10])    → 5.5
+median({Hours}.Hours)    → 2.75
+```
+
+### Lists
+
+#### `sort`
+`sort(list) → list`: the list in order, smallest or A first. All items must be numbers, or all text.
+```expr
+sort([3, 1, 2])                  → [1, 2, 3]
+sort(["pear", "Apple", "fig"])   → ["Apple", "fig", "pear"]
+sort([1, "a"])                   → error: typeMismatch
+```
+
+#### `reverse`
+`reverse(list) → list`: the list back to front.
+```expr
+reverse([1, 2, 3])               → [3, 2, 1]
+last(sort({Hours}.Pages))        → 30
+```
+
+#### `first`
+`first(list) → value`: the first item. An empty list has none.
+```expr
+first([4, 8, 15])        → 4
+first([])                → error: noValue
+```
+
+#### `last`
+`last(list) → value`: the last item. An empty list has none.
+```expr
+last([4, 8, 15])         → 15
+```
+
+#### `range`
+`range(start, end) → list`: the whole numbers from start to end, both included (at most 1,000).
+```expr
+range(1, 5)                          → [1, 2, 3, 4, 5]
+range(3, 1)                          → []
+sum(map(range(1, 4), x => x * x))    → 30
+```
+
+#### `any`
+`any(list, item => boolean) → boolean`: true when the function returns true for at least one item.
+```expr
+any([3, 9, 4], x => x > 8)       → true
+any({Hours}.Pages, p => p = 0)   → true
+```
+
+#### `all`
+`all(list, item => boolean) → boolean`: true when the function returns true for every item (and
+for an empty list).
+```expr
+all([3, 9, 4], x => x > 2)       → true
+all({Hours}.Hours, h => h >= 2)  → false
+```
+
+#### `contains`
+`contains(list or text, value) → boolean`: whether the list has the value, or the text has the
+other text in it. Text ignores case.
+```expr
+contains([1, 2, 3], 2)               → true
+contains("In progress", "PROG")      → true
+contains({Lunch}.options, "soup")    → true
+```
+
+### Text
+
+#### `join`
+`join(list) or join(list, separator) → text`: writes the items out as one text, with ", " or
+the separator between them.
+```expr
+join([1, 2, 3], " + ")   → "1 + 2 + 3"
+join(["a", "b"])         → "a, b"
+```
+
+#### `upper`
+`upper(text) → text`: the text in capitals.
+```expr
+upper("done")            → "DONE"
+```
+
+#### `lower`
+`lower(text) → text`: the text in small letters.
+```expr
+lower("Green")           → "green"
+```
+
+#### `text`
+`text(value) → text`: the value written out as text, the way `concat` writes it.
+```expr
+text(3.5)                → "3.5"
+text([1, 2])             → "1, 2"
+```
+
+#### `number`
+`number(text) → number`: reads a number from text; a number is returned as it is. Text that is
+not a number is an invalid value.
+```expr
+number("42")             → 42
+number("1,200")          → 1200
+number("abc")            → error: invalidValue
+```
+
 ## Errors
 
 An error shows in the linked field as a warning sign and a short message, with the expression in
@@ -281,12 +445,12 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `sourceMissing` | Source missing | No widget in this note has that title or id: it was deleted, or the title is shared by two widgets. | Pick the widget again, or give it a unique title. |
 | `circular` | Circular link | The link reads, directly or through other links, a value that depends on itself. Every widget in the loop shows it. | Remove one link in the loop. |
 | `typeMismatch` | Type mismatch: expected … | A value of the wrong type: text in arithmetic, a number as an `if` condition, a list for a number field. | Convert or pick a value of the right type. |
-| `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options. | Use one of the options listed above. |
+| `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options, or a function was given a value it can't use (`number("abc")`, `sqrt(-1)`). | Use one of the options listed above. |
 | `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
 | `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total = 0 then 0 else …`. |
 | `wrongArgs` | Wrong number of values given | A function was called with too few or too many arguments. | Check the signature above. |
 | `stepLimit` | Too much to work out | The expression took more than 10,000 steps, or is nested more than 100 levels deep. | Simplify it. |
-| `functionPlacement` | Functions can only be used inside map, filter or reduce | A lambda anywhere else (named with `let`, in a list, returned from `if`), a built-in's name used as a value, or something other than a lambda where `map`, `filter` or `reduce` expects one. | Write the lambda directly in the call: `map(xs, x => abs(x))`. |
+| `functionPlacement` | Functions can only be used inside map, filter, reduce, any or all | A lambda anywhere else (named with `let`, in a list, returned from `if`), a built-in's name used as a value, or something other than a lambda where `map`, `filter`, `reduce`, `any` or `all` expects one. | Write the lambda directly in the call: `map(xs, x => abs(x))`. |
 | `notCallable` | Only built-in functions can be called | A call of something that isn't a built-in: a `let` name, a lambda's parameter, or a lambda itself. | Call a built-in, or work the value out directly. |
 
 ```expr
@@ -301,7 +465,7 @@ round()                  → error: wrongArgs
 ## Limits
 
 - **Every expression finishes, by design.** Functions are not values: a lambda can only be
-  written as the function argument of `map`, `filter` or `reduce`, and only built-ins can be
+  written as the function argument of `map`, `filter`, `reduce`, `any` or `all`, and only built-ins can be
   called. If lambdas could be named, stored or passed around, a function could be applied to
   itself (`let f = x => x(x) in f(f)`), which brings back endless recursion (the Y combinator)
   even without named functions, leaving only the step limit to stop it. With this rule, no
@@ -319,12 +483,16 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 
 | Title | Widget | Contents | Outputs |
 |---|---|---|---|
-| Chapters | Checklist | 5 items, 3 ticked | `done` 3, `total` 5, `percent` 60 |
-| Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4 |
-| Exam | Countdown | 25 December 2026, 9:00 | `days` 13 |
+| Chapters | Checklist | 5 items, 3 ticked | `done` 3, `total` 5, `left` 2, `percent` 60 |
+| Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4, `total` 7 |
+| Exam | Countdown | 25 December 2026, 9:00 | `days` 13, `hours` 333 |
 | Pages | Counter | 120 | `value` 120 |
 | Essay | Progress bar | 40% | `percent` 40 |
 | Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` [], `Hours` [2, 3.5, 1, 4], `Pages` [10, 25, 0, 30] |
+| Focus | Rating | 4 stars | `stars` 4 |
+| Stage | Status | Blocked | `state` "Blocked" |
+| Lunch | Picker | Soup, Salad, Curry; Curry picked | `choice` "Curry", `options` ["Soup", "Salad", "Curry"] |
+| Words | Flashcards | 3 cards | `cards` 3 |
 
 ## Recipes
 
@@ -382,4 +550,23 @@ round({Exam}.days / 7, 1)              → 1.9
 
 ```expr
 let left = 300 - {Pages}.value in round(left / max({Exam}.days, 1), 1)     → 13.8
+```
+
+**Rating from a habit** (rating `stars`).
+
+```expr
+clamp(ceil({Study}.days / 2), 0, 5)                      → 4
+```
+
+**Colour from another widget's status** (any widget's `color`).
+
+```expr
+if {Stage}.state = "Blocked" then "red" else "default"   → "red"
+```
+
+**Hours left, and items left per day** (counter `value`).
+
+```expr
+{Exam}.hours                                             → 333
+round({Chapters}.left / max({Exam}.days, 1), 2)          → 0.15
 ```

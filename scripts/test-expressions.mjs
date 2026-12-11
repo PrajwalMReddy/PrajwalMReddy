@@ -45,6 +45,10 @@ const sample = [
     { id: 'pages', type: 'counter', label: 'Pages', counterValue: 120 },
     { id: 'essay', type: 'progress', label: 'Essay', value: 40 },
     { id: 'hours', type: 'table', label: 'Hours', rows: [['Day', 'Hours', 'Pages'], ['Mon', '2', '10'], ['Tue', '3.5', '25'], ['Wed', '1', '0'], ['Thu', '4', '30']] },
+    { id: 'focus', type: 'rating', label: 'Focus', rating: 4 },
+    { id: 'stage', type: 'status', label: 'Stage', status: 'Blocked' },
+    { id: 'lunch', type: 'picker', label: 'Lunch', pickerOptions: 'Soup\nSalad\nCurry', pickerChoice: 'Curry' },
+    { id: 'words', type: 'flashcards', label: 'Words', cards: [{ front: 'a', back: 'b' }, { front: 'c', back: 'd' }, { front: 'e', back: 'f' }] },
 ];
 
 // Works an expression out in the sample note, the way a link would.
@@ -96,6 +100,9 @@ const WIDGET_NAMES = {
     Table: 'table',
     Chart: 'chart',
     Status: 'status',
+    Rating: 'rating',
+    Picker: 'picker',
+    Flashcards: 'flashcards',
     'Every widget with a colour': '*',
 };
 
@@ -202,6 +209,20 @@ fails(`map(map(map(map(${big}, x => x + 1), x => x + 1), x => x + 1), x => x + 1
 fails(`${'('.repeat(150)}1${')'.repeat(150)}`, 'stepLimit');
 fails(`${'-'.repeat(150)}1`, 'stepLimit');
 is(`sum(${big})`, '499500');
+// newer built-ins
+fails('any([1], 5)', 'functionPlacement', '5');
+fails('let f = all in 1', 'functionPlacement', 'all');
+is('all([], x => x > 1)', 'true');
+fails('any([1, 2], x => x)', 'typeMismatch');
+fails('range(1, 2000)', 'stepLimit');
+fails('contains(5, 1)', 'typeMismatch');
+fails('contains("abc", 1)', 'typeMismatch');
+is('contains([[1, 2]], [1, 2])', 'true');
+is('sort([])', '[]');
+fails('pow(10, 400)', 'invalidValue');
+is('number(7)', '7');
+fails('number("")', 'invalidValue');
+fails('upper(1)', 'typeMismatch');
 
 /* ---------- 4. links across a note ---------- */
 
@@ -251,6 +272,25 @@ check('a number field rejects text', kinds.n1.value.error?.code === 'typeMismatc
 check('a deleted source is "Source missing"', kinds.m1.value.error?.code === 'sourceMissing');
 check('an unknown output', kinds.e1.value.error?.code === 'unknownOutput');
 check('a countdown without a date has no value', kinds.z1.value.error?.code === 'noValue');
+
+const more = resolveNoteLinks(
+    [
+        ...sample,
+        { id: 'r1', type: 'rating', label: 'R1', rating: 1, links: { stars: '{Chapters}.done + 0.6' } },
+        { id: 'r2', type: 'rating', label: 'R2', links: { stars: '9' } },
+        { id: 'c2', type: 'counter', label: 'C2', links: { value: '{R1}.stars * 10' } },
+        { id: 's3', type: 'status', label: 'S3', links: { state: 'if {Chapters}.left = 0 then "Done" else "In progress"' } },
+        { id: 'k2', type: 'counter', label: 'K2', links: { color: 'if {S3}.state = "In progress" then "amber" else "green"' } },
+        { id: 'p2', type: 'picker', label: 'P2', pickerOptions: 'x' },
+        { id: 'c3', type: 'counter', label: 'C3', links: { value: 'length({P2}.choice)' } },
+    ],
+    { now: NOW }
+);
+check('rating stars are rounded', more.blocks.find((b) => b.id === 'r1').rating === 4);
+check('rating stars are kept to 5', more.blocks.find((b) => b.id === 'r2').rating === 5);
+check('a rating\'s output gives its linked value', more.results.c2.value.value === 40);
+check('a status\'s output gives its linked value', more.results.k2.color.value === 'amber');
+check('a picker with nothing picked has no choice', more.results.c3.value.error?.code === 'noValue');
 
 const dup = [
     { id: 'd1', type: 'counter', label: 'Same' },
