@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'mcp',
+        en: 'The MCP approval page\'s Kannada is rewritten in the site\'s own words, with no English loanwords. A wrong password or secret key now shows its message in the reader\'s language too.',
+        kn: 'MCP ಒಪ್ಪಿಗೆ ಪುಟದ ಕನ್ನಡವನ್ನು ಆಂಗ್ಲ ಪದಗಳಿಲ್ಲದೆ ಜಾಲತಾಣದ ಸ್ವಂತ ಪದಗಳಲ್ಲಿ ಮತ್ತೆ ಬರೆಯಲಾಗಿದೆ. ಗುಪ್ತಪದ ಅಥವಾ ಗುಟ್ಟಿನ ಕೀಲಿ ತಪ್ಪಾದರೆ, ಅದರ ಸೂಚನೆಯೂ ಈಗ ಓದುವವರ ನುಡಿಯಲ್ಲೇ ಕಾಣುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'mcp',
         en: 'The page that approves an MCP connection (/api/mcp/authorize) now looks like the rest of the site: the site\'s colours and fonts in both light and dark mode. The app\'s name and the values in the link now show only as plain text, so a crafted link can no longer run its own code on that page.',
         kn: 'MCP ಜೋಡಣೆಯನ್ನು ಒಪ್ಪುವ ಪುಟ (/api/mcp/authorize) ಈಗ ಜಾಲತಾಣದ ಉಳಿದ ಪುಟಗಳಂತೆಯೇ ಕಾಣುತ್ತದೆ: ಬೆಳಕು ಮತ್ತು ಕತ್ತಲೆ ಎರಡರಲ್ಲೂ ತಾಣದ ಬಣ್ಣಗಳು ಮತ್ತು ಅಕ್ಶರಗಳು. ತಂತ್ರಾಂಶದ ಹೆಸರು ಮತ್ತು ಕೊಂಡಿಯಲ್ಲಿ ಬರುವ ಬೆಲೆಗಳು ಈಗ ಬರಿಯ ಬರಹವಾಗಿ ಮಾತ್ರ ಕಾಣುತ್ತವೆ, ಹಾಗಾಗಿ ಕೆಟ್ಟ ಕೊಂಡಿಯೊಂದು ಆ ಪುಟದಲ್ಲಿ ತನ್ನದೇ ಸಂಕೇತವನ್ನು ನಡೆಸಲು ಆಗುವುದಿಲ್ಲ.',
     },
