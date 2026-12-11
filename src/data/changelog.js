@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-11
+    {
+        date: '2026-12-11',
+        area: 'dashboard',
+        en: 'Dashboard: reminders (birthdays, bills and other dates) are now managed from a Notifications tab in the dashboard settings, next to Data, Calendar, News and Weather, instead of a separate window. The Manage button on the Notifications card opens that tab. Everything works as before, and the card refreshes when settings close.',
+        kn: 'ಹಲಗೆ: ನೆನಪುಗಳನ್ನು (ಹುಟ್ಟುಹಬ್ಬಗಳು, ಪಾವತಿಗಳು ಮತ್ತು ಇತರ ದಿನಗಳು) ಈಗ ಬೇರೆ ಕಿಟಕಿಯ ಬದಲು ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳಲ್ಲಿರುವ ಸೂಚನೆಗಳು ಎಂಬ ಹಾಳೆಯಿಂದ ಹೊಂದಿಸಬಹುದು; ಅದು ಮಾಹಿತಿ, ಹೊತ್ತುಪಟ್ಟಿ, ಸುದ್ದಿ ಮತ್ತು ಹವಾಮಾನದ ಪಕ್ಕದಲ್ಲಿದೆ. ಸೂಚನೆಗಳ ಚೀಟಿಯಲ್ಲಿರುವ ಹೊಂದಿಸಿ ಗುಂಡಿ ಆ ಹಾಳೆಯನ್ನು ತೆರೆಯುತ್ತದೆ. ಎಲ್ಲವೂ ಮೊದಲಿನಂತೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ; ಅಳವಡಿಕೆಗಳನ್ನು ಮುಚ್ಚಿದಾಗ ಚೀಟಿ ಹೊಸದಾಗುತ್ತದೆ.',
+    },
     // 2026-12-09
     {
         date: '2026-12-09',

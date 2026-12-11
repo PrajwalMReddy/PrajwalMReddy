@@ -333,6 +333,7 @@ export const adminCommon = {
             testing: 'Testing...',
             tabs: {
                 data: 'Data',
+                notifications: 'Notifications',
                 calendar: 'Calendar (.ics)',
                 news: 'News & Topics',
                 weather: 'Weather',
@@ -666,6 +667,7 @@ export const adminCommon = {
             testing: 'ಒರೆಹಚ್ಚಲಾಗುತ್ತಿದೆ...',
             tabs: {
                 data: 'ಮಾಹಿತಿ',
+                notifications: 'ಸೂಚನೆಗಳು',
                 calendar: 'ಹೊತ್ತುಪಟ್ಟಿ (.ics)',
                 news: 'ಸುದ್ದಿ ಮತ್ತು ವಿಶಯಗಳು',
                 weather: 'ಹವಾಮಾನ',

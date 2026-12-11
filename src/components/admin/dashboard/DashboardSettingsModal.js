@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
 import DataSettingsTab from './DataSettingsTab';
+import RemindersSettingsTab from './RemindersSettingsTab';
 import { showAlert } from '../../../utils/adminDialog';
 
 const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettingsSaved }) => {
@@ -31,20 +32,33 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
     const [newTagName, setNewTagName] = useState('');
     const [tagError, setTagError] = useState('');
 
+    // Reminders save as they change; the dashboard reloads once the modal closes
+    const remindersChanged = useRef(false);
+    const markRemindersChanged = useCallback(() => {
+        remindersChanged.current = true;
+    }, []);
+    const handleClose = useCallback(() => {
+        if (remindersChanged.current) {
+            remindersChanged.current = false;
+            if (onSettingsSaved) onSettingsSaved();
+        }
+        onClose();
+    }, [onClose, onSettingsSaved]);
+
     useEffect(() => {
-        if (initialTab) {
+        if (isOpen && initialTab) {
             setActiveTab(initialTab);
         }
-    }, [initialTab]);
+    }, [isOpen, initialTab]);
 
     useEffect(() => {
         if (!isOpen) return;
         const onKeyDown = (e) => {
-            if (e.key === 'Escape') onClose();
+            if (e.key === 'Escape') handleClose();
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [isOpen, onClose]);
+    }, [isOpen, handleClose]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -399,7 +413,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
     };
 
     return (
-        <div className="admin-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+        <div className="admin-modal-backdrop" onClick={handleClose} role="dialog" aria-modal="true">
             <div
                 className="admin-settings-modal-card"
                 onClick={(e) => e.stopPropagation()}
@@ -410,18 +424,22 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                         <h2 className="admin-settings-modal-title">
                             {activeTab === 'data'
                                 ? t('admin.settings.data.title')
+                                : activeTab === 'notifications'
+                                ? t('admin.reminders.manage.title')
                                 : t('admin.settings.title')}
                         </h2>
                         <p className="admin-settings-modal-subtitle">
                             {activeTab === 'data'
                                 ? t('admin.settings.data.subtitle')
+                                : activeTab === 'notifications'
+                                ? t('admin.reminders.manage.subtitle')
                                 : t('admin.settings.subtitle')}
                         </p>
                     </div>
                     <button
                         type="button"
                         className="admin-settings-close-btn"
-                        onClick={onClose}
+                        onClick={handleClose}
                         aria-label={t('admin.settings.close')}
                     >
                         &times;
@@ -438,6 +456,15 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                         onClick={() => setActiveTab('data')}
                     >
                         <span>{t('admin.settings.tabs.data')}</span>
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'notifications'}
+                        className={`admin-settings-tab-btn ${activeTab === 'notifications' ? 'active' : ''}`}
+                        onClick={() => setActiveTab('notifications')}
+                    >
+                        <span>{t('admin.settings.tabs.notifications')}</span>
                     </button>
                     <button
                         type="button"
@@ -479,6 +506,8 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                 <div className="admin-settings-modal-body">
                     {activeTab === 'data' ? (
                         <DataSettingsTab />
+                    ) : activeTab === 'notifications' ? (
+                        <RemindersSettingsTab onChanged={markRemindersChanged} />
                     ) : loading ? (
                         <div className="admin-settings-loading">
                             <div className="admin-settings-loading-spinner" />
@@ -1220,12 +1249,12 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                         <button
                             type="button"
                             className="admin-settings-btn-secondary"
-                            onClick={onClose}
+                            onClick={handleClose}
                             disabled={saving}
                         >
                             {t('admin.settings.close')}
                         </button>
-                        {activeTab !== 'data' && (
+                        {activeTab !== 'data' && activeTab !== 'notifications' && (
                             <button
                                 type="button"
                                 className="admin-settings-btn-primary"

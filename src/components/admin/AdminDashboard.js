@@ -49,7 +49,7 @@ const AdminDashboard = () => {
                 <PinnedNotesDashboard />
                 <div className="admin-dashboard-grid-row">
                     <div className="admin-dashboard-grid-col">
-                        <TodayReminders key={`reminders_${refreshKey}`} />
+                        <TodayReminders key={`reminders_${refreshKey}`} onOpenSettings={handleOpenSettings} />
                         <UpcomingEvents key={`events_${refreshKey}`} onOpenSettings={handleOpenSettings} />
                     </div>
                     <div className="admin-dashboard-grid-col">

@@ -11,7 +11,6 @@ import {
 import { getFollowUpDisplay, getTodayString } from '../networking/followUpUtils';
 import { formatCurrency } from '../../../utils/budgetApi';
 import { REMINDERS_API, getDueReminders } from './reminderUtils';
-import RecurringRemindersModal from './RecurringRemindersModal';
 
 const NETWORKING_API = '/api/networking/people';
 const BUDGET_STATS_API = '/api/budget/stats';
@@ -33,12 +32,11 @@ async function fetchJson(url) {
     return res.json();
 }
 
-const TodayReminders = () => {
+const TodayReminders = ({ onOpenSettings }) => {
     const { t, formatDate, formatNumber } = useContent();
     const [data, setData] = useState({ todos: [], people: [], budget: null, reminders: [] });
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
-    const [manageOpen, setManageOpen] = useState(false);
     const [readKeys, setReadKeys] = useState(() => new Set());
     const [showRead, setShowRead] = useState(() => {
         try {
@@ -101,12 +99,6 @@ const TodayReminders = () => {
             setFailed(true);
         }
     }, []);
-
-    const setReminders = useCallback((reminders) => {
-        setData((prev) => ({ ...prev, reminders }));
-    }, []);
-
-    const closeManage = useCallback(() => setManageOpen(false), []);
 
     // Birthdays, bills and other repeating reminders inside their warning window
     const recurring = useMemo(() => getDueReminders(data.reminders), [data.reminders]);
@@ -198,7 +190,7 @@ const TodayReminders = () => {
         return t('admin.reminders.inDays', { days: formatNumber(daysUntil) });
     };
 
-    const openManage = () => setManageOpen(true);
+    const openManage = () => onOpenSettings && onOpenSettings('notifications');
 
     // Each notification's read key describes what it is currently saying, so it
     // comes back once that changes (new state, next occurrence, a new day...).
@@ -400,12 +392,6 @@ const TodayReminders = () => {
                 </>
             )}
 
-            <RecurringRemindersModal
-                isOpen={manageOpen}
-                onClose={closeManage}
-                reminders={data.reminders}
-                onChange={setReminders}
-            />
         </article>
     );
 };

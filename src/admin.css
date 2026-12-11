@@ -19423,7 +19423,7 @@ body.dark-mode .admin-reminders-empty.is-clear { color: var(--ui-success); }
 .admin-reminders-item-body.is-button { width: 100%; }
 
 /* Recurring reminders manager */
-.admin-recurring-modal { max-width: 640px; }
+
 
 .admin-recurring-toolbar {
     display: flex;
