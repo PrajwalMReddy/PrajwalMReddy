@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes tables: every cell below the header row can be linked. Select a cell and press the table\'s link button; the cell then shows the computed value on a light tint and can\'t be typed in. Expressions read a cell by its address, like {Hours}.B2 (column B, row 2), and a column includes its linked cells. Removing rows or columns drops the links of the cells removed.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ತಲೆಸಾಲಿನ ಕೆಳಗಿನ ಪ್ರತಿಯೊಂದು ಚೌಕಕ್ಕೂ ಕೊಂಡಿ ಹಾಕಬಹುದು. ಚೌಕವನ್ನು ಆರಿಸಿ ಕೋಶ್ಟಕದ ಕೊಂಡಿ ಗುಂಡಿಯನ್ನು ಒತ್ತಿ; ಆಗ ಚೌಕದಲ್ಲಿ ಲೆಕ್ಕ ಹಾಕಿದ ಬೆಲೆ ತಿಳಿ ಬಣ್ಣದ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಕಾಣುತ್ತದೆ, ಅದರಲ್ಲಿ ಬರೆಯಲು ಆಗುವುದಿಲ್ಲ. ಸೂತ್ರಗಳು ಚೌಕವನ್ನು ಅದರ ವಿಳಾಸದಿಂದ ಓದುತ್ತವೆ, ಉದಾಹರಣೆಗೆ {Hours}.B2 (B ಲಂಬಸಾಲು, ೨ನೇ ಸಾಲು); ಲಂಬಸಾಲಿನಲ್ಲಿ ಅದರ ಕೊಂಡಿ ಹಾಕಿದ ಚೌಕಗಳೂ ಸೇರುತ್ತವೆ. ಸಾಲುಗಳನ್ನು ಅಥವಾ ಲಂಬಸಾಲುಗಳನ್ನು ತೆಗೆದರೆ, ತೆಗೆದ ಚೌಕಗಳ ಕೊಂಡಿಗಳೂ ಹೋಗುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes expressions: function names are snake_case: add_days, add_months, days_between, starts_with and ends_with (were adddays, addmonths, daysbetween, startswith, endswith). A test keeps new names snake_case.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಕಾರ್ಯಗಳ ಹೆಸರುಗಳು ಈಗ snake_case ನಲ್ಲಿವೆ: add_days, add_months, days_between, starts_with ಮತ್ತು ends_with (ಹಿಂದೆ adddays, addmonths, daysbetween, startswith, endswith). ಹೊಸ ಹೆಸರುಗಳೂ ಹೀಗೆಯೇ ಇರುವಂತೆ ಪರೀಕ್ಶೆಯೊಂದು ನೋಡಿಕೊಳ್ಳುತ್ತದೆ.',
     },

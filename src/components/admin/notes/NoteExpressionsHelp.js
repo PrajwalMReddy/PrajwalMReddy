@@ -92,6 +92,7 @@ const NoteExpressionsHelp = ({ t, onClose }) => {
                 }))
             ),
             { key: 'table.column', widget: widgetName('table'), code: `{${widgetName('table')}}."${h('columnOutput')}"`, type: 'list', text: h('outputs.table_column') },
+            { key: 'table.cell', widget: widgetName('table'), code: `{${widgetName('table')}}.B2`, type: 'cell', text: h('outputs.table_cell') },
         ];
         const inputs = [
             ...Object.entries(LINKABLE_INPUTS).flatMap(([widget, list]) =>
@@ -103,6 +104,7 @@ const NoteExpressionsHelp = ({ t, onClose }) => {
                     type: spec.accepts === 'option' ? 'text' : spec.accepts,
                 }))
             ),
+            { key: 'table.cell', widget: widgetName('table'), field: t('admin.notesSection.links.cellField', { address: 'B2' }), code: 'B2', type: 'cell' },
             { key: '*.color', widget: h('anyWidget'), field: t('admin.notesSection.links.inputs.color'), code: 'color', type: COLOR_INPUT.accepts === 'option' ? 'text' : COLOR_INPUT.accepts },
         ];
         const functions = Object.entries(BUILTIN_GROUPS).map(([group, names]) => ({

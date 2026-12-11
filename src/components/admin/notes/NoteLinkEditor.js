@@ -1,7 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
 import { BUILTINS, BUILTIN_ALIASES, formatValue, highlightTokens, typeOf } from './noteExpressions';
-import {
+import { 
     COLOR_OPTIONS,
     STATUS_OPTIONS,
     displayRef,
@@ -11,6 +11,7 @@ import {
     resolveNoteLinks,
     toDisplayExpression,
     toStoredExpression,
+    linkFieldLabel,
 } from './noteLinks';
 
 /* ---------- shared helpers for linked fields ---------- */
@@ -124,7 +125,7 @@ const suggestionsAt = (text, caret, noteBlocks) => {
 const POPOVER_WIDTH = 440;
 const MAX_ROWS = 8;
 // The type each linkable field takes, as the language names it.
-const FIELD_TYPES = { number: 'number', list: 'list', option: 'text', date: 'date' };
+const FIELD_TYPES = { number: 'number', list: 'list', option: 'text', date: 'date', cell: 'number | text' };
 
 const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);
@@ -348,7 +349,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
         return formatValue(value);
     };
 
-    const fieldName = t(`admin.notesSection.links.inputs.${input}`);
+    const fieldName = linkFieldLabel(t, input);
     // The editor is given the block with linked values applied; name it as the note stores it.
     const selfRef = displayRef(noteBlocks, noteBlocks.find((b) => b.id === block.id) || block);
     const titled = !selfRef.startsWith('#');
@@ -368,7 +369,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                 {inputs.length > 1 ? (
                     <span className="admin-nle-fields" role="tablist" aria-label={t('admin.notesSection.links.fields')}>
                         <LinkGlyph />
-                        {inputs.map(({ name, linked }) => (
+                        {inputs.map(({ name, label, linked }) => (
                             <button
                                 key={name}
                                 type="button"
@@ -377,7 +378,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                                 className={`admin-nle-field${name === input ? ' is-active' : ''}`}
                                 onClick={() => switchTo(name)}
                             >
-                                {t(`admin.notesSection.links.inputs.${name}`)}
+                                {label || linkFieldLabel(t, name)}
                                 {linked && <span className="admin-nle-field-dot" aria-label={t('admin.notesSection.links.linked')} />}
                             </button>
                         ))}

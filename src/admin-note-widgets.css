@@ -1238,6 +1238,39 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     box-shadow: inset 0 0 0 2px var(--nw-accent);
 }
 
+/* A linked cell shows its computed value on a light tint and can't be typed in. Its link is
+   edited from the widget's link button, which opens at the cell last selected. */
+.admin-note-block .admin-nw-table td.is-linked {
+    background: color-mix(in srgb, var(--nw-accent) 8%, var(--nw-surface));
+}
+
+.admin-note-block .admin-nw-table .admin-nw-table-cell.is-linked {
+    font-variant-numeric: tabular-nums;
+    cursor: default;
+}
+
+.admin-note-block .admin-nw-table .admin-nw-table-cell.is-linked:focus {
+    outline: none;
+}
+
+.admin-note-block .admin-nw-table .admin-nw-table-cell.is-linked.is-error {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--ui-danger);
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.admin-note-block .admin-nw-table .admin-nw-table-cell.is-linked.is-error svg {
+    flex: 0 0 auto;
+}
+
+/* The cell the open link editor is for. */
+.admin-note-block .admin-nw-table td.is-link-target {
+    box-shadow: inset 0 0 0 2px var(--nw-accent);
+}
+
 /* ---------- Timeline ---------- */
 
 .admin-note-block .admin-nw-timeline {

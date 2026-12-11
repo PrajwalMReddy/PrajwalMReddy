@@ -192,10 +192,23 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Timeline | `done` | number | Milestones marked done. |
 | Timeline | `dates` | list | The milestones' dates, in the order shown (milestones without a date are skipped). |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
+| Table | *cell address* | number or text | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): a number when it reads as one, otherwise its text. An empty cell has no value. |
 | Table | *column header* | list | One output per column, named by its header: the column's numbers as a list. Cells that are not numbers are skipped. |
 
 A table cell counts as a number when it is one, with an optional unit or symbol around it:
 `1,200`, `$40`, `75%` and `3.5 h` all count; `about 3` does not.
+
+A table's cells are named like a spreadsheet's: column letter, then row number, with row 1 the
+header row. A column whose header is itself an address (a column called "B2") is read as the
+column. A linked cell's value is what the cell gives, and a column includes its linked cells.
+
+```expr
+{Hours}.B3                    → 3.5
+{Hours}.A2                    → "Mon"
+{Hours}.A1                    → "Day"
+{Hours}.C2 + {Hours}.C3       → 35
+{Hours}.D9                    → error: unknownOutput
+```
 
 ## What can be linked (inputs)
 
@@ -209,6 +222,7 @@ A table cell counts as a number when it is one, with an optional unit or symbol 
 | Rating | `stars` | number | Stars given, rounded to a whole number and kept between 0 and 5. |
 | Chart | `values` | list | The chart's values: a list of numbers (the first 8 are drawn; negatives draw as 0). |
 | Status | `state` | option | One of "Not started", "In progress", "Blocked", "Done" (case does not matter). |
+| Table | *cell address* | cell | Any body cell, by its address (B2 is column B, row 2; row 1 is the header row): a number or text. While linked, the cell shows the computed value and can't be typed in. |
 | Every widget with a colour | `color` | option | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
 
 An expression for an *option* field must give text that is one of the options; anything else
@@ -762,4 +776,10 @@ upper(first(split({Stage}.state)))                              → "BLOCKED"
 ```expr
 {Plan}.next                                              → date("2026-12-20")
 count(filter({Study}.dates, d => weekday(d) <= 5))       → 7
+```
+
+**A cell worked out from its row** (a table cell, say D2 in a "Pages per hour" column).
+
+```expr
+round({Hours}.C2 / {Hours}.B2, 1)                        → 5
 ```

@@ -16,7 +16,7 @@ const load = (rel) => import(pathToFileURL(join(root, rel)).href);
 const expr = await load('src/components/admin/notes/noteExpressions.js');
 const links = await load('src/components/admin/notes/noteLinks.js');
 const { evaluate, formatValue, BUILTINS, BUILTIN_ALIASES, ERROR_CODES, STEP_LIMIT } = expr;
-const { evaluateInNote, resolveNoteLinks, WIDGET_OUTPUTS, LINKABLE_INPUTS, COLOR_INPUT, TABLE_COLUMN_OUTPUT, toStoredExpression, toDisplayExpression } = links;
+const { evaluateInNote, resolveNoteLinks, WIDGET_OUTPUTS, LINKABLE_INPUTS, COLOR_INPUT, TABLE_COLUMN_OUTPUT, TABLE_CELL_INPUT, TABLE_CELL_OUTPUT, toStoredExpression, toDisplayExpression } = links;
 
 let passed = 0;
 let failed = 0;
@@ -125,6 +125,7 @@ const outputsInCode = [
         Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: spec.type, description: spec.description }))
     ),
     { widget: 'table', output: '*column header*', type: TABLE_COLUMN_OUTPUT.type, description: TABLE_COLUMN_OUTPUT.description },
+    { widget: 'table', output: '*cell address*', type: TABLE_CELL_OUTPUT.type, description: TABLE_CELL_OUTPUT.description },
 ];
 const key = (row) => `${row.widget}.${row.output}:${row.type}:${row.description}`;
 check('doc outputs table matches WIDGET_OUTPUTS', JSON.stringify(outputsInDoc.map(key).sort()) === JSON.stringify(outputsInCode.map(key).sort()),
@@ -134,6 +135,7 @@ const inputsInDoc = tableAfter('<!-- inputs-table').map(([widget, input, accepts
 const inputsInCode = [
     ...Object.entries(LINKABLE_INPUTS).flatMap(([widget, inputs]) => Object.entries(inputs).map(([input, spec]) => `${widget}.${input}:${spec.accepts}:${spec.description}`)),
     `*.color:${COLOR_INPUT.accepts}:${COLOR_INPUT.description}`,
+    `table.*cell address*:${TABLE_CELL_INPUT.accepts}:${TABLE_CELL_INPUT.description}`,
 ];
 check('doc inputs table matches LINKABLE_INPUTS', JSON.stringify(inputsInDoc.sort()) === JSON.stringify(inputsInCode.sort()),
     `doc: ${inputsInDoc.join(' / ')}\n       code: ${inputsInCode.join(' / ')}`);
@@ -365,6 +367,28 @@ check('braces in text are left alone', toStoredExpression(sample, 'concat("{Chap
 const renamed = sample.map((b) => (b.id === 'chapters' ? { ...b, label: 'Reading list' } : b));
 const kept = resolveNoteLinks([...renamed, { id: 'r', type: 'counter', label: 'R', links: { value: '{#chapters}.done' } }], { now: NOW }).results;
 check('renaming a source keeps the link', kept.r.value.value === 3);
+
+/* ---------- 5. table cells ---------- */
+
+const grid = (links) => [{ id: 't', type: 'table', label: 'T', rows: [['Item', 'Hours', 'Rate'], ['A', '2', '10'], ['B', '3', ''], ['C', '<b>x</b>', '']], links }];
+const cells = (links) => resolveNoteLinks(grid(links), { now: NOW });
+const one = cells({ C3: '{T}.B3 * 10', C4: 'upper("<i>")' });
+check('a linked cell gets its value', one.results.t.C3?.value === 30 && one.blocks[0].rows[2][2] === '30');
+check('a text value is written into the cell escaped', one.blocks[0].rows[3][2] === '&lt;I&gt;');
+check('stored rows are not changed', grid({}).every((b) => b.rows[2][2] === ''));
+const col = resolveNoteLinks([...grid({ C3: '5' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum({T}.Rate)' } }], { now: NOW });
+check('a column includes its linked cells', col.results.k.value.value === 15);
+const loopCell = cells({ C3: 'sum({T}.Rate)' });
+check('a cell reading its own column is a loop', loopCell.results.t.C3.error?.code === 'circular');
+const otherCol = cells({ C3: 'sum({T}.Hours)' });
+check('a cell may read another column', otherCol.results.t.C3.value === 5);
+const header = cells({ A1: '1' });
+check('header cells cannot be linked', !header.results.t?.A1);
+const listCell = cells({ C2: '[1, 2]' });
+check('a cell takes a number or text only', listCell.results.t.C2.error?.code === 'typeMismatch');
+check('outside the table is not a cell', evaluateInNote(grid({}), '{T}.Z1', { now: NOW }).error?.code === 'unknownOutput');
+check('an empty cell has no value', evaluateInNote(grid({}), '{T}.C3', { now: NOW }).error?.code === 'noValue');
+check('a header named like an address is the column', evaluateInNote([{ id: 'h', type: 'table', label: 'H', rows: [['B2', 'x'], ['4', '5']] }], '{H}.B2', { now: NOW }).value?.[0] === 4);
 
 console.log(`expressions: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

@@ -113,6 +113,7 @@ export const adminNotes = {
             links: {
                 editorLabel: 'Link for {field}',
                 linkWidget: 'Link fields to other widgets',
+                cellField: 'Cell {address}',
                 editLinks: 'Edit links ({fields})',
                 linkedTo: '{field} is linked: {expression}',
                 fields: 'Field',
@@ -142,6 +143,7 @@ export const adminNotes = {
                     list: 'a list',
                     function: 'a function',
                     date: 'a date',
+                    cell: 'a number or text',
                     none: 'a value',
                 },
                 errors: {
@@ -469,6 +471,7 @@ export const adminNotes = {
             links: {
                 editorLabel: '{field} ಗಾಗಿ ಕೊಂಡಿ',
                 linkWidget: 'ಬಾಗಗಳಿಗೆ ಬೇರೆ ತುಣುಕುಗಳಿಂದ ಕೊಂಡಿ ಹಾಕಿ',
+                cellField: 'ಚೌಕ {address}',
                 editLinks: 'ಕೊಂಡಿಗಳನ್ನು ತಿದ್ದಿ ({fields})',
                 linkedTo: '{field} ಕೊಂಡಿಯಾಗಿದೆ: {expression}',
                 fields: 'ಬಾಗ',
@@ -498,6 +501,7 @@ export const adminNotes = {
                     list: 'ಪಟ್ಟಿ',
                     function: 'ಕಾರ್ಯ',
                     date: 'ದಿನಾಂಕ',
+                    cell: 'ಸಂಕ್ಯೆ ಅಥವಾ ಬರಹ',
                     none: 'ಬೆಲೆ',
                 },
                 errors: {

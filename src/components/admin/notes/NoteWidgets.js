@@ -23,7 +23,7 @@ import {
 } from './noteUtils';
 import { MapWidget, SketchWidget, VoiceMemoWidget, WorldClockWidget } from './NoteMediaWidgets';
 import NoteLinkEditor, { LinkGlyph, WarnGlyph, flashSources, linkErrorText } from './NoteLinkEditor';
-import { getInputSpec, listInputs, resolveNoteLinks, toDisplayExpression } from './noteLinks';
+import { cellAddress, getInputSpec, linkFieldLabel, listInputs, parseCellAddress, resolveNoteLinks, tableCellInput, tableRows, toDisplayExpression } from './noteLinks';
 
 export const CalloutIcon = ({ type = 'info', size = 15, className = '' }) => {
     switch (type) {
@@ -637,15 +637,21 @@ export const NoteBlock = ({
     /* ---------- linked fields ---------- */
 
     const [linkEditor, setLinkEditor] = React.useState(null); // { input, anchor }
+    // A table's last selected body cell ("B2"): the link button opens at it.
+    const [selectedCell, setSelectedCell] = React.useState(null);
     const linkableInputs = listInputs(block);
     const linkOf = (input) => (block.links?.[input] ? linkResults?.[input] || { expression: block.links[input] } : null);
-    const linkFieldName = (input) => t(`admin.notesSection.links.inputs.${input}`);
+    const linkFieldName = (input) => linkFieldLabel(t, input);
     const linkTip = (link) => {
         const shown = toDisplayExpression(noteBlocks, link.expression);
         return link.error ? `${linkErrorText(t, link.error)} · ${shown}` : shown;
     };
     const inputNames = Object.keys(linkableInputs);
+    // A table lists its linked cells; the selected cell joins them, first, before it is linked.
+    const selectedCellInput = selectedCell && tableCellInput(block, selectedCell) === selectedCell ? selectedCell : null;
+    if (selectedCellInput && !inputNames.includes(selectedCellInput)) inputNames.unshift(selectedCellInput);
     const linkedNames = inputNames.filter((input) => block.links?.[input]);
+    const firstLinkField = selectedCellInput || linkedNames[0] || inputNames[0];
     const openLinkEditor = (input, anchor) => {
         if (block.links?.[input]) flashSources(noteBlocks, block.links[input]);
         setLinkEditor({ input, anchor });
@@ -655,7 +661,9 @@ export const NoteBlock = ({
         const { [input]: removed, ...rest } = block.links || {};
         const spec = getInputSpec(block, input);
         // The field keeps the last value the link gave it.
-        set({ links: Object.keys(rest).length ? rest : undefined, ...(result && !result.error && spec ? spec.apply(result.value) : {}) });
+        // Applied to the stored widget, so other linked fields' computed values aren't saved with it.
+        const stored = noteBlocks?.find((b) => b.id === block.id) || block;
+        set({ links: Object.keys(rest).length ? rest : undefined, ...(result && !result.error && spec ? spec.apply(result.value, stored) : {}) });
         setLinkEditor(null);
     };
     // One link button per widget, beside its colour dot. The editor it opens switches between
@@ -673,7 +681,7 @@ export const NoteBlock = ({
                 aria-haspopup="dialog"
                 aria-expanded={Boolean(linkEditor)}
                 onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => (linkEditor ? setLinkEditor(null) : openLinkEditor(linkedNames[0] || inputNames[0], event.currentTarget))}
+                onClick={(event) => (linkEditor ? setLinkEditor(null) : openLinkEditor(firstLinkField, event.currentTarget))}
                 data-no-drag
             >
                 <LinkGlyph size={11} />
@@ -1928,9 +1936,26 @@ export const NoteBlock = ({
     };
 
     const renderTable = () => {
-        const rows = Array.isArray(block.rows) && block.rows.length ? block.rows : [['', ''], ['', '']];
+        const rows = tableRows(block);
         const columnCount = Math.max(1, rows[0]?.length || 1);
-        const setRows = (nextRows, extra = {}) => set({ rows: nextRows, ...extra });
+        // Linked cells keep what was stored in them (their computed values are never saved), and
+        // a link to a cell the table no longer has is dropped.
+        const storedRows = tableRows(noteBlocks?.find((b) => b.id === block.id) || block);
+        const setRows = (nextRows, extra = {}) => {
+            const kept = nextRows.map((row) => [...row]);
+            const links = { ...(block.links || {}) };
+            let dropped = false;
+            Object.keys(links).forEach((input) => {
+                const cell = parseCellAddress(input);
+                if (!cell || input === 'color') return;
+                if (cell.row >= 1 && cell.row < kept.length && cell.col < (kept[0]?.length || 0)) kept[cell.row][cell.col] = storedRows[cell.row]?.[cell.col] ?? '';
+                else {
+                    delete links[input];
+                    dropped = true;
+                }
+            });
+            set({ rows: kept, ...(dropped ? { links: Object.keys(links).length ? links : undefined } : {}), ...extra });
+        };
         const changeColumns = (count) => {
             const next = Math.max(1, Math.min(8, count));
             setRows(rows.map((row) => Array.from({ length: next }, (_, idx) => row[idx] || '')));
@@ -1941,6 +1966,27 @@ export const NoteBlock = ({
             // Grow the widget with the table so new rows are never hidden.
             const neededHeight = next + 2;
             setRows(nextRows, (block.height || type.height || 4) < neededHeight ? { height: Math.min(30, neededHeight) } : {});
+        };
+        const cellLink = (rowIndex, cellIndex) => (rowIndex > 0 ? linkOf(cellAddress(rowIndex, cellIndex)) : null);
+        const tableCellClass = (rowIndex, cellIndex) => {
+            const link = cellLink(rowIndex, cellIndex);
+            const target = !readOnly && linkEditor?.input === cellAddress(rowIndex, cellIndex);
+            return [link && 'is-linked', link?.error && 'is-error', target && 'is-link-target'].filter(Boolean).join(' ') || undefined;
+        };
+        // A linked cell: its computed value (already in the rows), or the link's error. Not editable.
+        const linkedCell = (rowIndex, cellIndex, cell) => {
+            const link = cellLink(rowIndex, cellIndex);
+            if (!link) return null;
+            const label = `${linkFieldName(cellAddress(rowIndex, cellIndex))}: ${linkTip(link)}`;
+            if (link.error) {
+                return (
+                    <span className="admin-nw-table-cell is-linked is-error" tabIndex={readOnly ? undefined : 0} title={label}>
+                        <WarnGlyph />
+                        <span>{linkErrorText(t, link.error)}</span>
+                    </span>
+                );
+            }
+            return <span className="admin-nw-table-cell is-linked" tabIndex={readOnly ? undefined : 0} title={label} dangerouslySetInnerHTML={{ __html: cell }} />;
         };
         const stepper = (labelKey, value, onMinus, onPlus, minusLabel, plusLabel, min, max) => (
             <span className="admin-nw-stepper">
@@ -1964,8 +2010,14 @@ export const NoteBlock = ({
                         {rows.map((row, rowIndex) => (
                             <tr key={`${block.id}-${rowIndex}`} className={rowIndex === 0 ? 'is-header' : ''}>
                                 {row.map((cell, cellIndex) => (
-                                    <td key={`${block.id}-${rowIndex}-${cellIndex}`} onMouseDown={readOnly ? undefined : focusCellFromPadding} data-no-drag={readOnly ? undefined : true}>
-                                        {renderRichField({
+                                    <td
+                                        key={`${block.id}-${rowIndex}-${cellIndex}`}
+                                        className={tableCellClass(rowIndex, cellIndex)}
+                                        onMouseDown={readOnly ? undefined : focusCellFromPadding}
+                                        onFocus={readOnly ? undefined : () => setSelectedCell(rowIndex > 0 ? cellAddress(rowIndex, cellIndex) : null)}
+                                        data-no-drag={readOnly ? undefined : true}
+                                    >
+                                        {linkedCell(rowIndex, cellIndex, cell) || renderRichField({
                                             field: `cell-${rowIndex}-${cellIndex}`,
                                             value: cell,
                                             kind: RICH_FIELD_KINDS.inline,
@@ -2332,7 +2384,7 @@ export const NoteBlock = ({
                     key={linkEditor.input}
                     block={block}
                     input={linkEditor.input}
-                    inputs={inputNames.map((name) => ({ name, linked: Boolean(block.links?.[name]) }))}
+                    inputs={inputNames.map((name) => ({ name, label: linkFieldName(name), linked: Boolean(block.links?.[name]) }))}
                     onSwitchInput={(name) => openLinkEditor(name, linkEditor.anchor)}
                     anchorEl={linkEditor.anchor}
                     noteBlocks={noteBlocks}

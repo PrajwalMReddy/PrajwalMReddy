@@ -311,17 +311,117 @@ export const COLOR_INPUT = {
 
 export const canHaveColor = (type) => type !== 'divider' && type !== 'callout';
 
-/** The fields of a block that can be linked: { name: spec }. */
+/* ---------- table cells ---------- */
+// A cell is named like a spreadsheet's: column letter, then row number, with row 1 the header
+// row. B2 is the first body cell of the second column. Any cell can be read; body cells can be
+// linked. A column whose header is itself an address (a column called "B2") is read as the
+// column: headers win.
+
+const TABLE_DEFAULT_ROWS = [['', ''], ['', '']];
+export const tableRows = (block) => (Array.isArray(block?.rows) && block.rows.length ? block.rows : TABLE_DEFAULT_ROWS);
+
+const columnLetters = (index) => {
+    let out = '';
+    for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) out = String.fromCharCode(65 + ((n - 1) % 26)) + out;
+    return out;
+};
+
+export const cellAddress = (rowIndex, colIndex) => `${columnLetters(colIndex)}${rowIndex + 1}`;
+
+/** "B2" → { row: 1, col: 1, address: "B2" } (0-based), or null when it isn't an address. */
+export const parseCellAddress = (name) => {
+    const match = /^([A-Za-z]{1,2})([1-9][0-9]{0,2})$/.exec(String(name ?? '').trim());
+    if (!match) return null;
+    const col = [...match[1].toUpperCase()].reduce((total, ch) => total * 26 + (ch.charCodeAt(0) - 64), 0) - 1;
+    return { row: Number(match[2]) - 1, col, address: `${match[1].toUpperCase()}${match[2]}` };
+};
+
+// The cell an address names in this table, or null when the table has no such cell.
+const cellIn = (block, name, { bodyOnly = false } = {}) => {
+    const cell = parseCellAddress(name);
+    const rows = tableRows(block);
+    if (!cell || cell.row >= rows.length || cell.col >= (rows[0]?.length || 0)) return null;
+    if (bodyOnly && cell.row < 1) return null;
+    return cell;
+};
+
+/** The address if this is a linked-cell field of the table ("b2" → "B2"), else null. */
+export const tableCellInput = (block, input) => (block?.type === 'table' ? cellIn(block, input, { bodyOnly: true })?.address || null : null);
+
+const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+// What a cell holds as a value: a number when it reads as one, otherwise its text.
+const cellValue = (cell) => {
+    const number = cellNumber(cell);
+    if (number !== null) return number;
+    const text = stripTags(cell);
+    return text === '' ? null : text;
+};
+
+export const TABLE_CELL_INPUT = {
+    accepts: 'cell',
+    description: 'Any body cell, by its address (B2 is column B, row 2; row 1 is the header row): a number or text. While linked, the cell shows the computed value and can\'t be typed in.',
+};
+
+export const TABLE_CELL_OUTPUT = {
+    type: 'number or text',
+    description: 'Any cell, by its address (B2 is column B, row 2; row 1 is the header row): a number when it reads as one, otherwise its text. An empty cell has no value.',
+};
+
+const cellInputSpec = (address) => ({
+    ...TABLE_CELL_INPUT,
+    read: (block) => {
+        const cell = parseCellAddress(address);
+        return cellValue(tableRows(block)[cell.row]?.[cell.col] ?? '') ?? '';
+    },
+    // Writes into the block it is given, so several linked cells can be applied in turn.
+    apply: (value, block) => {
+        const cell = parseCellAddress(address);
+        const rows = tableRows(block).map((row) => [...row]);
+        if (rows[cell.row] && cell.col < rows[cell.row].length) {
+            rows[cell.row][cell.col] = escapeHtml(typeof value === 'number' ? String(Math.round(value * 1e6) / 1e6) : value);
+        }
+        return { rows };
+    },
+});
+
+/** The fields of a block that can be linked: { name: spec }. A table lists its linked cells. */
 export const listInputs = (block) => {
     if (!block) return {};
     const inputs = { ...(LINKABLE_INPUTS[block.type] || {}) };
+    if (block.type === 'table') {
+        Object.keys(block.links || {})
+            .map((input) => tableCellInput(block, input))
+            .filter(Boolean)
+            .sort((a, b) => {
+                const x = parseCellAddress(a);
+                const y = parseCellAddress(b);
+                return x.row - y.row || x.col - y.col;
+            })
+            .forEach((address) => {
+                inputs[address] = cellInputSpec(address);
+            });
+    }
     if (canHaveColor(block.type)) inputs.color = COLOR_INPUT;
     return inputs;
 };
 
-export const getInputSpec = (block, input) => listInputs(block)[input] || null;
+/** Any field that can be linked, linked or not: a table's every body cell included. */
+export const getInputSpec = (block, input) => {
+    const listed = listInputs(block)[input];
+    if (listed) return listed;
+    const address = tableCellInput(block, input);
+    return address && address === input ? cellInputSpec(address) : null;
+};
+
+/** What a field is called in the editor: its name, or "Cell B2". */
+export const linkFieldLabel = (t, input) =>
+    parseCellAddress(input) && input !== 'color'
+        ? t('admin.notesSection.links.cellField', { address: input })
+        : t(`admin.notesSection.links.inputs.${input}`);
 
 const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', date: 'date' };
+const acceptsValue = (spec, value) => (spec.accepts === 'cell' ? ['number', 'text'].includes(typeOf(value)) : typeOf(value) === ACCEPTS_TYPE[spec.accepts]);
 
 /* ---------- references ---------- */
 
@@ -394,8 +494,8 @@ const createNoteResolver = (blocks, now) => {
         });
         let result;
         if (error) result = { expression, error };
-        else if (typeOf(value) !== ACCEPTS_TYPE[spec.accepts]) {
-            result = { expression, error: makeError('typeMismatch', { start: 0, end: expression.length }, { expected: ACCEPTS_TYPE[spec.accepts], found: typeOf(value) }) };
+        else if (!acceptsValue(spec, value)) {
+            result = { expression, error: makeError('typeMismatch', { start: 0, end: expression.length }, { expected: ACCEPTS_TYPE[spec.accepts] || 'number', found: typeOf(value) }) };
         } else if (spec.check && !spec.check(value)) {
             result = { expression, error: makeError(spec.accepts === 'list' ? 'typeMismatch' : 'invalidValue', { start: 0, end: expression.length }, { expected: 'number', value }) };
         } else result = { expression, value };
@@ -404,13 +504,39 @@ const createNoteResolver = (blocks, now) => {
         return result;
     };
 
+    // A table's linked cells, worked out and written into its rows. Only the cells asked for
+    // (one column, or one cell), so a cell may read other columns of its own table.
+    const withLinkedCells = (block, wanted, node) => {
+        let effective = block;
+        const cells = Object.keys(block.links || {}).filter((input) => tableCellInput(block, input) === input && wanted(parseCellAddress(input)));
+        for (const address of cells) {
+            const linked = inputResult(block, address);
+            if (linked?.error) return { error: linked.error.code === 'circular' ? makeError('circular', node) : { ...linked.error, start: node.start, end: node.end } };
+            if (linked) effective = { ...effective, ...getInputSpec(block, address).apply(linked.value, effective) };
+        }
+        return { block: effective };
+    };
+
+    const tableOutput = (block, output, node) => {
+        const wantedName = String(output).trim().toLowerCase();
+        const column = tableColumns(block).find((col) => col.name.toLowerCase() === wantedName);
+        if (column) {
+            const { error, block: effective } = withLinkedCells(block, (cell) => cell.col === column.index, node);
+            if (error) return error;
+            return tableColumns(effective).find((col) => col.index === column.index).values;
+        }
+        const cell = cellIn(block, output);
+        if (!cell) return makeError('unknownOutput', node, { output });
+        const { error, block: effective } = withLinkedCells(block, (other) => other.address === cell.address, node);
+        if (error) return error;
+        const value = cellValue(tableRows(effective)[cell.row]?.[cell.col] ?? '');
+        return value === null ? makeError('noValue', node) : value;
+    };
+
     const outputValue = (source, output, node) => {
         const block = findSourceBlock(blocks, source);
         if (!block) return makeError('sourceMissing', node, { source });
-        if (block.type === 'table') {
-            const column = tableColumns(block).find((col) => col.name.toLowerCase() === String(output).trim().toLowerCase());
-            return column ? column.values : makeError('unknownOutput', node, { output });
-        }
+        if (block.type === 'table') return tableOutput(block, output, node);
         const spec = WIDGET_OUTPUTS[block.type]?.[output];
         if (!spec) return makeError('unknownOutput', node, { output });
         let effective = block;
@@ -420,7 +546,7 @@ const createNoteResolver = (blocks, now) => {
                 // A loop through this widget, or a broken link upstream: report it here too.
                 return linked.error.code === 'circular' ? makeError('circular', node) : { ...linked.error, start: node.start, end: node.end };
             }
-            if (linked) effective = { ...block, ...getInputSpec(block, spec.input).apply(linked.value) };
+            if (linked) effective = { ...block, ...getInputSpec(block, spec.input).apply(linked.value, block) };
         }
         const value = spec.get(effective, { now });
         return value === null || value === undefined ? makeError('noValue', node) : value;
@@ -458,7 +584,7 @@ export const resolveNoteLinks = (sourceBlocks, { now = Date.now() } = {}) => {
         if (!byInput) return block;
         let next = block;
         Object.entries(byInput).forEach(([input, result]) => {
-            if (!result.error) next = { ...next, ...getInputSpec(block, input).apply(result.value) };
+            if (!result.error) next = { ...next, ...getInputSpec(block, input).apply(result.value, next) };
         });
         return next;
     });

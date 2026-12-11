@@ -35,6 +35,7 @@ grouped.forEach((name) => check(`section entry ${name} is a built-in`, Boolean(B
 const outputKeys = [
     ...Object.entries(WIDGET_OUTPUTS).flatMap(([widget, list]) => Object.keys(list).map((name) => `${widget}_${name}`)),
     'table_column',
+    'table_cell',
 ];
 Object.entries(adminNoteExpressions).forEach(([lang, strings]) => {
     const help = strings.notesSection.expressionsHelp;
