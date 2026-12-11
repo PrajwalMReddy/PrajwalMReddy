@@ -53,7 +53,7 @@ Opening the editor briefly outlines the widgets the link reads.
 | text | `"Done"`, `"say \"hi\""` (curly quotes “ ” work too) |
 | boolean | `true`, `false` |
 | list | `[1, 2, 3]`, `[]`, `["a", "b"]` |
-| date | `today()`, `now()`, `date("2026-12-25")`, `date("2026-12-25 09:00")` |
+| date | `today()`, `date("2026-12-25")`, `date(2026, 12, 25)` |
 
 ### Widget references
 
@@ -147,7 +147,8 @@ Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"
 or `text` to build text from numbers, and `number` to read a number from text. Arithmetic and `<`, `<=`, `>`, `>=` take numbers; `and`, `or`, `not`
 and `if` conditions take booleans; `=` and `!=` compare any two values.
 
-A **date** is a calendar day in local time, with or without a time of day. Dates compare with
+A **date** is a calendar day in local time: a year, month and day, always written `YYYY-MM-DD`,
+with no time of day. Dates compare with
 `<`, `<=`, `>`, `>=` (earlier is smaller) but don't do arithmetic: use `add_days`, `add_months` and
 `days_between`. Results show as `date("2026-12-25")`, which is also how to write one.
 
@@ -176,7 +177,7 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Habit tracker | `total` | number | Days ticked in every month. |
 | Habit tracker | `dates` | list | Every day ticked, as a list of dates, earliest first. |
 | Habit tracker | `last` | date | The last day ticked. No value until a day is ticked. |
-| Countdown | `date` | date | The date and time counted down to. No value until a date is set. |
+| Countdown | `date` | date | The day counted down to. No value until a date is set. |
 | Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
 | Counter | `value` | number | The count shown. |
@@ -215,8 +216,8 @@ column. A linked cell's value is what the cell gives, and a column includes its 
 <!-- inputs-table: checked against LINKABLE_INPUTS and COLOR_INPUT in noteLinks.js -->
 | Widget | Field | Accepts | Notes |
 |---|---|---|---|
-| Date | `date` | date | The date shown. A time of day is dropped. |
-| Countdown | `date` | date | The date and time counted down to; a date without a time counts down to its midnight. |
+| Date | `date` | date | The date shown. |
+| Countdown | `date` | date | The day counted down to, from its midnight. |
 | Progress bar | `percent` | number | The bar's percentage, rounded to a whole number and kept between 0 and 100. |
 | Counter | `value` | number | The count shown, rounded to 2 decimal places. While linked, the + and − buttons are hidden. |
 | Rating | `stars` | number | Stars given, rounded to a whole number and kept between 0 and 5. |
@@ -549,22 +550,18 @@ repeat("ab", 600)                        → error: stepLimit
 ### Dates
 
 #### `today`
-`today() → date`: today's date, without a time.
+`today() → date`: today's date.
 ```expr
 today()                  → date("2026-12-11")
 ```
 
-#### `now`
-`now() → date`: today's date with the time now, to the minute.
-```expr
-now()                    → date("2026-12-11 12:00")
-```
-
 #### `date`
-`date(text) or date(year, month, day) → date`: a date from "2026-12-25" (or "2026-12-25 09:00"), or from its year, month and day. A day that doesn't exist is an invalid value.
+`date(text) or date(year, month, day) → date`: a date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn't exist is an invalid value.
 ```expr
 date(2026, 12, 25)       → date("2026-12-25")
 date("2026-02-30")       → error: invalidValue
+date("2026-12-25 09:00") → error: invalidValue
+date("25/12/2026")       → error: invalidValue
 ```
 
 #### `year`
@@ -591,18 +588,6 @@ day(date("2026-12-25"))          → 25
 weekday(date("2026-12-25"))      → 5
 ```
 
-#### `hour`
-`hour(date) → number`: the hour, 0 to 23 (0 for a date without a time).
-```expr
-hour({Exam}.date)                → 9
-```
-
-#### `minute`
-`minute(date) → number`: the minute, 0 to 59 (0 for a date without a time).
-```expr
-minute(date("2026-12-25 09:30")) → 30
-```
-
 #### `add_days`
 `add_days(date, days) → date`: the date that many days later (earlier for a negative number). Parts of a day are dropped.
 ```expr
@@ -616,7 +601,7 @@ add_months(date("2026-01-31"), 1) → date("2026-02-28")
 ```
 
 #### `days_between`
-`days_between(from, to) → number`: whole calendar days from the first date to the second; negative when the second is earlier. Times of day are ignored.
+`days_between(from, to) → number`: whole calendar days from the first date to the second; negative when the second is earlier.
 ```expr
 days_between(today(), {Exam}.date)   → 14
 days_between(today(), {Plan}.next)   → 9
@@ -676,7 +661,7 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 |---|---|---|---|
 | Chapters | Checklist | 5 items, 3 ticked | `done` 3, `total` 5, `left` 2, `percent` 60 |
 | Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4, `total` 7, `last` date("2026-12-11") |
-| Exam | Countdown | 25 December 2026, 9:00 | `date` date("2026-12-25 09:00"), `days` 13, `hours` 333 |
+| Exam | Countdown | 25 December 2026, 9:00 | `date` date("2026-12-25"), `days` 13, `hours` 333 |
 | Pages | Counter | 120 | `value` 120 |
 | Essay | Progress bar | 40% | `percent` 40 |
 | Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` [], `Hours` [2, 3.5, 1, 4], `Pages` [10, 25, 0, 30] |

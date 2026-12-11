@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes expressions: dates are days only, written YYYY-MM-DD. date() accepts only that form ("2026-12-25 09:00" or "25/12/2026" is an invalid value), now(), hour() and minute() are gone, and a countdown\'s date gives its day. A linked countdown counts down to that day\'s midnight.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ದಿನಾಂಕಗಳು ಈಗ ದಿನ ಮಾತ್ರ, YYYY-MM-DD ಎಂದು ಬರೆದವು. date() ಅದೇ ರೂಪವನ್ನು ಮಾತ್ರ ಒಪ್ಪುತ್ತದೆ ("2026-12-25 09:00" ಅಥವಾ "25/12/2026" ತಪ್ಪಾದ ಬೆಲೆ), now(), hour() ಮತ್ತು minute() ಇನ್ನಿಲ್ಲ, ಮತ್ತು ಹಿನ್ನೆಣಿಕೆಯ date ಅದರ ದಿನವನ್ನು ಕೊಡುತ್ತದೆ. ಕೊಂಡಿ ಹಾಕಿದ ಹಿನ್ನೆಣಿಕೆ ಆ ದಿನದ ನಡುರಾತ್ರಿಯವರೆಗೆ ಎಣಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes tables: every cell below the header row can be linked. Select a cell and press the table\'s link button; the cell then shows the computed value on a light tint and can\'t be typed in. Expressions read a cell by its address, like {Hours}.B2 (column B, row 2), and a column includes its linked cells. Removing rows or columns drops the links of the cells removed.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ತಲೆಸಾಲಿನ ಕೆಳಗಿನ ಪ್ರತಿಯೊಂದು ಚೌಕಕ್ಕೂ ಕೊಂಡಿ ಹಾಕಬಹುದು. ಚೌಕವನ್ನು ಆರಿಸಿ ಕೋಶ್ಟಕದ ಕೊಂಡಿ ಗುಂಡಿಯನ್ನು ಒತ್ತಿ; ಆಗ ಚೌಕದಲ್ಲಿ ಲೆಕ್ಕ ಹಾಕಿದ ಬೆಲೆ ತಿಳಿ ಬಣ್ಣದ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಕಾಣುತ್ತದೆ, ಅದರಲ್ಲಿ ಬರೆಯಲು ಆಗುವುದಿಲ್ಲ. ಸೂತ್ರಗಳು ಚೌಕವನ್ನು ಅದರ ವಿಳಾಸದಿಂದ ಓದುತ್ತವೆ, ಉದಾಹರಣೆಗೆ {Hours}.B2 (B ಲಂಬಸಾಲು, ೨ನೇ ಸಾಲು); ಲಂಬಸಾಲಿನಲ್ಲಿ ಅದರ ಕೊಂಡಿ ಹಾಕಿದ ಚೌಕಗಳೂ ಸೇರುತ್ತವೆ. ಸಾಲುಗಳನ್ನು ಅಥವಾ ಲಂಬಸಾಲುಗಳನ್ನು ತೆಗೆದರೆ, ತೆಗೆದ ಚೌಕಗಳ ಕೊಂಡಿಗಳೂ ಹೋಗುತ್ತವೆ.',
     },

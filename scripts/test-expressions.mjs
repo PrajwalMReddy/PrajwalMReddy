@@ -246,11 +246,15 @@ fails('date("soon")', 'invalidValue');
 fails('date(2026, 12)', 'wrongArgs');
 fails('year(2026)', 'typeMismatch');
 fails('today() < 5', 'typeMismatch');
-is('date("2026-03-29 12:00") > date("2026-03-29")', 'true');
+fails('date("2026-03-29 12:00")', 'invalidValue');
+fails('date("2026-3-9")', 'invalidValue');
+is('date("2026-03-30") > date("2026-03-29")', 'true');
 is('days_between(date("2026-03-28"), date("2026-03-30"))', '2');
-is('days_between(date("2026-12-25 23:59"), date("2026-12-26 00:01"))', '1');
+is('days_between(date("2026-12-25"), date("2026-12-26"))', '1');
+fails('now()', 'unknownName');
+fails('hour(today())', 'unknownName');
 is('add_months(date("2026-03-31"), -13)', 'date("2025-02-28")');
-is('add_days(date("2026-12-25 09:30"), 1)', 'date("2026-12-26 09:30")');
+is('add_days(date("2026-12-31"), 1)', 'date("2027-01-01")');
 is('date(date("2026-01-02"))', 'date("2026-01-02")');
 is('sort([date("2027-01-01"), date("2026-01-01")])', '[date("2026-01-01"), date("2027-01-01")]');
 is('contains([date("2026-01-01")], date("2026-01-01"))', 'true');
@@ -348,7 +352,7 @@ const dated = resolveNoteLinks(
     ],
     { now: NOW }
 );
-check('a linked date drops the time', dated.blocks.find((b) => b.id === 'd1').date === '2026-12-26');
+check('a linked date is stored as its day', dated.blocks.find((b) => b.id === 'd1').date === '2026-12-26');
 check('a linked countdown date gets midnight', dated.blocks.find((b) => b.id === 'cd').dateTime === '2026-12-21T00:00');
 check('a countdown\'s days follow its linked date', dated.results.k3.value.value === 9);
 check('a number field rejects a date', dated.results.k4.value.error?.code === 'typeMismatch');

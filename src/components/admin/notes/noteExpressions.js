@@ -9,7 +9,7 @@
  * nesting limit stay as a backstop.
  *
  * Values are plain JavaScript: number, string (text), boolean, array (list), date ({ kind: 'date',
- * ms, time } in local time; time says whether it has a time of day), and function values
+ * ms }: a calendar day, YYYY-MM-DD, at local midnight), and function values
  * ({ kind: 'fn' }) for lambdas and built-ins. An error is a value too ({ kind: 'error', code,
  * start, end, ... }) and travels up to the field that owns the expression.
  */
@@ -48,55 +48,53 @@ const isFn = (value) => Boolean(value && typeof value === 'object' && value.kind
 export const isDate = (value) => Boolean(value && typeof value === 'object' && value.kind === 'date');
 
 /* ---------- dates ---------- */
-// A date is a calendar day in local time, with or without a time of day. Day arithmetic works on
-// calendar days, so a clock change never makes a day 23 or 25 hours long.
+// A date is a calendar day (year, month, day) in local time, with no time of day. It is written
+// YYYY-MM-DD and nothing else. Day arithmetic works on calendar days, so a clock change never
+// makes a day 23 or 25 hours long.
 
 const pad = (n) => String(n).padStart(2, '0');
 
 /** A date from its parts (month 1–12), or null when the parts don't name a real day. */
-export const makeDate = (year, month, day, hour = null, minute = 0) => {
+export const makeDate = (year, month, day) => {
     if (![year, month, day].every(Number.isInteger) || year < 1000 || year > 9999) return null;
-    const timed = hour !== null && hour !== undefined;
-    if (timed && (!Number.isInteger(hour) || !Number.isInteger(minute) || hour < 0 || hour > 23 || minute < 0 || minute > 59)) return null;
-    const js = timed ? new Date(year, month - 1, day, hour, minute) : new Date(year, month - 1, day);
+    const js = new Date(year, month - 1, day);
     if (js.getFullYear() !== year || js.getMonth() !== month - 1 || js.getDate() !== day) return null;
-    return { kind: 'date', ms: js.getTime(), time: timed };
+    return { kind: 'date', ms: js.getTime() };
 };
 
-/** Reads "2026-12-25", "2026-12-25 09:00" or "2026-12-25T09:00"; null for anything else. */
+/** Reads exactly "2026-12-25" (four-digit year, two-digit month and day); null for anything else. */
 export const parseDateText = (text) => {
-    const m = String(text ?? '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?)?$/);
-    if (!m) return null;
-    return makeDate(Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? null : Number(m[4]), m[5] === undefined ? 0 : Number(m[5]));
+    const m = String(text ?? '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? makeDate(Number(m[1]), Number(m[2]), Number(m[3])) : null;
 };
 
 const dateParts = (value) => {
     const js = new Date(value.ms);
-    return { year: js.getFullYear(), month: js.getMonth() + 1, day: js.getDate(), hour: js.getHours(), minute: js.getMinutes() };
+    return { year: js.getFullYear(), month: js.getMonth() + 1, day: js.getDate() };
 };
 
-/** "2026-12-25", or "2026-12-25 09:00" when the date has a time. */
+/** "2026-12-25". */
 export const dateText = (value) => {
-    const { year, month, day, hour, minute } = dateParts(value);
-    return `${year}-${pad(month)}-${pad(day)}${value.time ? ` ${pad(hour)}:${pad(minute)}` : ''}`;
+    const { year, month, day } = dateParts(value);
+    return `${year}-${pad(month)}-${pad(day)}`;
 };
 
-// Calendar days from a to b, ignoring the time of day.
+// Calendar days from a to b.
 const dayNumber = (value) => {
     const { year, month, day } = dateParts(value);
     return Date.UTC(year, month - 1, day) / 86400000;
 };
 
 const shiftDate = (value, { days = 0, months = 0 }) => {
-    const { year, month, day, hour, minute } = dateParts(value);
+    const { year, month, day } = dateParts(value);
     let y = year;
     let m = month + months;
     y += Math.floor((m - 1) / 12);
     m = ((((m - 1) % 12) + 12) % 12) + 1;
     // Adding months keeps the day, or the month's last day when it is shorter (31 Jan + 1 month = 28 Feb).
     const last = new Date(y, m, 0).getDate();
-    const js = value.time ? new Date(y, m - 1, Math.min(day, last) + days, hour, minute) : new Date(y, m - 1, Math.min(day, last) + days);
-    return { kind: 'date', ms: js.getTime(), time: value.time };
+    const js = new Date(y, m - 1, Math.min(day, last) + days);
+    return { kind: 'date', ms: js.getTime() };
 };
 
 export const typeOf = (value) => {
@@ -993,7 +991,7 @@ export const BUILTINS = {
     },
     today: {
         signature: 'today() → date',
-        description: 'Today\'s date, without a time.',
+        description: 'Today\'s date.',
         example: 'today()',
         result: 'date("2026-12-11")',
         arity: [0, 0],
@@ -1002,20 +1000,9 @@ export const BUILTINS = {
             return makeDate(js.getFullYear(), js.getMonth() + 1, js.getDate());
         },
     },
-    now: {
-        signature: 'now() → date',
-        description: 'Today\'s date with the time now, to the minute.',
-        example: 'now()',
-        result: 'date("2026-12-11 12:00")',
-        arity: [0, 0],
-        run: (args, { now }) => {
-            const js = new Date(now);
-            return makeDate(js.getFullYear(), js.getMonth() + 1, js.getDate(), js.getHours(), js.getMinutes());
-        },
-    },
     date: {
         signature: 'date(text) or date(year, month, day) → date',
-        description: 'A date from "2026-12-25" (or "2026-12-25 09:00"), or from its year, month and day. A day that doesn\'t exist is an invalid value.',
+        description: 'A date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn\'t exist is an invalid value.',
         example: 'date(2026, 12, 25)',
         result: 'date("2026-12-25")',
         arity: [1, 3],
@@ -1064,22 +1051,6 @@ export const BUILTINS = {
         arity: [1, 1],
         run: ([value], { node }) => ((new Date(want(value, 'date', node).ms).getDay() + 6) % 7) + 1,
     },
-    hour: {
-        signature: 'hour(date) → number',
-        description: 'The hour, 0 to 23 (0 for a date without a time).',
-        example: 'hour(date("2026-12-25 09:30"))',
-        result: '9',
-        arity: [1, 1],
-        run: ([value], { node }) => dateParts(want(value, 'date', node)).hour,
-    },
-    minute: {
-        signature: 'minute(date) → number',
-        description: 'The minute, 0 to 59 (0 for a date without a time).',
-        example: 'minute(date("2026-12-25 09:30"))',
-        result: '30',
-        arity: [1, 1],
-        run: ([value], { node }) => dateParts(want(value, 'date', node)).minute,
-    },
     add_days: {
         signature: 'add_days(date, days) → date',
         description: 'The date that many days later (earlier for a negative number). Parts of a day are dropped.',
@@ -1098,7 +1069,7 @@ export const BUILTINS = {
     },
     days_between: {
         signature: 'days_between(from, to) → number',
-        description: 'Whole calendar days from the first date to the second; negative when the second is earlier. Times of day are ignored.',
+        description: 'Whole calendar days from the first date to the second; negative when the second is earlier.',
         example: 'days_between(date("2026-12-11"), date("2026-12-25"))',
         result: '14',
         arity: [2, 2],

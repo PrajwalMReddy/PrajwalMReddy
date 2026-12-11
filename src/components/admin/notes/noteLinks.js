@@ -53,8 +53,9 @@ const chartValues = (block) =>
         .filter((value) => value !== '' && !Number.isNaN(Number(value)))
         .map(Number);
 
-// Dates as widgets store them ("2026-12-25", "2026-12-25T09:00"), or null when unset or unreadable.
-const storedDate = (text) => parseDateText(text) || null;
+// The day of a stored date ("2026-12-25", or a countdown's "2026-12-25T09:00"), or null when unset
+// or unreadable. Expressions see only the day.
+const storedDate = (text) => parseDateText(String(text ?? '').trim().slice(0, 10)) || null;
 
 const habitDates = (block) =>
     Object.entries(block.habitCompletions || {})
@@ -130,7 +131,7 @@ export const WIDGET_OUTPUTS = {
         },
     },
     countdown: {
-        date: { type: 'date', description: 'The date and time counted down to. No value until a date is set.', input: 'date', get: (block) => storedDate(block.dateTime) },
+        date: { type: 'date', description: 'The day counted down to. No value until a date is set.', input: 'date', get: (block) => storedDate(block.dateTime) },
         days: {
             type: 'number',
             description: 'Whole days left until the date; negative once it has passed. No value until a date is set.',
@@ -238,17 +239,17 @@ export const LINKABLE_INPUTS = {
     date: {
         date: {
             accepts: 'date',
-            description: 'The date shown. A time of day is dropped.',
+            description: 'The date shown.',
             read: (block) => storedDate(block.date),
-            apply: (value) => ({ date: dateText({ ...value, time: false }) }),
+            apply: (value) => ({ date: dateText(value) }),
         },
     },
     countdown: {
         date: {
             accepts: 'date',
-            description: 'The date and time counted down to; a date without a time counts down to its midnight.',
+            description: 'The day counted down to, from its midnight.',
             read: (block) => storedDate(block.dateTime),
-            apply: (value) => ({ dateTime: dateText({ ...value, time: true }).replace(' ', 'T') }),
+            apply: (value) => ({ dateTime: `${dateText(value)}T00:00` }),
         },
     },
     progress: {

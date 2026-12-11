@@ -13,7 +13,7 @@ import { COLOR_INPUT, LINKABLE_INPUTS, WIDGET_OUTPUTS } from './noteLinks';
 export const BUILTIN_GROUPS = {
     numbers: ['sum', 'avg', 'min', 'max', 'count', 'round', 'abs', 'floor', 'ceil', 'clamp', 'mod', 'pow', 'sqrt', 'median'],
     lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'first', 'last', 'append', 'range', 'contains', 'length'],
-    dates: ['today', 'now', 'date', 'year', 'month', 'day', 'weekday', 'hour', 'minute', 'add_days', 'add_months', 'days_between'],
+    dates: ['today', 'date', 'year', 'month', 'day', 'weekday', 'add_days', 'add_months', 'days_between'],
     text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'text', 'number'],
 };
 
