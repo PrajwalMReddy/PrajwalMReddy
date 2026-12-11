@@ -540,6 +540,43 @@ export const NoteBlock = ({
         document.addEventListener('pointerdown', closeIfOutside);
         return () => document.removeEventListener('pointerdown', closeIfOutside);
     }, [isEditingHere, block.id]); // eslint-disable-line react-hooks/exhaustive-deps
+    // A widget's body scrolls only when something in it is really cut off. A pixel or two of
+    // overflow (a large number's glyphs, rounding) hides nothing, so it gets no scrollbar.
+    React.useEffect(() => {
+        const root = document.querySelector(`.admin-note-block[data-block-id="${block.id}"]`);
+        if (!root || typeof ResizeObserver === 'undefined') return undefined;
+        let frame = 0;
+        const watched = new WeakSet();
+        let resize = null;
+        const check = () => {
+            frame = 0;
+            root.querySelectorAll('.admin-nw-body').forEach((body) => {
+                // The body and what it holds: content can grow (an image loading) inside a body
+                // whose own size stays put.
+                [body, ...body.children].forEach((el) => {
+                    if (watched.has(el)) return;
+                    watched.add(el);
+                    resize.observe(el);
+                });
+                const fits = body.scrollHeight - body.clientHeight <= 2 && body.scrollWidth - body.clientWidth <= 2;
+                if (fits) body.dataset.fits = '';
+                else delete body.dataset.fits;
+            });
+        };
+        const schedule = () => {
+            if (!frame) frame = window.requestAnimationFrame(check);
+        };
+        resize = new ResizeObserver(schedule);
+        const mutation = new MutationObserver(schedule);
+        resize.observe(root);
+        mutation.observe(root, { childList: true, subtree: true, characterData: true });
+        schedule();
+        return () => {
+            window.cancelAnimationFrame(frame);
+            resize.disconnect();
+            mutation.disconnect();
+        };
+    }, [block.id]);
     const type = BLOCK_TYPES[block.type] || BLOCK_TYPES.text;
     const blockPlaceholder = t(`admin.notesSection.placeholders.${block.type}`);
     const typeName = t(`admin.notesSection.blockTypes.${block.type}`);
@@ -659,7 +696,7 @@ export const NoteBlock = ({
         }
         if (!linkableInputs[input] || !link) return control;
         return (
-            <span className={`admin-nw-linked${link.error ? ' is-error' : ''}`} data-tip={linkTip(link)}>
+            <span className={`admin-nw-linked${link.error ? ' is-error' : ''}`} title={linkTip(link)}>
                 {link.error ? (
                     <>
                         <WarnGlyph />

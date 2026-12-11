@@ -223,6 +223,18 @@ fails('pow(10, 400)', 'invalidValue');
 is('number(7)', '7');
 fails('number("")', 'invalidValue');
 fails('upper(1)', 'typeMismatch');
+// text built-ins
+is('split("")', '[]');
+is('split("ab", "")', '["a", "b"]');
+is('replace("aaa", "", "x")', '"aaa"');
+is('slice([1, 2, 3], -2)', '[2, 3]');
+is('slice("abc", 5)', '""');
+fails('slice(5, 1)', 'typeMismatch');
+fails('replace("a", 1, "b")', 'typeMismatch');
+is('repeat("x", -2)', '""');
+is('capitalize("")', '""');
+is('find("", "")', '0');
+is('let find = 2 in find + 1', '3');
 
 /* ---------- 4. links across a note ---------- */
 

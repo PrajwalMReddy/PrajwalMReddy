@@ -436,6 +436,76 @@ number("1,200")          → 1200
 number("abc")            → error: invalidValue
 ```
 
+#### `trim`
+`trim(text) → text`: the text without spaces at either end.
+```expr
+trim("  done  ")         → "done"
+```
+
+#### `capitalize`
+`capitalize(text) → text`: the text with its first letter in capitals.
+```expr
+capitalize("in progress")        → "In progress"
+capitalize(lower("DONE"))        → "Done"
+```
+
+#### `split`
+`split(text) or split(text, separator) → list`: cuts the text into a list of texts: at the
+separator, or into words if there is none.
+```expr
+split("a, b, c", ", ")                   → ["a", "b", "c"]
+split("  read two chapters ")            → ["read", "two", "chapters"]
+count(split("one two three"))            → 3
+```
+
+#### `replace`
+`replace(text, find, with) → text`: replaces every copy of find in the text with the other
+text. Case matters.
+```expr
+replace("a-b-c", "-", " ")               → "a b c"
+replace("Not started", "Not ", "")       → "started"
+```
+
+#### `slice`
+`slice(text or list, start) or slice(text or list, start, end) → text or list`: the part from
+position start up to (not including) end. Positions count from 0; negative ones count from the
+end.
+```expr
+slice("Chapter 4", 0, 7)                 → "Chapter"
+slice("report.pdf", -3)                  → "pdf"
+slice({Hours}.Pages, 1, 3)               → [25, 0]
+```
+
+#### `startswith`
+`startswith(text, start) → boolean`: whether the text begins with the other text. Case does
+not matter.
+```expr
+startswith("Chapter 4", "chap")          → true
+```
+
+#### `endswith`
+`endswith(text, end) → boolean`: whether the text ends with the other text. Case does not
+matter.
+```expr
+endswith("report.pdf", ".PDF")           → true
+```
+
+#### `find`
+`find(text, part) → number`: where the part first appears in the text, counting from 0, or -1
+if it does not. Case does not matter.
+```expr
+find("In progress", "prog")              → 3
+find("Done", "x")                        → -1
+```
+
+#### `repeat`
+`repeat(text, times) → text`: the text that many times over (at most 1,000 characters in all).
+```expr
+repeat("★", 3)                           → "★★★"
+repeat("ab", 600)                        → error: stepLimit
+```
+
+
 ## Errors
 
 An error shows in the linked field as a warning sign and a short message, with the expression in
@@ -574,4 +644,11 @@ if {Stage}.state = "Blocked" then "red" else "default"   → "red"
 ```expr
 {Exam}.hours                                             → 333
 round({Chapters}.left / max({Exam}.days, 1), 2)          → 0.15
+```
+
+**A widget's first word, in capitals** (status `state` or colour).
+
+```expr
+if startswith({Lunch}.choice, "c") then "amber" else "default"     → "amber"
+upper(first(split({Stage}.state)))                              → "BLOCKED"
 ```

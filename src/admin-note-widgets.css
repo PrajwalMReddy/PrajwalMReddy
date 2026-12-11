@@ -255,6 +255,11 @@ body.dark-mode .admin-note-blocks .admin-note-block-divider[data-block-id] {
     scrollbar-width: thin;
 }
 
+/* Set by the widget when nothing is cut off (at most 2px over): no scrollbar for that. */
+.admin-note-block .admin-nw .admin-nw-body[data-fits] {
+    overflow: hidden;
+}
+
 .admin-note-block .admin-nw-body.is-centered {
     justify-content: center;
 }
@@ -2275,36 +2280,6 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     white-space: nowrap;
 }
 
-/* One-line tooltip with the source, on hover or focus. */
-.admin-note-block .admin-nw-linked[data-tip]::after {
-    position: absolute;
-    z-index: 30;
-    top: calc(100% + 4px);
-    right: 0;
-    max-width: min(20rem, 70vw);
-    padding: 0.3rem 0.5rem;
-    overflow: hidden;
-    border: 1px solid var(--ui-border-strong);
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-surface-raised);
-    box-shadow: var(--ui-shadow);
-    color: var(--ui-text);
-    content: attr(data-tip);
-    font-family: var(--ui-font-mono);
-    font-size: 0.7rem;
-    font-weight: 500;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.12s ease 0.25s;
-}
-
-.admin-note-block .admin-nw-linked[data-tip]:hover::after,
-.admin-note-block .admin-nw-linked[data-tip]:focus-within::after {
-    opacity: 1;
-}
-
 /* The colour dot: a link icon centred under it, in the widget's right margin, on hover;
    the widget's one link button sits there. */
 .admin-note-block .admin-note-block-color-wrap {
@@ -2440,7 +2415,8 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
 /* Field switcher, for a widget with more than one linkable field. */
 .admin-nle-fields {
     display: inline-flex;
-    flex-wrap: wrap;
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 0.2rem;
     min-width: 0;
@@ -2461,6 +2437,7 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
     background: transparent;
     color: var(--ui-text-muted);
     font-weight: 600;
+    white-space: nowrap;
     cursor: pointer;
 }
 
@@ -2827,7 +2804,10 @@ code.admin-nle-out,
 }
 
 /* The field being linked, written as the language would: {Widget}.field : type */
+/* Only the widget's title shrinks; the field and its type always show in full. */
 .admin-nle-sig {
+    display: inline-flex;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     color: var(--ui-text);
@@ -2838,7 +2818,16 @@ code.admin-nle-out,
 }
 
 .admin-nle-sig .is-ref {
+    min-width: 0;
+    overflow: hidden;
     color: var(--ui-accent-text);
+    text-overflow: ellipsis;
+}
+
+.admin-nle-sig .is-field,
+.admin-nle-sig .is-punct {
+    flex: 0 0 auto;
+    white-space: pre;
 }
 
 .admin-nle .is-punct {

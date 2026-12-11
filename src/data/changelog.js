@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes widgets: a widget only shows a scrollbar when something in it is really cut off. A linked value\'s hidden hover tooltip no longer counts as content (it is now the browser\'s own tooltip), and an overflow of a pixel or two, such as a large number\'s glyphs, gets no scrollbar.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ತುಣುಕುಗಳು: ತುಣುಕಿನಲ್ಲಿ ಏನಾದರೂ ನಿಜವಾಗಿಯೂ ಕತ್ತರಿಸಿ ಹೋದಾಗ ಮಾತ್ರ ಸರಿಸುವ ಪಟ್ಟಿ ಕಾಣುತ್ತದೆ. ಕೊಂಡಿಯಾದ ಬೆಲೆಯ ಮೇಲೆ ಸುಳಿದಾಗ ಕಾಣುವ ಅಡಗಿದ ಸುಳಿವು ಇನ್ನು ಜಾಗ ಹಿಡಿಯುವುದಿಲ್ಲ (ಅದು ಈಗ ಜಾಲವೀಕ್ಶಕದ್ದೇ ಸುಳಿವು), ಮತ್ತು ದೊಡ್ಡ ಸಂಕ್ಯೆಯ ಅಕ್ಶರಗಳಂತೆ ಒಂದೆರಡು ಬಿಂದುಗಳಶ್ಟು ಹೊರಚಾಚಿದರೆ ಸರಿಸುವ ಪಟ್ಟಿ ಬರುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
+        en: 'Notes expressions: 9 more text functions: trim, capitalize, split, replace, slice (for lists too), startswith, endswith, find and repeat. The link editor\'s header is tidied: the field tabs stay on one line, an untitled widget shows only its field (not its internal id), and the field and type always show in full.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಬರಹಕ್ಕೆ ೯ ಹೊಸ ಕಾರ್ಯಗಳು: trim, capitalize, split, replace, slice (ಪಟ್ಟಿಗಳಿಗೂ), startswith, endswith, find ಮತ್ತು repeat. ಕೊಂಡಿ ಸಂಪಾದಕದ ಮೇಲ್ಬಾಗವನ್ನು ಅಚ್ಚುಕಟ್ಟು ಮಾಡಲಾಗಿದೆ: ಬಾಗಗಳು ಒಂದೇ ಸಾಲಿನಲ್ಲಿರುತ್ತವೆ, ತಲೆಬರಹವಿಲ್ಲದ ತುಣುಕಿಗೆ ಅದರ ಒಳಗಿನ ಗುರುತಿನ ಬದಲು ಬಾಗ ಮಾತ್ರ ಕಾಣುತ್ತದೆ, ಬಾಗ ಮತ್ತು ಬಗೆ ಯಾವಾಗಲೂ ಪೂರ್ತಿ ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes: an ⓘ button at the right of the Options bar opens an expressions reference, laid out like the keyboard shortcuts dialog. It covers how to write an expression, the values each widget gives, the fields that can be linked, and every function with an example and its result, and has a search box.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಆಯ್ಕೆಗಳ ಸಾಲಿನ ಬಲಬದಿಯ ⓘ ಗುಂಡಿ ಸೂತ್ರಗಳ ಕೈಪಿಡಿಯನ್ನು ತೆರೆಯುತ್ತದೆ; ಇದು ಕೀಲಿಮಣೆಯ ಸುಲಬ ಕೀಲಿಗಳ ಪಟ್ಟಿಯಂತೆಯೇ ಕಾಣುತ್ತದೆ. ಸೂತ್ರ ಬರೆಯುವ ಬಗೆ, ಪ್ರತಿ ತುಣುಕು ಕೊಡುವ ಬೆಲೆಗಳು, ಕೊಂಡಿ ಹಾಕಬಹುದಾದ ಬಾಗಗಳು, ಮತ್ತು ಎಲ್ಲಾ ಕಾರ್ಯಗಳು ಉದಾಹರಣೆ ಹಾಗೂ ಉತ್ತರದೊಂದಿಗೆ ಇದರಲ್ಲಿವೆ; ಹುಡುಕುವ ಪೆಟ್ಟಿಗೆಯೂ ಇದೆ.',
     },

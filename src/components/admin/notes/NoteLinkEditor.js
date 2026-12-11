@@ -351,6 +351,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     const fieldName = t(`admin.notesSection.links.inputs.${input}`);
     // The editor is given the block with linked values applied; name it as the note stores it.
     const selfRef = displayRef(noteBlocks, noteBlocks.find((b) => b.id === block.id) || block);
+    const titled = !selfRef.startsWith('#');
     const content = (
         <div
             ref={popRef}
@@ -387,10 +388,15 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                         {fieldName}
                     </span>
                 )}
-                <code className="admin-nle-sig" title={`{${selfRef}}.${input}`}>
-                    <span className="is-ref">{`{${selfRef}}`}</span>
-                    <span className="is-punct">.</span>
-                    <span>{input}</span>
+                {/* An untitled widget is shown by field alone: its id means nothing to read. */}
+                <code className="admin-nle-sig" title={`${titled ? `{${selfRef}}.` : ''}${input} : ${FIELD_TYPES[accepts] || accepts}`}>
+                    {titled && (
+                        <>
+                            <span className="is-ref">{`{${selfRef}}`}</span>
+                            <span className="is-punct">.</span>
+                        </>
+                    )}
+                    <span className="is-field">{input}</span>
                     <span className="is-punct">{' : '}</span>
                     <span className="is-type">{FIELD_TYPES[accepts] || accepts}</span>
                 </code>

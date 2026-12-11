@@ -13,7 +13,7 @@ import { COLOR_INPUT, LINKABLE_INPUTS, WIDGET_OUTPUTS } from './noteLinks';
 export const BUILTIN_GROUPS = {
     numbers: ['sum', 'avg', 'min', 'max', 'count', 'round', 'abs', 'floor', 'ceil', 'clamp', 'mod', 'pow', 'sqrt', 'median'],
     lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'first', 'last', 'range', 'contains', 'length'],
-    text: ['concat', 'join', 'upper', 'lower', 'text', 'number'],
+    text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'startswith', 'endswith', 'find', 'repeat', 'text', 'number'],
 };
 
 const SYNTAX = [

@@ -827,6 +827,100 @@ export const BUILTINS = {
             return n;
         },
     },
+    trim: {
+        signature: 'trim(text) → text',
+        description: 'The text without spaces at either end.',
+        example: 'trim("  done  ")',
+        result: '"done"',
+        arity: [1, 1],
+        run: ([value], { node }) => want(value, 'text', node).trim(),
+    },
+    capitalize: {
+        signature: 'capitalize(text) → text',
+        description: 'The text with its first letter in capitals.',
+        example: 'capitalize("in progress")',
+        result: '"In progress"',
+        arity: [1, 1],
+        run: ([value], { node }) => {
+            const textValue = want(value, 'text', node);
+            return textValue.charAt(0).toUpperCase() + textValue.slice(1);
+        },
+    },
+    split: {
+        signature: 'split(text) or split(text, separator) → list',
+        description: 'Cuts the text into a list of texts: at the separator, or into words if there is none.',
+        example: 'split("a, b, c", ", ")',
+        result: '["a", "b", "c"]',
+        arity: [1, 2],
+        run: ([value, separator], { node }) => {
+            const textValue = want(value, 'text', node);
+            if (separator === undefined) return textValue.trim() ? textValue.trim().split(/\s+/) : [];
+            const sep = want(separator, 'text', node);
+            return sep === '' ? [...textValue] : textValue.split(sep);
+        },
+    },
+    replace: {
+        signature: 'replace(text, find, with) → text',
+        description: 'Replaces every copy of find in the text with the other text. Case matters.',
+        example: 'replace("a-b-c", "-", " ")',
+        result: '"a b c"',
+        arity: [3, 3],
+        run: ([value, find, replacement], { node }) => {
+            const textValue = want(value, 'text', node);
+            const what = want(find, 'text', node);
+            const by = want(replacement, 'text', node);
+            return what === '' ? textValue : textValue.split(what).join(by);
+        },
+    },
+    slice: {
+        signature: 'slice(text or list, start) or slice(text or list, start, end) → text or list',
+        description: 'The part from position start up to (not including) end. Positions count from 0; negative ones count from the end.',
+        example: 'slice("Chapter 4", 0, 7)',
+        result: '"Chapter"',
+        arity: [2, 3],
+        run: ([value, start, end], { node }) => {
+            if (typeof value !== 'string' && !Array.isArray(value)) fail('typeMismatch', node, { expected: 'text', found: typeOf(value) });
+            const from = Math.trunc(want(start, 'number', node));
+            return end === undefined ? value.slice(from) : value.slice(from, Math.trunc(want(end, 'number', node)));
+        },
+    },
+    startswith: {
+        signature: 'startswith(text, start) → boolean',
+        description: 'Whether the text begins with the other text. Case does not matter.',
+        example: 'startswith("Chapter 4", "chap")',
+        result: 'true',
+        arity: [2, 2],
+        run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().startsWith(want(part, 'text', node).toLowerCase()),
+    },
+    endswith: {
+        signature: 'endswith(text, end) → boolean',
+        description: 'Whether the text ends with the other text. Case does not matter.',
+        example: 'endswith("report.pdf", ".PDF")',
+        result: 'true',
+        arity: [2, 2],
+        run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().endsWith(want(part, 'text', node).toLowerCase()),
+    },
+    find: {
+        signature: 'find(text, part) → number',
+        description: 'Where the part first appears in the text, counting from 0, or -1 if it does not. Case does not matter.',
+        example: 'find("In progress", "prog")',
+        result: '3',
+        arity: [2, 2],
+        run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().indexOf(want(part, 'text', node).toLowerCase()),
+    },
+    repeat: {
+        signature: 'repeat(text, times) → text',
+        description: 'The text that many times over (at most 1,000 characters in all).',
+        example: 'repeat("★", 3)',
+        result: '"★★★"',
+        arity: [2, 2],
+        run: ([value, times], { node }) => {
+            const textValue = want(value, 'text', node);
+            const count = Math.max(0, Math.trunc(want(times, 'number', node)));
+            if (textValue.length * count > 1000) fail('stepLimit', node);
+            return textValue.repeat(count);
+        },
+    },
 };
 // fold is another name for reduce.
 export const BUILTIN_ALIASES = { fold: 'reduce' };
