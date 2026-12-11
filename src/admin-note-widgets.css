@@ -1405,54 +1405,6 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     width: 100%;
 }
 
-/* ==========================================================================
-   Pinned-note dashboard (read-only): unboxed, document-style
-   ========================================================================== */
-
-.admin-pinned-blocks .admin-note-block .admin-nw {
-    height: auto;
-    gap: 0.35rem;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-body {
-    overflow: visible;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-body.is-scroll-x {
-    overflow-x: auto;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-title {
-    font-size: 0.92rem;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-habit-grid {
-    grid-auto-rows: 24px;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-chart {
-    height: 180px;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-type-image .admin-note-image-display {
-    height: auto;
-    max-height: 320px;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-type-image .admin-note-image-display img {
-    height: auto;
-    max-height: 320px;
-    object-fit: contain;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-type-code .admin-note-code-editor {
-    min-height: 0;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-flashcard {
-    min-height: 4.5rem;
-}
-
 /* Link editor: two compact fields so it fits the default two-row size. */
 .admin-note-block .admin-nw-type-link .admin-nw-stack {
     gap: 0.3rem;
@@ -1469,15 +1421,6 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     position: static;
     height: auto;
     max-height: 100%;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-counter,
-.admin-pinned-blocks .admin-note-block .admin-nw-countdown {
-    justify-content: flex-start;
-}
-
-.admin-pinned-blocks .admin-note-block .admin-nw-body.is-centered {
-    justify-content: flex-start;
 }
 
 /* ==========================================================================

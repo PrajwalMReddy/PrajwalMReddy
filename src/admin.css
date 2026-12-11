@@ -14995,343 +14995,24 @@ body.dark-mode .admin-pinned-rendered-markdown h4 {
     color: var(--ui-text-strong);
 }
 
-/* ==========================================================================
-   PINNED NOTE GRID BOARD - SIMPLIFIED BLACK & WHITE SYSTEM
-   ========================================================================== */
-
+/* Pinned note on the dashboard: the editor grid without its dotted canvas */
 .admin-pinned-blocks {
-    background: transparent !important;
-    background-image: none !important;
-    padding: 0 !important;
-    min-height: 0 !important;
-    gap: 0.75rem 1.75rem !important;
+    min-height: 0;
+    padding: 0;
+    background: none;
 }
 
 /* Remove all card boxing, borders, backgrounds, and shadows */
-.admin-pinned-blocks .admin-note-block {
-    background: transparent !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    cursor: default !important;
-    user-select: text !important;
-    align-items: flex-start !important;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-block {
-    background: transparent !important;
-    border-color: transparent !important;
-    box-shadow: none !important;
-}
-
-.admin-pinned-blocks .admin-note-block:hover,
-.admin-pinned-blocks .admin-note-block:focus-within {
-    border: none !important;
-    box-shadow: none !important;
-}
-
 /* Strip colored border accents & card backgrounds on typed blocks */
-.admin-pinned-blocks .admin-note-block,
-.admin-pinned-blocks .admin-note-block-heading,
-.admin-pinned-blocks .admin-note-block-todo,
-.admin-pinned-blocks .admin-note-block-code,
-.admin-pinned-blocks .admin-note-block-table,
-.admin-pinned-blocks .admin-note-block-quote,
-.admin-pinned-blocks .admin-note-block-callout,
-.admin-pinned-blocks .admin-note-block-divider,
-.admin-pinned-blocks .admin-note-block-list,
-.admin-pinned-blocks .admin-note-block-counter,
-.admin-pinned-blocks .admin-note-block-picker,
-.admin-pinned-blocks .admin-note-block-progress,
-.admin-pinned-blocks .admin-note-block-link,
-.admin-pinned-blocks .admin-note-block-date,
-.admin-pinned-blocks .admin-note-block-countdown,
-.admin-pinned-blocks .admin-note-block-rating,
-.admin-pinned-blocks .admin-note-block-flashcards,
-.admin-pinned-blocks .admin-note-block-chart,
-.admin-pinned-blocks .admin-note-block-equation,
-.admin-pinned-blocks .admin-note-block-status,
-.admin-pinned-blocks .admin-note-block-note_link,
-.admin-pinned-blocks .admin-note-block-habit,
-.admin-pinned-blocks .admin-note-block-timeline,
-.admin-pinned-blocks [class*="admin-note-block-"] {
-    border: none !important;
-    background: transparent !important;
-    padding: 0 !important;
-    box-shadow: none !important;
-}
-
 /* Headings: Clean bold text matching markdown system */
-.admin-pinned-blocks .admin-note-heading-wrap {
-    width: 100%;
-    height: auto;
-}
-
-.admin-pinned-blocks .admin-note-heading-display {
-    margin: 0;
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: var(--ui-text-strong);
-    line-height: 1.25;
-    letter-spacing: -0.02em;
-    padding: 0 0 0.2rem 0;
-    border: none !important;
-    user-select: text;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-heading-display {
-    color: var(--ui-text-strong) !important;
-}
-
 /* Lists: Clean bold title and standard black bullet points */
-.admin-pinned-blocks .admin-note-list-wrap,
-.admin-pinned-blocks .admin-note-list-wrap.is-readonly {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    width: 100%;
-}
-
-.admin-pinned-blocks .admin-note-list-label-display {
-    font-size: 1.1rem;
-    font-weight: 750;
-    color: var(--ui-text-strong);
-    letter-spacing: -0.015em;
-    padding: 0;
-    margin: 0 0 0.35rem 0;
-    border: none !important;
-    user-select: text;
-    line-height: 1.3;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-list-label-display {
-    color: var(--ui-text-strong) !important;
-}
-
-.admin-pinned-blocks .admin-note-list-items {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    overflow: visible !important;
-    overflow-y: visible !important;
-    max-height: none !important;
-    height: auto !important;
-}
-
-.admin-pinned-blocks .admin-note-bullet-item,
-.admin-pinned-blocks .admin-note-bullet-item.is-readonly {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.45rem;
-    padding: 0.08rem 0;
-    font-size: 0.88rem;
-    line-height: 1.5;
-    color: var(--ui-text);
-    user-select: text;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-bullet-item,
-body.dark-mode .admin-pinned-blocks .admin-note-bullet-item.is-readonly,
-body.dark-mode .admin-pinned-blocks .admin-note-bullet-item .admin-note-list-item-text,
-body.dark-mode .admin-pinned-blocks .admin-note-bullet-item.is-readonly .admin-note-list-item-text {
-    color: var(--g-mute) !important;
-}
-
-.admin-pinned-blocks .admin-note-bullet-item .admin-note-list-marker,
-.admin-pinned-blocks .admin-note-bullet-item.is-readonly .admin-note-list-marker {
-    color: var(--ui-text-strong);
-    font-weight: 700;
-    flex-shrink: 0;
-    min-width: 10px;
-    font-size: 0.9em;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-bullet-item .admin-note-list-marker,
-body.dark-mode .admin-pinned-blocks .admin-note-bullet-item.is-readonly .admin-note-list-marker {
-    color: var(--g-mute) !important;
-}
-
-.admin-pinned-blocks .admin-note-bullet-item .admin-note-list-item-text,
-.admin-pinned-blocks .admin-note-bullet-item.is-readonly .admin-note-list-item-text {
-    flex: 1;
-    word-break: break-word;
-    user-select: text;
-}
-
 /* Checklists / Todos */
-.admin-pinned-blocks .admin-note-todo-wrap {
-    width: 100%;
-}
-
-.admin-pinned-blocks .admin-note-todo-label {
-    font-size: 1.1rem;
-    font-weight: 750;
-    color: var(--ui-text-strong);
-    margin: 0 0 0.35rem 0;
-    letter-spacing: -0.015em;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-todo-label {
-    color: var(--ui-text-strong);
-}
-
-.admin-pinned-blocks .admin-note-todo-items {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    overflow: visible !important;
-    overflow-y: visible !important;
-    max-height: none !important;
-    height: auto !important;
-}
-
-.admin-pinned-blocks .admin-note-todo-row {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.45rem;
-    padding: 0.08rem 0;
-    font-size: 0.88rem;
-    line-height: 1.5;
-    color: var(--ui-text);
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-todo-row {
-    color: var(--g-mute);
-}
-
-.admin-pinned-blocks .admin-note-todo-row input[type="checkbox"] {
-    margin-top: 0.2rem;
-    flex-shrink: 0;
-}
-
-.admin-pinned-blocks .admin-note-todo-row.is-checked .admin-note-todo-text {
-    text-decoration: line-through;
-    color: var(--g-mute);
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-todo-row.is-checked .admin-note-todo-text {
-    color: var(--g-mute);
-}
-
 /* Static widget labels */
-.admin-pinned-blocks .admin-note-widget-label-static {
-    font-size: 1.1rem;
-    font-weight: 750;
-    color: var(--ui-text-strong);
-    margin-bottom: 0.35rem;
-    letter-spacing: -0.015em;
-    user-select: text;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-widget-label-static {
-    color: var(--ui-text-strong);
-}
-
 /* Text editor */
-.admin-pinned-blocks .admin-note-text-wrap {
-    width: 100%;
-}
-
-.admin-pinned-blocks .admin-note-text-editor.is-readonly {
-    font-size: 0.88rem;
-    line-height: 1.55;
-    color: var(--ui-text);
-    user-select: text;
-    border: none;
-    padding: 0;
-    outline: none !important;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-text-editor.is-readonly {
-    color: var(--g-mute);
-}
-
 /* Dividers */
-.admin-pinned-blocks hr {
-    border: none;
-    border-top: 1px solid var(--ui-border);
-    margin: 0.4rem 0;
-    width: 100%;
-}
-
-body.dark-mode .admin-pinned-blocks hr {
-    border-top-color: var(--ui-border);
-}
-
 /* Quotes */
-.admin-pinned-blocks .admin-note-quote-wrap.is-readonly {
-    border-left: 3px solid var(--ui-border-input);
-    padding-left: 0.85rem;
-    margin: 0.25rem 0;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-quote-wrap.is-readonly {
-    border-left-color: var(--ui-border-strong);
-}
-
-.admin-pinned-blocks .admin-note-quote-wrap.is-readonly blockquote {
-    margin: 0;
-    font-size: 0.9rem;
-    font-style: italic;
-    color: var(--ui-text);
-    line-height: 1.5;
-    user-select: text;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-quote-wrap.is-readonly blockquote {
-    color: var(--g-mute);
-}
-
-.admin-pinned-blocks .admin-note-quote-author.is-readonly cite {
-    font-style: normal;
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--g-mute);
-    user-select: text;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-quote-author.is-readonly cite {
-    color: var(--g-mute);
-}
-
 /* Code */
-.admin-pinned-blocks .admin-note-code-wrap {
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-surface-muted);
-    border: 1px solid var(--ui-border);
-    padding: 0.65rem 0.85rem;
-    width: 100%;
-    box-sizing: border-box;
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-code-wrap {
-    background: var(--ui-surface-muted);
-    border-color: var(--ui-border);
-}
-
 /* Tables */
-.admin-pinned-blocks .admin-note-table-wrap table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.86rem;
-}
-
-.admin-pinned-blocks .admin-note-table-wrap td {
-    border: 1px solid var(--ui-border);
-    padding: 0.35rem 0.6rem;
-    color: var(--ui-text);
-}
-
-body.dark-mode .admin-pinned-blocks .admin-note-table-wrap td {
-    border-color: var(--ui-border);
-    color: var(--g-mute);
-}
-
 /* Subtasks toggle in TodoCard bottom row */
 .admin-todo-card-bottom .admin-todo-card-subtasks-toggle {
     margin-left: auto;
@@ -15563,7 +15244,7 @@ body.dark-mode .admin-pinned-updated-at {
 }
 
 .admin-pinned-note-content-container.is-collapsed {
-    max-height: 260px;
+    max-height: 420px;
     overflow: hidden;
 }
 
@@ -15582,7 +15263,7 @@ body.dark-mode .admin-pinned-updated-at {
 }
 
 .admin-pinned-note-content-container.is-collapsed .admin-pinned-note-content {
-    max-height: 260px;
+    max-height: 420px;
     overflow-y: hidden;
 }
 
@@ -19902,17 +19583,6 @@ body.dark-mode .admin-budget-filter-field input {
     margin: 0.3rem 0 0;
     font-size: 0.78rem;
     color: var(--g-mute);
-}
-
-.admin-note-print-blocks {
-    padding: 0 !important;
-    row-gap: 0 !important;
-    column-gap: 1.75rem !important;
-    align-items: start !important;
-}
-
-.admin-note-print-blocks .admin-note-block {
-    padding-bottom: 1.1rem !important;
 }
 
 .admin-note-print-root .admin-note-block-actions,

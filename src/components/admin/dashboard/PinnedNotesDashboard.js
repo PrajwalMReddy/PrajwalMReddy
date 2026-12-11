@@ -11,7 +11,7 @@ import {
 import { NoteBlock, layoutReadOnlyBlocks } from '../notes/NoteWidgets';
 
 // Matches the collapsed max-height in admin.css: taller notes get "Show more"
-const COLLAPSED_HEIGHT = 260;
+const COLLAPSED_HEIGHT = 420;
 
 const PinnedNotesDashboard = () => {
     const { t, formatNumber, language } = useContent();
@@ -168,11 +168,7 @@ const PinnedNotesDashboard = () => {
                         {blocks.length > 0 ? (
                             <div
                                 className="admin-note-blocks admin-pinned-blocks"
-                                style={{
-                                    gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
-                                    gridTemplateRows: `repeat(${lowestRow}, auto)`,
-                                    gridAutoRows: 'auto',
-                                }}
+                                style={{ gridTemplateRows: `repeat(${lowestRow}, 38px)` }}
                             >
                                 {blocks.map((block, index) => (
                                     <NoteBlock

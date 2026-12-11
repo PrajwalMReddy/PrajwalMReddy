@@ -224,13 +224,8 @@ const NotePdfExport = ({ note, notes, onDone }) => {
             {blocks.length > 0 ? (
                 <div
                     className="admin-note-blocks admin-pinned-blocks admin-note-print-blocks"
-                    style={{
-                        // Rows fit their content on paper: same columns and order as the
-                        // pinned view, without the empty space a widget's height leaves.
-                        gridTemplateColumns: 'repeat(12, minmax(0, 1fr))',
-                        gridTemplateRows: `repeat(${lowestRow}, auto)`,
-                        gridAutoRows: 'auto',
-                    }}
+                    // The editor's grid: same columns, 38px rows and widget sizes
+                    style={{ gridTemplateRows: `repeat(${lowestRow}, 38px)` }}
                 >
                     {blocks.map((block, index) => (
                         <NoteBlock

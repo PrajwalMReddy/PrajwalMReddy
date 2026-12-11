@@ -25,9 +25,9 @@ export const CHANGELOG = [
     // 2026-12-11
     {
         date: '2026-12-11',
-        area: 'dashboard',
-        en: 'Dashboard: the pinned note no longer leaves a large empty space under its widgets. Each widget now takes only the height of its content, and "Show more" appears only when part of the note is actually hidden. Downloaded note PDFs are laid out the same way.',
-        kn: 'ಹಲಗೆ: ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯ ಕೆಳಗೆ ಈಗ ದೊಡ್ಡ ಖಾಲಿ ಜಾಗ ಉಳಿಯುವುದಿಲ್ಲ. ಪ್ರತಿ ತುಣುಕೂ ತನ್ನ ವಿಶಯಕ್ಕೆ ಬೇಕಾದಶ್ಟೇ ಎತ್ತರ ಪಡೆಯುತ್ತದೆ; ಟಿಪ್ಪಣಿಯ ಯಾವುದಾದರೂ ಬಾಗ ನಿಜವಾಗಿ ಮರೆಯಾದಾಗ ಮಾತ್ರ "ಇನ್ನಶ್ಟು ತೋರಿಸಿ" ಕಾಣುತ್ತದೆ. ಇಳಿಸಿಕೊಳ್ಳುವ ಟಿಪ್ಪಣಿ ಪಿಡಿಎಫ್‌ಗಳೂ ಹೀಗೆಯೇ ಜೋಡಣೆಯಾಗುತ್ತವೆ.',
+        area: 'notes',
+        en: 'Notes: the pinned note on the dashboard and downloaded note PDFs now use the editor\'s layout: the same grid, row height, widget sizes and widget boxes, just without the editing controls. "Show more" appears only when part of the pinned note is actually hidden.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹಲಗೆಯ ಮೇಲಿನ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿ ಮತ್ತು ಇಳಿಸಿಕೊಳ್ಳುವ ಟಿಪ್ಪಣಿ ಪಿಡಿಎಫ್‌ಗಳು ಈಗ ತಿದ್ದುವ ಪುಟದ ಜೋಡಣೆಯನ್ನೇ ಬಳಸುತ್ತವೆ: ಅದೇ ಹಾಸು, ಸಾಲಿನ ಎತ್ತರ, ತುಣುಕುಗಳ ಗಾತ್ರ ಮತ್ತು ಚೌಕಟ್ಟುಗಳು; ತಿದ್ದುವ ಗುಂಡಿಗಳು ಮಾತ್ರ ಇಲ್ಲ. ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯ ಯಾವುದಾದರೂ ಬಾಗ ನಿಜವಾಗಿ ಮರೆಯಾದಾಗ ಮಾತ್ರ "ಇನ್ನಶ್ಟು ತೋರಿಸಿ" ಕಾಣುತ್ತದೆ.',
     },
     {
         date: '2026-12-11',
