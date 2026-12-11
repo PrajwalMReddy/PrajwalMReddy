@@ -434,6 +434,25 @@ export const NoteBlock = ({
     const clickTimerRef = linkClickTimerRef || localTimerRef;
     // Read-only views (the pinned-note dashboard) flip and page flashcards locally, without saving.
     const [localCard, setLocalCard] = React.useState({ index: 0, flipped: false });
+    // Widgets with an edit form (link, image, note link, flashcards, equation) go back to their
+    // resting view as soon as the user clicks anywhere outside the widget, focused or not.
+    const isEditingHere =
+        !readOnly &&
+        [editingLinkId, editingImageId, editingNoteLinkId, editingFlashcardId, editingEquationId].includes(block.id);
+    React.useEffect(() => {
+        if (!isEditingHere) return undefined;
+        const closeIfOutside = (event) => {
+            const own = document.querySelector(`.admin-note-block[data-block-id="${block.id}"]`);
+            if (own && own.contains(event.target)) return;
+            setEditingLinkId((cur) => (cur === block.id ? null : cur));
+            setEditingImageId((cur) => (cur === block.id ? null : cur));
+            setEditingNoteLinkId((cur) => (cur === block.id ? null : cur));
+            setEditingFlashcardId((cur) => (cur === block.id ? null : cur));
+            setEditingEquationId((cur) => (cur === block.id ? null : cur));
+        };
+        document.addEventListener('pointerdown', closeIfOutside);
+        return () => document.removeEventListener('pointerdown', closeIfOutside);
+    }, [isEditingHere, block.id]); // eslint-disable-line react-hooks/exhaustive-deps
     const type = BLOCK_TYPES[block.type] || BLOCK_TYPES.text;
     const blockPlaceholder = t(`admin.notesSection.placeholders.${block.type}`);
     const typeName = t(`admin.notesSection.blockTypes.${block.type}`);
@@ -571,6 +590,15 @@ export const NoteBlock = ({
         }
     };
 
+    // Edit forms (link, image, note link, flashcard, equation) all close the same way:
+    // Enter or Escape, or clicking away.
+    const closeOnKeys = (close) => (event) => {
+        if ((event.key === 'Enter' && !event.nativeEvent.isComposing) || event.key === 'Escape') {
+            event.preventDefault();
+            close();
+        }
+    };
+
     /* ---------- widgets ---------- */
 
     const renderCounter = () =>
@@ -624,17 +652,28 @@ export const NoteBlock = ({
             .split('\n')
             .map((opt) => opt.trim())
             .filter(Boolean);
+        const optionRows = block.pickerOptions ? String(block.pickerOptions).split('\n') : [''];
+        const writeOptions = (next) => set({ pickerOptions: next.join('\n') });
+        const addOption = (at) => writeOptions([...optionRows.slice(0, at), '', ...optionRows.slice(at)]);
+        const removeOption = (at) =>
+            writeOptions(optionRows.length === 1 ? [''] : optionRows.filter((_, idx) => idx !== at));
         return renderShell({
             title: renderTitle(blockPlaceholder),
             actions: readOnly ? null : (
-                <button
-                    type="button"
-                    className="admin-nw-btn is-primary"
-                    disabled={!options.length}
-                    onClick={() => set({ pickerChoice: options[Math.floor(Math.random() * options.length)] })}
-                >
-                    {t('admin.notesSection.widgetsDetail.pick')}
-                </button>
+                <>
+                    <button
+                        type="button"
+                        className="admin-nw-btn is-primary"
+                        disabled={!options.length}
+                        onClick={() => set({ pickerChoice: options[Math.floor(Math.random() * options.length)] })}
+                    >
+                        {t('admin.notesSection.widgetsDetail.pick')}
+                    </button>
+                    {iconButton(t('admin.notesSection.widgetsDetail.addOption'), '+', () => {
+                        addOption(optionRows.length);
+                        focusItem(block.id, '.admin-nw-option-input', optionRows.length);
+                    })}
+                </>
             ),
             body: (
                 <>
@@ -656,13 +695,39 @@ export const NoteBlock = ({
                             </div>
                         )
                     ) : (
-                        <textarea
-                            className="admin-nw-input admin-nw-textarea"
-                            value={block.pickerOptions || ''}
-                            placeholder={t('admin.notesSection.widgetsDetail.oneOptionPerLine')}
-                            aria-label={t('admin.ui.noteWidgets.pickerOptions')}
-                            onChange={(event) => set({ pickerOptions: event.target.value })}
-                        />
+                        // Options are edited like list items: Enter adds one, Backspace on an
+                        // empty one removes it, × removes it. Stored one per line, as before.
+                        <ul className="admin-nw-items" aria-label={t('admin.ui.noteWidgets.pickerOptions')}>
+                            {optionRows.map((opt, idx) => (
+                                <li className="admin-nw-item" key={`${block.id}-opt-${idx}`}>
+                                    <span className="admin-nw-item-marker" aria-hidden="true">•</span>
+                                    <input
+                                        className="admin-nw-item-input admin-nw-option-input"
+                                        value={opt}
+                                        placeholder={t('admin.notesSection.widgetsDetail.option')}
+                                        aria-label={`${t('admin.notesSection.widgetsDetail.option')} ${formatNumber(idx + 1)}`}
+                                        onChange={(event) => {
+                                            const next = [...optionRows];
+                                            next[idx] = event.target.value;
+                                            writeOptions(next);
+                                        }}
+                                        onKeyDown={(event) =>
+                                            handleItemKeys(event, idx, optionRows.length, {
+                                                add: addOption,
+                                                remove: removeOption,
+                                                selector: '.admin-nw-option-input',
+                                            })
+                                        }
+                                    />
+                                    {iconButton(
+                                        `${t('admin.notesSection.widgetsDetail.removeOption')} ${formatNumber(idx + 1)}`,
+                                        '×',
+                                        () => removeOption(idx),
+                                        { className: 'admin-nw-item-remove' }
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
                     )}
                 </>
             ),
@@ -718,6 +783,7 @@ export const NoteBlock = ({
                 >
                     <div className="admin-nw-body admin-nw-stack">
                         <input
+                            autoFocus={editingLinkId === block.id}
                             className="admin-nw-input"
                             value={block.label || ''}
                             placeholder={blockPlaceholder}
@@ -726,6 +792,7 @@ export const NoteBlock = ({
                                 setEditingLinkId(block.id);
                                 set({ label: event.target.value });
                             }}
+                            onKeyDown={closeOnKeys(() => setEditingLinkId(null))}
                         />
                         <input
                             className="admin-nw-input"
@@ -737,6 +804,7 @@ export const NoteBlock = ({
                                 setEditingLinkId(block.id);
                                 set({ url: event.target.value });
                             }}
+                            onKeyDown={closeOnKeys(() => setEditingLinkId(null))}
                         />
                     </div>
                 </div>
@@ -1140,16 +1208,26 @@ export const NoteBlock = ({
                             placeholder={blockPlaceholder}
                             aria-label={t('admin.ui.noteWidgets.flashcardFront')}
                             onChange={(event) => updateCard({ front: event.target.value })}
+                            onKeyDown={(event) => {
+                                // Enter moves on to the answer, as in a form
+                                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                    event.preventDefault();
+                                    focusItem(block.id, '.admin-nw-flashcard-back', 0);
+                                } else if (event.key === 'Escape') {
+                                    setEditingFlashcardId(null);
+                                }
+                            }}
                         />
                     </label>
                     <label className="admin-nw-field">
                         <span>{t('admin.notesSection.widgetsDetail.back')}</span>
                         <input
-                            className="admin-nw-input"
+                            className="admin-nw-input admin-nw-flashcard-back"
                             value={card.back || ''}
                             placeholder={t('admin.notesSection.widgetsDetail.addAnswerBelow')}
                             aria-label={t('admin.ui.noteWidgets.flashcardBack')}
                             onChange={(event) => updateCard({ back: event.target.value })}
+                            onKeyDown={closeOnKeys(() => setEditingFlashcardId(null))}
                         />
                     </label>
                 </div>
@@ -1190,8 +1268,29 @@ export const NoteBlock = ({
                     {!readOnly && (
                         <>
                             <span className="admin-nw-foot-spacer" />
+                            {isEditing && (
+                                <button
+                                    type="button"
+                                    className="admin-nw-btn is-danger"
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onClick={() => {
+                                        // The last card is cleared rather than removed, like the last list item
+                                        if (cards.length === 1) {
+                                            set({ cards: [{ front: '', back: '' }], cardIndex: 0, flipped: false });
+                                        } else {
+                                            set({
+                                                cards: cards.filter((_, idx) => idx !== cardIndex),
+                                                cardIndex: Math.max(0, cardIndex - 1),
+                                                flipped: false,
+                                            });
+                                        }
+                                    }}
+                                >
+                                    {t('admin.notesSection.widgetsDetail.deleteCard')}
+                                </button>
+                            )}
                             <button type="button" className="admin-nw-btn" onClick={() => setEditingFlashcardId(isEditing ? null : block.id)}>
-                                {t('admin.actions.edit')}
+                                {isEditing ? t('admin.actions.done') : t('admin.actions.edit')}
                             </button>
                             <button
                                 type="button"
@@ -1290,9 +1389,7 @@ export const NoteBlock = ({
                     aria-label={t('admin.ui.noteWidgets.equationLatex')}
                     onChange={(event) => set({ text: event.target.value })}
                     onBlur={() => setEditingEquationId(null)}
-                    onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === 'Escape') setEditingEquationId(null);
-                    }}
+                    onKeyDown={closeOnKeys(() => setEditingEquationId(null))}
                 />
             ) : null,
         });
@@ -1313,11 +1410,15 @@ export const NoteBlock = ({
                         <label className="admin-nw-field">
                             <span>{t('admin.notesSection.widgetsDetail.linkToNote')}</span>
                             <select
+                                autoFocus={editingNoteLinkId === block.id}
                                 className="admin-nw-input"
                                 value={block.linkedNote || ''}
                                 onChange={(event) => {
                                     set({ linkedNote: event.target.value });
                                     if (event.target.value) setEditingNoteLinkId(null);
+                                }}
+                                onKeyDown={(event) => {
+                                    if (event.key === 'Escape') setEditingNoteLinkId(null);
                                 }}
                             >
                                 <option value="">{t('admin.notesSection.widgetsDetail.chooseNote')}</option>
@@ -1450,7 +1551,9 @@ export const NoteBlock = ({
         });
 
     const renderImage = () => {
-        const isEditing = !readOnly && editingImageId === block.id;
+        // Like the link and note-link widgets, an empty image opens straight to its form
+        const isEditing = !readOnly && (editingImageId === block.id || !String(block.url || '').trim());
+        const closeImageEditor = closeOnKeys(() => setEditingImageId(null));
         if (isEditing) {
             return (
                 <div
@@ -1463,7 +1566,7 @@ export const NoteBlock = ({
                         <label className="admin-nw-field">
                             <span>{t('admin.notesSection.widgetsDetail.imageUrl')}</span>
                             <input
-                                autoFocus
+                                autoFocus={editingImageId === block.id}
                                 className="admin-nw-input"
                                 type="url"
                                 value={block.url || ''}
@@ -1471,8 +1574,10 @@ export const NoteBlock = ({
                                 aria-label={t('admin.ui.noteWidgets.imageUrl')}
                                 onChange={(event) => {
                                     setImageErrors((current) => ({ ...current, [block.id]: false }));
+                                    setEditingImageId(block.id);
                                     set({ url: event.target.value });
                                 }}
+                                onKeyDown={closeImageEditor}
                             />
                         </label>
                         <label className="admin-nw-field">
@@ -1483,6 +1588,7 @@ export const NoteBlock = ({
                                 placeholder={t('admin.notesSection.widgetsDetail.caption')}
                                 aria-label={t('admin.ui.noteWidgets.imageLabel')}
                                 onChange={(event) => set({ alt: event.target.value })}
+                                onKeyDown={closeImageEditor}
                             />
                         </label>
                     </div>
@@ -1514,11 +1620,7 @@ export const NoteBlock = ({
                         />
                     ) : (
                         emptyHint(
-                            imageErrors[block.id]
-                                ? t('admin.notesSection.widgetsDetail.couldNotLoadImage')
-                                : readOnly
-                                    ? typeName
-                                    : t('admin.notesSection.widgetsDetail.doubleClickToAddImage')
+                            imageErrors[block.id] ? t('admin.notesSection.widgetsDetail.couldNotLoadImage') : typeName
                         )
                     )}
                 </div>

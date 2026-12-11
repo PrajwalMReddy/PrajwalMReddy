@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes: widgets now behave the same way. Link, image, linked-note, flashcard and equation widgets go back to their normal view when you click anywhere outside them, or press Enter or Escape. An empty image opens straight to its address form, like an empty link. Random-picker options are edited like list items: Enter adds one, Backspace on an empty one removes it, × deletes it. Flashcards get a "Delete card" button while editing, and Enter moves from the question to the answer. New quote, counter and flashcard widgets start tall enough to show everything without resizing.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ತುಣುಕುಗಳು ಈಗ ಒಂದೇ ರೀತಿ ನಡೆದುಕೊಳ್ಳುತ್ತವೆ. ಕೊಂಡಿ, ಚಿತ್ರ, ನಂಟಿನ ಟಿಪ್ಪಣಿ, ನೆನಪಿನ ಚೀಟಿ ಮತ್ತು ಸಮೀಕರಣದ ತುಣುಕುಗಳು ಅವುಗಳ ಹೊರಗೆ ಎಲ್ಲಿಯಾದರೂ ಒತ್ತಿದಾಗ, ಇಲ್ಲವೇ ಕೀಲಿಮಣೆಯಿಂದ ಮುಚ್ಚಿದಾಗ, ತಮ್ಮ ಸಾಮಾನ್ಯ ನೋಟಕ್ಕೆ ಮರಳುತ್ತವೆ. ಖಾಲಿ ಚಿತ್ರವು ಖಾಲಿ ಕೊಂಡಿಯಂತೆಯೇ ನೇರವಾಗಿ ವಿಳಾಸ ಬರೆಯುವ ಜಾಗವನ್ನು ತೆರೆಯುತ್ತದೆ. ಚೀಟಿ ಎತ್ತುವಿಕೆಯ ಆಯ್ಕೆಗಳನ್ನು ಈಗ ಪಟ್ಟಿಯ ಅಂಶಗಳಂತೆ ಸೇರಿಸಬಹುದು ಮತ್ತು ತೆಗೆದುಹಾಕಬಹುದು. ನೆನಪಿನ ಚೀಟಿಗಳನ್ನು ತಿದ್ದುವಾಗ "ಚೀಟಿ ಅಳಿಸಿ" ಗುಂಡಿ ಇದೆ. ಹೊಸ ಉಲ್ಲೇಖ, ಎಣಿಕೆ ಮತ್ತು ನೆನಪಿನ ಚೀಟಿ ತುಣುಕುಗಳು ಗಾತ್ರ ಬದಲಿಸದೆಯೇ ಎಲ್ಲವನ್ನೂ ತೋರಿಸುವಶ್ಟು ಎತ್ತರವಾಗಿ ಮೊದಲಾಗುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes: countdowns in the pinned note on the dashboard now tick every second. The heading widget is full size there again, and read-only widgets have even padding. Code widgets stay a dark panel in both modes, so the code is readable in dark mode. "Show more" opens the whole pinned note instead of a small scrolling box. The rows control under the note board is now a light footer with a quiet segmented control, like the rest of the site.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹಲಗೆಯ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯಲ್ಲಿನ ಎಣಿಕೆಗಳು ಈಗ ಪ್ರತಿ ಕ್ಶಣ ಬದಲಾಗುತ್ತವೆ. ಅಲ್ಲಿ ತಲೆಬರಹದ ತುಣುಕು ಮತ್ತೆ ಪೂರ್ತಿ ಗಾತ್ರದಲ್ಲಿದೆ; ಓದಲು ಮಾತ್ರದ ತುಣುಕುಗಳಿಗೆ ಎಲ್ಲಾ ಕಡೆ ಸಮನಾದ ಒಳಜಾಗ ಇದೆ. ಕೋಡ್ ತುಣುಕುಗಳು ಎರಡೂ ಬಣ್ಣಗಳಲ್ಲಿ ಕಪ್ಪು ಹಲಗೆಯಾಗಿಯೇ ಇರುತ್ತವೆ, ಹಾಗಾಗಿ ಕತ್ತಲಿನಲ್ಲೂ ಕೋಡ್ ಓದಬಹುದು. "ಇನ್ನಶ್ಟು ತೋರಿಸಿ" ಈಗ ಚಿಕ್ಕ ಸರಿಸುವ ಚೌಕದ ಬದಲು ಇಡೀ ಟಿಪ್ಪಣಿಯನ್ನು ತೆರೆಯುತ್ತದೆ. ಟಿಪ್ಪಣಿ ಹಲಗೆಯ ಕೆಳಗಿನ ಸಾಲುಗಳ ಹಿಡಿತ ಈಗ ಜಾಲತಾಣದ ಉಳಿದ ಬಾಗಗಳಂತೆ ತಿಳಿಯಾದ ಕೆಳಪಟ್ಟಿಯಲ್ಲಿದೆ.',
     },

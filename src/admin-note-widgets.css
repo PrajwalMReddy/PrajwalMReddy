@@ -375,6 +375,11 @@ body.dark-mode .admin-note-blocks .admin-note-block-divider[data-block-id] {
     filter: brightness(1.08);
 }
 
+.admin-note-block .admin-nw .admin-nw-btn.is-danger:hover:not(:disabled) {
+    border-color: var(--ui-danger);
+    color: var(--ui-danger);
+}
+
 .admin-note-block .admin-nw .admin-nw-btn:disabled,
 .admin-note-block .admin-nw .admin-nw-icon-btn:disabled {
     opacity: 0.4;
