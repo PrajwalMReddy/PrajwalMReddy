@@ -30,13 +30,9 @@ the tables below against the code.
 ### Using it
 
 Hover over or focus a linkable field and a small link icon appears next to it. It opens the link
-editor:
-
-- **Simple**: pick a widget's value from a list, optionally change it by × ÷ + − a number; for
-  status and colour, pick a value, a comparison, a number, and the result for each case.
-- **Expression**: type an expression. References `{…}`, outputs and built-in names are suggested
-  as you type (↑ ↓ to choose, Enter or Tab to accept). The result, or the error with its place
-  underlined, shows below.
+editor, where you type an expression. References `{…}`, outputs and built-in names are suggested
+as you type (↑ ↓ to choose, Enter or Tab to accept). For a status or colour, the values it accepts
+are listed under the box. The result, or the error with its place underlined, shows below.
 
 Enter or clicking away links the field; Escape cancels. A linked field shows its value with a
 link glyph; hovering or focusing it shows the expression, and clicking the glyph reopens the
@@ -332,8 +328,8 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 
 ## Recipes
 
-**A progress bar from a checklist** (progress `percent`). The Simple tab writes the first; the
-second is the same thing spelled out.
+**A progress bar from a checklist** (progress `percent`). The second is the same thing spelled
+out.
 
 ```expr
 {Chapters}.percent                                → 60

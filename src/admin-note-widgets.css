@@ -2212,8 +2212,8 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     flex: 0 0 auto;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     margin: 0;
     padding: 0;
     border: 1px solid transparent;
@@ -2330,21 +2330,22 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     opacity: 1;
 }
 
-/* The colour dot: a link icon under it on hover; a linked dot carries the glyph. */
+/* The colour dot: a link icon centred under it, in the widget's right margin, on hover;
+   a linked dot carries the glyph itself. */
 .admin-note-block .admin-note-block-color-wrap {
     position: absolute;
-    top: 0.6rem;
-    right: 1.55rem;
+    top: 0.85rem;
+    right: calc(1.9rem + 0.4rem - 9px);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.15rem;
-    width: 1.5rem;
+    gap: 0.3rem;
+    width: 18px;
 }
 
 .admin-note-block .admin-note-block-color-wrap > .admin-note-block-color {
     position: static;
-    margin-top: 0.25rem;
+    flex: 0 0 auto;
 }
 
 .admin-note-block .admin-note-block-color-wrap > .admin-nw-link-btn {
@@ -2363,7 +2364,7 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     width: 1rem;
     height: 1rem;
     top: 0.75rem;
-    right: 1.8rem;
+    right: calc(1.9rem + 0.4rem - 0.5rem);
     color: var(--ui-text-muted);
 }
 
@@ -2411,8 +2412,6 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
     z-index: 1000;
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
-    padding: 0.65rem;
     border: 1px solid var(--ui-border-strong);
     border-radius: var(--ui-radius);
     background: var(--ui-surface-raised);
@@ -2426,7 +2425,9 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.75rem;
+    padding: 0.5rem 0.7rem;
+    border-bottom: 1px solid var(--ui-border);
 }
 
 .admin-nle-title {
@@ -2442,14 +2443,6 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
     color: var(--ui-accent-text);
 }
 
-.admin-nle-tabs {
-    display: inline-flex;
-    padding: 2px;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-surface-muted);
-}
-
 .admin-nle button,
 .admin-nle select,
 .admin-nle input,
@@ -2457,47 +2450,11 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
     font: inherit;
 }
 
-.admin-nle-tabs button {
-    height: 24px;
-    padding: 0 0.6rem;
-    border: 0;
-    border-radius: calc(var(--ui-radius-sm) - 2px);
-    background: transparent;
-    color: var(--ui-text-muted);
-    cursor: pointer;
-    font-size: 0.74rem;
-    font-weight: 600;
-}
-
-.admin-nle-tabs button.is-active {
-    background: var(--ui-surface);
-    box-shadow: 0 0 0 1px var(--ui-border);
-    color: var(--ui-text-strong);
-}
-
 .admin-nle-panel {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-}
-
-.admin-nle-simple {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 0.4rem 0.5rem;
-}
-
-.admin-nle-word {
-    color: var(--ui-text-muted);
-    font-size: 0.74rem;
-    font-weight: 600;
-}
-
-.admin-nle-row {
-    display: flex;
-    grid-column: 2;
-    gap: 0.4rem;
+    gap: 0.45rem;
+    padding: 0.6rem 0.7rem;
 }
 
 .admin-nle .admin-nw-select,
@@ -2563,7 +2520,6 @@ body.dark-mode .admin-nle .admin-nw-btn.is-primary {
 .admin-nle .admin-nw-select:focus-visible,
 .admin-nle .admin-nw-input:focus,
 .admin-nle .admin-nw-btn:focus-visible,
-.admin-nle-tabs button:focus-visible,
 .admin-nle textarea:focus {
     outline: none;
     border-color: var(--ui-accent-text);
@@ -2575,11 +2531,21 @@ body.dark-mode .admin-nle input {
     color-scheme: dark;
 }
 
-.admin-nle-hint {
+.admin-nle-allowed {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
     margin: 0;
     color: var(--ui-text-muted);
-    font-size: 0.76rem;
-    line-height: 1.4;
+    font-size: 0.72rem;
+    line-height: 1.5;
+}
+
+.admin-nle-allowed code {
+    min-width: 0;
+    font-family: var(--ui-font-mono);
+    font-size: 0.72rem;
+    overflow-wrap: anywhere;
 }
 
 /* Expression input: a transparent textarea over a coloured copy of its text. */
@@ -2589,9 +2555,10 @@ body.dark-mode .admin-nle input {
 
 .admin-nle-editor {
     position: relative;
+    display: flex;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
-    background: var(--ui-surface);
+    background: var(--ui-surface-muted);
 }
 
 .admin-nle-editor.has-error {
@@ -2599,19 +2566,48 @@ body.dark-mode .admin-nle input {
 }
 
 .admin-nle-mirror,
-.admin-nle-editor textarea {
+.admin-nle-editor textarea,
+.admin-nle-gutter {
     box-sizing: border-box;
-    width: 100%;
     margin: 0;
-    padding: 0.45rem 0.55rem;
+    padding: 0.5rem 0.6rem;
     border: 0;
     font-family: var(--ui-font-mono);
-    font-size: 0.78rem;
-    line-height: 1.5;
+    font-size: 0.8rem;
+    line-height: 1.55;
     letter-spacing: 0;
     tab-size: 4;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    white-space: pre;
+}
+
+.admin-nle-mirror,
+.admin-nle-editor textarea {
+    width: 100%;
+}
+
+/* Line numbers, like an editor's gutter; the line with the error is marked. */
+.admin-nle-gutter {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-end;
+    min-width: 2.2rem;
+    padding-right: 0.45rem;
+    overflow: hidden;
+    border-right: 1px solid var(--ui-border);
+    color: var(--ui-text-muted);
+    user-select: none;
+}
+
+.admin-nle-gutter .is-error {
+    color: var(--ui-danger);
+    font-weight: 700;
+}
+
+.admin-nle-code-area {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
 }
 
 .admin-nle-mirror {
@@ -2625,12 +2621,13 @@ body.dark-mode .admin-nle input {
 .admin-nle-editor textarea {
     position: relative;
     display: block;
-    min-height: 4.4rem;
-    resize: vertical;
-    border-radius: var(--ui-radius-sm);
+    overflow: auto;
+    resize: none;
+    border-radius: 0 var(--ui-radius-sm) var(--ui-radius-sm) 0;
     background: transparent;
     color: transparent;
     caret-color: var(--ui-text-strong);
+    scrollbar-width: thin;
 }
 
 .admin-nle-editor textarea::placeholder {
@@ -2726,28 +2723,101 @@ body.dark-mode .admin-nle input {
 
 .admin-nle-preview {
     display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-height: 1.4rem;
-    padding: 0.3rem 0.5rem;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-height: 1.5rem;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
-    background: var(--ui-surface-muted);
+    background: var(--ui-surface);
     font-size: 0.78rem;
     overflow-wrap: anywhere;
 }
 
-.admin-nle-preview strong {
+.admin-nle-prompt {
+    flex: 0 0 auto;
+    color: var(--ui-accent-text);
+    font-family: var(--ui-font-mono);
+    font-weight: 700;
+}
+
+.admin-nle-out {
+    flex: 1 1 auto;
+    min-width: 0;
     color: var(--ui-text-strong);
     font-variant-numeric: tabular-nums;
 }
 
-.admin-nle-preview.is-error {
+code.admin-nle-out,
+.admin-nle-type,
+.admin-nle-place {
+    font-family: var(--ui-font-mono);
+    font-size: 0.78rem;
+}
+
+.admin-nle-type,
+.admin-nle-sig .is-type {
+    flex: 0 0 auto;
+    color: var(--ui-violet);
+}
+
+.admin-nle-type {
+    padding: 0 0.4rem;
+    border: 1px solid var(--ui-border);
+    border-radius: 999px;
+    font-size: 0.68rem;
+}
+
+.admin-nle-place {
+    flex: 0 0 auto;
     color: var(--ui-danger);
+}
+
+.admin-nle-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* The field being linked, written as the language would: {Widget}.field : type */
+.admin-nle-sig {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ui-text);
+    font-family: var(--ui-font-mono);
+    font-size: 0.72rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-nle-sig .is-ref {
+    color: var(--ui-accent-text);
+}
+
+.admin-nle .is-punct {
+    color: var(--ui-text-muted);
+}
+
+.admin-nle-allowed .is-text {
+    color: var(--ui-success);
+}
+
+.admin-nle-label {
+    flex: 0 0 auto;
     font-weight: 600;
 }
 
-.admin-nle-preview.is-error svg {
-    flex: 0 0 auto;
+.admin-nle-preview.is-error {
+    border-color: var(--ui-danger-border);
+}
+
+.admin-nle-preview.is-error .admin-nle-prompt,
+.admin-nle-preview.is-error .admin-nle-out {
+    color: var(--ui-danger);
+    font-weight: 600;
 }
 
 .admin-nle-muted {
@@ -2759,11 +2829,53 @@ body.dark-mode .admin-nle input {
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
+    padding: 0.45rem 0.7rem;
+    border-top: 1px solid var(--ui-border);
+    border-radius: 0 0 var(--ui-radius) var(--ui-radius);
+    background: var(--ui-surface-muted);
 }
 
 .admin-nle-foot-actions {
     display: flex;
+    flex: 0 0 auto;
     gap: 0.35rem;
+    margin-left: auto;
+}
+
+/* Keyboard hints, for keyboards only. */
+.admin-nle-keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.7rem;
+    min-width: 0;
+    color: var(--ui-text-muted);
+    font-size: 0.68rem;
+}
+
+.admin-nle-keys kbd {
+    display: inline-block;
+    min-width: 1.1rem;
+    margin-right: 0.15rem;
+    padding: 0 0.25rem;
+    border: 1px solid var(--ui-border-strong);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    font-family: var(--ui-font-mono);
+    font-size: 0.64rem;
+    line-height: 1.3;
+    text-align: center;
+}
+
+@media (hover: none), (max-width: 520px) {
+    .admin-nle-keys {
+        display: none;
+    }
+}
+
+.admin-nle .admin-nw-btn.is-quiet.is-danger:hover {
+    color: var(--ui-danger);
 }
 
 /* Read-only views (pinned note, PDF) never show link controls. */
@@ -2776,12 +2888,33 @@ body.dark-mode .admin-nle input {
     display: none;
 }
 
-/* The counter's big number keeps its place: its link icon sits on the number's corner. */
-.admin-note-block .admin-nw-counter .admin-nw-linkable > .admin-nw-link-btn,
-.admin-note-block .admin-nw-counter .admin-nw-linked > .admin-nw-link-btn {
+/* The counter's number stays centred. Unlinked, its hover icon sits just under the number,
+   clear of the − and + buttons; linked, the glyph sits beside the value, vertically centred,
+   balanced by an equal space on the other side. */
+.admin-note-block .admin-nw-counter .admin-nw-linkable > .admin-nw-link-btn {
     position: absolute;
-    top: -0.55rem;
-    right: -1.1rem;
+    top: calc(100% + 0.3rem);
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.admin-note-block .admin-nw-counter .admin-nw-linked {
+    gap: 0.35rem;
+}
+
+.admin-note-block .admin-nw-counter .admin-nw-linked:not(.is-error)::before {
+    flex: 0 0 18px;
+    content: '';
+}
+
+.admin-note-block .admin-nw-counter .admin-nw-linked.is-error {
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+}
+
+.admin-note-block .admin-nw-counter .admin-nw-linked-error {
+    white-space: normal;
 }
 
 /* In a widget's head the glyph takes as little room from the title as it can. */

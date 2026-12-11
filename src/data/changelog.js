@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes: the link editor is now expression-only and works like a small code editor. Its header shows the field as {Widget}.field : type; the box has line numbers, scrolls sideways instead of wrapping, and marks the line with an error; the result reads like a console (→ 10.6 number, or ✕ 2:24 with the problem); a status or colour lists its allowed values as a union; Ctrl+Enter links, and the footer shows the keys. The Simple tab is gone. Link icons are tidied on every widget: the counter\'s sits beside or under the number instead of on its corner, and the colour dot\'s is centred under the dot.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಕೊಂಡಿ ಸಂಪಾದಕದಲ್ಲಿ ಈಗ ಸೂತ್ರ ಮಾತ್ರ, ಮತ್ತು ಅದು ಸಣ್ಣ ಕೋಡ್ ಸಂಪಾದಕದಂತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಮೇಲ್ಬಾಗದಲ್ಲಿ ತುಣುಕಿನ ಹೆಸರು, ಬಾಗ ಮತ್ತು ಬಗೆ ಕಾಣುತ್ತವೆ; ಪೆಟ್ಟಿಗೆಯಲ್ಲಿ ಸಾಲುಗಳ ಸಂಕ್ಯೆಗಳಿವೆ, ತಪ್ಪಿರುವ ಸಾಲು ಗುರುತಾಗುತ್ತದೆ; ಉತ್ತರವು ಬೆಲೆ ಮತ್ತು ಅದರ ಬಗೆಯೊಂದಿಗೆ, ತಪ್ಪಾದರೆ ಸಾಲು:ಸ್ತಾನದೊಂದಿಗೆ ಕಾಣುತ್ತದೆ; ಸ್ತಿತಿ ಅಥವಾ ಬಣ್ಣಕ್ಕೆ ಸರಿಯಾದ ಬೆಲೆಗಳ ಪಟ್ಟಿ ಇದೆ; Ctrl+Enter ಕೊಂಡಿ ಹಾಕುತ್ತದೆ, ಕೆಳಗೆ ಕೀಲಿಗಳ ನೆರವು ಕಾಣುತ್ತದೆ. ಸರಳ ಬಾಗವನ್ನು ತೆಗೆಯಲಾಗಿದೆ. ಎಲ್ಲಾ ತುಣುಕುಗಳಲ್ಲಿ ಕೊಂಡಿಯ ಗುರುತುಗಳನ್ನು ಸರಿಯಾಗಿ ಜೋಡಿಸಲಾಗಿದೆ: ಎಣಿಕೆಯದು ಸಂಕ್ಯೆಯ ಪಕ್ಕ ಅಥವಾ ಕೆಳಗೆ, ಬಣ್ಣದ ಚುಕ್ಕೆಯದು ಚುಕ್ಕೆಯ ಕೆಳಗೆ ನಡುವಿನಲ್ಲಿ ಇದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes: the add-widget menu is one flat list again, under a Widgets label that matches the Text styling and Options rows below it. The Most used row and the collapsible groups are gone.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ತುಣುಕು ಸೇರಿಸುವ ಪಟ್ಟಿ ಮತ್ತೆ ಒಂದೇ ಸಾಲಿನ ಪಟ್ಟಿಯಾಗಿದೆ; ಕೆಳಗಿನ ಬರಹದ ಬಗೆ ಮತ್ತು ಆಯ್ಕೆಗಳ ಸಾಲುಗಳಂತೆಯೇ ಅದಕ್ಕೆ ತುಣುಕುಗಳು ಎಂಬ ತಲೆಬರಹವಿದೆ. ಹೆಚ್ಚು ಬಳಸಿದವುಗಳ ಸಾಲು ಮತ್ತು ಮಡಚುವ ಗುಂಪುಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ.',
     },

@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { BUILTINS, BUILTIN_ALIASES, formatValue, highlightTokens } from './noteExpressions';
+import { BUILTINS, BUILTIN_ALIASES, formatValue, highlightTokens, typeOf } from './noteExpressions';
 import {
     COLOR_OPTIONS,
     STATUS_OPTIONS,
@@ -76,42 +76,8 @@ export const WarnGlyph = ({ size = 12 }) => (
     </svg>
 );
 
-/* ---------- the simple tab's patterns ---------- */
-
 const IDENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const quoteOutput = (name) => (IDENT.test(name) ? name : JSON.stringify(name));
-const NUM = '(-?\\d+(?:\\.\\d+)?)';
-const REF = '\\{([^}]*)\\}\\.([A-Za-z_][A-Za-z0-9_]*|"(?:[^"\\\\]|\\\\.)*")';
-const unquote = (output) => (output.startsWith('"') ? JSON.parse(output) : output);
-const OPS = ['*', '/', '+', '-'];
-const COMPARISONS = ['<', '<=', '>', '>=', '=', '!='];
-const COMPARISON_GLYPHS = { '<': '<', '<=': '≤', '>': '>', '>=': '≥', '=': '=', '!=': '≠' };
-const OP_GLYPHS = { '*': '×', '/': '÷', '+': '+', '-': '−' };
-
-const buildSimple = (accepts, simple) => {
-    if (!simple.source) return '';
-    const [sourceRef, output] = [simple.source.slice(0, simple.source.indexOf('|')), simple.source.slice(simple.source.indexOf('|') + 1)];
-    const ref = `{${sourceRef}}.${quoteOutput(output)}`;
-    if (accepts === 'option') {
-        return `if ${ref} ${simple.comparison} ${Number(simple.threshold) || 0} then ${JSON.stringify(simple.then)} else ${JSON.stringify(simple.otherwise)}`;
-    }
-    if (accepts === 'number' && simple.op) return `${ref} ${simple.op} ${Number(simple.operand) || 0}`;
-    return ref;
-};
-
-const readSimple = (accepts, text, defaults) => {
-    const trimmed = String(text || '').trim();
-    if (!trimmed) return { ...defaults };
-    let m;
-    if (accepts === 'option') {
-        m = trimmed.match(new RegExp(`^if ${REF} (<=|>=|!=|<|>|=) ${NUM} then "([^"]*)" else "([^"]*)"$`));
-        if (!m) return null;
-        return { ...defaults, source: `${m[1]}|${unquote(m[2])}`, comparison: m[3], threshold: m[4], then: m[5], otherwise: m[6] };
-    }
-    m = trimmed.match(new RegExp(`^${REF}(?: ([*/+-]) ${NUM})?$`));
-    if (!m || (accepts === 'list' && m[3])) return null;
-    return { ...defaults, source: `${m[1]}|${unquote(m[2])}`, op: m[3] || '', operand: m[4] || '' };
-};
 
 /* ---------- autocomplete ---------- */
 
@@ -155,7 +121,10 @@ const suggestionsAt = (text, caret, noteBlocks) => {
 
 /* ---------- the editor ---------- */
 
-const POPOVER_WIDTH = 380;
+const POPOVER_WIDTH = 440;
+const MAX_ROWS = 8;
+// The type each linkable field takes, as the language names it.
+const FIELD_TYPES = { number: 'number', list: 'list', option: 'text' };
 
 const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);
@@ -163,21 +132,6 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
     const options = accepts === 'option' ? (input === 'color' ? COLOR_OPTIONS : STATUS_OPTIONS) : [];
     const stored = block.links?.[input] || '';
     const initialText = toDisplayExpression(noteBlocks, stored);
-    const defaults = React.useMemo(
-        () => ({
-            source: '',
-            op: '',
-            operand: '',
-            comparison: '<',
-            threshold: '3',
-            then: options[1] || options[0] || '',
-            otherwise: input === 'color' ? 'default' : options[0] || '',
-        }),
-        [] // eslint-disable-line react-hooks/exhaustive-deps
-    );
-    const parsedSimple = readSimple(accepts, initialText, defaults);
-    const [tab, setTab] = React.useState(parsedSimple ? 'simple' : 'expression');
-    const [simple, setSimple] = React.useState(parsedSimple || defaults);
     const [text, setText] = React.useState(initialText);
     const [caret, setCaret] = React.useState(initialText.length);
     const [suggest, setSuggest] = React.useState(null);
@@ -188,7 +142,7 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
     const mirrorRef = React.useRef(null);
     const ids = React.useMemo(() => `nle-${block.id}-${input}`.replace(/[^A-Za-z0-9_-]/g, ''), [block.id, input]);
 
-    const expression = tab === 'simple' ? buildSimple(accepts, simple) : text;
+    const expression = text;
 
     // Live preview: the whole note worked out as if this expression were saved.
     const preview = React.useMemo(() => {
@@ -197,26 +151,6 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
         return resolveNoteLinks(trial, { now: Date.now() }).results[block.id]?.[input] || null;
     }, [expression, noteBlocks, block.id, input]);
 
-    // Sources the simple tab can pick from.
-    const sourceGroups = React.useMemo(
-        () =>
-            noteBlocks
-                .map((b) => ({
-                    block: b,
-                    name: displayRef(noteBlocks, b),
-                    outputs: listOutputs(b).filter((out) => (accepts === 'list' ? out.type === 'list' : out.type === 'number')),
-                }))
-                .filter((group) => group.outputs.length),
-        [noteBlocks, accepts]
-    );
-
-    const groupLabel = (group) => {
-        const title = String(group.block.label || '').trim();
-        const typeName = t(`admin.notesSection.blockTypes.${group.block.type}`);
-        return title ? `${title} · ${typeName}` : `${typeName} · ${t('admin.notesSection.links.untitled')}`;
-    };
-    const outputLabel = (b, name) =>
-        b.type === 'table' ? name : t(`admin.notesSection.links.outputs.${b.type}_${name}`);
     const optionLabel = (option) =>
         input === 'color'
             ? t(`admin.notesSection.widgetColors.${option}`)
@@ -238,7 +172,7 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
 
     React.useLayoutEffect(() => {
         place();
-    }, [place, tab, suggest, preview]);
+    }, [place, suggest, preview]);
 
     React.useEffect(() => {
         window.addEventListener('resize', place);
@@ -251,7 +185,7 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
 
     /* open: focus the first control; close: back to the field */
     React.useEffect(() => {
-        const first = popRef.current?.querySelector(tab === 'simple' ? 'select' : 'textarea');
+        const first = popRef.current?.querySelector('textarea');
         (first || popRef.current)?.focus();
         return () => {
             if (anchorEl && document.contains(anchorEl)) anchorEl.focus();
@@ -274,18 +208,6 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
         document.addEventListener('pointerdown', away, true);
         return () => document.removeEventListener('pointerdown', away, true);
     }, [apply, anchorEl]);
-
-    const switchTab = (next) => {
-        if (next === tab) return;
-        if (next === 'expression') {
-            setText(buildSimple(accepts, simple) || text);
-        } else {
-            const parsed = readSimple(accepts, text, defaults);
-            if (parsed) setSimple(parsed);
-        }
-        setTab(next);
-        setSuggest(null);
-    };
 
     const updateSuggestions = (value, at) => {
         setCaret(at);
@@ -351,20 +273,37 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
                 return;
             }
         }
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            apply();
+            return;
+        }
         if (event.key === 'Enter' && !event.shiftKey && (event.target.tagName === 'TEXTAREA' || event.target.tagName === 'INPUT' || event.target.tagName === 'SELECT')) {
             event.preventDefault();
             apply();
         }
     };
 
+    const gutterRef = React.useRef(null);
     const syncScroll = () => {
-        if (mirrorRef.current && textRef.current) mirrorRef.current.scrollTop = textRef.current.scrollTop;
+        const area = textRef.current;
+        if (!area) return;
+        if (mirrorRef.current) {
+            mirrorRef.current.scrollTop = area.scrollTop;
+            mirrorRef.current.scrollLeft = area.scrollLeft;
+        }
+        if (gutterRef.current) gutterRef.current.scrollTop = area.scrollTop;
+    };
+    const lineCount = text.split('\n').length;
+    // Where an error is, as line:column.
+    const errorPlace = (err) => {
+        const before = text.slice(0, Math.min(err.start ?? 0, text.length)).split('\n');
+        return `${before.length}:${before[before.length - 1].length + 1}`;
     };
 
     // Syntax colouring, with the error's span underlined.
     const error = preview?.error;
     const mirror = React.useMemo(() => {
-        if (tab !== 'expression') return null;
         const runs = highlightTokens(text);
         const errStart = error ? Math.min(error.start, text.length) : -1;
         const errEnd = error ? Math.max(error.end, errStart + 1) : -1;
@@ -390,7 +329,7 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
         });
         if (error && errStart >= text.length) pieces.push(<span key="end" className="is-error-span is-at-end">{' '}</span>);
         return pieces;
-    }, [tab, text, error]);
+    }, [text, error]);
 
     const previewValue = (value) => {
         if (typeof value === 'number') return formatNumber(Math.round(value * 100) / 100);
@@ -400,40 +339,8 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
     };
 
     const fieldName = t(`admin.notesSection.links.inputs.${input}`);
-    const sourceSelect = (
-        <select
-            className="admin-nw-select"
-            value={simple.source}
-            aria-label={t('admin.notesSection.links.source')}
-            onChange={(event) => setSimple((s) => ({ ...s, source: event.target.value }))}
-        >
-            <option value="">{t('admin.notesSection.links.chooseSource')}</option>
-            {sourceGroups.map((group) => (
-                <optgroup key={group.block.id} label={groupLabel(group)}>
-                    {group.outputs.map((out) => (
-                        <option key={out.name} value={`${group.name}|${out.name}`}>
-                            {outputLabel(group.block, out.name)}
-                        </option>
-                    ))}
-                </optgroup>
-            ))}
-        </select>
-    );
-    const optionSelect = (field, label) => (
-        <select
-            className="admin-nw-select"
-            value={simple[field]}
-            aria-label={label}
-            onChange={(event) => setSimple((s) => ({ ...s, [field]: event.target.value }))}
-        >
-            {options.map((option) => (
-                <option key={option} value={option}>
-                    {optionLabel(option)}
-                </option>
-            ))}
-        </select>
-    );
-
+    // The editor is given the block with linked values applied; name it as the note stores it.
+    const selfRef = displayRef(noteBlocks, noteBlocks.find((b) => b.id === block.id) || block);
     const content = (
         <div
             ref={popRef}
@@ -451,93 +358,26 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
                     <LinkGlyph />
                     {fieldName}
                 </span>
-                <div className="admin-nle-tabs" role="tablist" aria-label={t('admin.notesSection.links.mode')}>
-                    {['simple', 'expression'].map((name) => (
-                        <button
-                            type="button"
-                            key={name}
-                            role="tab"
-                            id={`${ids}-tab-${name}`}
-                            aria-selected={tab === name}
-                            aria-controls={`${ids}-panel`}
-                            className={tab === name ? 'is-active' : ''}
-                            onClick={() => switchTab(name)}
-                        >
-                            {t(`admin.notesSection.links.tabs.${name}`)}
-                        </button>
-                    ))}
-                </div>
+                <code className="admin-nle-sig" title={`{${selfRef}}.${input}`}>
+                    <span className="is-ref">{`{${selfRef}}`}</span>
+                    <span className="is-punct">.</span>
+                    <span>{input}</span>
+                    <span className="is-punct">{' : '}</span>
+                    <span className="is-type">{FIELD_TYPES[accepts] || accepts}</span>
+                </code>
             </div>
 
-            <div className="admin-nle-panel" id={`${ids}-panel`} role="tabpanel" aria-labelledby={`${ids}-tab-${tab}`}>
-                {tab === 'simple' ? (
-                    sourceGroups.length === 0 ? (
-                        <p className="admin-nle-hint">{t(accepts === 'list' ? 'admin.notesSection.links.noTables' : 'admin.notesSection.links.noSources')}</p>
-                    ) : accepts === 'option' ? (
-                        <div className="admin-nle-simple">
-                            <span className="admin-nle-word">{t('admin.notesSection.links.when')}</span>
-                            {sourceSelect}
-                            <div className="admin-nle-row">
-                                <select
-                                    className="admin-nw-select is-narrow"
-                                    value={simple.comparison}
-                                    aria-label={t('admin.notesSection.links.comparison')}
-                                    onChange={(event) => setSimple((s) => ({ ...s, comparison: event.target.value }))}
-                                >
-                                    {COMPARISONS.map((op) => (
-                                        <option key={op} value={op}>
-                                            {COMPARISON_GLYPHS[op]}
-                                        </option>
-                                    ))}
-                                </select>
-                                <input
-                                    className="admin-nw-input is-number"
-                                    type="number"
-                                    value={simple.threshold}
-                                    aria-label={t('admin.notesSection.links.threshold')}
-                                    onChange={(event) => setSimple((s) => ({ ...s, threshold: event.target.value }))}
-                                />
-                            </div>
-                            <span className="admin-nle-word">{t('admin.notesSection.links.then')}</span>
-                            {optionSelect('then', t('admin.notesSection.links.thenValue'))}
-                            <span className="admin-nle-word">{t('admin.notesSection.links.otherwise')}</span>
-                            {optionSelect('otherwise', t('admin.notesSection.links.otherwiseValue'))}
-                        </div>
-                    ) : (
-                        <div className="admin-nle-simple">
-                            <span className="admin-nle-word">{t('admin.notesSection.links.from')}</span>
-                            {sourceSelect}
-                            {accepts === 'number' && (
-                                <div className="admin-nle-row">
-                                    <select
-                                        className="admin-nw-select is-narrow"
-                                        value={simple.op}
-                                        aria-label={t('admin.notesSection.links.adjust')}
-                                        onChange={(event) => setSimple((s) => ({ ...s, op: event.target.value, operand: s.operand || (event.target.value === '*' || event.target.value === '/' ? '1' : '0') }))}
-                                    >
-                                        <option value="">{t('admin.notesSection.links.asIs')}</option>
-                                        {OPS.map((op) => (
-                                            <option key={op} value={op}>
-                                                {OP_GLYPHS[op]}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {simple.op && (
-                                        <input
-                                            className="admin-nw-input is-number"
-                                            type="number"
-                                            value={simple.operand}
-                                            aria-label={t('admin.notesSection.links.adjustBy')}
-                                            onChange={(event) => setSimple((s) => ({ ...s, operand: event.target.value }))}
-                                        />
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    )
-                ) : (
+            <div className="admin-nle-panel">
                     <div className="admin-nle-code">
                         <div className={`admin-nle-editor${error ? ' has-error' : ''}`}>
+                            <div className="admin-nle-gutter" ref={gutterRef} aria-hidden="true">
+                                {Array.from({ length: Math.max(lineCount, 2) }, (_, i) => (
+                                    <span key={i} className={error && errorPlace(error).startsWith(`${i + 1}:`) ? 'is-error' : ''}>
+                                        {i + 1}
+                                    </span>
+                                ))}
+                            </div>
+                            <div className="admin-nle-code-area">
                             <div className="admin-nle-mirror" ref={mirrorRef} aria-hidden="true">
                                 {mirror}
                                 {'\n'}
@@ -545,7 +385,8 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
                             <textarea
                                 ref={textRef}
                                 value={text}
-                                rows={3}
+                                rows={Math.min(Math.max(lineCount, 2), MAX_ROWS)}
+                                wrap="off"
                                 spellCheck={false}
                                 autoCapitalize="off"
                                 autoComplete="off"
@@ -568,6 +409,7 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
                                 onBlur={() => window.setTimeout(() => setSuggest(null), 120)}
                                 onScroll={syncScroll}
                             />
+                            </div>
                         </div>
                         {suggest && (
                             <ul className="admin-nle-suggest" id={`${ids}-suggest`} role="listbox" aria-label={t('admin.notesSection.links.suggestions')}>
@@ -593,33 +435,50 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
                             </ul>
                         )}
                     </div>
+                {options.length > 0 && (
+                    <p className="admin-nle-allowed">
+                        <span className="admin-nle-label">{t('admin.notesSection.links.allowed')}</span>
+                        <code>
+                            {options.map((option, i) => (
+                                <React.Fragment key={option}>
+                                    {i > 0 && <span className="is-punct">{' | '}</span>}
+                                    <span className="is-text">{JSON.stringify(option)}</span>
+                                </React.Fragment>
+                            ))}
+                        </code>
+                    </p>
                 )}
                 <div className={`admin-nle-preview${error ? ' is-error' : ''}`} id={`${ids}-preview`} aria-live="polite">
+                    <span className="admin-nle-prompt" aria-hidden="true">{error ? '✕' : '→'}</span>
                     {!preview ? (
                         <span className="admin-nle-muted">{t('admin.notesSection.links.previewEmpty')}</span>
                     ) : error ? (
                         <>
-                            <WarnGlyph />
-                            <span>{linkErrorText(t, error)}</span>
+                            <code className="admin-nle-place">{errorPlace(error)}</code>
+                            <span className="admin-nle-out">{linkErrorText(t, error)}</span>
                         </>
                     ) : (
                         <>
-                            <span className="admin-nle-muted">{t('admin.notesSection.links.result')}</span>
-                            <strong>{previewValue(preview.value)}</strong>
+                            <span className="admin-nle-sr">{t('admin.notesSection.links.result')}</span>
+                            <code className="admin-nle-out">{previewValue(preview.value)}</code>
+                            <code className="admin-nle-type">{typeOf(preview.value)}</code>
                         </>
                     )}
                 </div>
             </div>
 
             <div className="admin-nle-foot">
-                {stored ? (
-                    <button type="button" className="admin-nw-btn is-quiet" onClick={onUnlink}>
-                        {t('admin.notesSection.links.unlink')}
-                    </button>
-                ) : (
-                    <span />
-                )}
+                <span className="admin-nle-keys" aria-hidden="true">
+                    <span><kbd>Tab</kbd> {t('admin.notesSection.links.keys.complete')}</span>
+                    <span><kbd>⇧</kbd><kbd>↵</kbd> {t('admin.notesSection.links.keys.newline')}</span>
+                    <span><kbd>↵</kbd> {t('admin.notesSection.links.keys.apply')}</span>
+                </span>
                 <div className="admin-nle-foot-actions">
+                    {stored && (
+                        <button type="button" className="admin-nw-btn is-quiet is-danger" onClick={onUnlink}>
+                            {t('admin.notesSection.links.unlink')}
+                        </button>
+                    )}
                     <button type="button" className="admin-nw-btn is-quiet" onClick={onClose}>
                         {t('admin.actions.cancel')}
                     </button>
