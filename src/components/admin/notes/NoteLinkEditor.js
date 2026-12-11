@@ -127,7 +127,7 @@ const MAX_ROWS = 8;
 // The type each linkable field takes, as the language names it.
 const FIELD_TYPES = { number: 'number', list: 'list', option: 'text', text: 'text', date: 'date', cell: 'number | text' };
 
-const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
+const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, currentTime, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);
     const accepts = spec?.accepts || 'number';
     const options = accepts === 'option' ? (input === 'color' ? COLOR_OPTIONS : STATUS_OPTIONS) : [];
@@ -145,12 +145,13 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
 
     const expression = text;
 
-    // Live preview: the whole note worked out as if this expression were saved.
+    // Live preview: the whole note worked out as if this expression were saved, again each
+    // second the editor's clock ticks, so a value that reads the time keeps up.
     const preview = React.useMemo(() => {
         if (!expression.trim()) return null;
         const trial = noteBlocks.map((b) => (b.id === block.id ? { ...b, links: { ...(b.links || {}), [input]: expression } } : b));
-        return resolveNoteLinks(trial, { now: Date.now() }).results[block.id]?.[input] || null;
-    }, [expression, noteBlocks, block.id, input]);
+        return resolveNoteLinks(trial, { now: currentTime || Date.now() }).results[block.id]?.[input] || null;
+    }, [expression, noteBlocks, block.id, input, currentTime]);
 
     const optionLabel = (option) =>
         input === 'color'

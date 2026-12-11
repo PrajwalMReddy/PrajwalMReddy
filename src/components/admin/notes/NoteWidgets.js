@@ -236,6 +236,12 @@ const getHostLabel = (url) => {
     }
 };
 
+// Widgets whose look changes as time passes, with no edit: they show the time (countdown,
+// world clock, the habit tracker's today) or have linked values, which may read it.
+const TIME_WIDGET_TYPES = new Set(['countdown', 'world_clock', 'habit']);
+export const isTimeDependentBlock = (block) =>
+    Boolean(block) && (TIME_WIDGET_TYPES.has(block.type) || (block.links && Object.keys(block.links).length > 0));
+
 // Lays a note's widgets out for a read-only view (the pinned note on the dashboard, the PDF):
 // empty widgets are left out and the grid rows they leave empty are closed up. The note is not changed.
 export const layoutReadOnlyBlocks = (sourceBlocks, { now = Date.now() } = {}) => {
@@ -2416,6 +2422,7 @@ export const NoteBlock = ({
                     onSwitchInput={(name) => openLinkEditor(name, linkEditor.anchor)}
                     anchorEl={linkEditor.anchor}
                     noteBlocks={noteBlocks}
+                    currentTime={currentTime}
                     t={t}
                     formatNumber={formatNumber}
                     onApply={(stored) => set({ links: { ...(block.links || {}), [linkEditor.input]: stored } })}

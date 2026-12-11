@@ -8,7 +8,7 @@ import {
     generateNoteContent,
     blocksFromNote,
 } from '../notes/noteUtils';
-import { NoteBlock, layoutReadOnlyBlocks } from '../notes/NoteWidgets';
+import { NoteBlock, isTimeDependentBlock, layoutReadOnlyBlocks } from '../notes/NoteWidgets';
 
 // Matches the collapsed max-height in admin.css: taller notes get "Show more"
 const COLLAPSED_HEIGHT = 420;
@@ -56,12 +56,10 @@ const PinnedNotesDashboard = () => {
     // they leave empty are closed up so the note reads without gaps. The note is not changed.
     const sourceBlocks = useMemo(() => (activeNote ? blocksFromNote(activeNote) : []), [activeNote]);
 
-    // Countdowns count down live, as they do in the editor, and linked values that read the
-    // time (a countdown's days, an image chosen by how close a date is) are worked out again
-    // every second.
-    const isLive = sourceBlocks.some(
-        (b) => b && (b.type === 'countdown' || (b.links && Object.keys(b.links).length > 0))
-    );
+    // Widgets that show the time (countdowns, world clocks, the habit tracker's today) and
+    // linked values that read it (a countdown's days, an image chosen by how close a date is)
+    // are drawn again every second, as they are in the editor.
+    const isLive = sourceBlocks.some(isTimeDependentBlock);
     const [currentTime, setCurrentTime] = useState(() => Date.now());
     useEffect(() => {
         if (!isLive) return undefined;

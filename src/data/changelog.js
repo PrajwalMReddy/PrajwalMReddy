@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-11
     {
         date: '2026-12-11',
+        area: 'notes',
+        en: 'Notes: every widget that changes with the time now keeps up on its own. On the dashboard\'s pinned note, world clocks and the habit tracker\'s today mark update even when the note has no countdown or linked values. In the editor, the preview of a formula being written updates every second too.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹೊತ್ತಿನೊಂದಿಗೆ ಬದಲಾಗುವ ಎಲ್ಲಾ ತುಣುಕುಗಳೂ ಈಗ ತಾವಾಗಿಯೇ ಬದಲಾಗುತ್ತವೆ. ಹಲಗೆಯ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಹಿನ್ನೆಣಿಕೆ ಅಥವಾ ಸೂತ್ರಗಳು ಇಲ್ಲದಿದ್ದರೂ ಜಗದ ಗಡಿಯಾರಗಳು ಮತ್ತು ಅಬ್ಯಾಸದ ತುಣುಕಿನ ಇಂದಿನ ಗುರುತು ಬದಲಾಗುತ್ತವೆ. ತಿದ್ದುವ ಪುಟದಲ್ಲಿ, ಬರೆಯುತ್ತಿರುವ ಸೂತ್ರದ ಮುನ್ನೋಟವೂ ಪ್ರತಿ ಸೆಕೆಂಡಿಗೂ ಬದಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
         area: 'dashboard',
         en: 'Notes: the dashboard\'s pinned note now works out linked values again every second, as the editor does. An image, number or label whose formula reads a countdown or clock changes as time passes instead of keeping the value it had when the dashboard opened.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹಲಗೆಯ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿ ಈಗ ತಿದ್ದುವ ಪುಟದಂತೆಯೇ ಪ್ರತಿ ಸೆಕೆಂಡಿಗೂ ಸೂತ್ರಗಳ ಬೆಲೆಗಳನ್ನು ಮತ್ತೆ ಲೆಕ್ಕ ಹಾಕುತ್ತದೆ. ಹಿನ್ನೆಣಿಕೆ ಅಥವಾ ಗಡಿಯಾರವನ್ನು ಓದುವ ಸೂತ್ರದಿಂದ ಬರುವ ಚಿತ್ರ, ಸಂಕ್ಯೆ ಅಥವಾ ಹೆಸರು, ಹಲಗೆ ತೆರೆದಾಗ ಇದ್ದ ಬೆಲೆಯಲ್ಲೇ ನಿಲ್ಲದೆ, ಹೊತ್ತು ಸರಿದಂತೆ ಬದಲಾಗುತ್ತದೆ.',
