@@ -180,15 +180,6 @@ export const adminNotes = {
                     notCallable: 'Only built-in functions can be called',
                 },
             },
-            mostUsedWidgets: 'Most used',
-            moreWidgets: 'More',
-            widgetGroups: {
-                writing: 'Writing',
-                structure: 'Structure',
-                media: 'Links and media',
-                tracking: 'Dates and tracking',
-                study: 'Study and play',
-            },
             widgetColors: {
                 default: 'Plain',
                 red: 'Red',
@@ -564,15 +555,6 @@ export const adminNotes = {
                     functionPlacement: 'ಕಾರ್ಯಗಳನ್ನು map, filter ಅಥವಾ reduce ಒಳಗೆ ಮಾತ್ರ ಬಳಸಬಹುದು',
                     notCallable: 'ಒಳಗೇ ಇರುವ ಕಾರ್ಯಗಳನ್ನು ಮಾತ್ರ ಕರೆಯಬಹುದು',
                 },
-            },
-            mostUsedWidgets: 'ಹೆಚ್ಚು ಬಳಸಿದವು',
-            moreWidgets: 'ಇನ್ನಶ್ಟು',
-            widgetGroups: {
-                writing: 'ಬರಹ',
-                structure: 'ಜೋಡಣೆ',
-                media: 'ಕೊಂಡಿಗಳು ಮತ್ತು ಚಿತ್ರಗಳು',
-                tracking: 'ದಿನಗಳು ಮತ್ತು ಮುನ್ನಡೆ',
-                study: 'ಕಲಿಕೆ ಮತ್ತು ಆಟ',
             },
             widgetColors: {
                 default: 'ಸರಳ',

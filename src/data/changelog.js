@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes: the add-widget menu is one flat list again, under a Widgets label that matches the Text styling and Options rows below it. The Most used row and the collapsible groups are gone.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ತುಣುಕು ಸೇರಿಸುವ ಪಟ್ಟಿ ಮತ್ತೆ ಒಂದೇ ಸಾಲಿನ ಪಟ್ಟಿಯಾಗಿದೆ; ಕೆಳಗಿನ ಬರಹದ ಬಗೆ ಮತ್ತು ಆಯ್ಕೆಗಳ ಸಾಲುಗಳಂತೆಯೇ ಅದಕ್ಕೆ ತುಣುಕುಗಳು ಎಂಬ ತಲೆಬರಹವಿದೆ. ಹೆಚ್ಚು ಬಳಸಿದವುಗಳ ಸಾಲು ಮತ್ತು ಮಡಚುವ ಗುಂಪುಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'dashboard',
+        en: 'Dashboard: the reminders card no longer has a separate Manage button; its section titles still open the reminder settings.',
+        kn: 'ಮುಕಪುಟ: ನೆನಪೋಲೆಗಳ ಕಾರ್ಡಿನಲ್ಲಿ ಬೇರೆಯಾದ ನಿರ್ವಹಿಸಿ ಗುಂಡಿ ಇನ್ನಿಲ್ಲ; ಅದರ ಬಾಗಗಳ ತಲೆಬರಹಗಳು ಈಗಲೂ ನೆನಪೋಲೆಗಳ ಅಳವಡಿಕೆಗಳನ್ನು ತೆರೆಯುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes: linked-field expressions are now guaranteed to finish. A function (x => …) can only be written directly inside map, filter or reduce, and only built-in functions can be called; anything else shows "Functions can only be used inside map, filter or reduce" or "Only built-in functions can be called". doc/expressions.md explains why under Limits.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಕೊಂಡಿಯ ಸೂತ್ರಗಳು ಈಗ ಕಂಡಿತ ಮುಗಿಯುತ್ತವೆ. ಕಾರ್ಯವನ್ನು (x => …) map, filter ಅಥವಾ reduce ಒಳಗೆ ನೇರವಾಗಿ ಮಾತ್ರ ಬರೆಯಬಹುದು, ಮತ್ತು ಒಳಗೇ ಇರುವ ಕಾರ್ಯಗಳನ್ನು ಮಾತ್ರ ಕರೆಯಬಹುದು; ಬೇರೆಲ್ಲಾದರೂ ಬಳಸಿದರೆ ಅದನ್ನು ತಿಳಿಸುವ ತಪ್ಪು ಕಾಣುತ್ತದೆ. ಏಕೆ ಎಂಬುದನ್ನು doc/expressions.md ನ Limits ಬಾಗ ವಿವರಿಸುತ್ತದೆ.',
     },
