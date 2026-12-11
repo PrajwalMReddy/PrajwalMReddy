@@ -28,6 +28,22 @@ import NotePdfExport from './notes/NotePdfExport';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import { confirmAction, notify } from '../../utils/adminDialog';
 
+// Every widget's home group in the add-widget menu, in menu order. The "most used" row is only a
+// view on top of this: a widget that leaves the top eight shows in its group again.
+const WIDGET_GROUPS = [
+    { id: 'writing', types: ['text', 'heading', 'list', 'quote', 'callout', 'code', 'equation'] },
+    { id: 'structure', types: ['table', 'divider', 'timeline'] },
+    { id: 'media', types: ['link', 'note_link', 'image', 'sketch', 'voice', 'map', 'chart'] },
+    { id: 'tracking', types: ['todo', 'date', 'countdown', 'world_clock', 'status', 'progress', 'counter', 'rating', 'habit'] },
+    { id: 'study', types: ['flashcards', 'picker'] },
+];
+const WIDGET_GROUP_OF = Object.fromEntries(WIDGET_GROUPS.flatMap((g) => g.types.map((type) => [type, g.id])));
+const ALL_WIDGET_TYPES = WIDGET_GROUPS.flatMap((g) => g.types);
+const TOP_WIDGET_COUNT = 8;
+// Before any note has widgets, and to fill the row when few kinds are used yet.
+const DEFAULT_TOP_WIDGETS = ['text', 'heading', 'todo', 'list', 'table', 'image', 'callout', 'link'];
+const OPEN_WIDGET_GROUPS_KEY = 'admin_notes_open_widget_groups';
+
 const NotesAdmin = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -601,38 +617,58 @@ const NotesAdmin = () => {
         }
     }, [expandedFolders]);
 
-    // One list, grouped by purpose: writing, structure, links and media, dates and tracking,
-    // then study and play.
-    const widgetOrder = [
-        'text',
-        'heading',
-        'list',
-        'todo',
-        'quote',
-        'callout',
-        'code',
-        'equation',
-        'table',
-        'divider',
-        'link',
-        'note_link',
-        'image',
-        'sketch',
-        'voice',
-        'map',
-        'chart',
-        'date',
-        'countdown',
-        'world_clock',
-        'timeline',
-        'status',
-        'progress',
-        'counter',
-        'rating',
-        'habit',
-        'flashcards',
-        'picker',
-    ];
+    // The eight widgets used most across all notes, shown first. Every other widget sits in its
+    // home group below; a widget in the top eight is left out of its group so it shows once.
+    const topWidgets = useMemo(() => {
+        const counts = {};
+        (notes || []).forEach((note) =>
+            (note.blocks || []).forEach((block) => {
+                if (block && WIDGET_GROUP_OF[block.type]) counts[block.type] = (counts[block.type] || 0) + 1;
+            })
+        );
+        const rank = (type) => {
+            const index = DEFAULT_TOP_WIDGETS.indexOf(type);
+            return index === -1 ? DEFAULT_TOP_WIDGETS.length + ALL_WIDGET_TYPES.indexOf(type) : index;
+        };
+        const used = ALL_WIDGET_TYPES.filter((type) => counts[type]).sort(
+            (a, b) => counts[b] - counts[a] || rank(a) - rank(b)
+        );
+        return [...new Set([...used, ...DEFAULT_TOP_WIDGETS])].slice(0, TOP_WIDGET_COUNT);
+    }, [notes]);
+    const [openWidgetGroups, setOpenWidgetGroups] = useState(() => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(OPEN_WIDGET_GROUPS_KEY) || '[]');
+            return new Set(Array.isArray(saved) ? saved : []);
+        } catch (error) {
+            return new Set();
+        }
+    });
+    const toggleWidgetGroup = (groupId) =>
+        setOpenWidgetGroups((current) => {
+            const next = new Set(current);
+            if (next.has(groupId)) next.delete(groupId);
+            else next.add(groupId);
+            try {
+                localStorage.setItem(OPEN_WIDGET_GROUPS_KEY, JSON.stringify([...next]));
+            } catch (error) {
+                // Not remembered; the menu still works.
+            }
+            return next;
+        });
+    const renderWidgetButton = (blockType) => (
+        <button type="button" key={blockType} onClick={() => addBlock(blockType)}>
+            <b>
+                {blockType === 'habit' ? (
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-1px' }}>
+                        <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                ) : (
+                    BLOCK_TYPES[blockType]?.icon
+                )}
+            </b>
+            {t(`admin.notesSection.blockTypes.${blockType}`)}
+        </button>
+    );
     const activeBacklinks = useMemo(
         () => getBacklinks(selectedId, notes),
         [selectedId, notes]
@@ -2558,26 +2594,9 @@ const NotesAdmin = () => {
                                     >
                                         <div className="admin-note-widget-group">
                                             <div className="admin-note-widget-top-row">
-                                                <span>{t('admin.notesSection.widgets')}</span>
+                                                <span>{t('admin.notesSection.mostUsedWidgets')}</span>
                                                 <div className="admin-note-widget-core">
-                                                    {widgetOrder.map((blockType) => (
-                                                        <button
-                                                            type="button"
-                                                            key={blockType}
-                                                            onClick={() => addBlock(blockType)}
-                                                        >
-                                                            <b>
-                                                                {blockType === 'habit' ? (
-                                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-1px' }}>
-                                                                        <polyline points="20 6 9 17 4 12" />
-                                                                    </svg>
-                                                                ) : (
-                                                                    BLOCK_TYPES[blockType]?.icon
-                                                                )}
-                                                            </b>
-                                                            {t(`admin.notesSection.blockTypes.${blockType}`)}
-                                                        </button>
-                                                    ))}
+                                                    {topWidgets.map(renderWidgetButton)}
                                                 </div>
                                                 <button
                                                     type="button"
@@ -2607,6 +2626,44 @@ const NotesAdmin = () => {
                                                         {showMoreWidgets ? '▲' : '▼'}
                                                     </span>
                                                 </button>
+                                            </div>
+                                            <div className="admin-note-widget-top-row admin-note-widget-groups-row">
+                                                <span>{t('admin.notesSection.moreWidgets')}</span>
+                                                <div className="admin-note-widget-groups">
+                                                    {WIDGET_GROUPS.map((group) => {
+                                                        const types = group.types.filter((type) => !topWidgets.includes(type));
+                                                        if (!types.length) return null;
+                                                        const isOpen = openWidgetGroups.has(group.id);
+                                                        const listId = `note-widget-group-${group.id}`;
+                                                        const name = t(`admin.notesSection.widgetGroups.${group.id}`);
+                                                        return (
+                                                            <div
+                                                                key={group.id}
+                                                                className={`admin-note-widget-cluster${isOpen ? ' is-open' : ''}`}
+                                                                role="group"
+                                                                aria-label={name}
+                                                            >
+                                                                <button
+                                                                    type="button"
+                                                                    className="admin-note-widget-cluster-toggle"
+                                                                    aria-expanded={isOpen}
+                                                                    aria-controls={listId}
+                                                                    onMouseDown={(event) => event.preventDefault()}
+                                                                    onClick={() => toggleWidgetGroup(group.id)}
+                                                                >
+                                                                    <svg className="admin-note-widget-cluster-arrow" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+                                                                        <path d="M3.5 2 7 5 3.5 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                                                                    </svg>
+                                                                    {name}
+                                                                    <small aria-hidden="true">{formatNumber(types.length)}</small>
+                                                                </button>
+                                                                <div id={listId} className="admin-note-widget-cluster-items" hidden={!isOpen}>
+                                                                    {types.map(renderWidgetButton)}
+                                                                </div>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
                                             </div>
                                         </div>
                                         {showMoreWidgets && (

@@ -2178,3 +2178,96 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
 .admin-note-block.is-readonly .admin-note-text-editor a:hover {
     text-decoration-thickness: 2px;
 }
+
+/* ---------- Add-widget menu: most used, then groups ---------- */
+
+.admin-note-widget-palette .admin-note-widget-groups {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem;
+    max-width: 100%;
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster.is-open {
+    flex-basis: 100%;
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster-items[hidden] {
+    display: none;
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster-items button {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 550;
+    line-height: 1;
+}
+
+/* The group heading is quieter than the widget buttons: no box until hovered. */
+.admin-note-widget-palette .admin-note-widget-cluster-toggle {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 0.5rem 0 0.35rem;
+    border-color: transparent;
+    background: transparent;
+    color: var(--ui-text-muted);
+    font-size: 0.72rem;
+    font-weight: 650;
+    line-height: 1;
+}
+
+body.dark-mode .admin-note-widget-palette .admin-note-widget-cluster-toggle {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ui-text-muted);
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster-toggle:hover,
+body.dark-mode .admin-note-widget-palette .admin-note-widget-cluster-toggle:hover {
+    transform: none;
+    border-color: var(--ui-border);
+    background: var(--ui-surface-muted);
+    color: var(--ui-text);
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster.is-open .admin-note-widget-cluster-toggle {
+    color: var(--ui-accent-text);
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster-arrow {
+    flex: 0 0 auto;
+    transition: transform 0.15s ease;
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster.is-open .admin-note-widget-cluster-arrow {
+    transform: rotate(90deg);
+}
+
+.admin-note-widget-palette .admin-note-widget-cluster-toggle small {
+    color: var(--ui-text-muted);
+    font-size: 0.66rem;
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-note-widget-palette .admin-note-widget-cluster-arrow { transition: none; }
+}

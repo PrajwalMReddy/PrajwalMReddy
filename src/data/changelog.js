@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes: the add-widget menu is tidier. The eight widgets you use most across your notes sit in a Most used row; everything else is in five named groups (Writing, Structure, Links and media, Dates and tracking, Study and play) that open and close with an arrow, and the menu remembers which ones you left open. A widget in the Most used row is left out of its group, and goes back there if it drops out.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ತುಣುಕು ಸೇರಿಸುವ ಪಟ್ಟಿ ಈಗ ಅಚ್ಚುಕಟ್ಟಾಗಿದೆ. ನಿಮ್ಮ ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ಹೆಚ್ಚು ಬಳಸಿದ ೮ ತುಣುಕುಗಳು ಹೆಚ್ಚು ಬಳಸಿದವು ಸಾಲಿನಲ್ಲಿವೆ; ಉಳಿದವು ಹೆಸರಿರುವ ೫ ಗುಂಪುಗಳಲ್ಲಿವೆ (ಬರಹ, ಜೋಡಣೆ, ಕೊಂಡಿಗಳು ಮತ್ತು ಚಿತ್ರಗಳು, ದಿನಗಳು ಮತ್ತು ಮುನ್ನಡೆ, ಕಲಿಕೆ ಮತ್ತು ಆಟ). ಬಾಣದ ಗುರುತಿನಿಂದ ಅವನ್ನು ತೆರೆಯಬಹುದು, ಮುಚ್ಚಬಹುದು; ಯಾವುವನ್ನು ತೆರೆದಿಟ್ಟಿದ್ದೀರಿ ಎಂಬುದನ್ನು ಪಟ್ಟಿ ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ. ಹೆಚ್ಚು ಬಳಸಿದವು ಸಾಲಿನಲ್ಲಿರುವ ತುಣುಕು ತನ್ನ ಗುಂಪಿನಲ್ಲಿ ಮತ್ತೆ ಕಾಣುವುದಿಲ್ಲ; ಆ ಸಾಲಿನಿಂದ ಹೊರಬಿದ್ದರೆ ಗುಂಪಿಗೆ ಮರಳುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes: links work in the pinned note on the dashboard and in downloaded PDFs. Web addresses written in text, callouts, quotes, tables, lists, checklists, timelines, flashcards and image captions become links there and open in a new tab, and every web link in a PDF can be clicked.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹಲಗೆಯ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಮತ್ತು ಇಳಿಸಿಕೊಂಡ ಪಿಡಿಎಫ್‌ಗಳಲ್ಲಿ ಕೊಂಡಿಗಳು ಈಗ ಕೆಲಸ ಮಾಡುತ್ತವೆ. ಬರಹ, ಸೂಚನಾ ಪೆಟ್ಟಿಗೆ, ಉಲ್ಲೇಖ, ಕೋಶ್ಟಕ, ಪಟ್ಟಿ, ಪರಿಶೀಲನಾ ಪಟ್ಟಿ, ಕಾಲರೇಕೆ, ನೆನಪಿನ ಚೀಟಿ ಮತ್ತು ಚಿತ್ರದ ಅಡಿಬರಹಗಳಲ್ಲಿ ಬರೆದ ಜಾಲತಾಣದ ವಿಳಾಸಗಳು ಅಲ್ಲಿ ಕೊಂಡಿಗಳಾಗಿ ಹೊಸ ಹಾಳೆಯಲ್ಲಿ ತೆರೆಯುತ್ತವೆ; ಪಿಡಿಎಫ್‌ನಲ್ಲಿನ ಎಲ್ಲಾ ಕೊಂಡಿಗಳನ್ನೂ ಒತ್ತಬಹುದು.',
     },
