@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-11
     {
         date: '2026-12-11',
+        area: 'dashboard',
+        en: 'Notes: the dashboard\'s pinned note now works out linked values again every second, as the editor does. An image, number or label whose formula reads a countdown or clock changes as time passes instead of keeping the value it had when the dashboard opened.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹಲಗೆಯ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿ ಈಗ ತಿದ್ದುವ ಪುಟದಂತೆಯೇ ಪ್ರತಿ ಸೆಕೆಂಡಿಗೂ ಸೂತ್ರಗಳ ಬೆಲೆಗಳನ್ನು ಮತ್ತೆ ಲೆಕ್ಕ ಹಾಕುತ್ತದೆ. ಹಿನ್ನೆಣಿಕೆ ಅಥವಾ ಗಡಿಯಾರವನ್ನು ಓದುವ ಸೂತ್ರದಿಂದ ಬರುವ ಚಿತ್ರ, ಸಂಕ್ಯೆ ಅಥವಾ ಹೆಸರು, ಹಲಗೆ ತೆರೆದಾಗ ಇದ್ದ ಬೆಲೆಯಲ್ಲೇ ನಿಲ್ಲದೆ, ಹೊತ್ತು ಸರಿದಂತೆ ಬದಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
         area: 'notes',
         en: 'Notes expressions have a % operator for the remainder after dividing: 17 % 5 gives 2, and -1 % 7 gives 6 (the remainder takes the divisor\'s sign). It binds like * and /. It replaces the mod function, which is gone.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳಲ್ಲಿ ಬಾಗಿಸಿದ ಮೇಲೆ ಉಳಿಯುವ ಶೇಶಕ್ಕೆ % ಬಂದಿದೆ: 17 % 5 ಕೊಡುವುದು 2, -1 % 7 ಕೊಡುವುದು 6 (ಶೇಶವು ಬಾಗಿಸುವ ಸಂಕ್ಯೆಯ ಕೂಡು-ಕಳೆ ಗುರುತನ್ನೇ ಪಡೆಯುತ್ತದೆ). * ಮತ್ತು / ಗಳಂತೆಯೇ ಇದನ್ನೂ ಮೊದಲು ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ. ಇದು mod ಕಾರ್ಯದ ಬದಲು ಬಂದಿದೆ; mod ಈಗ ಇಲ್ಲ.',

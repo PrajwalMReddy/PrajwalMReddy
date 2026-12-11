@@ -54,19 +54,25 @@ const PinnedNotesDashboard = () => {
 
     // Widgets with nothing in them are left out of this read-only view, and the grid rows
     // they leave empty are closed up so the note reads without gaps. The note is not changed.
-    const { blocks, lowestRow, linkResults = {} } = useMemo(
-        () => (activeNote ? layoutReadOnlyBlocks(blocksFromNote(activeNote)) : { blocks: [], lowestRow: 1 }),
-        [activeNote]
-    );
+    const sourceBlocks = useMemo(() => (activeNote ? blocksFromNote(activeNote) : []), [activeNote]);
 
-    // Countdowns count down live, as they do in the editor
-    const hasCountdown = blocks.some((b) => b.type === 'countdown');
+    // Countdowns count down live, as they do in the editor, and linked values that read the
+    // time (a countdown's days, an image chosen by how close a date is) are worked out again
+    // every second.
+    const isLive = sourceBlocks.some(
+        (b) => b && (b.type === 'countdown' || (b.links && Object.keys(b.links).length > 0))
+    );
     const [currentTime, setCurrentTime] = useState(() => Date.now());
     useEffect(() => {
-        if (!hasCountdown) return undefined;
+        if (!isLive) return undefined;
         const timer = window.setInterval(() => setCurrentTime(Date.now()), 1000);
         return () => window.clearInterval(timer);
-    }, [hasCountdown]);
+    }, [isLive]);
+
+    const { blocks, lowestRow, linkResults = {} } = useMemo(
+        () => (activeNote ? layoutReadOnlyBlocks(sourceBlocks, { now: currentTime }) : { blocks: [], lowestRow: 1 }),
+        [activeNote, sourceBlocks, currentTime]
+    );
 
     const noteMarkdown = useMemo(() => {
         if (!activeNote) return '';
