@@ -26,12 +26,6 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
-        en: 'Notes: the add-widget menu no longer hides groups behind arrows. Every widget is always on show, inline, and each group (Writing, Structure, Links and media, Dates and tracking, Study and play) is marked by a small label that stays on the same line as its first widget.',
-        kn: 'ಟಿಪ್ಪಣಿಗಳು: ತುಣುಕು ಸೇರಿಸುವ ಪಟ್ಟಿ ಇನ್ನು ಗುಂಪುಗಳನ್ನು ಬಾಣದ ಹಿಂದೆ ಮರೆಮಾಡುವುದಿಲ್ಲ. ಎಲ್ಲಾ ತುಣುಕುಗಳೂ ಯಾವಾಗಲೂ ಸಾಲಿನಲ್ಲೇ ಕಾಣುತ್ತವೆ, ಮತ್ತು ಪ್ರತಿ ಗುಂಪಿನ ಹೆಸರು ಅದರ ಮೊದಲ ತುಣುಕಿನ ಜೊತೆಗೇ ಸಣ್ಣದಾಗಿ ಬರುತ್ತದೆ.',
-    },
-    {
-        date: '2026-12-11',
-        area: 'notes',
         en: 'Notes: the map widget shows the whole world in the Equal Earth projection, so countries keep their true sizes instead of the far north and south being blown up. Zoom in past the world view and it switches to the usual street map; pins, dragging, search and zoom work the same in both, and the world view appears in PDFs too.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ನಕ್ಶೆಯ ತುಣುಕು ಇಡೀ ಜಗತ್ತನ್ನು ಈಗ ನೆಲದ ನಿಜವಾದ ಗಾತ್ರವನ್ನು ಕಾಯುವ ಬಗೆಯಲ್ಲಿ ತೋರಿಸುತ್ತದೆ, ಹಾಗಾಗಿ ದೇಶಗಳು ತಮ್ಮ ನಿಜವಾದ ಗಾತ್ರದಲ್ಲೇ ಕಾಣುತ್ತವೆ; ತೀರ ಉತ್ತರ ಮತ್ತು ದಕ್ಶಿಣದ ನಾಡುಗಳು ಇನ್ನು ಉಬ್ಬಿ ಕಾಣುವುದಿಲ್ಲ. ಹತ್ತಿರಕ್ಕೆ ಹಿಗ್ಗಿಸಿದರೆ ಎಂದಿನ ಬೀದಿ ನಕ್ಶೆಗೆ ಬದಲಾಗುತ್ತದೆ; ಗುರುತುಗಳು, ಎಳೆಯುವುದು, ಹುಡುಕಾಟ ಮತ್ತು ಹಿಗ್ಗಿಸುವಿಕೆ ಎರಡರಲ್ಲೂ ಒಂದೇ ರೀತಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ, ಮತ್ತು ಪಿಡಿಎಫ್‌ಗಳಲ್ಲೂ ಜಗತ್ತಿನ ನೋಟ ಬರುತ್ತದೆ.',
     },
