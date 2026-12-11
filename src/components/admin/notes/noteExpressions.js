@@ -136,6 +136,7 @@ const SYMBOLS = [
     ['-', '-'],
     ['*', '*'],
     ['/', '/'],
+    ['%', '%'],
     ['=', '='],
     ['<', '<'],
     ['>', '>'],
@@ -354,7 +355,7 @@ export const parse = (source) => {
         return parsePostfix();
     };
 
-    const parseMultiplicative = binary(parseUnary, ['*', '/']);
+    const parseMultiplicative = binary(parseUnary, ['*', '/', '%']);
     const parseAdditive = binary(parseMultiplicative, ['+', '-']);
     const parseAnd = binary(parseNot, ['and']);
     const parseOr = binary(parseAnd, ['or']);
@@ -693,19 +694,6 @@ export const BUILTINS = {
             const hi = want(high, 'number', node);
             if (lo > hi) fail('invalidValue', node);
             return Math.max(lo, Math.min(hi, want(value, 'number', node)));
-        },
-    },
-    mod: {
-        signature: 'mod(number, divisor) → number',
-        description: 'The remainder after dividing, with the divisor\'s sign.',
-        example: 'mod(17, 5)',
-        result: '2',
-        arity: [2, 2],
-        run: ([a, b], { node }) => {
-            const n = want(a, 'number', node);
-            const d = want(b, 'number', node);
-            if (d === 0) fail('divideByZero', node);
-            return ((n % d) + d) % d;
         },
     },
     pow: {
@@ -1086,6 +1074,8 @@ const ARITH = {
     '-': (a, b) => a - b,
     '*': (a, b) => a * b,
     '/': (a, b) => a / b,
+    // The remainder takes the divisor's sign, so -1 % 7 is 6.
+    '%': (a, b) => ((a % b) + b) % b,
 };
 const COMPARE = {
     '<': (a, b) => a < b,
@@ -1200,7 +1190,7 @@ export const evaluate = (source, { resolveRef = (s, o, node) => makeError('sourc
                 const a = want(left, 'number', node.left);
                 const b = want(right, 'number', node.right);
                 if (COMPARE[node.op]) return COMPARE[node.op](a, b);
-                if (node.op === '/' && b === 0) fail('divideByZero', node);
+                if ((node.op === '/' || node.op === '%') && b === 0) fail('divideByZero', node);
                 return ARITH[node.op](a, b);
             }
             default:

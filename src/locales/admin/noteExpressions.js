@@ -24,7 +24,7 @@ export const adminNoteExpressions = {
                 columnOutput: 'column header',
                 syntax: {
                     ref: 'A value from another widget in this note. Type { to pick one.',
-                    arithmetic: 'Add, subtract, multiply, divide.',
+                    arithmetic: 'Add, subtract, multiply, divide; % gives the remainder after dividing.',
                     compare: 'Compare two values; gives true or false.',
                     logic: 'Combine true and false.',
                     ifThen: 'Pick a value by a condition.',
@@ -45,7 +45,6 @@ export const adminNoteExpressions = {
                     floor: 'Rounds down to a whole number.',
                     ceil: 'Rounds up to a whole number.',
                     clamp: 'Keeps the number between low and high.',
-                    mod: 'The remainder after dividing.',
                     pow: 'The number raised to the power.',
                     sqrt: 'The square root.',
                     median: 'The middle number once the list is sorted.',
@@ -154,7 +153,7 @@ export const adminNoteExpressions = {
                 columnOutput: 'ಲಂಬಸಾಲಿನ ತಲೆಬರಹ',
                 syntax: {
                     ref: 'ಈ ಟಿಪ್ಪಣಿಯ ಬೇರೊಂದು ತುಣುಕಿನ ಬೆಲೆ. ಆಯ್ಕೆಮಾಡಲು { ಒತ್ತಿ.',
-                    arithmetic: 'ಕೂಡಿಸಿ, ಕಳೆಯಿರಿ, ಗುಣಿಸಿ, ಬಾಗಿಸಿ.',
+                    arithmetic: 'ಕೂಡಿಸಿ, ಕಳೆಯಿರಿ, ಗುಣಿಸಿ, ಬಾಗಿಸಿ; % ಬಾಗಿಸಿದ ಮೇಲೆ ಉಳಿಯುವ ಶೇಶವನ್ನು ಕೊಡುತ್ತದೆ.',
                     compare: 'ಎರಡು ಬೆಲೆಗಳ ಹೋಲಿಕೆ; ಉತ್ತರ ಹೌದು ಅಥವಾ ಇಲ್ಲ.',
                     logic: 'ಹೌದು ಮತ್ತು ಇಲ್ಲಗಳನ್ನು ಸೇರಿಸುತ್ತವೆ.',
                     ifThen: 'ಶರತ್ತಿನಂತೆ ಬೆಲೆಯನ್ನು ಆರಿಸುತ್ತದೆ.',
@@ -175,7 +174,6 @@ export const adminNoteExpressions = {
                     floor: 'ಕೆಳಗಿನ ಪೂರ್ಣ ಸಂಕ್ಯೆಗೆ ಇಳಿಸುತ್ತದೆ.',
                     ceil: 'ಮೇಲಿನ ಪೂರ್ಣ ಸಂಕ್ಯೆಗೆ ಏರಿಸುತ್ತದೆ.',
                     clamp: 'ಸಂಕ್ಯೆಯನ್ನು ಕೆಳಮಿತಿ ಮತ್ತು ಮೇಲ್ಮಿತಿಯ ನಡುವೆ ಇಡುತ್ತದೆ.',
-                    mod: 'ಬಾಗಿಸಿದ ಮೇಲೆ ಉಳಿಯುವ ಶೇಶ.',
                     pow: 'ಸಂಕ್ಯೆಯ ಗಾತ.',
                     sqrt: 'ವರ್ಗಮೂಲ.',
                     median: 'ಕ್ರಮದಲ್ಲಿ ಜೋಡಿಸಿದಾಗ ನಡುವಿನ ಸಂಕ್ಯೆ.',

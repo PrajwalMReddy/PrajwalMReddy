@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-11
     {
         date: '2026-12-11',
+        area: 'notes',
+        en: 'Notes expressions have a % operator for the remainder after dividing: 17 % 5 gives 2, and -1 % 7 gives 6 (the remainder takes the divisor\'s sign). It binds like * and /. It replaces the mod function, which is gone.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳಲ್ಲಿ ಬಾಗಿಸಿದ ಮೇಲೆ ಉಳಿಯುವ ಶೇಶಕ್ಕೆ % ಬಂದಿದೆ: 17 % 5 ಕೊಡುವುದು 2, -1 % 7 ಕೊಡುವುದು 6 (ಶೇಶವು ಬಾಗಿಸುವ ಸಂಕ್ಯೆಯ ಕೂಡು-ಕಳೆ ಗುರುತನ್ನೇ ಪಡೆಯುತ್ತದೆ). * ಮತ್ತು / ಗಳಂತೆಯೇ ಇದನ್ನೂ ಮೊದಲು ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತದೆ. ಇದು mod ಕಾರ್ಯದ ಬದಲು ಬಂದಿದೆ; mod ಈಗ ಇಲ್ಲ.',
+    },
+    {
+        date: '2026-12-11',
         area: 'mcp',
         en: 'The MCP approval page\'s Kannada is rewritten in the site\'s own words, with no English loanwords. A wrong password or secret key now shows its message in the reader\'s language too.',
         kn: 'MCP ಒಪ್ಪಿಗೆ ಪುಟದ ಕನ್ನಡವನ್ನು ಆಂಗ್ಲ ಪದಗಳಿಲ್ಲದೆ ಜಾಲತಾಣದ ಸ್ವಂತ ಪದಗಳಲ್ಲಿ ಮತ್ತೆ ಬರೆಯಲಾಗಿದೆ. ಗುಪ್ತಪದ ಅಥವಾ ಗುಟ್ಟಿನ ಕೀಲಿ ತಪ್ಪಾದರೆ, ಅದರ ಸೂಚನೆಯೂ ಈಗ ಓದುವವರ ನುಡಿಯಲ್ಲೇ ಕಾಣುತ್ತದೆ.',

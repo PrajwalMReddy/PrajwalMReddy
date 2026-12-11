@@ -68,11 +68,11 @@ const run = (source) => evaluateInNote(sample, source, { now: NOW });
 /* ---------- 1. every example in the doc ---------- */
 
 const doc = readFileSync(join(root, 'doc/expressions.md'), 'utf8');
-const exampleBlocks = [...doc.matchAll(/```expr\n([\s\S]*?)```/g)].map((m) => m[1]);
+const exampleBlocks = [...doc.matchAll(/```expr\r?\n([\s\S]*?)```/g)].map((m) => m[1]);
 let exampleCount = 0;
 exampleBlocks.forEach((block) =>
     block
-        .split('\n')
+        .split(/\r?\n/)
         .filter((line) => line.trim())
         .forEach((line) => {
             const [source, expected] = line.split('→').map((part) => part.trim());
@@ -171,6 +171,13 @@ const fails = (source, code, where) => {
 is('2 + 3 * 4 - 1', '13');
 is('2 * 3 + 4 * 5', '26');
 is('20 / 2 / 5', '2');
+is('17 % 5', '2');
+is('-1 % 7', '6');
+is('7 % -3', '-2');
+is('2 + 10 % 4 * 3', '8');
+is('20 % 7 % 4', '2');
+is('5.5 % 2', '1.5');
+fails('3 % 0', 'divideByZero', '3 % 0');
 is('1 + 2 < 4 and 3 > 2 or false', 'true');
 is('not true and false', 'false');
 is('- (2 + 3)', '-5');

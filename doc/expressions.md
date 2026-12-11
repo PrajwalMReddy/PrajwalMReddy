@@ -75,7 +75,7 @@ quotes: `{Hours}."Hours spent"`.
 | 4 | `not` | boolean |
 | 5 | `=` `!=` `<` `<=` `>` `>=` | also `==`, `≠`, `≤`, `≥`; one comparison per level |
 | 6 | `+` `-` | numbers; `−` works too |
-| 7 | `*` `/` | numbers; `×` and `÷` work too |
+| 7 | `*` `/` `%` | numbers; `×` and `÷` work too; `%` is the remainder after dividing, with the divisor's sign |
 | 8 | `-x` | negation |
 | 9 | `f(…)`, `{…}.output` | calls and references |
 
@@ -84,6 +84,9 @@ quotes: `{Hours}."Hours spent"`.
 (1 + 2) * 3                  → 9
 10 - 4 - 3                   → 3
 2 × 3 ÷ 4                    → 1.5
+17 % 5                       → 2
+-1 % 7                       → 6
+2 + 10 % 4                   → 4
 -2 * -3                      → 6
 1 < 2 and 2 < 3              → true
 not 1 > 2 or false           → true
@@ -355,14 +358,6 @@ ceil(3.2)                → 4
 clamp(140, 0, 100)       → 100
 clamp(-5, 0, 100)        → 0
 clamp(5, 10, 0)          → error: invalidValue
-```
-
-#### `mod`
-`mod(number, divisor) → number`: the remainder after dividing, with the divisor's sign.
-```expr
-mod(17, 5)               → 2
-mod(-1, 7)               → 6
-mod(3, 0)                → error: divideByZero
 ```
 
 #### `pow`
