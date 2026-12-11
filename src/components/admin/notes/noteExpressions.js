@@ -2,9 +2,11 @@
  * The small expression language behind linked widget fields. Reference: doc/expressions.md.
  *
  * Pure and self-contained: a hand-written tokenizer, parser and interpreter. Nothing here uses
- * eval or new Function, nothing writes anywhere, and every expression terminates: there is no
- * recursion or named functions in the language, and a step limit and a nesting limit guard the
- * interpreter anyway.
+ * eval or new Function, nothing writes anywhere, and every expression terminates by design:
+ * functions are not values. A lambda may only be written directly as the function argument of
+ * map, filter or reduce, and only built-ins can be called, so nothing can call itself (no
+ * `let f = x => x(x) in f(f)`). checkPlacement enforces this after parsing; a step limit and a
+ * nesting limit stay as a backstop.
  *
  * Values are plain JavaScript: number, string (text), boolean, array (list), and function values
  * ({ kind: 'fn' }) for lambdas and built-ins. An error is a value too ({ kind: 'error', code,
@@ -28,6 +30,8 @@ export const ERROR_CODES = [
     'divideByZero',
     'wrongArgs',
     'stepLimit',
+    'functionPlacement',
+    'notCallable',
 ];
 
 export const makeError = (code, node, extra = {}) => ({
@@ -386,7 +390,80 @@ export const parse = (source) => {
 
     const root = parseExpression();
     if (peek().type !== 'eof') fail('syntax', peek(), { detail: 'unexpected', found: peek().type });
+    checkPlacement(root);
     return root;
+};
+
+// The built-ins that take a function, and which argument it is. A lambda is legal there only.
+export const FUNCTION_ARGUMENTS = { map: 1, filter: 1, reduce: 1, fold: 1 };
+
+/**
+ * Rejects every use of a function except a literal lambda as the function argument of map,
+ * filter or reduce, and every call of anything but a built-in by name. With this, no value is
+ * ever a function, so nothing can be applied to itself and every expression finishes.
+ */
+const checkPlacement = (root) => {
+    const visit = (node, scope, lambdaAllowed = false) => {
+        switch (node.type) {
+            case 'literal':
+            case 'ref':
+                return;
+            case 'name':
+                // A built-in's name on its own would be a function value.
+                if (!scope.has(node.name) && (BUILTINS[node.name] || BUILTIN_ALIASES[node.name])) fail('functionPlacement', node);
+                return;
+            case 'lambda': {
+                if (!lambdaAllowed) fail('functionPlacement', node);
+                const inner = new Set(scope);
+                node.params.forEach((param) => inner.add(param));
+                visit(node.body, inner);
+                return;
+            }
+            case 'call': {
+                const { callee } = node;
+                const name = callee.type === 'name' && !callee.grouped && !scope.has(callee.name) ? callee.name : null;
+                if (callee.type === 'name' && !callee.grouped && !scope.has(callee.name) && !(BUILTINS[callee.name] || BUILTIN_ALIASES[callee.name])) {
+                    fail('unknownName', callee, { name: callee.name });
+                }
+                if (!name || !(BUILTINS[name] || BUILTIN_ALIASES[name])) {
+                    fail(callee.type === 'lambda' || callee.type === 'name' ? 'notCallable' : 'functionPlacement', callee);
+                }
+                const fnIndex = FUNCTION_ARGUMENTS[name];
+                node.args.forEach((arg, i) => visit(arg, scope, i === fnIndex));
+                if (fnIndex !== undefined && node.args[fnIndex] && node.args[fnIndex].type !== 'lambda') {
+                    fail('functionPlacement', node.args[fnIndex]);
+                }
+                return;
+            }
+            case 'let': {
+                const inner = new Set(scope);
+                node.bindings.forEach((binding) => {
+                    visit(binding.value, inner);
+                    inner.add(binding.name);
+                });
+                visit(node.body, inner);
+                return;
+            }
+            case 'if':
+                visit(node.test, scope);
+                visit(node.then, scope);
+                visit(node.otherwise, scope);
+                return;
+            case 'list':
+                node.items.forEach((item) => visit(item, scope));
+                return;
+            case 'unary':
+                visit(node.operand, scope);
+                return;
+            case 'binary':
+                visit(node.left, scope);
+                visit(node.right, scope);
+                return;
+            default:
+                fail('syntax', node);
+        }
+    };
+    visit(root, new Set());
 };
 
 /* ---------- built-ins ---------- */

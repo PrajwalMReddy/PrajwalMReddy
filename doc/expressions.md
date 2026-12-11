@@ -118,20 +118,28 @@ let x = 1 in let x = 5 in x                → 5
 
 ### Lambdas
 
-`x => body` and `(a, b) => body` are functions, for the built-ins that take one
-(`map`, `filter`, `reduce`). A `let` can name one, but a function can never call itself, so every
-expression finishes.
+`x => body` and `(a, b) => body` are functions. They can only be written directly as the
+function argument of `map`, `filter` or `reduce` (`fold`), and only built-ins can be called.
+Functions are not values: they can't be named with `let`, put in a list, returned from `if` or
+`let`, passed by name (`map(xs, abs)`), or called directly. See [Limits](#limits) for why.
 
 ```expr
 map([1, 2, 3], x => x * 2)                    → [2, 4, 6]
-let double = x => x * 2 in double(21)         → 42
 let k = 3 in map([1, 2], x => x * k)          → [3, 6]
+map([[1, 2], [3]], xs => sum(xs))             → [3, 3]
+let double = x => x * 2 in double(21)         → error: functionPlacement
+map([1, -2], abs)                             → error: functionPlacement
+[x => x]                                      → error: functionPlacement
+if true then (x => x) else (y => y)           → error: functionPlacement
+(x => x)(1)                                   → error: notCallable
+let f = x => x(x) in f(f)                     → error: functionPlacement
+map([1], x => x(1))                           → error: notCallable
 ```
 
 ## Types
 
-Every value is a **number**, **text**, **boolean** or **list**. Functions exist only to be passed
-to built-ins; an expression whose result is a function is a type mismatch.
+Every value is a **number**, **text**, **boolean** or **list**. Functions are not values: a
+lambda exists only as the function argument of `map`, `filter` or `reduce`.
 
 Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
 to build text from numbers. Arithmetic and `<`, `<=`, `>`, `>=` take numbers; `and`, `or`, `not`
@@ -282,6 +290,8 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total = 0 then 0 else …`. |
 | `wrongArgs` | Wrong number of values given | A function was called with too few or too many arguments. | Check the signature above. |
 | `stepLimit` | Too much to work out | The expression took more than 10,000 steps, or is nested more than 100 levels deep. | Simplify it. |
+| `functionPlacement` | Functions can only be used inside map, filter or reduce | A lambda anywhere else (named with `let`, in a list, returned from `if`), a built-in's name used as a value, or something other than a lambda where `map`, `filter` or `reduce` expects one. | Write the lambda directly in the call: `map(xs, x => abs(x))`. |
+| `notCallable` | Only built-in functions can be called | A call of something that isn't a built-in: a `let` name, a lambda's parameter, or a lambda itself. | Call a built-in, or work the value out directly. |
 
 ```expr
 {Nowhere}.value          → error: sourceMissing
@@ -294,10 +304,15 @@ round()                  → error: wrongArgs
 
 ## Limits
 
-- **No recursion, no named functions of your own.** A `let` can name a lambda, but the lambda
-  can't see its own name, so it can't call itself. Every expression finishes.
-- **Step limit:** 10,000 evaluation steps, and nesting at most 100 levels deep. Past that the
-  field shows "Too much to work out".
+- **Every expression finishes, by design.** Functions are not values: a lambda can only be
+  written as the function argument of `map`, `filter` or `reduce`, and only built-ins can be
+  called. If lambdas could be named, stored or passed around, a function could be applied to
+  itself (`let f = x => x(x) in f(f)`), which brings back endless recursion (the Y combinator)
+  even without named functions, leaving only the step limit to stop it. With this rule, no
+  recursion, lists that are always finite and links that can't loop, nothing can run forever.
+  The check happens when the expression is read, before anything is worked out.
+- **Step limit, as a backstop:** 10,000 evaluation steps, and nesting at most 100 levels deep.
+  Past that the field shows "Too much to work out".
 - **Same note only:** references never reach other notes.
 - **Allowlisted values only:** expressions read only the outputs listed above, and only the
   fields listed above can be linked.

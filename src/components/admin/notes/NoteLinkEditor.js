@@ -27,6 +27,8 @@ const ERROR_KEYS = {
     divideByZero: 'divideByZero',
     wrongArgs: 'wrongArgs',
     stepLimit: 'stepLimit',
+    functionPlacement: 'functionPlacement',
+    notCallable: 'notCallable',
 };
 
 /** The short message a field shows for an error, in the reader's language. */
