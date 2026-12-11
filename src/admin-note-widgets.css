@@ -1941,6 +1941,15 @@ body.dark-mode .admin-note-widget-palette .admin-note-text-tools button.is-activ
 }
 
 /* Map tiles are light; in dark mode they are inverted so the map does not glare. */
+/* World views: the Equal Earth map, drawn on a canvas the size of the widget */
+.admin-note-block .admin-nw-map-world {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    pointer-events: none;
+}
+
 body.dark-mode .admin-note-block .admin-nw-map-tiles {
     filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.9);
 }
@@ -2198,15 +2207,19 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     max-width: 100%;
 }
 
+/* An open group's widgets follow its heading on the same line and wrap with the rest, so the
+   other headings stay where they are instead of each taking a line. */
 .admin-note-widget-palette .admin-note-widget-cluster.is-open {
-    flex-basis: 100%;
+    display: contents;
 }
 
 .admin-note-widget-palette .admin-note-widget-cluster-items {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
-    min-width: 0;
+    display: contents;
+}
+
+/* A little more room before each heading than between buttons, so groups read apart. */
+.admin-note-widget-palette .admin-note-widget-cluster + .admin-note-widget-cluster .admin-note-widget-cluster-toggle {
+    margin-left: 0.4rem;
 }
 
 .admin-note-widget-palette .admin-note-widget-cluster-items[hidden] {

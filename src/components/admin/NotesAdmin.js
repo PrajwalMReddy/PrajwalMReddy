@@ -2594,8 +2594,11 @@ const NotesAdmin = () => {
                                     >
                                         <div className="admin-note-widget-group">
                                             <div className="admin-note-widget-top-row">
-                                                <span>{t('admin.notesSection.mostUsedWidgets')}</span>
-                                                <div className="admin-note-widget-core">
+                                                <div
+                                                    className="admin-note-widget-core"
+                                                    role="group"
+                                                    aria-label={t('admin.notesSection.mostUsedWidgets')}
+                                                >
                                                     {topWidgets.map(renderWidgetButton)}
                                                 </div>
                                                 <button
@@ -2628,8 +2631,11 @@ const NotesAdmin = () => {
                                                 </button>
                                             </div>
                                             <div className="admin-note-widget-top-row admin-note-widget-groups-row">
-                                                <span>{t('admin.notesSection.moreWidgets')}</span>
-                                                <div className="admin-note-widget-groups">
+                                                <div
+                                                    className="admin-note-widget-groups"
+                                                    role="group"
+                                                    aria-label={t('admin.notesSection.moreWidgets')}
+                                                >
                                                     {WIDGET_GROUPS.map((group) => {
                                                         const types = group.types.filter((type) => !topWidgets.includes(type));
                                                         if (!types.length) return null;
