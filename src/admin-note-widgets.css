@@ -2200,33 +2200,10 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
 }
 
 .admin-note-widget-palette .admin-note-widget-cluster {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.3rem;
-    max-width: 100%;
-}
-
-/* An open group's widgets follow its heading on the same line and wrap with the rest, so the
-   other headings stay where they are instead of each taking a line. */
-.admin-note-widget-palette .admin-note-widget-cluster.is-open {
     display: contents;
 }
 
-.admin-note-widget-palette .admin-note-widget-cluster-items {
-    display: contents;
-}
-
-/* A little more room before each heading than between buttons, so groups read apart. */
-.admin-note-widget-palette .admin-note-widget-cluster + .admin-note-widget-cluster .admin-note-widget-cluster-toggle {
-    margin-left: 0.4rem;
-}
-
-.admin-note-widget-palette .admin-note-widget-cluster-items[hidden] {
-    display: none;
-}
-
-.admin-note-widget-palette .admin-note-widget-cluster-items button {
+.admin-note-widget-palette .admin-note-widget-cluster button {
     height: 28px;
     min-height: 28px;
     padding: 0 0.6rem;
@@ -2235,52 +2212,23 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     line-height: 1;
 }
 
-/* The group heading is quieter than the widget buttons: no box until hovered. */
-.admin-note-widget-palette .admin-note-widget-cluster-toggle {
+/* Each group's name is a quiet label in front of its widgets, so the groups read apart while
+   everything stays on the same lines. */
+.admin-note-widget-palette .admin-note-widget-cluster-label {
+    display: inline-flex;
+    align-items: center;
     height: 28px;
-    min-height: 28px;
-    padding: 0 0.5rem 0 0.35rem;
-    border-color: transparent;
-    background: transparent;
-    color: var(--ui-text-muted);
-    font-size: 0.72rem;
-    font-weight: 650;
-    line-height: 1;
-}
-
-body.dark-mode .admin-note-widget-palette .admin-note-widget-cluster-toggle {
-    border-color: transparent;
-    background: transparent;
-    color: var(--ui-text-muted);
-}
-
-.admin-note-widget-palette .admin-note-widget-cluster-toggle:hover,
-body.dark-mode .admin-note-widget-palette .admin-note-widget-cluster-toggle:hover {
-    transform: none;
-    border-color: var(--ui-border);
-    background: var(--ui-surface-muted);
-    color: var(--ui-text);
-}
-
-.admin-note-widget-palette .admin-note-widget-cluster.is-open .admin-note-widget-cluster-toggle {
-    color: var(--ui-accent-text);
-}
-
-.admin-note-widget-palette .admin-note-widget-cluster-arrow {
-    flex: 0 0 auto;
-    transition: transform 0.15s ease;
-}
-
-.admin-note-widget-palette .admin-note-widget-cluster.is-open .admin-note-widget-cluster-arrow {
-    transform: rotate(90deg);
-}
-
-.admin-note-widget-palette .admin-note-widget-cluster-toggle small {
+    padding: 0 0.15rem 0 0.35rem;
     color: var(--ui-text-muted);
     font-size: 0.66rem;
-    font-weight: 600;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .admin-note-widget-palette .admin-note-widget-cluster-arrow { transition: none; }
+.admin-note-widget-palette .admin-note-widget-cluster-head {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
 }
