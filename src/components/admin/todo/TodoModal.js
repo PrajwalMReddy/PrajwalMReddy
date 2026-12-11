@@ -98,7 +98,7 @@ const TodoModal = ({ todo, isOpen, onClose, onSave, isRecurringColumn = false })
                             ? t('admin.todoSection.modal.editRecurringTask')
                             : t('admin.todoSection.modal.editTask')}
                     </h3>
-                    <button className="admin-todo-modal-close" onClick={onClose}>✕</button>
+                    <button type="button" className="admin-todo-modal-close" onClick={onClose} aria-label={t('admin.actions.close')}>✕</button>
                 </div>
                 <div className="admin-todo-modal-body">
                     {isMaster && (

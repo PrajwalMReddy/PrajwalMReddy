@@ -65,6 +65,7 @@ body {
     --ui-shadow: 0 1px 2px rgba(var(--g-ink-rgb), 0.04), 0 1px 3px rgba(var(--g-ink-rgb), 0.03);
     --ui-shadow-hover: 0 6px 16px -6px rgba(var(--g-ink-rgb), 0.12);
     --ui-btn-shadow: 0 1px 2px rgba(var(--g-ink-rgb), 0.14);
+    --ui-modal-shadow: 0 24px 60px -20px rgba(var(--g-ink-rgb), 0.45);
     --ui-radius-sm: 6px;
     --ui-radius: 8px;
     --ui-radius-md: 10px;
@@ -123,6 +124,7 @@ body.dark-mode {
     --ui-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     --ui-shadow-hover: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
     --ui-btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --ui-modal-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
     --ui-page-bg: var(--g-bg);
     --ui-chrome: var(--g-surface);
     --ui-surface-raised: var(--g-raised);
@@ -215,16 +217,19 @@ body .admin-page .konami-admin-topbar {
     padding: var(--ui-card-pad);
 }
 
-/* Card titles */
+/* Card titles: one size, weight and colour on every admin page and modal */
 body .admin-page .admin-todo-form h3,
 body .admin-page .admin-form h3,
 body .admin-page .admin-networking-form-title,
 body .admin-page .admin-budget-form-title,
 body .admin-page .admin-planner-header h3,
 body .admin-page .admin-stats-section > h2,
-body .admin-page .admin-stats-section > h3 {
+body .admin-page .admin-stats-section > h3,
+body .admin-page .admin-notes-list-title,
+body .admin-page .cms-form-heading,
+body .admin-page .bs-card-head h2 {
     color: var(--ui-text-strong);
-    font-size: 1rem;
+    font-size: var(--ui-card-title-size);
     font-weight: 700;
     letter-spacing: -0.01em;
 }
@@ -345,7 +350,9 @@ body .admin-page .admin-networking-btn-submit,
 body .admin-page .admin-note-btn-create,
 body .admin-page .cms-btn-primary,
 body .admin-page .konami-save-btn,
-body .admin-page .admin-note-actions button.primary {
+body .admin-page .admin-note-actions button.primary,
+body .admin-page .admin-settings-btn-primary,
+body .admin-page .admin-todo-modal-btn-save {
     background: var(--ui-accent);
     color: #ffffff;
     border: 1px solid transparent;
@@ -361,7 +368,9 @@ body .admin-page .admin-networking-btn-submit:hover:not(:disabled),
 body .admin-page .admin-note-btn-create:hover:not(:disabled),
 body .admin-page .cms-btn-primary:hover:not(:disabled),
 body .admin-page .konami-save-btn:hover:not(:disabled),
-body .admin-page .admin-note-actions button.primary:hover:not(:disabled) {
+body .admin-page .admin-note-actions button.primary:hover:not(:disabled),
+body .admin-page .admin-settings-btn-primary:hover:not(:disabled),
+body .admin-page .admin-todo-modal-btn-save:hover:not(:disabled) {
     background: var(--ui-accent-hover);
     transform: translateY(-1px);
     box-shadow: 0 3px 8px -2px rgba(var(--g-ink-rgb), 0.3);
@@ -373,14 +382,18 @@ body .admin-page .admin-networking-btn-submit:active:not(:disabled),
 body .admin-page .admin-note-btn-create:active:not(:disabled),
 body .admin-page .cms-btn-primary:active:not(:disabled),
 body .admin-page .konami-save-btn:active:not(:disabled),
-body .admin-page .admin-note-actions button.primary:active:not(:disabled) {
+body .admin-page .admin-note-actions button.primary:active:not(:disabled),
+body .admin-page .admin-settings-btn-primary:active:not(:disabled),
+body .admin-page .admin-todo-modal-btn-save:active:not(:disabled) {
     transform: translateY(0);
     box-shadow: var(--ui-btn-shadow);
 }
 
 body .admin-page .admin-networking-btn-cancel,
 body .admin-page .admin-note-btn-cancel,
-body .admin-page .cms-btn-secondary {
+body .admin-page .cms-btn-secondary,
+body .admin-page .admin-settings-btn-secondary,
+body .admin-page .admin-todo-modal-btn-cancel {
     background: var(--ui-surface);
     color: var(--ui-text-strong);
     border: 1px solid var(--ui-border-input);
@@ -391,7 +404,9 @@ body .admin-page .cms-btn-secondary {
 
 body .admin-page .admin-networking-btn-cancel:hover,
 body .admin-page .admin-note-btn-cancel:hover,
-body .admin-page .cms-btn-secondary:hover {
+body .admin-page .cms-btn-secondary:hover,
+body .admin-page .admin-settings-btn-secondary:hover:not(:disabled),
+body .admin-page .admin-todo-modal-btn-cancel:hover {
     background: var(--ui-hover);
     border-color: var(--ui-border-strong);
     color: var(--ui-text-strong);
@@ -403,6 +418,72 @@ body .admin-page a:focus-visible,
 body .admin-page [role="tab"]:focus-visible {
     outline: 2px solid var(--ui-accent-text);
     outline-offset: 2px;
+}
+
+/* ---------- Modals ----------
+   Dashboard settings, CMS editors, To-Do and Networking editors, the
+   shortcuts list and the confirm dialog share one frame: backdrop, card,
+   header, title, close button and footer. Page files keep only layout. */
+
+body .admin-page :is(.admin-modal-backdrop, .cms-modal-backdrop, .admin-todo-modal-overlay, .admin-shortcuts-overlay, .admin-dialog-overlay) {
+    background: rgba(17, 32, 31, 0.5);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+
+body.dark-mode .admin-page :is(.admin-modal-backdrop, .cms-modal-backdrop, .admin-todo-modal-overlay, .admin-shortcuts-overlay, .admin-dialog-overlay) {
+    background: rgba(0, 0, 0, 0.6);
+}
+
+body .admin-page :is(.admin-settings-modal-card, .cms-modal-content, .admin-todo-modal-card, .admin-shortcuts-dialog, .admin-dialog) {
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-modal-shadow);
+}
+
+body .admin-page :is(.admin-settings-modal-header, .cms-modal-header, .admin-todo-modal-header, .admin-shortcuts-header) {
+    padding: 1.25rem 1.5rem;
+    background: var(--ui-surface-muted);
+    border-bottom: 1px solid var(--ui-border);
+}
+
+body .admin-page :is(.admin-settings-modal-title, .cms-modal-title, .admin-todo-modal-title, .admin-shortcuts-header h2) {
+    margin: 0;
+    font-size: var(--ui-card-title-size);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ui-text-strong);
+}
+
+body .admin-page :is(.admin-settings-close-btn, .cms-modal-close-btn, .admin-todo-modal-close, .admin-shortcuts-close) {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text-muted);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body .admin-page :is(.admin-settings-close-btn, .cms-modal-close-btn, .admin-todo-modal-close, .admin-shortcuts-close):hover {
+    color: var(--ui-text-strong);
+    background: var(--ui-hover);
+}
+
+body .admin-page :is(.admin-settings-modal-footer, .cms-modal-footer, .admin-todo-modal-footer) {
+    padding: 1rem 1.5rem;
+    background: var(--ui-surface-muted);
+    border-top: 1px solid var(--ui-border);
 }
 
 /* ---------- Tabs ---------- */
@@ -592,17 +673,6 @@ body.dark-mode .admin-page .admin-todo-card-tag {
 
 /* ---------- Dashboard cards ---------- */
 
-body .admin-page .briefing-memo-document {
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-lg);
-    box-shadow: var(--ui-shadow);
-}
-
-body .admin-page .memo-masthead {
-    border-bottom-color: var(--ui-border);
-}
-
 /* Pinned note preview: show more before fading, and fade into the card color */
 body .admin-page .admin-pinned-note-content-container.is-collapsed,
 body .admin-page .admin-pinned-note-content-container.is-collapsed .admin-pinned-note-content {
@@ -788,10 +858,6 @@ body .admin-page .bs-card-head-wrap {
 
 body .admin-page .bs-card-head h2 {
     margin: 0;
-    color: var(--ui-text-strong);
-    font-size: 0.95rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
 }
 
 body .admin-page .bs-card-meta {

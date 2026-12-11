@@ -38,6 +38,7 @@ import './admin-theme.css';
 import './admin-changelog.css';
 import './admin-note-widgets.css';
 import './admin-shortcuts.css';
+import './admin-timeline.css';
 import './theme.css';
 import './site.css';
 import Experience from './components/Experience';

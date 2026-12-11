@@ -1,6 +1,40 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
+import { Link } from 'react-router-dom';
+
+// Blocks planned in the To-Do day planner (same browser), keyed by local date
+const PLANNER_STORAGE_KEY = 'admin_todo_day_planner_data';
+
+function getLocalDateKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Today's planner blocks as timetable items; calendar copies are skipped (the calendar already shows them)
+function readPlannedBlocks() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(PLANNER_STORAGE_KEY) || 'null');
+        if (!parsed || parsed.dateKey !== getLocalDateKey() || !Array.isArray(parsed.blocks)) return [];
+        return parsed.blocks
+            .filter((b) => b && !b.isCalendarEvent && typeof b.startMin === 'number')
+            .map((b) => {
+                const durationMinutes = b.durationMin > 0 ? b.durationMin : 60;
+                return {
+                    id: `plan-${b.id}`,
+                    subject: b.title || '',
+                    isPlanned: true,
+                    todoId: b.todoId || null,
+                    completed: Boolean(b.completed),
+                    startMin: b.startMin,
+                    endMin: b.startMin + durationMinutes,
+                    durationMinutes,
+                };
+            });
+    } catch {
+        return [];
+    }
+}
 
 const DEFAULT_CALENDAR_HTML_URL = '';
 
@@ -79,6 +113,14 @@ function computeTimetableLayout(events) {
 
     for (const evt of events) {
         if (evt.isAllDay) continue;
+
+        // Planner blocks already carry their minutes
+        if (evt.isPlanned) {
+            minMin = Math.min(minMin, evt.startMin);
+            maxMin = Math.max(maxMin, evt.endMin);
+            timed.push(evt);
+            continue;
+        }
 
         const startParts = getNyTimeParts(evt.start);
         const endParts = getNyTimeParts(evt.end);
@@ -251,6 +293,21 @@ const UpcomingEvents = ({ onOpenSettings }) => {
     });
     const [expandedEvents, setExpandedEvents] = useState({});
     const [activeTimetableEvent, setActiveTimetableEvent] = useState(null);
+    const [plannedBlocks, setPlannedBlocks] = useState(readPlannedBlocks);
+
+    // Pick up planner changes made in another tab, or on the To-Do page before coming back
+    useEffect(() => {
+        const reload = () => setPlannedBlocks(readPlannedBlocks());
+        const onStorage = (e) => {
+            if (e.key === PLANNER_STORAGE_KEY) reload();
+        };
+        window.addEventListener('storage', onStorage);
+        window.addEventListener('focus', reload);
+        return () => {
+            window.removeEventListener('storage', onStorage);
+            window.removeEventListener('focus', reload);
+        };
+    }, []);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState(null);
@@ -308,8 +365,8 @@ const UpcomingEvents = ({ onOpenSettings }) => {
 
     // Timetable calculations
     const { timedEvents, minHour, maxHour } = useMemo(() => {
-        return computeTimetableLayout(events);
-    }, [events]);
+        return computeTimetableLayout([...events, ...plannedBlocks]);
+    }, [events, plannedBlocks]);
 
     const allDayEvents = useMemo(() => {
         return events.filter((e) => e.isAllDay);
@@ -343,7 +400,7 @@ const UpcomingEvents = ({ onOpenSettings }) => {
 
     if (loading) {
         return (
-            <article className="briefing-memo-document admin-events-card events-loading-card" style={{ padding: '3rem 2rem', textAlign: 'center' }}>
+            <article className="briefing-memo-document admin-events-card events-loading-card" style={{ textAlign: 'center' }}>
                 <div className="events-loading-spinner" />
                 <div className="events-loading-title">
                     {t('admin.events.loading')}
@@ -360,10 +417,10 @@ const UpcomingEvents = ({ onOpenSettings }) => {
     return (
         <article className="briefing-memo-document admin-events-card" aria-label={t('admin.events.todaysEvents')}>
             {/* Header */}
-            <header className="memo-masthead" style={{ marginBottom: '1.25rem', paddingBottom: '0.75rem' }}>
-                <div className="memo-header-top" style={{ marginBottom: 0, alignItems: 'center' }}>
+            <header className="memo-masthead">
+                <div className="memo-header-top">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-                        <h2 className="memo-title" style={{ fontSize: '1.4rem', margin: 0 }}>
+                        <h2 className="memo-title">
                             {t('admin.events.todaysEvents')}
                         </h2>
 
@@ -453,7 +510,7 @@ const UpcomingEvents = ({ onOpenSettings }) => {
 
             {/* Main Content: List or Timetable View */}
             <main>
-                {events.length === 0 && !error ? (
+                {events.length === 0 && !error && !(viewMode === 'timetable' && plannedBlocks.length > 0) ? (
                     <div className="admin-events-empty-state" style={{ padding: '3rem 1rem' }}>
                         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ margin: '0 auto 0.75rem auto', display: 'block' }}>
                             <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
@@ -642,7 +699,7 @@ const UpcomingEvents = ({ onOpenSettings }) => {
                                     return (
                                         <div
                                             key={evt.id}
-                                            className={`admin-timetable-event-block ${isSelected ? 'selected' : ''}`}
+                                            className={`admin-timetable-event-block${evt.isPlanned ? ' is-planned' : ''}${evt.completed ? ' is-done' : ''}${isSelected ? ' selected' : ''}`}
                                             style={{
                                                 top: evt.top,
                                                 height: evt.height,
@@ -650,7 +707,9 @@ const UpcomingEvents = ({ onOpenSettings }) => {
                                                 width: `calc(${evt.widthPercent}% - 6px)`,
                                             }}
                                             onClick={() => setActiveTimetableEvent(isSelected ? null : evt)}
-                                            title={`${evt.subject}\n${evt.timeFormatted}${evt.location ? `\n${evt.location}` : ''}`}
+                                            title={evt.isPlanned
+                                                ? `${evt.subject}\n${formatMinutesToTime(evt.startMin)} – ${formatMinutesToTime(evt.endMin)}`
+                                                : `${evt.subject}\n${evt.timeFormatted}${evt.location ? `\n${evt.location}` : ''}`}
                                         >
                                             <div className="admin-timetable-event-content">
                                                 <div className="admin-timetable-event-subject">
@@ -683,6 +742,13 @@ const UpcomingEvents = ({ onOpenSettings }) => {
                             </div>
                         </div>
 
+                        {plannedBlocks.length > 0 && (
+                            <div className="admin-timetable-legend">
+                                <span><i className="admin-timetable-swatch" aria-hidden="true" />{t('admin.events.legendCalendar')}</span>
+                                <span><i className="admin-timetable-swatch is-planned" aria-hidden="true" />{t('admin.events.legendPlanned')}</span>
+                            </div>
+                        )}
+
                         {/* Detail Card below timetable if an event is clicked */}
                         {activeTimetableEvent && (
                             <div className="admin-timetable-event-preview-popover">
@@ -698,6 +764,23 @@ const UpcomingEvents = ({ onOpenSettings }) => {
                                     </button>
                                 </div>
                                 {(() => {
+                                    if (activeTimetableEvent.isPlanned) {
+                                        return (
+                                            <div className="preview-body">
+                                                <div className="preview-row">
+                                                    <span className="preview-label">{t('admin.ui.upcomingEvents.time')}</span>
+                                                    <span className="preview-value">
+                                                        {formatMinutesToTime(activeTimetableEvent.startMin)} – {formatMinutesToTime(activeTimetableEvent.endMin)}
+                                                        {' · '}{formatDuration(activeTimetableEvent.durationMinutes)}
+                                                    </span>
+                                                </div>
+                                                <div className="preview-row">
+                                                    <span className="preview-label">{t('admin.events.plannedFrom')}</span>
+                                                    <Link to="/admin/todo" className="preview-value">{t('admin.events.openPlanner')}</Link>
+                                                </div>
+                                            </div>
+                                        );
+                                    }
                                     const { displayLocation, meetingUrl } = parseEventLocationAndMeeting(activeTimetableEvent);
                                     return (
                                         <div className="preview-body">

@@ -101,7 +101,7 @@ const PinnedNotesDashboard = () => {
             <header className="memo-masthead admin-pinned-header">
                 <div className="memo-header-top admin-pinned-header-top">
                     <div className="admin-pinned-header-left">
-                        <h2 className="memo-title" style={{ fontSize: '1.25rem', margin: 0, fontWeight: 700 }}>
+                        <h2 className="memo-title">
                             {t('admin.notesSection.pinnedNotes')}
                         </h2>
 

@@ -152,7 +152,7 @@ const ExecutiveBriefing = () => {
 
     if (loading) {
         return (
-            <div className="briefing-memo-document memo-news-loading-card" style={{ padding: '3rem 2rem', textAlign: 'center' }}>
+            <div className="briefing-memo-document memo-news-loading-card" style={{ textAlign: 'center' }}>
                 <div className="memo-news-loading-spinner" />
                 <div className="memo-news-loading-title">
                     {t('admin.news.loading')}
@@ -167,9 +167,9 @@ const ExecutiveBriefing = () => {
     return (
         <article className="briefing-memo-document" aria-label={t('admin.news.recentNews')}>
             {/* Header */}
-            <header className="memo-masthead" style={{ marginBottom: '1.25rem', paddingBottom: '0.75rem' }}>
-                <div className="memo-header-top" style={{ marginBottom: 0 }}>
-                    <h2 className="memo-title" style={{ fontSize: '1.4rem', margin: 0 }}>
+            <header className="memo-masthead">
+                <div className="memo-header-top">
+                    <h2 className="memo-title">
                         {t('admin.news.recentNews')}
                     </h2>
                     <div className="memo-news-feed-switch" role="tablist" aria-label={t('admin.news.feedSwitch')}>

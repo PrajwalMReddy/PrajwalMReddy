@@ -8,6 +8,7 @@ import {
     restoreBackup,
 } from '../../../utils/backupClient';
 import { useContent } from '../../../utils/ContentContext';
+import { notify, showAlert } from '../../../utils/adminDialog';
 
 // Every collection the site stores, mapped to a category and a label key.
 // Add new collections here so they show a proper name in both languages.
@@ -65,7 +66,6 @@ const DataSettingsTab = () => {
     // Sign-in tokens stay out of backups unless asked for: anyone with the file could use them
     const [includeSensitive, setIncludeSensitive] = useState(false);
     const [downloadProgress, setDownloadProgress] = useState(null); // { done, total }
-    const [backupMessage, setBackupMessage] = useState(null); // { type: 'success' | 'error', text: '' }
 
     // Backup restore state
     const [dragActive, setDragActive] = useState(false);
@@ -77,7 +77,6 @@ const DataSettingsTab = () => {
     const [selectedCollections, setSelectedCollections] = useState({}); // { [name]: boolean }
     const [replaceConfirmText, setReplaceConfirmText] = useState('');
     const [restoring, setRestoring] = useState(false);
-    const [restoreResult, setRestoreResult] = useState(null);
     const [restoreProgress, setRestoreProgress] = useState(null); // { done, total }
     const [safetyBackup, setSafetyBackup] = useState(true);
 
@@ -109,25 +108,18 @@ const DataSettingsTab = () => {
     // Handle backup download
     const handleDownloadBackup = async () => {
         setDownloadingBackup(true);
-        setBackupMessage(null);
         try {
             const result = await downloadBackup({
                 includeSensitive,
                 onProgress: ({ done, total }) => setDownloadProgress({ done, total }),
             });
-            setBackupMessage({
-                type: 'success',
-                text: t('admin.settings.data.downloadSuccess', {
-                    filename: result.filename,
-                    size: formatSize(result.sizeBytes),
-                }),
-            });
+            notify(t('admin.settings.data.downloadSuccess', {
+                filename: result.filename,
+                size: formatSize(result.sizeBytes),
+            }));
         } catch (err) {
             console.error('Download backup failed:', err);
-            setBackupMessage({
-                type: 'error',
-                text: t('admin.errors.requestFailed'),
-            });
+            showAlert(t('admin.errors.requestFailed'));
         } finally {
             setDownloadingBackup(false);
             setDownloadProgress(null);
@@ -146,7 +138,6 @@ const DataSettingsTab = () => {
     // Process selected backup file
     const processFile = (file) => {
         setFileError('');
-        setRestoreResult(null);
         setParsedBackup(null);
         setRestorePreview(null);
         setReplaceConfirmText('');
@@ -263,7 +254,6 @@ const DataSettingsTab = () => {
         setParsedBackup(null);
         setRestorePreview(null);
         setFileError('');
-        setRestoreResult(null);
         setReplaceConfirmText('');
         if (fileInputRef.current) fileInputRef.current.value = '';
     };
@@ -302,7 +292,6 @@ const DataSettingsTab = () => {
 
         setRestoring(true);
         setFileError('');
-        setRestoreResult(null);
 
         // Save the current data to a file first, so it is safe even outside this site
         if (safetyBackup) {
@@ -310,7 +299,7 @@ const DataSettingsTab = () => {
                 await downloadBackup({ includeSensitive: false, filenamePrefix: 'before-restore-backup' });
             } catch (err) {
                 console.error('Safety backup failed:', err);
-                setRestoreResult({ type: 'error', message: t('admin.ui.dataSettingsTab.safetyBackupFailed') });
+                showAlert(t('admin.ui.dataSettingsTab.safetyBackupFailed'));
                 setRestoring(false);
                 return;
             }
@@ -325,22 +314,15 @@ const DataSettingsTab = () => {
             });
 
             if (res.totalFailed > 0) {
-                setRestoreResult({
-                    type: 'error',
-                    message: t('admin.ui.dataSettingsTab.restorePartial', {
-                        p0: formatNumber(res.totalDocumentsRestored),
-                        p1: formatNumber(res.totalFailed),
-                    }),
-                });
+                showAlert(t('admin.ui.dataSettingsTab.restorePartial', {
+                    p0: formatNumber(res.totalDocumentsRestored),
+                    p1: formatNumber(res.totalFailed),
+                }));
             } else {
-                setRestoreResult({
-                    type: 'success',
-                    message: t('admin.settings.data.restoreSuccess', {
-                        cols: formatNumber(res.collectionsRestored),
-                        docs: formatNumber(res.totalDocumentsRestored),
-                    }),
-                    details: res.details,
-                });
+                notify(t('admin.settings.data.restoreSuccess', {
+                    cols: formatNumber(res.collectionsRestored),
+                    docs: formatNumber(res.totalDocumentsRestored),
+                }));
             }
         } catch (err) {
             console.error('Database restore error:', err);
@@ -350,7 +332,7 @@ const DataSettingsTab = () => {
                 RESTORE_NOT_ACTIVE: 'restoreNotActive',
             };
             const key = byCode[err.code] || 'restoreCancelled';
-            setRestoreResult({ type: 'error', message: t(`admin.ui.dataSettingsTab.${key}`) });
+            showAlert(t(`admin.ui.dataSettingsTab.${key}`));
         } finally {
             setRestoring(false);
             setRestoreProgress(null);
@@ -587,11 +569,6 @@ const DataSettingsTab = () => {
                         </button>
                     </div>
 
-                    {backupMessage && (
-                        <div className={`admin-settings-alert ${backupMessage.type === 'success' ? 'is-success' : 'is-error'} admin-data-alert`}>
-                            <span>{backupMessage.text}</span>
-                        </div>
-                    )}
                 </div>
             </div>
 
@@ -865,12 +842,6 @@ const DataSettingsTab = () => {
                 {fileError && (
                     <div className="admin-settings-alert is-error admin-data-alert">
                         <span>{fileError}</span>
-                    </div>
-                )}
-
-                {restoreResult && (
-                    <div className={`admin-settings-alert ${restoreResult.type === 'success' ? 'is-success' : 'is-error'} admin-data-alert`}>
-                        <span>{restoreResult.message}</span>
                     </div>
                 )}
 

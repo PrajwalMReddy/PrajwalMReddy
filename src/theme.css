@@ -73,8 +73,7 @@ body .admin-login-card h1 {
 }
 
 body .admin-page .cms-form-card,
-body .admin-page .admin-networking-card,
-body .admin-page .briefing-memo-document {
+body .admin-page .admin-networking-card {
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     box-shadow: var(--ui-shadow);

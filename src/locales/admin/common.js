@@ -210,6 +210,10 @@ export const adminCommon = {
             retry: 'Retry',
             listView: 'List',
             timetableView: 'Timetable',
+            legendCalendar: 'Calendar',
+            legendPlanned: 'Planned tasks',
+            plannedFrom: 'Planned in:',
+            openPlanner: 'To-Do day planner',
         },
 
         // Today's reminders (dashboard)
@@ -544,6 +548,10 @@ export const adminCommon = {
             retry: 'ಮತ್ತೊಮ್ಮೆ ಮಾಡಿನೋಡಿ',
             listView: 'ಪಟ್ಟಿ',
             timetableView: 'ವೇಳಾಪಟ್ಟಿ',
+            legendCalendar: 'ಹೊತ್ತುಪಟ್ಟಿ',
+            legendPlanned: 'ಹಮ್ಮುಗೆಯ ಕೆಲಸಗಳು',
+            plannedFrom: 'ಹಮ್ಮಿದ್ದು:',
+            openPlanner: 'ಕೆಲಸಗಳ ದಿನದ ಹಮ್ಮುಗೆ',
         },
 
         // Today's reminders (dashboard)

@@ -1,0 +1,75 @@
+/* ============================================================
+   Dashboard timetable: To-Do day-planner blocks
+   ------------------------------------------------------------
+   Calendar events are green (accent / moss); blocks planned in
+   the To-Do day planner are blue (--ui-info) so the two read apart
+   at a glance in both modes. Loaded after admin-theme.css so these
+   beat the `body.dark-mode .admin-timetable-event-block` rules.
+   ============================================================ */
+
+body .admin-timetable-event-block.is-planned {
+    --plan: var(--ui-info);
+    background: color-mix(in srgb, var(--plan) 13%, var(--ui-surface));
+    border: 1px solid color-mix(in srgb, var(--plan) 42%, transparent);
+    border-left: 4px solid var(--plan);
+}
+
+body.dark-mode .admin-timetable-event-block.is-planned {
+    background: color-mix(in srgb, var(--plan) 24%, var(--g-raised));
+    border-color: color-mix(in srgb, var(--plan) 38%, transparent);
+    border-left-color: var(--plan);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+body .admin-timetable-event-block.is-planned:hover {
+    background: color-mix(in srgb, var(--plan) 20%, var(--ui-surface));
+    border-color: var(--plan);
+}
+
+body.dark-mode .admin-timetable-event-block.is-planned:hover {
+    background: color-mix(in srgb, var(--plan) 32%, var(--g-raised));
+}
+
+body .admin-timetable-event-block.is-planned.selected {
+    box-shadow: 0 0 0 2px var(--plan), 0 4px 12px rgba(var(--g-ink-rgb), 0.15);
+}
+
+/* Done tasks stay on the timeline but step back */
+body .admin-timetable-event-block.is-planned.is-done {
+    opacity: 0.6;
+}
+
+body .admin-timetable-event-block.is-planned.is-done .admin-timetable-event-subject {
+    text-decoration: line-through;
+}
+
+/* Legend under the grid */
+.admin-timetable-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+    margin-top: 0.6rem;
+    font-size: 0.78rem;
+    color: var(--ui-text-muted);
+}
+
+.admin-timetable-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.admin-timetable-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--ui-accent-text);
+}
+
+body.dark-mode .admin-timetable-swatch {
+    background: var(--g-moss);
+}
+
+body .admin-timetable-swatch.is-planned {
+    background: var(--ui-info);
+}

@@ -26,6 +26,24 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'dashboard',
+        en: "Dashboard: the Today's Events timetable now also shows the blocks planned in the To-Do day planner, in blue next to the green calendar events, with a legend and a link to the planner. Done blocks are marked, and the timetable picks up planner changes when you come back to the dashboard.",
+        kn: 'ಹಲಗೆ: ಇಂದಿನ ಕಾರ್ಯಕ್ರಮಗಳ ವೇಳಾಪಟ್ಟಿಯಲ್ಲಿ ಈಗ ಕೆಲಸಗಳ ದಿನದ ಹಮ್ಮುಗೆಯಲ್ಲಿ ಹಮ್ಮಿದ ಹೊತ್ತುಗಳೂ ಕಾಣುತ್ತವೆ; ಅವು ನೀಲಿ ಬಣ್ಣದಲ್ಲಿ, ಹಸಿರು ಹೊತ್ತುಪಟ್ಟಿಯ ಕಾರ್ಯಕ್ರಮಗಳ ಪಕ್ಕದಲ್ಲಿವೆ. ಬಣ್ಣಗಳ ತಿಳಿವು ಮತ್ತು ಹಮ್ಮುಗೆಗೆ ಕೊಂಡಿ ಇದೆ. ಮುಗಿದ ಹೊತ್ತುಗಳನ್ನು ಗುರುತಿಸಲಾಗಿದೆ; ಹಲಗೆಗೆ ಮರಳಿದಾಗ ಹಮ್ಮುಗೆಯ ಬದಲಾವಣೆಗಳು ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'admin',
+        en: 'Admin: one look everywhere. Card titles are the same size on every page and in every window. Dashboard cards share the same padding and header rule. All pop-up windows (settings, CMS editors, To-Do, Networking, shortcuts, confirm) share one backdrop, frame, header, close button and button size. Settings, backup and restore results now appear as the usual notices at the bottom of the screen. Many duplicate style rules were removed.',
+        kn: 'ನಿರ್ವಹಣೆ: ಎಲ್ಲೆಡೆ ಒಂದೇ ನೋಟ. ಚೀಟಿಗಳ ತಲೆಬರಹಗಳು ಎಲ್ಲಾ ಪುಟಗಳಲ್ಲೂ ಎಲ್ಲಾ ಕಿಟಕಿಗಳಲ್ಲೂ ಒಂದೇ ಗಾತ್ರದಲ್ಲಿವೆ. ಹಲಗೆಯ ಚೀಟಿಗಳಿಗೆ ಒಂದೇ ಒಳಜಾಗ ಮತ್ತು ತಲೆಗೆರೆ ಇದೆ. ಎಲ್ಲಾ ತೆರೆಕಿಟಕಿಗಳಿಗೂ (ಅಳವಡಿಕೆಗಳು, ವಿಶಯ ತಿದ್ದುಗೆ, ಕೆಲಸಗಳು, ಸಂಪರ್ಕಗಳು, ಸುಳುಹಾದಿಗಳು, ಒಪ್ಪಿಗೆ) ಒಂದೇ ಹಿನ್ನೆಲೆ, ಚೌಕಟ್ಟು, ತಲೆ, ಮುಚ್ಚುವ ಗುಂಡಿ ಮತ್ತು ಗುಂಡಿಯ ಗಾತ್ರ ಇದೆ. ಅಳವಡಿಕೆ, ಕಾಪು ಮತ್ತು ಮರುಹಾಕುವಿಕೆಯ ಫಲಿತಾಂಶಗಳು ಈಗ ತೆರೆಯ ಕೆಳಗೆ ಎಂದಿನ ಸೂಚನೆಗಳಾಗಿ ಕಾಣುತ್ತವೆ. ಹಲವು ಎರಡೆರಡು ಬಾರಿ ಬರೆದ ಶೈಲಿ ನಿಯಮಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'dashboard',
+        en: 'Dashboard: the Timetable view of Today\'s Events now also shows the blocks planned in the To-Do day planner, in blue beside the green calendar events, with a small key under the grid. Done tasks are struck through. Clicking a planned block shows its time and links to the planner.',
+        kn: 'ಹಲಗೆ: ಇಂದಿನ ಕಾರ್ಯಕ್ರಮಗಳ ವೇಳಾಪಟ್ಟಿ ನೋಟದಲ್ಲಿ ಈಗ ಕೆಲಸಗಳ ದಿನದ ಹಮ್ಮುಗೆಯಲ್ಲಿ ಹಮ್ಮಿಕೊಂಡ ಹೊತ್ತುಗಳೂ ಕಾಣುತ್ತವೆ; ಹಸಿರು ಹೊತ್ತುಪಟ್ಟಿಯ ಕಾರ್ಯಕ್ರಮಗಳ ಪಕ್ಕದಲ್ಲಿ ಅವು ನೀಲಿ ಬಣ್ಣದಲ್ಲಿವೆ, ಮತ್ತು ಕೆಳಗೆ ಬಣ್ಣಗಳ ಗುರುತು ಇದೆ. ಮುಗಿದ ಕೆಲಸಗಳಿಗೆ ಅಡ್ಡಗೆರೆ ಇದೆ. ಹಮ್ಮಿಕೊಂಡ ಹೊತ್ತನ್ನು ಒತ್ತಿದರೆ ಅದರ ಹೊತ್ತು ಮತ್ತು ಹಮ್ಮುಗೆಗೆ ಕೊಂಡಿ ಕಾಣುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'dashboard',
         en: 'Dashboard: reminders (birthdays, bills and other dates) are now managed from a Notifications tab in the dashboard settings, next to Data, Calendar, News and Weather, instead of a separate window. The Manage button on the Notifications card opens that tab. Everything works as before, and the card refreshes when settings close.',
         kn: 'ಹಲಗೆ: ನೆನಪುಗಳನ್ನು (ಹುಟ್ಟುಹಬ್ಬಗಳು, ಪಾವತಿಗಳು ಮತ್ತು ಇತರ ದಿನಗಳು) ಈಗ ಬೇರೆ ಕಿಟಕಿಯ ಬದಲು ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳಲ್ಲಿರುವ ಸೂಚನೆಗಳು ಎಂಬ ಹಾಳೆಯಿಂದ ಹೊಂದಿಸಬಹುದು; ಅದು ಮಾಹಿತಿ, ಹೊತ್ತುಪಟ್ಟಿ, ಸುದ್ದಿ ಮತ್ತು ಹವಾಮಾನದ ಪಕ್ಕದಲ್ಲಿದೆ. ಸೂಚನೆಗಳ ಚೀಟಿಯಲ್ಲಿರುವ ಹೊಂದಿಸಿ ಗುಂಡಿ ಆ ಹಾಳೆಯನ್ನು ತೆರೆಯುತ್ತದೆ. ಎಲ್ಲವೂ ಮೊದಲಿನಂತೆಯೇ ಕೆಲಸ ಮಾಡುತ್ತದೆ; ಅಳವಡಿಕೆಗಳನ್ನು ಮುಚ್ಚಿದಾಗ ಚೀಟಿ ಹೊಸದಾಗುತ್ತದೆ.',
     },

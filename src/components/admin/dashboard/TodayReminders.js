@@ -335,10 +335,10 @@ const TodayReminders = ({ onOpenSettings }) => {
 
     return (
         <article className="briefing-memo-document admin-reminders-card" aria-label={t('admin.reminders.title')}>
-            <header className="memo-masthead" style={{ marginBottom: '1.25rem', paddingBottom: '0.75rem' }}>
-                <div className="memo-header-top" style={{ marginBottom: 0, alignItems: 'center' }}>
+            <header className="memo-masthead">
+                <div className="memo-header-top">
                     <div className="admin-reminders-heading">
-                        <h2 className="memo-title" style={{ fontSize: '1.4rem', margin: 0 }}>
+                        <h2 className="memo-title">
                             {t('admin.reminders.title')}
                         </h2>
                         {!loading && unreadTotal > 0 && (

@@ -3,7 +3,7 @@ import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
 import DataSettingsTab from './DataSettingsTab';
 import RemindersSettingsTab from './RemindersSettingsTab';
-import { showAlert } from '../../../utils/adminDialog';
+import { showAlert, notify } from '../../../utils/adminDialog';
 
 const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettingsSaved }) => {
     const { t } = useContent();
@@ -11,8 +11,6 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
     const [settings, setSettings] = useState(null);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-    const [saveStatus, setSaveStatus] = useState(null); // 'success' | 'error' | null
-    const [saveMessage, setSaveMessage] = useState('');
     const [testingCalendar, setTestingCalendar] = useState(false);
     const [calendarTestResult, setCalendarTestResult] = useState(null);
     const [showAdvancedCalendar, setShowAdvancedCalendar] = useState(false);
@@ -65,7 +63,6 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
 
         let isMounted = true;
         setLoading(true);
-        setSaveStatus(null);
         setCalendarTestResult(null);
         setLocationTestResult(null);
 
@@ -79,8 +76,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
             .catch((err) => {
                 if (isMounted) {
                     console.error('Failed to load dashboard settings:', err);
-                    setSaveStatus('error');
-                    setSaveMessage(err.message || t('admin.settings.loadFailed'));
+                    showAlert(err.message || t('admin.settings.loadFailed'));
                     setLoading(false);
                 }
             });
@@ -95,7 +91,6 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
     const handleSave = async () => {
         if (!settings) return;
         setSaving(true);
-        setSaveStatus(null);
 
         try {
             const cleanTags = getEffectiveTags();
@@ -112,20 +107,15 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                 },
             };
             const res = await dashboardApi.updateSettings(settingsToSave);
-            setSaveStatus('success');
-            setSaveMessage(t('admin.settings.saved'));
+            notify(t('admin.settings.saved'));
             if (res?.settings) {
                 setSettings(res.settings);
             }
             if (onSettingsSaved) {
                 onSettingsSaved(res?.settings || settingsToSave);
             }
-            setTimeout(() => {
-                setSaveStatus(null);
-            }, 3000);
         } catch (err) {
-            setSaveStatus('error');
-            setSaveMessage(err.message || t('admin.settings.saveFailed'));
+            showAlert(err.message || t('admin.settings.saveFailed'));
         } finally {
             setSaving(false);
         }
@@ -442,7 +432,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                         onClick={handleClose}
                         aria-label={t('admin.settings.close')}
                     >
-                        &times;
+                        ✕
                     </button>
                 </header>
 
@@ -494,13 +484,6 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                         <span>{t('admin.settings.tabs.weather')}</span>
                     </button>
                 </div>
-
-                {/* Status Notifications */}
-                {saveStatus && (
-                    <div className={`admin-settings-alert ${saveStatus === 'success' ? 'is-success' : 'is-error'}`}>
-                        <span>{saveMessage}</span>
-                    </div>
-                )}
 
                 {/* Body Content */}
                 <div className="admin-settings-modal-body">
