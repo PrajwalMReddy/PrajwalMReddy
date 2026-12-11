@@ -673,12 +673,7 @@ body.dark-mode .admin-page .admin-todo-card-tag {
 
 /* ---------- Dashboard cards ---------- */
 
-/* Pinned note preview: show more before fading, and fade into the card color */
-body .admin-page .admin-pinned-note-content-container.is-collapsed,
-body .admin-page .admin-pinned-note-content-container.is-collapsed .admin-pinned-note-content {
-    max-height: 260px;
-}
-
+/* Pinned note preview: fade into the card color */
 body .admin-page .admin-pinned-note-fade,
 body.dark-mode .admin-page .admin-pinned-note-fade {
     height: 56px;

@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'dashboard',
+        en: 'Dashboard: the pinned note no longer leaves a large empty space under its widgets. Each widget now takes only the height of its content, and "Show more" appears only when part of the note is actually hidden. Downloaded note PDFs are laid out the same way.',
+        kn: 'ಹಲಗೆ: ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯ ಕೆಳಗೆ ಈಗ ದೊಡ್ಡ ಖಾಲಿ ಜಾಗ ಉಳಿಯುವುದಿಲ್ಲ. ಪ್ರತಿ ತುಣುಕೂ ತನ್ನ ವಿಶಯಕ್ಕೆ ಬೇಕಾದಶ್ಟೇ ಎತ್ತರ ಪಡೆಯುತ್ತದೆ; ಟಿಪ್ಪಣಿಯ ಯಾವುದಾದರೂ ಬಾಗ ನಿಜವಾಗಿ ಮರೆಯಾದಾಗ ಮಾತ್ರ "ಇನ್ನಶ್ಟು ತೋರಿಸಿ" ಕಾಣುತ್ತದೆ. ಇಳಿಸಿಕೊಳ್ಳುವ ಟಿಪ್ಪಣಿ ಪಿಡಿಎಫ್‌ಗಳೂ ಹೀಗೆಯೇ ಜೋಡಣೆಯಾಗುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'dashboard',
         en: "Dashboard: the Today's Events timetable now also shows the blocks planned in the To-Do day planner, in blue next to the green calendar events, with a legend and a link to the planner. Done blocks are marked, and the timetable picks up planner changes when you come back to the dashboard.",
         kn: 'ಹಲಗೆ: ಇಂದಿನ ಕಾರ್ಯಕ್ರಮಗಳ ವೇಳಾಪಟ್ಟಿಯಲ್ಲಿ ಈಗ ಕೆಲಸಗಳ ದಿನದ ಹಮ್ಮುಗೆಯಲ್ಲಿ ಹಮ್ಮಿದ ಹೊತ್ತುಗಳೂ ಕಾಣುತ್ತವೆ; ಅವು ನೀಲಿ ಬಣ್ಣದಲ್ಲಿ, ಹಸಿರು ಹೊತ್ತುಪಟ್ಟಿಯ ಕಾರ್ಯಕ್ರಮಗಳ ಪಕ್ಕದಲ್ಲಿವೆ. ಬಣ್ಣಗಳ ತಿಳಿವು ಮತ್ತು ಹಮ್ಮುಗೆಗೆ ಕೊಂಡಿ ಇದೆ. ಮುಗಿದ ಹೊತ್ತುಗಳನ್ನು ಗುರುತಿಸಲಾಗಿದೆ; ಹಲಗೆಗೆ ಮರಳಿದಾಗ ಹಮ್ಮುಗೆಯ ಬದಲಾವಣೆಗಳು ಕಾಣುತ್ತವೆ.',
     },

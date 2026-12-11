@@ -378,20 +378,20 @@ export const layoutReadOnlyBlocks = (sourceBlocks) => {
             position: b.position || { col: (index % 3) * 4 + 1, row: Math.floor(index / 3) * 6 + 1 },
         }))
         .filter((b) => b && !isWidgetEmpty(b));
-    const usedRows = new Set();
-    placed.forEach((b) => {
+    // Read-only views size each widget to its content, so the editor's fixed row
+    // heights would leave empty space. Keep only the rows where a widget starts;
+    // each widget spans the kept rows its editor height covered.
+    const startRows = [...new Set(placed.map((b) => b.position.row || 1))].sort((a, b) => a - b);
+    const blocks = placed.map((b) => {
         const row = b.position.row || 1;
-        const height = b.height || BLOCK_TYPES[b.type]?.height || 4;
-        for (let r = row; r < row + height; r += 1) usedRows.add(r);
+        const end = row + (b.height || BLOCK_TYPES[b.type]?.height || 4);
+        return {
+            ...b,
+            height: Math.max(1, startRows.filter((r) => r >= row && r < end).length),
+            position: { ...b.position, row: startRows.indexOf(row) + 1 },
+        };
     });
-    const rowMap = new Map([...usedRows].sort((a, b) => a - b).map((r, idx) => [r, idx + 1]));
-    const blocks = placed.map((b) => ({ ...b, position: { ...b.position, row: rowMap.get(b.position.row || 1) || 1 } }));
-    const lowestRow = blocks.reduce((max, b) => {
-        const row = b.position.row || 1;
-        const height = b.height || BLOCK_TYPES[b.type]?.height || 4;
-        return Math.max(max, row + height - 1);
-    }, 1);
-    return { blocks, lowestRow };
+    return { blocks, lowestRow: Math.max(1, startRows.length) };
 };
 
 const TIMELINE_STATUS_CYCLE = { pending: 'in-progress', 'in-progress': 'completed', completed: 'pending' };
