@@ -1127,28 +1127,177 @@ const yToLat = (y, zoom) => {
     const n = Math.PI - (2 * Math.PI * y) / worldSize(zoom);
     return (180 / Math.PI) * Math.atan(Math.sinh(n));
 };
+/* World views use the Equal Earth projection (true-to-size land, curved edges) instead of
+   Mercator, which blows up the far north and south. OpenStreetMap only draws Mercator
+   pictures, so the world view redraws them: in Equal Earth every row of the map is the
+   matching Mercator row stretched sideways. Zoomed in past WORLD_VIEW_MAX_ZOOM the map
+   shows the street tiles as they are, where Mercator's stretch is too small to notice. */
+const WORLD_VIEW_MAX_ZOOM = 3;
+const isWorldView = (zoom) => zoom <= WORLD_VIEW_MAX_ZOOM;
+const EE_A1 = 1.340264;
+const EE_A2 = -0.081106;
+const EE_A3 = 0.000893;
+const EE_A4 = 0.003796;
+const EE_M = Math.sqrt(3) / 2;
+const eeY = (th) => th * (EE_A1 + EE_A2 * th * th + th ** 6 * (EE_A3 + EE_A4 * th * th));
+const eeD = (th) => EE_A1 + 3 * EE_A2 * th * th + th ** 6 * (7 * EE_A3 + 9 * EE_A4 * th * th);
+const EE_TH_MAX = Math.asin(EE_M);
+const EE_YMAX = eeY(EE_TH_MAX);
+const EE_XMAX = Math.PI / (EE_M * EE_A1);
+const eeTheta = (y) => {
+    let th = clamp(y, -EE_YMAX, EE_YMAX) / EE_A1;
+    for (let i = 0; i < 8; i += 1) th -= (eeY(th) - y) / eeD(th);
+    return clamp(th, -EE_TH_MAX, EE_TH_MAX);
+};
+// Projected units -> degrees. Points beyond the map's curved edge give a longitude past
+// ±180, so a view centre off the edge still round-trips.
+const eeInverse = (ex, ey) => {
+    const th = eeTheta(ey);
+    const lat = (Math.asin(Math.sin(th) / EE_M) * 180) / Math.PI;
+    const lng = (((ex * EE_M * eeD(th)) / Math.cos(th)) * 180) / Math.PI;
+    return { lat, lng };
+};
+const eeScale = (zoom) => worldSize(zoom) / (2 * EE_XMAX);
+
+// World pixel position of a place at a zoom level, and back, in whichever projection that zoom uses.
+const toXY = (lng, lat, zoom) => {
+    if (!isWorldView(zoom)) return { x: lngToX(lng, zoom), y: latToY(lat, zoom) };
+    const th = Math.asin(EE_M * Math.sin((clamp(lat, -90, 90) * Math.PI) / 180));
+    const ex = ((lng * Math.PI) / 180) * Math.cos(th) / (EE_M * eeD(th));
+    const half = worldSize(zoom) / 2;
+    return { x: half + ex * eeScale(zoom), y: half - eeY(th) * eeScale(zoom) };
+};
+const fromXY = (x, y, zoom) => {
+    if (!isWorldView(zoom)) return { lng: xToLng(x, zoom), lat: yToLat(y, zoom) };
+    const half = worldSize(zoom) / 2;
+    return eeInverse((x - half) / eeScale(zoom), (half - y) / eeScale(zoom));
+};
+// The rectangle the world view's map fills, so dragging cannot lose it.
+const worldBounds = (zoom) => {
+    const half = worldSize(zoom) / 2;
+    const s = eeScale(zoom);
+    return { x0: half - EE_XMAX * s, x1: half + EE_XMAX * s, y0: half - EE_YMAX * s, y1: half + EE_YMAX * s };
+};
+
+// OpenStreetMap's colours for water and land, for the polar caps its pictures leave out
+const OSM_WATER = '#aad3df';
+const OSM_LAND = '#f2efe9';
+const MERCATOR_LAT_LIMIT = 85.0511;
+
+// One full-world picture per zoom level, filled in as its tiles arrive
+const worldMosaics = new Map();
+const getWorldMosaic = (zoom) => {
+    if (!worldMosaics.has(zoom)) {
+        const canvas = document.createElement('canvas');
+        canvas.width = worldSize(zoom);
+        canvas.height = worldSize(zoom);
+        worldMosaics.set(zoom, { canvas, requested: new Set(), drawn: new Set(), listeners: new Set() });
+    }
+    return worldMosaics.get(zoom);
+};
+const requestWorldRow = (zoom, ty) => {
+    const mosaic = getWorldMosaic(zoom);
+    const count = 2 ** zoom;
+    for (let tx = 0; tx < count; tx += 1) {
+        const key = `${tx}/${ty}`;
+        if (mosaic.requested.has(key)) continue;
+        mosaic.requested.add(key);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            mosaic.canvas.getContext('2d').drawImage(img, tx * TILE_SIZE, ty * TILE_SIZE);
+            mosaic.drawn.add(key);
+            mosaic.listeners.forEach((listener) => listener());
+        };
+        img.onerror = () => mosaic.requested.delete(key);
+        img.src = TILE_URL(zoom, tx, ty);
+    }
+};
+
+const EqualEarthLayer = ({ zoom, left, top, width, height }) => {
+    const canvasRef = useRef(null);
+    const [, setTilesLoaded] = useState(0);
+
+    useEffect(() => {
+        const mosaic = getWorldMosaic(zoom);
+        let frame = 0;
+        const listener = () => {
+            window.cancelAnimationFrame(frame);
+            frame = window.requestAnimationFrame(() => setTilesLoaded((n) => n + 1));
+        };
+        mosaic.listeners.add(listener);
+        return () => {
+            mosaic.listeners.delete(listener);
+            window.cancelAnimationFrame(frame);
+        };
+    }, [zoom]);
+
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (!canvas || !width || !height) return;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingEnabled = true;
+        const mosaic = getWorldMosaic(zoom);
+        const world = worldSize(zoom);
+        const half = world / 2;
+        const s = eeScale(zoom);
+        const neededRows = new Set();
+        for (let r = 0; r < canvas.height; r += 1) {
+            const ey = (half - (top + (r + 0.5) / dpr)) / s;
+            if (Math.abs(ey) >= EE_YMAX) continue;
+            const th = eeTheta(ey);
+            const halfWidth = ((Math.PI * Math.cos(th)) / (EE_M * eeD(th))) * s;
+            const x0 = (half - halfWidth - left) * dpr;
+            const rowWidth = 2 * halfWidth * dpr;
+            const lat = (Math.asin(Math.sin(th) / EE_M) * 180) / Math.PI;
+            if (Math.abs(lat) > MERCATOR_LAT_LIMIT) {
+                ctx.fillStyle = lat > 0 ? OSM_WATER : OSM_LAND;
+                ctx.fillRect(x0, r, rowWidth, 1);
+                continue;
+            }
+            const srcY = Math.min(world - 1, Math.max(0, Math.floor(latToY(lat, zoom))));
+            neededRows.add(Math.floor(srcY / TILE_SIZE));
+            // Water first, so rows whose pictures are still loading are not left blank
+            ctx.fillStyle = OSM_WATER;
+            ctx.fillRect(x0, r, rowWidth, 1);
+            ctx.drawImage(mosaic.canvas, 0, srcY, world, 1, x0, r, rowWidth, 1);
+        }
+        neededRows.forEach((ty) => requestWorldRow(zoom, ty));
+        // PDF export waits while this is set, so the map is not captured half-drawn
+        const count = 2 ** zoom;
+        const pending = [...neededRows].some((ty) =>
+            Array.from({ length: count }, (_, tx) => `${tx}/${ty}`).some((key) => !mosaic.drawn.has(key) && mosaic.requested.has(key))
+        );
+        if (pending) canvas.dataset.pending = 'true';
+        else delete canvas.dataset.pending;
+    });
+
+    return <canvas ref={canvasRef} className="admin-nw-map-world" style={{ width, height }} />;
+};
+
 const round6 = (value) => Math.round(value * 1e6) / 1e6;
 export const osmLink = (pin) =>
     `https://www.openstreetmap.org/?mlat=${pin.lat}&mlon=${pin.lng}#map=15/${pin.lat}/${pin.lng}`;
 
 // The view that shows every pin, or the whole world when there are none.
 const fitView = (pins, width, height) => {
-    if (!pins.length) return { lat: 20, lng: 0, zoom: width > 520 ? 2 : 1 };
+    if (!pins.length) return { lat: 10, lng: 0, zoom: width > 520 ? 2 : 1 };
     if (pins.length === 1) return { lat: pins[0].lat, lng: pins[0].lng, zoom: 12 };
     for (let zoom = 15; zoom >= MIN_ZOOM; zoom -= 1) {
-        const xs = pins.map((p) => lngToX(p.lng, zoom));
-        const ys = pins.map((p) => latToY(p.lat, zoom));
+        const points = pins.map((p) => toXY(p.lng, p.lat, zoom));
+        const xs = points.map((p) => p.x);
+        const ys = points.map((p) => p.y);
         const spanX = Math.max(...xs) - Math.min(...xs);
         const spanY = Math.max(...ys) - Math.min(...ys);
         if (spanX <= width - 70 && spanY <= height - 80) {
-            return {
-                lng: xToLng((Math.max(...xs) + Math.min(...xs)) / 2, zoom),
-                lat: yToLat((Math.max(...ys) + Math.min(...ys)) / 2 - 12, zoom),
-                zoom,
-            };
+            const center = fromXY((Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2 - 12, zoom);
+            return { ...center, zoom };
         }
     }
-    return { lat: 20, lng: 0, zoom: MIN_ZOOM };
+    return { lat: 10, lng: 0, zoom: MIN_ZOOM };
 };
 
 export const MapWidget = ({ kit }) => {
@@ -1176,18 +1325,25 @@ export const MapWidget = ({ kit }) => {
     useEffect(() => () => window.clearTimeout(clickTimerRef.current), []);
 
     const zoom = view?.zoom ?? 2;
-    const centerX = view ? lngToX(view.lng, zoom) : 0;
-    const centerY = view ? latToY(view.lat, zoom) : 0;
+    const worldView = isWorldView(zoom);
+    const centerPoint = view ? toXY(view.lng, view.lat, zoom) : { x: 0, y: 0 };
+    // In the world view the map is centred when it fits, and otherwise never pulled away
+    // from the frame's edges, so there is no empty space beside it.
+    const keepOnMap = (value, min, max, span) =>
+        max - min <= span ? (min + max) / 2 : clamp(value, min + span / 2, max - span / 2);
+    const bounds = worldView ? worldBounds(zoom) : null;
+    const centerX = bounds ? keepOnMap(centerPoint.x, bounds.x0, bounds.x1, size.width) : centerPoint.x;
+    const centerY = bounds ? keepOnMap(centerPoint.y, bounds.y0, bounds.y1, size.height) : centerPoint.y;
     const left = centerX - size.width / 2;
     const top = centerY - size.height / 2;
     const world = worldSize(zoom);
 
-    const pointAt = (clientX, clientY, atZoom = zoom) => {
+    // The place under a point on screen; null off the edge of the world view's map
+    const pointAt = (clientX, clientY) => {
         const rect = surfaceRef.current.getBoundingClientRect();
-        const scale = worldSize(atZoom) / world;
-        const x = (left + clientX - rect.left) * scale;
-        const y = (top + clientY - rect.top) * scale;
-        return { lng: xToLng(x, atZoom), lat: yToLat(y, atZoom) };
+        const point = fromXY(left + clientX - rect.left, top + clientY - rect.top, zoom);
+        if (worldView && (Math.abs(point.lng) > 180 || Math.abs(point.lat) >= 90)) return null;
+        return point;
     };
 
     const zoomAround = (nextZoom, clientX, clientY) => {
@@ -1197,12 +1353,11 @@ export const MapWidget = ({ kit }) => {
         const rect = surfaceRef.current.getBoundingClientRect();
         const offsetX = clientX === undefined ? size.width / 2 : clientX - rect.left;
         const offsetY = clientY === undefined ? size.height / 2 : clientY - rect.top;
-        const scale = 2 ** (target - zoom);
-        const anchorX = (left + offsetX) * scale;
-        const anchorY = (top + offsetY) * scale;
-        const nextCenterX = anchorX - offsetX + size.width / 2;
-        const nextCenterY = anchorY - offsetY + size.height / 2;
-        setView({ zoom: target, lng: xToLng(nextCenterX, target), lat: yToLat(nextCenterY, target) });
+        // Keep the place under the pointer still, even when the zoom changes projection
+        const anchor = fromXY(left + offsetX, top + offsetY, zoom);
+        const anchorAt = toXY(anchor.lng, anchor.lat, target);
+        const next = fromXY(anchorAt.x - offsetX + size.width / 2, anchorAt.y - offsetY + size.height / 2, target);
+        setView({ zoom: target, lng: next.lng, lat: next.lat });
     };
 
     // Ctrl/⌘ + scroll zooms; plain scrolling keeps scrolling the page.
@@ -1247,6 +1402,12 @@ export const MapWidget = ({ kit }) => {
         const dy = event.clientY - drag.y;
         if (!drag.moved && Math.hypot(dx, dy) < 4) return;
         drag.moved = true;
+        if (worldView) {
+            const b = worldBounds(zoom);
+            const next = fromXY(clamp(drag.centerX - dx, b.x0, b.x1), clamp(drag.centerY - dy, b.y0, b.y1), zoom);
+            setView({ zoom, lng: next.lng, lat: next.lat });
+            return;
+        }
         const nextY = clamp(drag.centerY - dy, 0, world);
         setView({ zoom, lng: xToLng(drag.centerX - dx, zoom), lat: yToLat(nextY, zoom) });
     };
@@ -1261,6 +1422,7 @@ export const MapWidget = ({ kit }) => {
         if (readOnly) return;
         // A single click drops a pin; wait a moment so a double-click can zoom instead.
         const point = pointAt(event.clientX, event.clientY);
+        if (!point) return;
         window.clearTimeout(clickTimerRef.current);
         clickTimerRef.current = window.setTimeout(() => addPin(point), 260);
     };
@@ -1299,7 +1461,7 @@ export const MapWidget = ({ kit }) => {
 
     // Tiles covering the widget
     const tiles = [];
-    if (view && size.width && size.height) {
+    if (view && size.width && size.height && !worldView) {
         const count = 2 ** zoom;
         for (let tx = Math.floor(left / TILE_SIZE); tx <= Math.floor((left + size.width) / TILE_SIZE); tx += 1) {
             for (let ty = Math.max(0, Math.floor(top / TILE_SIZE)); ty <= Math.min(count - 1, Math.floor((top + size.height) / TILE_SIZE)); ty += 1) {
@@ -1321,10 +1483,13 @@ export const MapWidget = ({ kit }) => {
 
     // Where a pin sits on screen, taking the copy of the world nearest the centre.
     const placePin = (pin) => {
-        let x = lngToX(pin.lng, zoom);
-        while (x - centerX > world / 2) x -= world;
-        while (centerX - x > world / 2) x += world;
-        return { x: x - left, y: latToY(pin.lat, zoom) - top };
+        const point = toXY(pin.lng, pin.lat, zoom);
+        let { x } = point;
+        if (!worldView) {
+            while (x - centerX > world / 2) x -= world;
+            while (centerX - x > world / 2) x += world;
+        }
+        return { x: x - left, y: point.y - top };
     };
     const pinName = (pin, index) => String(pin.label || '').trim() || t(detailKey('mapPinNumber'), { n: formatNumber(index + 1) });
     const coords = (pin) => `${formatNumber(pin.lat.toFixed(4))}, ${formatNumber(pin.lng.toFixed(4))}`;
@@ -1392,7 +1557,13 @@ export const MapWidget = ({ kit }) => {
                 }}
                 onDoubleClick={handleDoubleClick}
             >
-                <div className="admin-nw-map-tiles" aria-hidden="true">{tiles}</div>
+                <div className="admin-nw-map-tiles" aria-hidden="true">
+                    {view && worldView ? (
+                        <EqualEarthLayer zoom={zoom} left={left} top={top} width={size.width} height={size.height} />
+                    ) : (
+                        tiles
+                    )}
+                </div>
                 {view &&
                     pins.map((pin, index) => {
                         const { x, y } = placePin(pin);

@@ -190,6 +190,10 @@ const NotePdfExport = ({ note, notes, onDone }) => {
             // frame later; let them, so their pictures are in place before waiting on them.
             await new Promise((resolve) => window.requestAnimationFrame(() => window.requestAnimationFrame(resolve)));
             await waitForAssets(root);
+            // Maps drawn on a canvas (world views) mark themselves while their pictures load
+            for (let waited = 0; waited < 4000 && root.querySelector('[data-pending]'); waited += 100) {
+                await new Promise((resolve) => setTimeout(resolve, 100));
+            }
             const [{ jsPDF }, { default: html2canvas }] = await Promise.all([
                 import(/* webpackChunkName: "pdf" */ 'jspdf'),
                 import(/* webpackChunkName: "pdf" */ 'html2canvas'),
