@@ -2663,13 +2663,17 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
 }
 
 /* Field switcher, for a widget with more than one linkable field. */
+/* The field tabs take the room the signature leaves and scroll sideways when a widget has many
+   linked fields (a table's linked cells). */
 .admin-nle-fields {
     display: inline-flex;
-    flex: 0 0 auto;
+    flex: 1 1 0;
     flex-wrap: nowrap;
     align-items: center;
     gap: 0.2rem;
     min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: thin;
 }
 
 .admin-nle-fields > svg {

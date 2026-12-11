@@ -411,9 +411,10 @@ export const canHaveColor = (type) => type !== 'divider' && type !== 'callout';
 
 /* ---------- table cells ---------- */
 // A cell is named like a spreadsheet's: column letter, then row number, with row 1 the header
-// row. B2 is the first body cell of the second column. Any cell can be read; body cells can be
-// linked. A column whose header is itself an address (a column called "B2") is read as the
-// column: headers win.
+// row. B2 is the first body cell of the second column. Any cell can be read or linked. A linked
+// header cell takes text or a number for the heading, or a list that fills the column under it.
+// A column whose header is itself an address (a column called "B2") is read as the column:
+// headers win.
 
 const TABLE_DEFAULT_ROWS = [['', ''], ['', '']];
 export const tableRows = (block) => (Array.isArray(block?.rows) && block.rows.length ? block.rows : TABLE_DEFAULT_ROWS);
@@ -435,16 +436,21 @@ export const parseCellAddress = (name) => {
 };
 
 // The cell an address names in this table, or null when the table has no such cell.
-const cellIn = (block, name, { bodyOnly = false } = {}) => {
+const cellIn = (block, name) => {
     const cell = parseCellAddress(name);
     const rows = tableRows(block);
     if (!cell || cell.row >= rows.length || cell.col >= (rows[0]?.length || 0)) return null;
-    if (bodyOnly && cell.row < 1) return null;
     return cell;
 };
 
 /** The address if this is a linked-cell field of the table ("b2" → "B2"), else null. */
-export const tableCellInput = (block, input) => (block?.type === 'table' ? cellIn(block, input, { bodyOnly: true })?.address || null : null);
+export const tableCellInput = (block, input) => (block?.type === 'table' ? cellIn(block, input)?.address || null : null);
+
+/** Whether a body cell is filled by its column's linked header (a header link that gives a list). */
+export const isColumnFilled = (block, rowIndex, colIndex, results) => {
+    const header = cellAddress(0, colIndex);
+    return rowIndex > 0 && Boolean(block?.links?.[header]) && !block.links[cellAddress(rowIndex, colIndex)] && Array.isArray(results?.[header]?.value);
+};
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -461,12 +467,43 @@ export const TABLE_CELL_INPUT = {
     description: 'Any body cell, by its address (B2 is column B, row 2; row 1 is the header row): a number or text. While linked, the cell shows the computed value and can\'t be typed in.',
 };
 
+export const TABLE_HEADER_INPUT = {
+    accepts: 'header',
+    itemType: 'cell',
+    description: 'A header cell (A1, B1, …): text or a number becomes the heading; a list of numbers or text fills the column under it, item N in body row N (items past the last row are not shown; rows past the last item are left empty). A body cell with its own link keeps it. While linked, the cells it fills can\'t be typed in.',
+};
+
 export const TABLE_CELL_OUTPUT = {
     type: 'number or text',
     description: 'Any cell, by its address (B2 is column B, row 2; row 1 is the header row): a number when it reads as one, otherwise its text. An empty cell has no value.',
 };
 
-const cellInputSpec = (address) => ({
+const cellText = (value) => escapeHtml(typeof value === 'number' ? String(Math.round(value * 1e6) / 1e6) : value);
+
+const headerInputSpec = (address) => ({
+    ...TABLE_HEADER_INPUT,
+    read: (block) => {
+        const cell = parseCellAddress(address);
+        return cellValue(tableRows(block)[0]?.[cell.col] ?? '') ?? '';
+    },
+    // Writes into the block it is given, so several linked cells can be applied in turn. A list
+    // fills the column's body cells, except those with a link of their own.
+    apply: (value, block) => {
+        const { col } = parseCellAddress(address);
+        const rows = tableRows(block).map((row) => [...row]);
+        if (col >= (rows[0]?.length || 0)) return { rows };
+        if (Array.isArray(value)) {
+            for (let r = 1; r < rows.length; r += 1) {
+                if (block.links?.[cellAddress(r, col)]) continue;
+                rows[r][col] = r - 1 < value.length ? cellText(value[r - 1]) : '';
+            }
+        } else rows[0][col] = cellText(value);
+        return { rows };
+    },
+    check: (value) => !Array.isArray(value) || value.every((item) => typeof item === 'number' || typeof item === 'string'),
+});
+
+const cellInputSpec = (address) => (parseCellAddress(address).row === 0 ? headerInputSpec(address) : {
     ...TABLE_CELL_INPUT,
     read: (block) => {
         const cell = parseCellAddress(address);
@@ -477,7 +514,7 @@ const cellInputSpec = (address) => ({
         const cell = parseCellAddress(address);
         const rows = tableRows(block).map((row) => [...row]);
         if (rows[cell.row] && cell.col < rows[cell.row].length) {
-            rows[cell.row][cell.col] = escapeHtml(typeof value === 'number' ? String(Math.round(value * 1e6) / 1e6) : value);
+            rows[cell.row][cell.col] = cellText(value);
         }
         return { rows };
     },
@@ -518,8 +555,9 @@ export const linkFieldLabel = (t, input) =>
         ? t('admin.notesSection.links.cellField', { address: input })
         : t(`admin.notesSection.links.inputs.${input}`);
 
-const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', date: 'date' };
-const acceptsValue = (spec, value) => (spec.accepts === 'cell' ? ['number', 'text'].includes(typeOf(value)) : typeOf(value) === ACCEPTS_TYPE[spec.accepts]);
+const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', date: 'date', cell: 'cell', header: 'header' };
+const ACCEPTS_ANY = { cell: ['number', 'text'], header: ['number', 'text', 'list'] };
+const acceptsValue = (spec, value) => (ACCEPTS_ANY[spec.accepts] || [ACCEPTS_TYPE[spec.accepts]]).includes(typeOf(value));
 
 /* ---------- references ---------- */
 
@@ -595,7 +633,7 @@ const createNoteResolver = (blocks, now) => {
         else if (!acceptsValue(spec, value)) {
             result = { expression, error: makeError('typeMismatch', { start: 0, end: expression.length }, { expected: ACCEPTS_TYPE[spec.accepts] || 'number', found: typeOf(value) }) };
         } else if (spec.check && !spec.check(value)) {
-            result = { expression, error: makeError(spec.accepts === 'list' ? 'typeMismatch' : 'invalidValue', { start: 0, end: expression.length }, { expected: spec.itemType || 'number', value }) };
+            result = { expression, error: makeError(spec.accepts === 'list' || spec.accepts === 'header' ? 'typeMismatch' : 'invalidValue', { start: 0, end: expression.length }, { expected: spec.itemType || 'number', value }) };
         } else result = { expression, value };
         state.set(key, result);
         results[block.id] = { ...(results[block.id] || {}), [input]: result };
@@ -615,17 +653,40 @@ const createNoteResolver = (blocks, now) => {
         return { block: effective };
     };
 
+    // The column a name gives: an unlinked header first, then the headings linked headers give
+    // (a header whose link gives a list keeps its typed heading). A loop through a linked header
+    // whose typed heading is the name asked for is reported as one.
+    const findColumn = (block, name) => {
+        const wanted = String(name).trim().toLowerCase();
+        const headerLinked = (index) => Boolean(block.links?.[cellAddress(0, index)]);
+        const plain = tableColumns(block).find((col) => !headerLinked(col.index) && col.name.toLowerCase() === wanted);
+        if (plain) return plain;
+        const columnCount = tableRows(block)[0]?.length || 0;
+        let loop = false;
+        for (let index = 0; index < columnCount; index += 1) {
+            if (!headerLinked(index)) continue;
+            const linked = inputResult(block, cellAddress(0, index));
+            if (linked?.error?.code === 'circular' && tableColumns(block).some((col) => col.index === index && col.name.toLowerCase() === wanted)) loop = true;
+            if (!linked || linked.error) continue;
+            const effective = { ...block, ...getInputSpec(block, cellAddress(0, index)).apply(linked.value, block) };
+            const column = tableColumns(effective).find((col) => col.index === index);
+            if (column && column.name.toLowerCase() === wanted) return column;
+        }
+        return loop ? 'circular' : null;
+    };
+
     const tableOutput = (block, output, node) => {
-        const wantedName = String(output).trim().toLowerCase();
-        const column = tableColumns(block).find((col) => col.name.toLowerCase() === wantedName);
+        const column = findColumn(block, output);
+        if (column === 'circular') return makeError('circular', node);
         if (column) {
             const { error, block: effective } = withLinkedCells(block, (cell) => cell.col === column.index, node);
             if (error) return error;
-            return tableColumns(effective).find((col) => col.index === column.index).values;
+            return tableColumns(effective).find((col) => col.index === column.index)?.values || [];
         }
         const cell = cellIn(block, output);
         if (!cell) return makeError('unknownOutput', node, { output });
-        const { error, block: effective } = withLinkedCells(block, (other) => other.address === cell.address, node);
+        // A body cell may be filled by its column's linked header.
+        const { error, block: effective } = withLinkedCells(block, (other) => other.address === cell.address || (cell.row > 0 && other.row === 0 && other.col === cell.col), node);
         if (error) return error;
         const value = cellValue(tableRows(effective)[cell.row]?.[cell.col] ?? '');
         return value === null ? makeError('noValue', node) : value;

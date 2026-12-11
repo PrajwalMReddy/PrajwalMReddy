@@ -16,7 +16,7 @@ const load = (rel) => import(pathToFileURL(join(root, rel)).href);
 const expr = await load('src/components/admin/notes/noteExpressions.js');
 const links = await load('src/components/admin/notes/noteLinks.js');
 const { evaluate, formatValue, BUILTINS, BUILTIN_ALIASES, ERROR_CODES, STEP_LIMIT } = expr;
-const { evaluateInNote, resolveNoteLinks, WIDGET_OUTPUTS, LINKABLE_INPUTS, COLOR_INPUT, TABLE_COLUMN_OUTPUT, TABLE_CELL_INPUT, TABLE_CELL_OUTPUT, toStoredExpression, toDisplayExpression } = links;
+const { evaluateInNote, resolveNoteLinks, WIDGET_OUTPUTS, LINKABLE_INPUTS, COLOR_INPUT, TABLE_COLUMN_OUTPUT, TABLE_CELL_INPUT, TABLE_HEADER_INPUT, TABLE_CELL_OUTPUT, toStoredExpression, toDisplayExpression } = links;
 
 let passed = 0;
 let failed = 0;
@@ -140,6 +140,7 @@ const inputsInCode = [
     ...Object.entries(LINKABLE_INPUTS).flatMap(([widget, inputs]) => Object.entries(inputs).map(([input, spec]) => `${widget}.${input}:${spec.accepts}:${spec.description}`)),
     `*.color:${COLOR_INPUT.accepts}:${COLOR_INPUT.description}`,
     `table.*cell address*:${TABLE_CELL_INPUT.accepts}:${TABLE_CELL_INPUT.description}`,
+    `table.*header cell*:${TABLE_HEADER_INPUT.accepts}:${TABLE_HEADER_INPUT.description}`,
 ];
 check('doc inputs table matches LINKABLE_INPUTS', JSON.stringify(inputsInDoc.sort()) === JSON.stringify(inputsInCode.sort()),
     `doc: ${inputsInDoc.join(' / ')}\n       code: ${inputsInCode.join(' / ')}`);
@@ -397,8 +398,24 @@ const loopCell = cells({ C3: 'sum({T}.Rate)' });
 check('a cell reading its own column is a loop', loopCell.results.t.C3.error?.code === 'circular');
 const otherCol = cells({ C3: 'sum({T}.Hours)' });
 check('a cell may read another column', otherCol.results.t.C3.value === 5);
-const header = cells({ A1: '1' });
-check('header cells cannot be linked', !header.results.t?.A1);
+const header = cells({ A1: '"Thing"' });
+check('a header takes text for its heading', header.results.t.A1?.value === 'Thing' && header.blocks[0].rows[0][0] === 'Thing');
+const numHeader = cells({ B1: '2026' });
+check('a header takes a number for its heading', numHeader.blocks[0].rows[0][1] === '2026');
+const renamedCol = resolveNoteLinks([...grid({ C1: '"Price"' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum({T}.Price)' } }], { now: NOW });
+check('a column is read by its linked heading', renamedCol.results.k.value.value === 10);
+const filled = cells({ C1: '[7, "y"]' });
+check('a header list fills the column under it', JSON.stringify(filled.blocks[0].rows.map((r) => r[2])) === '["Rate","7","y",""]');
+const keepOwn = cells({ C1: '[7, 8, 9]', C3: '100' });
+check('a body cell with its own link keeps it', JSON.stringify(keepOwn.blocks[0].rows.map((r) => r[2])) === '["Rate","7","100","9"]');
+const longList = cells({ C1: 'range(1, 10)' });
+check('items past the last row are not shown', longList.blocks[0].rows.length === 4 && longList.blocks[0].rows[3][2] === '3');
+const fillRead = resolveNoteLinks([...grid({ C1: '[1, 2, 3]' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum({T}.Rate) + {T}.C3' } }], { now: NOW });
+check('a filled column and its cells read the fill', fillRead.results.k.value.value === 8);
+check('a header list may read another column', cells({ C1: 'map({T}.Hours, h => h * 10)' }).blocks[0].rows[2][2] === '30');
+check('a header list reading its own column is a loop', cells({ C1: '{T}.Rate' }).results.t.C1.error?.code === 'circular');
+check('a header refuses a date', cells({ A1: 'today()' }).results.t.A1.error?.code === 'typeMismatch');
+check('a header list refuses lists of lists', cells({ A1: '[[1]]' }).results.t.A1.error?.code === 'typeMismatch');
 const listCell = cells({ C2: '[1, 2]' });
 check('a cell takes a number or text only', listCell.results.t.C2.error?.code === 'typeMismatch');
 check('outside the table is not a cell', evaluateInNote(grid({}), '{T}.Z1', { now: NOW }).error?.code === 'unknownOutput');

@@ -149,6 +149,7 @@ export const adminNotes = {
                     function: 'a function',
                     date: 'a date',
                     cell: 'a number or text',
+                    header: 'text, a number or a list',
                     none: 'a value',
                 },
                 errors: {
@@ -520,6 +521,7 @@ export const adminNotes = {
                     function: 'ಕಾರ್ಯ',
                     date: 'ದಿನಾಂಕ',
                     cell: 'ಸಂಕ್ಯೆ ಅಥವಾ ಬರಹ',
+                    header: 'ಬರಹ, ಸಂಕ್ಯೆ ಅಥವಾ ಪಟ್ಟಿ',
                     none: 'ಬೆಲೆ',
                 },
                 errors: {

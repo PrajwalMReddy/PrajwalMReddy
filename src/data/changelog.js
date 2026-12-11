@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes tables: a header cell can now be linked too. Select it and press the table\'s link button. A formula that gives text or a number sets the heading, and the column is then read by that name. A formula that gives a list fills the column under it, one item per row: the heading stays as typed and can still be edited, the filled cells can\'t be typed in, and a cell with its own link keeps it. The link editor\'s field tabs now scroll when a table has many linked cells, so the field\'s type stays in view.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ಈಗ ತಲೆಸಾಲಿನ ಚೌಕಕ್ಕೂ ಕೊಂಡಿ ಹಾಕಬಹುದು. ಅದನ್ನು ಆರಿಸಿ ಕೋಶ್ಟಕದ ಕೊಂಡಿ ಗುಂಡಿಯನ್ನು ಒತ್ತಿ. ಸೂತ್ರವು ಬರಹ ಅಥವಾ ಸಂಕ್ಯೆಯನ್ನು ಕೊಟ್ಟರೆ ಅದೇ ತಲೆಬರಹವಾಗುತ್ತದೆ, ಆಮೇಲೆ ಲಂಬಸಾಲನ್ನು ಆ ಹೆಸರಿನಿಂದ ಓದಲಾಗುತ್ತದೆ. ಸೂತ್ರವು ಪಟ್ಟಿಯನ್ನು ಕೊಟ್ಟರೆ ಅದರ ಕೆಳಗಿನ ಲಂಬಸಾಲು ತುಂಬುತ್ತದೆ, ಒಂದು ಸಾಲಿಗೆ ಒಂದರಂತೆ: ತಲೆಬರಹ ಬರೆದಂತೆಯೇ ಉಳಿಯುತ್ತದೆ, ಅದನ್ನು ತಿದ್ದಬಹುದು; ತುಂಬಿದ ಚೌಕಗಳಲ್ಲಿ ಬರೆಯಲು ಆಗುವುದಿಲ್ಲ; ತನ್ನದೇ ಕೊಂಡಿಯಿರುವ ಚೌಕ ಅದನ್ನೇ ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ. ಕೋಶ್ಟಕದಲ್ಲಿ ಹಲವು ಕೊಂಡಿ ಹಾಕಿದ ಚೌಕಗಳಿದ್ದಾಗ ಕೊಂಡಿ ತಿದ್ದುವ ಪೆಟ್ಟಿಗೆಯ ಬಾಗಗಳ ಹಾಳೆಗಳು ಈಗ ಪಕ್ಕಕ್ಕೆ ಸರಿಯುತ್ತವೆ, ಹಾಗಾಗಿ ಬಾಗದ ಬಗೆ ಕಾಣುತ್ತಲೇ ಇರುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes: every widget that changes with the time now keeps up on its own. On the dashboard\'s pinned note, world clocks and the habit tracker\'s today mark update even when the note has no countdown or linked values. In the editor, the preview of a formula being written updates every second too.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹೊತ್ತಿನೊಂದಿಗೆ ಬದಲಾಗುವ ಎಲ್ಲಾ ತುಣುಕುಗಳೂ ಈಗ ತಾವಾಗಿಯೇ ಬದಲಾಗುತ್ತವೆ. ಹಲಗೆಯ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಹಿನ್ನೆಣಿಕೆ ಅಥವಾ ಸೂತ್ರಗಳು ಇಲ್ಲದಿದ್ದರೂ ಜಗದ ಗಡಿಯಾರಗಳು ಮತ್ತು ಅಬ್ಯಾಸದ ತುಣುಕಿನ ಇಂದಿನ ಗುರುತು ಬದಲಾಗುತ್ತವೆ. ತಿದ್ದುವ ಪುಟದಲ್ಲಿ, ಬರೆಯುತ್ತಿರುವ ಸೂತ್ರದ ಮುನ್ನೋಟವೂ ಪ್ರತಿ ಸೆಕೆಂಡಿಗೂ ಬದಲಾಗುತ್ತದೆ.',
     },

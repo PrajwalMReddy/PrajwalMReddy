@@ -24,7 +24,7 @@ import {
 import { MapWidget, SketchWidget, VoiceMemoWidget, WorldClockWidget } from './NoteMediaWidgets';
 import NoteLinkEditor, { LinkGlyph, WarnGlyph, flashSources, linkErrorText } from './NoteLinkEditor';
 import { CHART_MAX_POINTS, chartHtml, chartPoints, chartStyle, chartSummary, splitChartList } from './noteChart';
-import { cellAddress, getInputSpec, linkFieldLabel, listInputs, parseCellAddress, resolveNoteLinks, tableCellInput, tableRows, toDisplayExpression } from './noteLinks';
+import { cellAddress, getInputSpec, isColumnFilled, linkFieldLabel, listInputs, parseCellAddress, resolveNoteLinks, tableCellInput, tableRows, toDisplayExpression } from './noteLinks';
 
 export const CalloutIcon = ({ type = 'info', size = 15, className = '' }) => {
     switch (type) {
@@ -519,7 +519,7 @@ export const NoteBlock = ({
     /* ---------- linked fields ---------- */
 
     const [linkEditor, setLinkEditor] = React.useState(null); // { input, anchor }
-    // A table's last selected body cell ("B2"): the link button opens at it.
+    // A table's last selected cell ("B2", or a header such as "B1"): the link button opens at it.
     const [selectedCell, setSelectedCell] = React.useState(null);
     const linkableInputs = listInputs(block);
     const linkOf = (input) => (block.links?.[input] ? linkResults?.[input] || { expression: block.links[input] } : null);
@@ -1972,18 +1972,25 @@ export const NoteBlock = ({
     const renderTable = () => {
         const rows = tableRows(block);
         const columnCount = Math.max(1, rows[0]?.length || 1);
-        // Linked cells keep what was stored in them (their computed values are never saved), and
-        // a link to a cell the table no longer has is dropped.
+        // A linked header whose link gives a list fills its column; its heading stays typed.
+        const fillsColumn = (cellIndex) => Array.isArray(linkResults?.[cellAddress(0, cellIndex)]?.value);
+        // Linked cells, and the cells a linked header fills, keep what was stored in them (their
+        // computed values are never saved), and a link to a cell the table no longer has is dropped.
         const storedRows = tableRows(noteBlocks?.find((b) => b.id === block.id) || block);
         const setRows = (nextRows, extra = {}) => {
             const kept = nextRows.map((row) => [...row]);
             const links = { ...(block.links || {}) };
+            const keepStored = (r, c) => {
+                if (r < kept.length && c < (kept[0]?.length || 0)) kept[r][c] = storedRows[r]?.[c] ?? '';
+            };
             let dropped = false;
             Object.keys(links).forEach((input) => {
                 const cell = parseCellAddress(input);
                 if (!cell || input === 'color') return;
-                if (cell.row >= 1 && cell.row < kept.length && cell.col < (kept[0]?.length || 0)) kept[cell.row][cell.col] = storedRows[cell.row]?.[cell.col] ?? '';
-                else {
+                if (cell.row < kept.length && cell.col < (kept[0]?.length || 0)) {
+                    if (cell.row > 0 || !fillsColumn(cell.col)) keepStored(cell.row, cell.col);
+                    if (cell.row === 0 && fillsColumn(cell.col)) for (let r = 1; r < Math.min(kept.length, storedRows.length); r += 1) if (!links[cellAddress(r, cell.col)]) keepStored(r, cell.col);
+                } else {
                     delete links[input];
                     dropped = true;
                 }
@@ -2001,17 +2008,29 @@ export const NoteBlock = ({
             const neededHeight = next + 2;
             setRows(nextRows, (block.height || type.height || 4) < neededHeight ? { height: Math.min(30, neededHeight) } : {});
         };
-        const cellLink = (rowIndex, cellIndex) => (rowIndex > 0 ? linkOf(cellAddress(rowIndex, cellIndex)) : null);
+        // The link that gives a cell its value: its own, or its column's linked header's list.
+        const cellLink = (rowIndex, cellIndex) => {
+            const own = linkOf(cellAddress(rowIndex, cellIndex));
+            if (own) return { link: own, input: cellAddress(rowIndex, cellIndex) };
+            if (isColumnFilled(block, rowIndex, cellIndex, linkResults)) return { link: linkOf(cellAddress(0, cellIndex)), input: cellAddress(0, cellIndex) };
+            return null;
+        };
+        // A header whose link fills its column keeps its typed heading, which can still be edited.
+        const shownLink = (rowIndex, cellIndex) => {
+            const found = cellLink(rowIndex, cellIndex);
+            return found && !(rowIndex === 0 && fillsColumn(cellIndex)) ? found : null;
+        };
         const tableCellClass = (rowIndex, cellIndex) => {
-            const link = cellLink(rowIndex, cellIndex);
-            const target = !readOnly && linkEditor?.input === cellAddress(rowIndex, cellIndex);
-            return [link && 'is-linked', link?.error && 'is-error', target && 'is-link-target'].filter(Boolean).join(' ') || undefined;
+            const found = cellLink(rowIndex, cellIndex);
+            const target = !readOnly && found && linkEditor?.input === found.input;
+            return [found && 'is-linked', found?.link.error && 'is-error', target && 'is-link-target'].filter(Boolean).join(' ') || undefined;
         };
         // A linked cell: its computed value (already in the rows), or the link's error. Not editable.
         const linkedCell = (rowIndex, cellIndex, cell) => {
-            const link = cellLink(rowIndex, cellIndex);
-            if (!link) return null;
-            const label = `${linkFieldName(cellAddress(rowIndex, cellIndex))}: ${linkTip(link)}`;
+            const found = shownLink(rowIndex, cellIndex);
+            if (!found) return null;
+            const { link } = found;
+            const label = `${linkFieldName(found.input)}: ${linkTip(link)}`;
             if (link.error) {
                 return (
                     <span className="admin-nw-table-cell is-linked is-error" tabIndex={readOnly ? undefined : 0} title={label}>
@@ -2048,7 +2067,7 @@ export const NoteBlock = ({
                                         key={`${block.id}-${rowIndex}-${cellIndex}`}
                                         className={tableCellClass(rowIndex, cellIndex)}
                                         onMouseDown={readOnly ? undefined : focusCellFromPadding}
-                                        onFocus={readOnly ? undefined : () => setSelectedCell(rowIndex > 0 ? cellAddress(rowIndex, cellIndex) : null)}
+                                        onFocus={readOnly ? undefined : () => setSelectedCell(cellAddress(rowIndex, cellIndex))}
                                         data-no-drag={readOnly ? undefined : true}
                                     >
                                         {linkedCell(rowIndex, cellIndex, cell) || renderRichField({

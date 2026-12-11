@@ -242,11 +242,21 @@ column. A linked cell's value is what the cell gives, and a column includes its 
 | Chart | `target` | number | A target drawn as a dashed line across a bar, line or area chart. |
 | Status | `state` | option | One of "Not started", "In progress", "Blocked", "Done" (case does not matter). |
 | Table | *cell address* | cell | Any body cell, by its address (B2 is column B, row 2; row 1 is the header row): a number or text. While linked, the cell shows the computed value and can't be typed in. |
+| Table | *header cell* | header | A header cell (A1, B1, …): text or a number becomes the heading; a list of numbers or text fills the column under it, item N in body row N (items past the last row are not shown; rows past the last item are left empty). A body cell with its own link keeps it. While linked, the cells it fills can't be typed in. |
 | Link | `text` | text | The link's text: any text. |
 | Link | `url` | text | The address linked to: text such as "https://example.com" (an address without https:// gets it). |
 | Image | `url` | text | The image's address: text such as "https://example.com/photo.jpg". |
 | Image | `caption` | text | The image's caption: any text. |
 | Every widget with a colour | `color` | option | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
+
+A header cell takes either kind of value. Text or a number replaces the heading, and the column is
+then read by its new name. A list leaves the heading as typed (it can still be edited) and fills
+the cells under it, so a column can follow another table's column or a list worked out from it:
+
+```expr
+map({Hours}.Hours, h => h * 60)          → [120, 210, 60, 240]
+concat("Total: ", sum({Hours}.Hours))    → "Total: 10.5"
+```
 
 An expression for an *option* field must give text that is one of the options; anything else
 shows "Invalid value". Nothing falls back silently.

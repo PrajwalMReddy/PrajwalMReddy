@@ -105,6 +105,7 @@ const NoteExpressionsHelp = ({ t, onClose }) => {
                 }))
             ),
             { key: 'table.cell', widget: widgetName('table'), field: t('admin.notesSection.links.cellField', { address: 'B2' }), code: 'B2', type: 'cell' },
+            { key: 'table.header', widget: widgetName('table'), field: t('admin.notesSection.links.cellField', { address: 'B1' }), code: 'B1', type: 'header' },
             { key: '*.color', widget: h('anyWidget'), field: t('admin.notesSection.links.inputs.color'), code: 'color', type: COLOR_INPUT.accepts === 'option' ? 'text' : COLOR_INPUT.accepts },
         ];
         const functions = Object.entries(BUILTIN_GROUPS).map(([group, names]) => ({
