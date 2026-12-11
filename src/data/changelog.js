@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-11
     {
         date: '2026-12-11',
+        area: 'dashboard',
+        en: 'Dashboard: the first story in Recent News now sits as close under the card header as the content of every other card, instead of leaving an extra gap.',
+        kn: 'ಹಲಗೆ: ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳ ಮೊದಲ ಸುದ್ದಿ ಈಗ ಹಲಗೆಯ ಉಳಿದ ಬಾಗಗಳಂತೆಯೇ ತಲೆಬರಹದ ಕೆಳಗೆ ಕೂರುತ್ತದೆ; ಹೆಚ್ಚಿನ ಖಾಲಿ ಜಾಗ ಇಲ್ಲ.',
+    },
+    {
+        date: '2026-12-11',
         area: 'notes',
         en: 'Notes: all widgets are now in one list above the note board instead of being split behind a "more" button, ordered by purpose: writing (text, heading, lists, quote, callout, code, equation), structure (table, divider), links and media (link, linked note, image, chart), dates and tracking (date, countdown, timeline, status, progress, counter, rating, habit), then flashcards and the random picker. The arrow button now only shows or hides text styling.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಎಲ್ಲಾ ತುಣುಕುಗಳು ಈಗ ಟಿಪ್ಪಣಿ ಹಲಗೆಯ ಮೇಲೆ ಒಂದೇ ಪಟ್ಟಿಯಲ್ಲಿವೆ, "ಇನ್ನಶ್ಟು" ಗುಂಡಿಯ ಹಿಂದೆ ಎರಡು ಬಾಗವಾಗಿ ಒಡೆದಿಲ್ಲ. ಅವು ಬಳಕೆಯ ಪ್ರಕಾರ ಜೋಡಣೆಯಾಗಿವೆ: ಬರವಣಿಗೆ, ಹಂದರ, ಕೊಂಡಿಗಳು ಮತ್ತು ಚಿತ್ರಗಳು, ದಿನಾಂಕ ಮತ್ತು ಹಿಂಬಾಲಿಕೆ, ಕೊನೆಯಲ್ಲಿ ನೆನಪಿನ ಚೀಟಿಗಳು ಮತ್ತು ಚೀಟಿ ಎತ್ತುವಿಕೆ. ಬಾಣದ ಗುಂಡಿ ಈಗ ಬರಹದ ಬಗೆಯನ್ನು ಮಾತ್ರ ತೋರಿಸುತ್ತದೆ ಇಲ್ಲವೇ ಮರೆಮಾಡುತ್ತದೆ.',

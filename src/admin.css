@@ -11134,6 +11134,11 @@ body.dark-mode .memo-news-flat-item {
     border-bottom: 1px solid var(--g-line);
 }
 
+/* The header rule already spaces the list; the first story starts right under it. */
+.memo-news-flat-item:first-child {
+    padding-top: 0;
+}
+
 .memo-news-flat-item:last-child {
     border-bottom: none;
 }
