@@ -245,10 +245,10 @@ fails('date(2026, 12)', 'wrongArgs');
 fails('year(2026)', 'typeMismatch');
 fails('today() < 5', 'typeMismatch');
 is('date("2026-03-29 12:00") > date("2026-03-29")', 'true');
-is('daysbetween(date("2026-03-28"), date("2026-03-30"))', '2');
-is('daysbetween(date("2026-12-25 23:59"), date("2026-12-26 00:01"))', '1');
-is('addmonths(date("2026-03-31"), -13)', 'date("2025-02-28")');
-is('adddays(date("2026-12-25 09:30"), 1)', 'date("2026-12-26 09:30")');
+is('days_between(date("2026-03-28"), date("2026-03-30"))', '2');
+is('days_between(date("2026-12-25 23:59"), date("2026-12-26 00:01"))', '1');
+is('add_months(date("2026-03-31"), -13)', 'date("2025-02-28")');
+is('add_days(date("2026-12-25 09:30"), 1)', 'date("2026-12-26 09:30")');
 is('date(date("2026-01-02"))', 'date("2026-01-02")');
 is('sort([date("2027-01-01"), date("2026-01-01")])', '[date("2026-01-01"), date("2027-01-01")]');
 is('contains([date("2026-01-01")], date("2026-01-01"))', 'true');
@@ -339,7 +339,7 @@ check('a picker with nothing picked has no choice', more.results.c3.value.error?
 const dated = resolveNoteLinks(
     [
         ...sample,
-        { id: 'd1', type: 'date', label: 'D1', date: '2026-01-01', links: { date: 'adddays({Exam}.date, 1)' } },
+        { id: 'd1', type: 'date', label: 'D1', date: '2026-01-01', links: { date: 'add_days({Exam}.date, 1)' } },
         { id: 'cd', type: 'countdown', label: 'CD', dateTime: '', links: { date: 'date("2026-12-21")' } },
         { id: 'k3', type: 'counter', label: 'K3', links: { value: '{CD}.days' } },
         { id: 'k4', type: 'counter', label: 'K4', links: { value: 'today()' } },

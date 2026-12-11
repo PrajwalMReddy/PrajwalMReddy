@@ -26,8 +26,14 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
-        en: 'Notes expressions: a date type (today(), now(), date("2026-12-25") and year, month, day, weekday, hour, minute, adddays, addmonths, daysbetween; dates compare with < and > and sort), and append for adding to a list. Widgets give dates: a countdown\'s and a date widget\'s date, a habit\'s ticked days and last day, and a timeline\'s milestone dates, next open milestone, and done and total counts. A date widget\'s date and a countdown\'s date can be linked.',
-        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ದಿನಾಂಕದ ಬಗೆ (today(), now(), date("2026-12-25") ಮತ್ತು year, month, day, weekday, hour, minute, adddays, addmonths, daysbetween; ದಿನಾಂಕಗಳನ್ನು < ಮತ್ತು > ಇಂದ ಹೋಲಿಸಬಹುದು, ಕ್ರಮದಲ್ಲಿ ಜೋಡಿಸಬಹುದು), ಮತ್ತು ಪಟ್ಟಿಗೆ ಸೇರಿಸಲು append. ತುಣುಕುಗಳು ದಿನಾಂಕಗಳನ್ನು ಕೊಡುತ್ತವೆ: ಹಿನ್ನೆಣಿಕೆ ಮತ್ತು ದಿನಾಂಕ ತುಣುಕಿನ ದಿನಾಂಕ, ಅಬ್ಯಾಸದ ಗುರುತು ಹಾಕಿದ ದಿನಗಳು ಮತ್ತು ಕೊನೆಯ ದಿನ, ಕಾಲರೇಕೆಯ ಮೈಲಿಗಲ್ಲುಗಳ ದಿನಾಂಕಗಳು, ಮುಂದಿನ ಮುಗಿಯದ ಮೈಲಿಗಲ್ಲು, ಮುಗಿದವು ಮತ್ತು ಒಟ್ಟು ಎಣಿಕೆ. ದಿನಾಂಕ ತುಣುಕು ಮತ್ತು ಹಿನ್ನೆಣಿಕೆಯ ದಿನಾಂಕಕ್ಕೆ ಕೊಂಡಿ ಹಾಕಬಹುದು.',
+        en: 'Notes expressions: function names are snake_case: add_days, add_months, days_between, starts_with and ends_with (were adddays, addmonths, daysbetween, startswith, endswith). A test keeps new names snake_case.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಕಾರ್ಯಗಳ ಹೆಸರುಗಳು ಈಗ snake_case ನಲ್ಲಿವೆ: add_days, add_months, days_between, starts_with ಮತ್ತು ends_with (ಹಿಂದೆ adddays, addmonths, daysbetween, startswith, endswith). ಹೊಸ ಹೆಸರುಗಳೂ ಹೀಗೆಯೇ ಇರುವಂತೆ ಪರೀಕ್ಶೆಯೊಂದು ನೋಡಿಕೊಳ್ಳುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
+        en: 'Notes expressions: a date type (today(), now(), date("2026-12-25") and year, month, day, weekday, hour, minute, add_days, add_months, days_between; dates compare with < and > and sort), and append for adding to a list. Widgets give dates: a countdown\'s and a date widget\'s date, a habit\'s ticked days and last day, and a timeline\'s milestone dates, next open milestone, and done and total counts. A date widget\'s date and a countdown\'s date can be linked.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ದಿನಾಂಕದ ಬಗೆ (today(), now(), date("2026-12-25") ಮತ್ತು year, month, day, weekday, hour, minute, add_days, add_months, days_between; ದಿನಾಂಕಗಳನ್ನು < ಮತ್ತು > ಇಂದ ಹೋಲಿಸಬಹುದು, ಕ್ರಮದಲ್ಲಿ ಜೋಡಿಸಬಹುದು), ಮತ್ತು ಪಟ್ಟಿಗೆ ಸೇರಿಸಲು append. ತುಣುಕುಗಳು ದಿನಾಂಕಗಳನ್ನು ಕೊಡುತ್ತವೆ: ಹಿನ್ನೆಣಿಕೆ ಮತ್ತು ದಿನಾಂಕ ತುಣುಕಿನ ದಿನಾಂಕ, ಅಬ್ಯಾಸದ ಗುರುತು ಹಾಕಿದ ದಿನಗಳು ಮತ್ತು ಕೊನೆಯ ದಿನ, ಕಾಲರೇಕೆಯ ಮೈಲಿಗಲ್ಲುಗಳ ದಿನಾಂಕಗಳು, ಮುಂದಿನ ಮುಗಿಯದ ಮೈಲಿಗಲ್ಲು, ಮುಗಿದವು ಮತ್ತು ಒಟ್ಟು ಎಣಿಕೆ. ದಿನಾಂಕ ತುಣುಕು ಮತ್ತು ಹಿನ್ನೆಣಿಕೆಯ ದಿನಾಂಕಕ್ಕೆ ಕೊಂಡಿ ಹಾಕಬಹುದು.',
     },
     {
         date: '2026-12-11',
@@ -38,8 +44,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
-        en: 'Notes expressions: 9 more text functions: trim, capitalize, split, replace, slice (for lists too), startswith, endswith, find and repeat. The link editor\'s header is tidied: the field tabs stay on one line, an untitled widget shows only its field (not its internal id), and the field and type always show in full.',
-        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಬರಹಕ್ಕೆ ೯ ಹೊಸ ಕಾರ್ಯಗಳು: trim, capitalize, split, replace, slice (ಪಟ್ಟಿಗಳಿಗೂ), startswith, endswith, find ಮತ್ತು repeat. ಕೊಂಡಿ ಸಂಪಾದಕದ ಮೇಲ್ಬಾಗವನ್ನು ಅಚ್ಚುಕಟ್ಟು ಮಾಡಲಾಗಿದೆ: ಬಾಗಗಳು ಒಂದೇ ಸಾಲಿನಲ್ಲಿರುತ್ತವೆ, ತಲೆಬರಹವಿಲ್ಲದ ತುಣುಕಿಗೆ ಅದರ ಒಳಗಿನ ಗುರುತಿನ ಬದಲು ಬಾಗ ಮಾತ್ರ ಕಾಣುತ್ತದೆ, ಬಾಗ ಮತ್ತು ಬಗೆ ಯಾವಾಗಲೂ ಪೂರ್ತಿ ಕಾಣುತ್ತವೆ.',
+        en: 'Notes expressions: 9 more text functions: trim, capitalize, split, replace, slice (for lists too), starts_with, ends_with, find and repeat. The link editor\'s header is tidied: the field tabs stay on one line, an untitled widget shows only its field (not its internal id), and the field and type always show in full.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಬರಹಕ್ಕೆ ೯ ಹೊಸ ಕಾರ್ಯಗಳು: trim, capitalize, split, replace, slice (ಪಟ್ಟಿಗಳಿಗೂ), starts_with, ends_with, find ಮತ್ತು repeat. ಕೊಂಡಿ ಸಂಪಾದಕದ ಮೇಲ್ಬಾಗವನ್ನು ಅಚ್ಚುಕಟ್ಟು ಮಾಡಲಾಗಿದೆ: ಬಾಗಗಳು ಒಂದೇ ಸಾಲಿನಲ್ಲಿರುತ್ತವೆ, ತಲೆಬರಹವಿಲ್ಲದ ತುಣುಕಿಗೆ ಅದರ ಒಳಗಿನ ಗುರುತಿನ ಬದಲು ಬಾಗ ಮಾತ್ರ ಕಾಣುತ್ತದೆ, ಬಾಗ ಮತ್ತು ಬಗೆ ಯಾವಾಗಲೂ ಪೂರ್ತಿ ಕಾಣುತ್ತವೆ.',
     },
     {
         date: '2026-12-11',

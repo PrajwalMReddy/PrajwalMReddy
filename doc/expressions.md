@@ -148,8 +148,8 @@ or `text` to build text from numbers, and `number` to read a number from text. A
 and `if` conditions take booleans; `=` and `!=` compare any two values.
 
 A **date** is a calendar day in local time, with or without a time of day. Dates compare with
-`<`, `<=`, `>`, `>=` (earlier is smaller) but don't do arithmetic: use `adddays`, `addmonths` and
-`daysbetween`. Results show as `date("2026-12-25")`, which is also how to write one.
+`<`, `<=`, `>`, `>=` (earlier is smaller) but don't do arithmetic: use `add_days`, `add_months` and
+`days_between`. Results show as `date("2026-12-25")`, which is also how to write one.
 
 ```expr
 concat("Chapter ", 3, " of ", 12)     → "Chapter 3 of 12"
@@ -502,18 +502,18 @@ slice("report.pdf", -3)                  → "pdf"
 slice({Hours}.Pages, 1, 3)               → [25, 0]
 ```
 
-#### `startswith`
-`startswith(text, start) → boolean`: whether the text begins with the other text. Case does
+#### `starts_with`
+`starts_with(text, start) → boolean`: whether the text begins with the other text. Case does
 not matter.
 ```expr
-startswith("Chapter 4", "chap")          → true
+starts_with("Chapter 4", "chap")          → true
 ```
 
-#### `endswith`
-`endswith(text, end) → boolean`: whether the text ends with the other text. Case does not
+#### `ends_with`
+`ends_with(text, end) → boolean`: whether the text ends with the other text. Case does not
 matter.
 ```expr
-endswith("report.pdf", ".PDF")           → true
+ends_with("report.pdf", ".PDF")           → true
 ```
 
 #### `find`
@@ -589,23 +589,23 @@ hour({Exam}.date)                → 9
 minute(date("2026-12-25 09:30")) → 30
 ```
 
-#### `adddays`
-`adddays(date, days) → date`: the date that many days later (earlier for a negative number). Parts of a day are dropped.
+#### `add_days`
+`add_days(date, days) → date`: the date that many days later (earlier for a negative number). Parts of a day are dropped.
 ```expr
-adddays(date("2026-12-25"), 10)  → date("2027-01-04")
+add_days(date("2026-12-25"), 10)  → date("2027-01-04")
 ```
 
-#### `addmonths`
-`addmonths(date, months) → date`: the same day that many months later, or the month's last day when it is shorter.
+#### `add_months`
+`add_months(date, months) → date`: the same day that many months later, or the month's last day when it is shorter.
 ```expr
-addmonths(date("2026-01-31"), 1) → date("2026-02-28")
+add_months(date("2026-01-31"), 1) → date("2026-02-28")
 ```
 
-#### `daysbetween`
-`daysbetween(from, to) → number`: whole calendar days from the first date to the second; negative when the second is earlier. Times of day are ignored.
+#### `days_between`
+`days_between(from, to) → number`: whole calendar days from the first date to the second; negative when the second is earlier. Times of day are ignored.
 ```expr
-daysbetween(today(), {Exam}.date)   → 14
-daysbetween(today(), {Plan}.next)   → 9
+days_between(today(), {Exam}.date)   → 14
+days_between(today(), {Plan}.next)   → 9
 ```
 
 ## Errors
@@ -753,7 +753,7 @@ round({Chapters}.left / max({Exam}.days, 1), 2)          → 0.15
 **A widget's first word, in capitals** (status `state` or colour).
 
 ```expr
-if startswith({Lunch}.choice, "c") then "amber" else "default"     → "amber"
+if starts_with({Lunch}.choice, "c") then "amber" else "default"     → "amber"
 upper(first(split({Stage}.state)))                              → "BLOCKED"
 ```
 

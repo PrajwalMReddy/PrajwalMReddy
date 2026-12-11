@@ -27,6 +27,8 @@ const check = (name, ok) => {
     }
 };
 
+// Function names are snake_case: lower-case words joined by underscores (add_days, starts_with).
+Object.keys(BUILTINS).forEach((name) => check(`${name} is snake_case`, /^[a-z]+(_[a-z]+)*$/.test(name)));
 Object.keys(BUILTINS).forEach((name) => check(`${name} is in exactly one section`, grouped.filter((g) => g === name).length === 1));
 grouped.forEach((name) => check(`section entry ${name} is a built-in`, Boolean(BUILTINS[name])));
 

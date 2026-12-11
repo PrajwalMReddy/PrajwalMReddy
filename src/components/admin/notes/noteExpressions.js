@@ -941,18 +941,18 @@ export const BUILTINS = {
             return end === undefined ? value.slice(from) : value.slice(from, Math.trunc(want(end, 'number', node)));
         },
     },
-    startswith: {
-        signature: 'startswith(text, start) → boolean',
+    starts_with: {
+        signature: 'starts_with(text, start) → boolean',
         description: 'Whether the text begins with the other text. Case does not matter.',
-        example: 'startswith("Chapter 4", "chap")',
+        example: 'starts_with("Chapter 4", "chap")',
         result: 'true',
         arity: [2, 2],
         run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().startsWith(want(part, 'text', node).toLowerCase()),
     },
-    endswith: {
-        signature: 'endswith(text, end) → boolean',
+    ends_with: {
+        signature: 'ends_with(text, end) → boolean',
         description: 'Whether the text ends with the other text. Case does not matter.',
-        example: 'endswith("report.pdf", ".PDF")',
+        example: 'ends_with("report.pdf", ".PDF")',
         result: 'true',
         arity: [2, 2],
         run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().endsWith(want(part, 'text', node).toLowerCase()),
@@ -1080,26 +1080,26 @@ export const BUILTINS = {
         arity: [1, 1],
         run: ([value], { node }) => dateParts(want(value, 'date', node)).minute,
     },
-    adddays: {
-        signature: 'adddays(date, days) → date',
+    add_days: {
+        signature: 'add_days(date, days) → date',
         description: 'The date that many days later (earlier for a negative number). Parts of a day are dropped.',
-        example: 'adddays(date("2026-12-25"), 10)',
+        example: 'add_days(date("2026-12-25"), 10)',
         result: 'date("2027-01-04")',
         arity: [2, 2],
         run: ([value, days], { node }) => shiftDate(want(value, 'date', node), { days: Math.trunc(want(days, 'number', node)) }),
     },
-    addmonths: {
-        signature: 'addmonths(date, months) → date',
+    add_months: {
+        signature: 'add_months(date, months) → date',
         description: 'The same day that many months later, or the month\'s last day when it is shorter.',
-        example: 'addmonths(date("2026-01-31"), 1)',
+        example: 'add_months(date("2026-01-31"), 1)',
         result: 'date("2026-02-28")',
         arity: [2, 2],
         run: ([value, months], { node }) => shiftDate(want(value, 'date', node), { months: Math.trunc(want(months, 'number', node)) }),
     },
-    daysbetween: {
-        signature: 'daysbetween(from, to) → number',
+    days_between: {
+        signature: 'days_between(from, to) → number',
         description: 'Whole calendar days from the first date to the second; negative when the second is earlier. Times of day are ignored.',
-        example: 'daysbetween(date("2026-12-11"), date("2026-12-25"))',
+        example: 'days_between(date("2026-12-11"), date("2026-12-25"))',
         result: '14',
         arity: [2, 2],
         run: ([from, to], { node }) => dayNumber(want(to, 'date', node)) - dayNumber(want(from, 'date', node)),

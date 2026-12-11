@@ -13,8 +13,8 @@ import { COLOR_INPUT, LINKABLE_INPUTS, WIDGET_OUTPUTS } from './noteLinks';
 export const BUILTIN_GROUPS = {
     numbers: ['sum', 'avg', 'min', 'max', 'count', 'round', 'abs', 'floor', 'ceil', 'clamp', 'mod', 'pow', 'sqrt', 'median'],
     lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'first', 'last', 'append', 'range', 'contains', 'length'],
-    dates: ['today', 'now', 'date', 'year', 'month', 'day', 'weekday', 'hour', 'minute', 'adddays', 'addmonths', 'daysbetween'],
-    text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'startswith', 'endswith', 'find', 'repeat', 'text', 'number'],
+    dates: ['today', 'now', 'date', 'year', 'month', 'day', 'weekday', 'hour', 'minute', 'add_days', 'add_months', 'days_between'],
+    text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'text', 'number'],
 };
 
 const SYNTAX = [
@@ -26,7 +26,7 @@ const SYNTAX = [
     ['let', 'let left = {Chapters}.left in left * 2'],
     ['list', '[1, 2, 3]'],
     ['text', '"Week 3"'],
-    ['date', 'daysbetween(today(), {Exam}.date)'],
+    ['date', 'days_between(today(), {Exam}.date)'],
     ['lambda', 'map([1, 2, 3], x => x * 10)'],
 ];
 
