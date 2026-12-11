@@ -17,7 +17,7 @@ const { adminNoteExpressions } = await load('src/locales/admin/noteExpressions.j
 // The dialog is JSX, so read its section table as text rather than importing it.
 const source = readFileSync(join(root, 'src/components/admin/notes/NoteExpressionsHelp.js'), 'utf8');
 const groupsText = source.match(/export const BUILTIN_GROUPS = \{([\s\S]*?)\};/)[1];
-const grouped = [...groupsText.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+const grouped = [...groupsText.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
 
 let failed = 0;
 const check = (name, ok) => {
