@@ -345,16 +345,6 @@ const TodayReminders = ({ onOpenSettings }) => {
                             <span className="admin-reminders-count">{formatNumber(unreadTotal)}</span>
                         )}
                     </div>
-                    <div className="memo-actions" style={{ gap: '0.5rem', alignItems: 'center' }}>
-                        <button
-                            type="button"
-                            className="admin-events-outlook-link admin-reminders-manage-btn"
-                            onClick={openManage}
-                            title={t('admin.reminders.manage.title')}
-                        >
-                            {t('admin.reminders.manage.button')}
-                        </button>
-                    </div>
                 </div>
             </header>
 

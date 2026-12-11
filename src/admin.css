@@ -18664,12 +18664,6 @@ body.dark-mode .admin-reminders-more a { color: var(--g-link); }
 body.dark-mode .admin-reminders-empty.is-clear { color: var(--ui-success); }
 
 /* Reminders widget: manage button + clickable recurring rows */
-.admin-reminders-manage-btn {
-    font-family: inherit;
-    line-height: inherit;
-    cursor: pointer;
-}
-
 .admin-reminders-section-title.is-button,
 .admin-reminders-item-body.is-button {
     background: none;
