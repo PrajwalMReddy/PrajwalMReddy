@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes: the link editor starts one line tall and grows as you add lines, instead of always showing an empty, numbered second line.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಕೊಂಡಿ ಸಂಪಾದಕ ಈಗ ಒಂದೇ ಸಾಲಿನಿಂದ ಶುರುವಾಗುತ್ತದೆ, ಸಾಲುಗಳನ್ನು ಸೇರಿಸಿದಂತೆ ದೊಡ್ಡದಾಗುತ್ತದೆ; ಕಾಲಿ ಎರಡನೇ ಸಾಲು ಇನ್ನು ಕಾಣುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes tables: a click anywhere in a cell edits it, however tall the row, and the focus outline covers the whole cell instead of a strip in its middle. Clicking a cell\'s empty space no longer starts dragging the widget.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ಸಾಲು ಎಶ್ಟೇ ಎತ್ತರವಿರಲಿ, ಚೌಕದ ಎಲ್ಲಿ ಒತ್ತಿದರೂ ಅದನ್ನು ತಿದ್ದಬಹುದು; ಗುರುತಿನ ಗೆರೆ ನಡುವಿನ ಪಟ್ಟಿಯಶ್ಟೇ ಅಲ್ಲ, ಇಡೀ ಚೌಕವನ್ನು ಸುತ್ತುತ್ತದೆ. ಚೌಕದ ಕಾಲಿ ಜಾಗವನ್ನು ಒತ್ತಿದಾಗ ತುಣುಕು ಇನ್ನು ಸರಿಯುವುದಿಲ್ಲ.',
     },

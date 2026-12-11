@@ -371,7 +371,7 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
                     <div className="admin-nle-code">
                         <div className={`admin-nle-editor${error ? ' has-error' : ''}`}>
                             <div className="admin-nle-gutter" ref={gutterRef} aria-hidden="true">
-                                {Array.from({ length: Math.max(lineCount, 2) }, (_, i) => (
+                                {Array.from({ length: Math.max(lineCount, 1) }, (_, i) => (
                                     <span key={i} className={error && errorPlace(error).startsWith(`${i + 1}:`) ? 'is-error' : ''}>
                                         {i + 1}
                                     </span>
@@ -385,7 +385,7 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
                             <textarea
                                 ref={textRef}
                                 value={text}
-                                rows={Math.min(Math.max(lineCount, 2), MAX_ROWS)}
+                                rows={Math.min(Math.max(lineCount, 1), MAX_ROWS)}
                                 wrap="off"
                                 spellCheck={false}
                                 autoCapitalize="off"
