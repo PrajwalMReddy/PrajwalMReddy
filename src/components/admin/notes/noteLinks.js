@@ -252,10 +252,10 @@ export const WIDGET_OUTPUTS = {
     },
 };
 
-// A table offers each column, named by its header, as a list of the column's numbers.
+// A table offers each column, named by its header, as a list of what its cells hold.
 export const TABLE_COLUMN_OUTPUT = {
     type: 'list',
-    description: 'One output per column, named by its header: the column\'s numbers as a list. Cells that are not numbers are skipped.',
+    description: 'One output per column, named by its header: what its cells hold, as a list from top to bottom: a number for a cell that reads as one, otherwise its text. Empty cells are skipped.',
 };
 
 export const tableColumns = (block) => {
@@ -268,7 +268,7 @@ export const tableColumns = (block) => {
             ...column,
             values: rows
                 .slice(1)
-                .map((row) => cellNumber(row?.[column.index]))
+                .map((row) => cellValue(row?.[column.index] ?? ''))
                 .filter((value) => value !== null),
         }));
 };

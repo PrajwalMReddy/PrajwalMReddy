@@ -210,10 +210,20 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Timeline | `dates` | list | The milestones' dates, in the order shown (milestones without a date are skipped). |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
 | Table | *cell address* | number or text | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): a number when it reads as one, otherwise its text. An empty cell has no value. |
-| Table | *column header* | list | One output per column, named by its header: the column's numbers as a list. Cells that are not numbers are skipped. |
+| Table | *column header* | list | One output per column, named by its header: what its cells hold, as a list from top to bottom: a number for a cell that reads as one, otherwise its text. Empty cells are skipped. |
 
 A table cell counts as a number when it is one, with an optional unit or symbol around it:
 `1,200`, `$40`, `75%` and `3.5 h` all count; `about 3` does not.
+
+A column gives every cell that isn't empty, so a column of text is a list of text and a column
+with some text in it is a mixed list. Number functions such as `sum` and `avg` need numbers only:
+pick them out with `numbers`.
+
+```expr
+{Hours}.Day                   → ["Mon", "Tue", "Wed", "Thu"]
+join({Hours}.Day, " · ")      → "Mon · Tue · Wed · Thu"
+sum(numbers([2, "n/a", 3]))   → 5
+```
 
 A table's cells are named like a spreadsheet's: column letter, then row number, with row 1 the
 header row. A column whose header is itself an address (a column called "B2") is read as the
@@ -297,6 +307,14 @@ max(1, 9)                → 9
 `count(list) → number`: how many items a list has.
 ```expr
 count([4, 8, 15])        → 3
+```
+
+#### `numbers`
+`numbers(list) → list`: the numbers in a list, in order; text and other items are left out. Handy
+for a table column that has some text in it.
+```expr
+numbers([4, "n/a", 2.5])          → [4, 2.5]
+sum(numbers([1, "x", 2]))         → 3
 ```
 
 #### `round`
@@ -688,7 +706,7 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 | Exam | Countdown | 25 December 2026, 9:00 | `date` date("2026-12-25"), `days` 13, `hours` 333 |
 | Pages | Counter | 120 | `value` 120 |
 | Essay | Progress bar | 40% | `percent` 40 |
-| Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` [], `Hours` [2, 3.5, 1, 4], `Pages` [10, 25, 0, 30] |
+| Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` ["Mon", "Tue", "Wed", "Thu"], `Hours` [2, 3.5, 1, 4], `Pages` [10, 25, 0, 30] |
 | Focus | Rating | 4 stars | `stars` 4 |
 | Stage | Status | Blocked | `state` "Blocked" |
 | Lunch | Picker | Soup, Salad, Curry; Curry picked | `choice` "Curry", `options` ["Soup", "Salad", "Curry"] |

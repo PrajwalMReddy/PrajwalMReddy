@@ -595,6 +595,14 @@ export const BUILTINS = {
         arity: [1, 1],
         run: ([list], { node }) => want(list, 'list', node).length,
     },
+    numbers: {
+        signature: 'numbers(list) → list',
+        description: 'The numbers in a list, in order; text and other items are left out. Handy for a table column that has some text in it.',
+        example: 'numbers([4, "n/a", 2.5])',
+        result: '[4, 2.5]',
+        arity: [1, 1],
+        run: ([list], { node }) => want(list, 'list', node).filter((item) => typeof item === 'number'),
+    },
     round: {
         signature: 'round(number) or round(number, places) → number',
         description: 'Rounds to a whole number, or to that many decimal places.',

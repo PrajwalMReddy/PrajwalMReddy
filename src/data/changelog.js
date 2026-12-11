@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes tables: a column now gives everything its cells hold, as a list from top to bottom: numbers as numbers and the rest as text (empty cells are left out). A column of names can now label a chart or be joined into text. Number functions such as sum and avg need numbers only, so a new numbers() function picks the numbers out of a list: sum(numbers({Hours}.Hours)).',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ಲಂಬಸಾಲು ಈಗ ತನ್ನ ಚೌಕಗಳಲ್ಲಿರುವ ಎಲ್ಲವನ್ನೂ ಮೇಲಿನಿಂದ ಕೆಳಗಿನವರೆಗೆ ಪಟ್ಟಿಯಾಗಿ ಕೊಡುತ್ತದೆ: ಸಂಕ್ಯೆಗಳು ಸಂಕ್ಯೆಗಳಾಗಿ, ಉಳಿದವು ಬರಹವಾಗಿ (ಕಾಲಿ ಚೌಕಗಳು ಬಿಟ್ಟುಹೋಗುತ್ತವೆ). ಹೆಸರುಗಳ ಲಂಬಸಾಲನ್ನು ಈಗ ನಕ್ಶೆಯ ಹೆಸರುಗಳಿಗೆ ಬಳಸಬಹುದು ಅಥವಾ ಬರಹವಾಗಿ ಜೋಡಿಸಬಹುದು. sum, avg ನಂತಹ ಸಂಕ್ಯೆಯ ಕಾರ್ಯಗಳಿಗೆ ಸಂಕ್ಯೆಗಳೇ ಬೇಕು, ಹಾಗಾಗಿ ಹೊಸ numbers() ಕಾರ್ಯವು ಪಟ್ಟಿಯಿಂದ ಸಂಕ್ಯೆಗಳನ್ನು ಮಾತ್ರ ಆರಿಸುತ್ತದೆ: sum(numbers({Hours}.Hours)).',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes tables: a header cell can now be linked too. Select it and press the table\'s link button. A formula that gives text or a number sets the heading, and the column is then read by that name. A formula that gives a list fills the column under it, one item per row: the heading stays as typed and can still be edited, the filled cells can\'t be typed in, and a cell with its own link keeps it. The link editor\'s field tabs now scroll when a table has many linked cells, so the field\'s type stays in view.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ಈಗ ತಲೆಸಾಲಿನ ಚೌಕಕ್ಕೂ ಕೊಂಡಿ ಹಾಕಬಹುದು. ಅದನ್ನು ಆರಿಸಿ ಕೋಶ್ಟಕದ ಕೊಂಡಿ ಗುಂಡಿಯನ್ನು ಒತ್ತಿ. ಸೂತ್ರವು ಬರಹ ಅಥವಾ ಸಂಕ್ಯೆಯನ್ನು ಕೊಟ್ಟರೆ ಅದೇ ತಲೆಬರಹವಾಗುತ್ತದೆ, ಆಮೇಲೆ ಲಂಬಸಾಲನ್ನು ಆ ಹೆಸರಿನಿಂದ ಓದಲಾಗುತ್ತದೆ. ಸೂತ್ರವು ಪಟ್ಟಿಯನ್ನು ಕೊಟ್ಟರೆ ಅದರ ಕೆಳಗಿನ ಲಂಬಸಾಲು ತುಂಬುತ್ತದೆ, ಒಂದು ಸಾಲಿಗೆ ಒಂದರಂತೆ: ತಲೆಬರಹ ಬರೆದಂತೆಯೇ ಉಳಿಯುತ್ತದೆ, ಅದನ್ನು ತಿದ್ದಬಹುದು; ತುಂಬಿದ ಚೌಕಗಳಲ್ಲಿ ಬರೆಯಲು ಆಗುವುದಿಲ್ಲ; ತನ್ನದೇ ಕೊಂಡಿಯಿರುವ ಚೌಕ ಅದನ್ನೇ ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ. ಕೋಶ್ಟಕದಲ್ಲಿ ಹಲವು ಕೊಂಡಿ ಹಾಕಿದ ಚೌಕಗಳಿದ್ದಾಗ ಕೊಂಡಿ ತಿದ್ದುವ ಪೆಟ್ಟಿಗೆಯ ಬಾಗಗಳ ಹಾಳೆಗಳು ಈಗ ಪಕ್ಕಕ್ಕೆ ಸರಿಯುತ್ತವೆ, ಹಾಗಾಗಿ ಬಾಗದ ಬಗೆ ಕಾಣುತ್ತಲೇ ಇರುತ್ತದೆ.',
     },
