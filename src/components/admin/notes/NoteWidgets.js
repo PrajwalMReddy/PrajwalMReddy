@@ -1874,6 +1874,21 @@ export const NoteBlock = ({
         });
     };
 
+    // A row can be taller than its text; a click anywhere in the cell edits it, caret at the end.
+    const focusCellFromPadding = (event) => {
+        if (event.target !== event.currentTarget) return;
+        const editor = event.currentTarget.querySelector('.admin-nw-table-cell');
+        if (!editor) return;
+        event.preventDefault();
+        editor.focus();
+        const range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    };
+
     const renderTable = () => {
         const rows = Array.isArray(block.rows) && block.rows.length ? block.rows : [['', ''], ['', '']];
         const columnCount = Math.max(1, rows[0]?.length || 1);
@@ -1911,7 +1926,7 @@ export const NoteBlock = ({
                         {rows.map((row, rowIndex) => (
                             <tr key={`${block.id}-${rowIndex}`} className={rowIndex === 0 ? 'is-header' : ''}>
                                 {row.map((cell, cellIndex) => (
-                                    <td key={`${block.id}-${rowIndex}-${cellIndex}`}>
+                                    <td key={`${block.id}-${rowIndex}-${cellIndex}`} onMouseDown={readOnly ? undefined : focusCellFromPadding} data-no-drag={readOnly ? undefined : true}>
                                         {renderRichField({
                                             field: `cell-${rowIndex}-${cellIndex}`,
                                             value: cell,

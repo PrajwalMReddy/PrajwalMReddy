@@ -1221,6 +1221,15 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
 
 .admin-note-block .admin-nw .admin-nw-table input:focus,
 .admin-note-block .admin-nw-table .admin-nw-table-cell:focus {
+    outline: none;
+}
+
+/* The whole cell is the editing area: it takes clicks and shows the focus ring, however tall the row. */
+.admin-note-block:not(.is-readonly) .admin-nw-table td {
+    cursor: text;
+}
+
+.admin-note-block .admin-nw-table td:focus-within {
     box-shadow: inset 0 0 0 2px var(--nw-accent);
 }
 

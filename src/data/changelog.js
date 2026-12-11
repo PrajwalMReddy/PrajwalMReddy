@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes tables: a click anywhere in a cell edits it, however tall the row, and the focus outline covers the whole cell instead of a strip in its middle. Clicking a cell\'s empty space no longer starts dragging the widget.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ಸಾಲು ಎಶ್ಟೇ ಎತ್ತರವಿರಲಿ, ಚೌಕದ ಎಲ್ಲಿ ಒತ್ತಿದರೂ ಅದನ್ನು ತಿದ್ದಬಹುದು; ಗುರುತಿನ ಗೆರೆ ನಡುವಿನ ಪಟ್ಟಿಯಶ್ಟೇ ಅಲ್ಲ, ಇಡೀ ಚೌಕವನ್ನು ಸುತ್ತುತ್ತದೆ. ಚೌಕದ ಕಾಲಿ ಜಾಗವನ್ನು ಒತ್ತಿದಾಗ ತುಣುಕು ಇನ್ನು ಸರಿಯುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes expressions: 20 more built-in functions (floor, ceil, clamp, mod, pow, sqrt, median, sort, reverse, first, last, range, any, all, contains, join, upper, lower, text, number), with any and all taking a function like map and filter. More widgets offer values: a checklist\'s items left, a habit\'s total days, a countdown\'s hours, a rating\'s stars, a status\'s state, a chart\'s values, a picker\'s choice and options, and a flashcard deck\'s card count. A rating\'s stars can now be linked too.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ೨೦ ಹೊಸ ಒಳಗಿನ ಕಾರ್ಯಗಳು (floor, ceil, clamp, mod, pow, sqrt, median, sort, reverse, first, last, range, any, all, contains, join, upper, lower, text, number); any ಮತ್ತು all ಕೂಡ map, filter ಗಳಂತೆ ಕಾರ್ಯವನ್ನು ಪಡೆಯುತ್ತವೆ. ಇನ್ನಶ್ಟು ತುಣುಕುಗಳು ಬೆಲೆಗಳನ್ನು ಕೊಡುತ್ತವೆ: ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯಲ್ಲಿ ಉಳಿದವು, ಅಬ್ಯಾಸದ ಒಟ್ಟು ದಿನಗಳು, ಹಿನ್ನೆಣಿಕೆಯ ಗಂಟೆಗಳು, ಅಂಕದ ನಕ್ಶತ್ರಗಳು, ಸ್ತಿತಿ, ನಕ್ಶೆಯ ಬೆಲೆಗಳು, ಚೀಟಿ ಎತ್ತುವಿಕೆಯ ಆಯ್ಕೆ ಮತ್ತು ಆಯ್ಕೆಗಳು, ಮತ್ತು ನೆನಪಿನ ಚೀಟಿಗಳ ಎಣಿಕೆ. ಅಂಕದ ನಕ್ಶತ್ರಗಳಿಗೂ ಈಗ ಕೊಂಡಿ ಹಾಕಬಹುದು.',
     },
