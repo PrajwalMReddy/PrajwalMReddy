@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes tables: a linked cell keeps the table\'s normal background instead of a tint.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ಕೊಂಡಿ ಹಾಕಿದ ಚೌಕಕ್ಕೆ ಈಗ ಬೇರೆ ಬಣ್ಣವಿಲ್ಲ; ಉಳಿದ ಚೌಕಗಳಂತೆಯೇ ಕಾಣುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes expressions: dates are days only, written YYYY-MM-DD. date() accepts only that form ("2026-12-25 09:00" or "25/12/2026" is an invalid value), now(), hour() and minute() are gone, and a countdown\'s date gives its day. A linked countdown counts down to that day\'s midnight.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ದಿನಾಂಕಗಳು ಈಗ ದಿನ ಮಾತ್ರ, YYYY-MM-DD ಎಂದು ಬರೆದವು. date() ಅದೇ ರೂಪವನ್ನು ಮಾತ್ರ ಒಪ್ಪುತ್ತದೆ ("2026-12-25 09:00" ಅಥವಾ "25/12/2026" ತಪ್ಪಾದ ಬೆಲೆ), now(), hour() ಮತ್ತು minute() ಇನ್ನಿಲ್ಲ, ಮತ್ತು ಹಿನ್ನೆಣಿಕೆಯ date ಅದರ ದಿನವನ್ನು ಕೊಡುತ್ತದೆ. ಕೊಂಡಿ ಹಾಕಿದ ಹಿನ್ನೆಣಿಕೆ ಆ ದಿನದ ನಡುರಾತ್ರಿಯವರೆಗೆ ಎಣಿಸುತ್ತದೆ.',
     },
