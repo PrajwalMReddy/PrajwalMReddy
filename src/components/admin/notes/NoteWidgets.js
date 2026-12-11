@@ -403,6 +403,77 @@ export const layoutReadOnlyBlocks = (sourceBlocks) => {
 const TIMELINE_STATUS_CYCLE = { pending: 'in-progress', 'in-progress': 'completed', completed: 'pending' };
 const TIMELINE_STATUS_LABEL = { pending: 'notStarted', 'in-progress': 'inProgress', completed: 'done' };
 
+// Read-only views (the pinned note, PDFs) turn web addresses in widget text into links that
+// open in a new tab. Matches http(s):// and www. addresses, leaving off trailing punctuation.
+const URL_PATTERN = /\b((?:https?:\/\/|www\.)[^\s<>"]*[^\s<>".,;:!?)\]'])/gi;
+const externalHref = (url) => (/^https?:\/\//i.test(url) ? url : `https://${url}`);
+
+// For plain-text fields (list items, milestones, captions, flashcards).
+export const LinkifiedText = ({ text }) => {
+    const value = String(text ?? '');
+    const parts = [];
+    let last = 0;
+    value.replace(URL_PATTERN, (match, url, offset) => {
+        if (offset > last) parts.push(value.slice(last, offset));
+        parts.push(
+            <a
+                key={offset}
+                className="admin-nw-autolink"
+                href={externalHref(url)}
+                target="_blank"
+                rel="noopener noreferrer"
+                // A link inside something clickable (a flashcard) only opens the link
+                onClick={(event) => event.stopPropagation()}
+            >
+                {url}
+            </a>
+        );
+        last = offset + match.length;
+        return match;
+    });
+    if (!parts.length) return value;
+    if (last < value.length) parts.push(value.slice(last));
+    return <>{parts}</>;
+};
+
+// For stored HTML (text, callout, quote, table cells): links found in the text are wrapped,
+// and links already there open in a new tab.
+export const linkifyHtml = (html) => {
+    if (!html || typeof document === 'undefined') return html;
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.parentElement?.closest('a, code, pre') && URL_PATTERN.test(node.textContent)) textNodes.push(node);
+        URL_PATTERN.lastIndex = 0;
+    }
+    textNodes.forEach((node) => {
+        const fragment = document.createDocumentFragment();
+        const value = node.textContent;
+        let last = 0;
+        value.replace(URL_PATTERN, (match, url, offset) => {
+            if (offset > last) fragment.appendChild(document.createTextNode(value.slice(last, offset)));
+            const link = document.createElement('a');
+            link.href = externalHref(url);
+            link.textContent = url;
+            link.className = 'admin-nw-autolink';
+            fragment.appendChild(link);
+            last = offset + match.length;
+            return match;
+        });
+        if (last < value.length) fragment.appendChild(document.createTextNode(value.slice(last)));
+        node.replaceWith(fragment);
+    });
+    box.querySelectorAll('a[href]').forEach((link) => {
+        if (/^(https?:|mailto:|tel:)/i.test(link.getAttribute('href'))) {
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+        }
+    });
+    return box.innerHTML;
+};
+
 export const NoteBlock = ({
     block,
     index,
@@ -524,7 +595,7 @@ export const NoteBlock = ({
     // strike) or block (those plus lists and alignment).
     const renderRichField = ({ field, value, onChange, kind = RICH_FIELD_KINDS.block, className = '', placeholder = '', ariaLabel = '', as: Tag = 'div' }) => {
         if (readOnly) {
-            return <Tag className={className} dangerouslySetInnerHTML={{ __html: getRichFieldHtml(value) }} />;
+            return <Tag className={className} dangerouslySetInnerHTML={{ __html: linkifyHtml(getRichFieldHtml(value)) }} />;
         }
         const editorId = `${block.id}::${field}`;
         const select = () => saveTextSelection?.(editorId);
@@ -914,7 +985,7 @@ export const NoteBlock = ({
                         <li className="admin-nw-item" key={`${block.id}-item-${itemIndex}`}>
                             <span className="admin-nw-item-marker" aria-hidden="true">{marker(itemIndex)}</span>
                             {readOnly ? (
-                                <span className="admin-nw-item-text">{item}</span>
+                                <span className="admin-nw-item-text"><LinkifiedText text={item} /></span>
                             ) : (
                                 <>
                                     <input
@@ -994,7 +1065,7 @@ export const NoteBlock = ({
                                 }}
                             />
                             {readOnly ? (
-                                <span className="admin-nw-item-text">{item.text}</span>
+                                <span className="admin-nw-item-text"><LinkifiedText text={item.text} /></span>
                             ) : (
                                 <>
                                     <input
@@ -1260,9 +1331,12 @@ export const NoteBlock = ({
                         {t(`admin.notesSection.widgetsDetail.${flipped ? 'back' : 'front'}`)}
                     </span>
                     <span className={`admin-nw-flashcard-text${(flipped ? card.back : card.front) ? '' : ' is-empty'}`}>
-                        {flipped
-                            ? card.back || t('admin.notesSection.widgetsDetail.addAnswerBelow')
-                            : card.front || blockPlaceholder}
+                        {(() => {
+                            const shown = flipped
+                                ? card.back || t('admin.notesSection.widgetsDetail.addAnswerBelow')
+                                : card.front || blockPlaceholder;
+                            return readOnly ? <LinkifiedText text={shown} /> : shown;
+                        })()}
                     </span>
                 </div>
             ),
@@ -1514,7 +1588,7 @@ export const NoteBlock = ({
                     suppressContentEditableWarning
                     ref={(element) => {
                         if (!element || (!readOnly && document.activeElement === element)) return;
-                        const html = getTextEditorHtml(block.text);
+                        const html = readOnly ? linkifyHtml(getTextEditorHtml(block.text)) : getTextEditorHtml(block.text);
                         if (element.innerHTML !== html) element.innerHTML = html;
                     }}
                     data-text-editor-id={block.id}
@@ -1634,7 +1708,7 @@ export const NoteBlock = ({
                     )}
                 </div>
             ),
-            footer: String(block.alt || '').trim() ? <figcaption className="admin-nw-caption is-center">{block.alt}</figcaption> : null,
+            footer: String(block.alt || '').trim() ? <figcaption className="admin-nw-caption is-center">{readOnly ? <LinkifiedText text={block.alt} /> : block.alt}</figcaption> : null,
         });
     };
 
@@ -1788,8 +1862,8 @@ export const NoteBlock = ({
                                     {readOnly ? (
                                         <>
                                             {ev.date && <span className="admin-nw-caption">{ev.date}</span>}
-                                            {ev.title && <strong className="admin-nw-milestone-title">{ev.title}</strong>}
-                                            {ev.desc && <p className="admin-nw-milestone-desc">{ev.desc}</p>}
+                                            {ev.title && <strong className="admin-nw-milestone-title"><LinkifiedText text={ev.title} /></strong>}
+                                            {ev.desc && <p className="admin-nw-milestone-desc"><LinkifiedText text={ev.desc} /></p>}
                                         </>
                                     ) : (
                                         <>

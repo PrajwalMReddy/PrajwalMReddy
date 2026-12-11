@@ -134,6 +134,19 @@ const findSoftBreaks = (root) => {
         .sort((a, b) => a - b);
 };
 
+// Every web link in the note (each line of a link that wraps), in CSS px from the note's
+// top-left corner. Links to other notes are left out: they only work inside the site.
+const findWebLinks = (root) => {
+    const box = root.getBoundingClientRect();
+    return Array.from(root.querySelectorAll('a[href]')).flatMap((link) => {
+        const url = link.href;
+        if (!/^(https?:|mailto:|tel:)/i.test(link.getAttribute('href') || '')) return [];
+        return Array.from(link.getClientRects())
+            .filter((r) => r.width > 0 && r.height > 0)
+            .map((r) => ({ url, left: r.left - box.left, top: r.top - box.top, right: r.right - box.left, bottom: r.bottom - box.top }));
+    });
+};
+
 /**
  * Lays a note out like the dashboard's pinned note (read-only, empty widgets left out),
  * off screen, then turns it into an A4 PDF and downloads it. Calls onDone(error?) when finished.
@@ -185,6 +198,7 @@ const NotePdfExport = ({ note, notes, onDone }) => {
 
             const breaks = findSafeBreaks(root);
             const softBreaks = findSoftBreaks(root);
+            const links = findWebLinks(root);
             const canvas = await html2canvas(root, {
                 scale: RENDER_SCALE,
                 backgroundColor: '#ffffff',
@@ -232,6 +246,19 @@ const NotePdfExport = ({ note, notes, onDone }) => {
                 sliceCtx.drawImage(canvas, 0, start, canvas.width, height, 0, 0, canvas.width, height);
                 if (page > 0) pdf.addPage();
                 pdf.addImage(slice.toDataURL('image/png'), 'PNG', MARGIN_X, MARGIN_Y, CONTENT_W, height / pxPerMm, undefined, 'FAST');
+                // Links on this page stay clickable: a link area over each one, clipped to the page
+                links.forEach(({ url, left, top, right, bottom }) => {
+                    const y1 = Math.max(top * pxPerCss, start);
+                    const y2 = Math.min(bottom * pxPerCss, end);
+                    if (y2 - y1 < 2) return;
+                    pdf.link(
+                        MARGIN_X + (left * pxPerCss) / pxPerMm,
+                        MARGIN_Y + (y1 - start) / pxPerMm,
+                        ((right - left) * pxPerCss) / pxPerMm,
+                        (y2 - y1) / pxPerMm,
+                        { url }
+                    );
+                });
                 start = end;
                 page += 1;
             }

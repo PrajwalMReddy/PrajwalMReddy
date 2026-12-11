@@ -2157,3 +2157,24 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
 .admin-note-print-host .admin-nw-type-voice .admin-nw-voice-play {
     display: none;
 }
+
+/* Links in read-only widgets (pinned note, PDF): web addresses found in the text, and links
+   already in it, look like links and open in a new tab. */
+.admin-note-block.is-readonly a.admin-nw-autolink,
+.admin-note-block.is-readonly .admin-note-text-editor a,
+.admin-note-block.is-readonly .admin-nw-rich a,
+.admin-note-block.is-readonly .admin-nw-callout-text a,
+.admin-note-block.is-readonly .admin-nw-quote-text a,
+.admin-note-block.is-readonly .admin-nw-table-cell a {
+    color: var(--g-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.admin-note-block.is-readonly a.admin-nw-autolink:hover,
+.admin-note-block.is-readonly .admin-note-text-editor a:hover {
+    text-decoration-thickness: 2px;
+}
