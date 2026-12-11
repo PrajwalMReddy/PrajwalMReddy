@@ -126,7 +126,7 @@ const MAX_ROWS = 8;
 // The type each linkable field takes, as the language names it.
 const FIELD_TYPES = { number: 'number', list: 'list', option: 'text' };
 
-const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
+const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);
     const accepts = spec?.accepts || 'number';
     const options = accepts === 'option' ? (input === 'color' ? COLOR_OPTIONS : STATUS_OPTIONS) : [];
@@ -197,6 +197,16 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
         if (trimmed) onApply(toStoredExpression(noteBlocks, trimmed));
         onClose();
     }, [expression, noteBlocks, onApply, onClose]);
+
+    // Switching field keeps what was written for this one.
+    const switchTo = (name) => {
+        if (name === input) return;
+        const trimmed = expression.trim();
+        if (trimmed && trimmed !== (block.links?.[input] ? toDisplayExpression(noteBlocks, block.links[input]).trim() : '')) {
+            onApply(toStoredExpression(noteBlocks, trimmed));
+        }
+        onSwitchInput?.(name);
+    };
 
     // Clicking away keeps what was written, like the widgets' other edit forms.
     React.useEffect(() => {
@@ -354,10 +364,29 @@ const NoteLinkEditor = ({ block, input, noteBlocks, anchorEl, onApply, onUnlink,
             data-no-drag
         >
             <div className="admin-nle-head">
-                <span className="admin-nle-title">
-                    <LinkGlyph />
-                    {fieldName}
-                </span>
+                {inputs.length > 1 ? (
+                    <span className="admin-nle-fields" role="tablist" aria-label={t('admin.notesSection.links.fields')}>
+                        <LinkGlyph />
+                        {inputs.map(({ name, linked }) => (
+                            <button
+                                key={name}
+                                type="button"
+                                role="tab"
+                                aria-selected={name === input}
+                                className={`admin-nle-field${name === input ? ' is-active' : ''}`}
+                                onClick={() => switchTo(name)}
+                            >
+                                {t(`admin.notesSection.links.inputs.${name}`)}
+                                {linked && <span className="admin-nle-field-dot" aria-label={t('admin.notesSection.links.linked')} />}
+                            </button>
+                        ))}
+                    </span>
+                ) : (
+                    <span className="admin-nle-title">
+                        <LinkGlyph />
+                        {fieldName}
+                    </span>
+                )}
                 <code className="admin-nle-sig" title={`{${selfRef}}.${input}`}>
                     <span className="is-ref">{`{${selfRef}}`}</span>
                     <span className="is-punct">.</span>

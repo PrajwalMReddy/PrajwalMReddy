@@ -29,14 +29,19 @@ the tables below against the code.
 
 ### Using it
 
-Hover over or focus a linkable field and a small link icon appears next to it. It opens the link
-editor, where you type an expression. References `{…}`, outputs and built-in names are suggested
-as you type (↑ ↓ to choose, Enter or Tab to accept). For a status or colour, the values it accepts
-are listed under the box. The result, or the error with its place underlined, shows below.
+Every widget with linkable fields has one link button, under its colour dot; it shows when you
+hover over or focus the widget, and stays once a field is linked. It opens the link editor at the
+first linked field (or the widget's main field). When a widget has more than one linkable field
+(say a status's state and its colour), the editor's header switches between them; a dot marks
+the linked ones, and switching keeps what you wrote for the field you leave. References `{…}`,
+outputs and built-in names are suggested as you type (↑ ↓ to choose, Enter or Tab to accept).
+For a status or colour, the values it accepts are listed under the box. The result, or the error
+with its place underlined, shows below.
 
-Enter or clicking away links the field; Escape cancels. A linked field shows its value with a
-link glyph; hovering or focusing it shows the expression, and clicking the glyph reopens the
-editor and briefly outlines the widgets it reads.
+Enter or clicking away links the field (Shift+Enter starts a new line); Escape cancels. The widget's link button is its only link
+icon: a linked field shows its value as usual, with the expression on hover, and a linked colour
+dot can't be clicked to change colour.
+Opening the editor briefly outlines the widgets the link reads.
 
 ## Syntax
 

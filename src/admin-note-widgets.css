@@ -2203,19 +2203,6 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
    ========================================================================== */
 
 /* An unlinked field looks as it always did; its link icon shows on hover or focus. */
-.admin-note-block .admin-nw-linkable {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.2rem;
-    min-width: 0;
-    max-width: 100%;
-}
-
-.admin-note-block .admin-nw-field .admin-nw-linkable {
-    display: flex;
-}
-
 .admin-note-block .admin-nw-link-btn {
     display: inline-flex;
     flex: 0 0 auto;
@@ -2233,16 +2220,6 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
-.admin-note-block .admin-nw-linkable > .admin-nw-link-btn {
-    opacity: 0;
-}
-
-.admin-note-block .admin-nw-linkable:hover > .admin-nw-link-btn,
-.admin-note-block .admin-nw-linkable:focus-within > .admin-nw-link-btn,
-.admin-note-block .admin-nw-link-btn[aria-expanded='true'] {
-    opacity: 1;
-}
-
 .admin-note-block .admin-nw-link-btn:hover {
     border-color: var(--nw-line);
     color: var(--nw-accent);
@@ -2255,13 +2232,7 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     opacity: 1;
 }
 
-@media (hover: none) {
-    .admin-note-block .admin-nw-linkable > .admin-nw-link-btn {
-        opacity: 0.6;
-    }
-}
-
-/* A linked field shows its value as usual, with a small link glyph. */
+/* A linked field shows its value as usual; the expression shows on hover. */
 .admin-note-block .admin-nw-linked {
     position: relative;
     display: inline-flex;
@@ -2269,10 +2240,6 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     gap: 0.25rem;
     min-width: 0;
     max-width: 100%;
-}
-
-.admin-note-block .admin-nw-linked > .admin-nw-link-btn {
-    color: var(--nw-accent);
 }
 
 .admin-note-block .admin-nw-linked-value {
@@ -2289,8 +2256,7 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     min-height: 30px;
 }
 
-.admin-note-block .admin-nw-linked.is-error,
-.admin-note-block .admin-nw-linked.is-error > .admin-nw-link-btn {
+.admin-note-block .admin-nw-linked.is-error {
     color: var(--ui-danger);
 }
 
@@ -2340,7 +2306,7 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
 }
 
 /* The colour dot: a link icon centred under it, in the widget's right margin, on hover;
-   a linked dot carries the glyph itself. */
+   the widget's one link button sits there. */
 .admin-note-block .admin-note-block-color-wrap {
     position: absolute;
     top: 0.85rem;
@@ -2361,12 +2327,30 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     opacity: 0;
 }
 
-.admin-note-block .admin-note-block-color-wrap:hover > .admin-nw-link-btn,
-.admin-note-block .admin-note-block-color-wrap:focus-within > .admin-nw-link-btn {
+/* The widget's one link button shows on hover or focus, and stays once a field is linked. */
+.admin-note-block:hover > .admin-note-block-color-wrap > .admin-nw-link-btn,
+.admin-note-block:focus-within > .admin-note-block-color-wrap > .admin-nw-link-btn,
+.admin-note-block .admin-note-block-color-wrap > .admin-nw-link-btn[aria-expanded='true'],
+.admin-note-block .admin-note-block-color-wrap > .admin-nw-link-btn.is-on {
     opacity: 1;
 }
 
+.admin-note-block .admin-note-block-color-wrap > .admin-nw-link-btn.is-on {
+    color: var(--nw-accent);
+}
+
+@media (hover: none) {
+    .admin-note-block .admin-note-block-color-wrap > .admin-nw-link-btn {
+        opacity: 0.6;
+    }
+}
+
+/* A linked colour is a plain dot that can't be clicked; with an error it grows to show the sign. */
 .admin-note-block .admin-note-block-color.is-linked {
+    cursor: default;
+}
+
+.admin-note-block .admin-note-block-color.is-linked.is-error {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2448,8 +2432,59 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
     font-weight: 700;
 }
 
-.admin-nle-title svg {
+.admin-nle-title svg,
+.admin-nle-fields > svg {
     color: var(--ui-accent-text);
+}
+
+/* Field switcher, for a widget with more than one linkable field. */
+.admin-nle-fields {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.admin-nle-fields > svg {
+    margin-right: 0.15rem;
+}
+
+.admin-nle .admin-nle-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 0;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text-muted);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-nle .admin-nle-field:hover {
+    color: var(--ui-text-strong);
+}
+
+.admin-nle .admin-nle-field.is-active {
+    border-color: var(--ui-border-strong);
+    background: var(--ui-surface-raised);
+    color: var(--ui-text-strong);
+    font-weight: 700;
+}
+
+.admin-nle .admin-nle-field:focus-visible {
+    outline: 2px solid var(--ui-accent-text);
+    outline-offset: 1px;
+}
+
+.admin-nle-field-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ui-accent-text);
 }
 
 .admin-nle button,
@@ -2893,27 +2928,9 @@ code.admin-nle-out,
     display: none;
 }
 
-.admin-note-block .admin-nw-linked:has(> .admin-nw-link-btn[aria-expanded='true'])::after {
-    display: none;
-}
-
-/* The counter's number stays centred. Unlinked, its hover icon sits just under the number,
-   clear of the − and + buttons; linked, the glyph sits beside the value, vertically centred,
-   balanced by an equal space on the other side. */
-.admin-note-block .admin-nw-counter .admin-nw-linkable > .admin-nw-link-btn {
-    position: absolute;
-    top: calc(100% + 0.3rem);
-    left: 50%;
-    transform: translateX(-50%);
-}
-
+/* A linked counter's value stays centred. */
 .admin-note-block .admin-nw-counter .admin-nw-linked {
     gap: 0.35rem;
-}
-
-.admin-note-block .admin-nw-counter .admin-nw-linked:not(.is-error)::before {
-    flex: 0 0 18px;
-    content: '';
 }
 
 .admin-note-block .admin-nw-counter .admin-nw-linked.is-error {
@@ -2927,14 +2944,11 @@ code.admin-nle-out,
 }
 
 /* In a widget's head the glyph takes as little room from the title as it can. */
-.admin-note-block .admin-nw-head .admin-nw-linked,
-.admin-note-block .admin-nw-head .admin-nw-linkable {
+.admin-note-block .admin-nw-head .admin-nw-linked {
     gap: 0;
 }
 
-.admin-note-block .admin-nw-head .admin-nw-link-btn {
-    width: 16px;
-}
+
 
 /* Small round controls are exempt from the site's 40px phone touch height. */
 .admin-note-block .admin-nw-link-btn,

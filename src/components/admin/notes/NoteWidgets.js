@@ -607,10 +607,11 @@ export const NoteBlock = ({
         const shown = toDisplayExpression(noteBlocks, link.expression);
         return link.error ? `${linkErrorText(t, link.error)} · ${shown}` : shown;
     };
-    const openLinkEditor = (input, event) => {
-        const anchor = event.currentTarget;
+    const inputNames = Object.keys(linkableInputs);
+    const linkedNames = inputNames.filter((input) => block.links?.[input]);
+    const openLinkEditor = (input, anchor) => {
         if (block.links?.[input]) flashSources(noteBlocks, block.links[input]);
-        setLinkEditor((current) => (current?.input === input ? null : { input, anchor }));
+        setLinkEditor({ input, anchor });
     };
     const unlinkField = (input) => {
         const result = linkResults?.[input];
@@ -620,27 +621,30 @@ export const NoteBlock = ({
         set({ links: Object.keys(rest).length ? rest : undefined, ...(result && !result.error && spec ? spec.apply(result.value) : {}) });
         setLinkEditor(null);
     };
-    const linkButton = (input, link) => {
-        const label = link
-            ? t('admin.notesSection.links.editLink', { field: linkFieldName(input), expression: linkTip(link) })
-            : t('admin.notesSection.links.linkField', { field: linkFieldName(input) });
+    // One link button per widget, beside its colour dot. The editor it opens switches between
+    // the widget's linkable fields, starting at the first linked one.
+    const widgetLinkButton = () => {
+        const label = linkedNames.length
+            ? t('admin.notesSection.links.editLinks', { fields: linkedNames.map(linkFieldName).join(', ') })
+            : t('admin.notesSection.links.linkWidget');
         return (
             <button
                 type="button"
-                className={`admin-nw-link-btn${link ? ' is-on' : ''}`}
+                className={`admin-nw-link-btn${linkedNames.length ? ' is-on' : ''}`}
                 aria-label={label}
+                title={label}
                 aria-haspopup="dialog"
-                aria-expanded={linkEditor?.input === input}
+                aria-expanded={Boolean(linkEditor)}
                 onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => openLinkEditor(input, event)}
+                onClick={(event) => (linkEditor ? setLinkEditor(null) : openLinkEditor(linkedNames[0] || inputNames[0], event.currentTarget))}
                 data-no-drag
             >
                 <LinkGlyph size={11} />
             </button>
         );
     };
-    // A field that can take its value from a link: the control as usual, with a link icon on
-    // hover or focus; once linked, the computed value (or the error) with a link glyph.
+    // A linked field shows its computed value (or the error), with the expression on hover.
+    // The widget's one link button is the only link icon; editing goes through it.
     const renderLinkable = (input, control, linkedDisplay = control) => {
         const link = linkOf(input);
         if (readOnly) {
@@ -653,15 +657,7 @@ export const NoteBlock = ({
                 control
             );
         }
-        if (!linkableInputs[input]) return control;
-        if (!link) {
-            return (
-                <span className="admin-nw-linkable">
-                    {control}
-                    {linkButton(input, null)}
-                </span>
-            );
-        }
+        if (!linkableInputs[input] || !link) return control;
         return (
             <span className={`admin-nw-linked${link.error ? ' is-error' : ''}`} data-tip={linkTip(link)}>
                 {link.error ? (
@@ -672,7 +668,6 @@ export const NoteBlock = ({
                 ) : (
                     linkedDisplay
                 )}
-                {linkButton(input, link)}
             </span>
         );
     };
@@ -2263,41 +2258,39 @@ export const NoteBlock = ({
             )}
             {!readOnly && canColor && (() => {
                 const colorLink = linkOf('color');
-                if (colorLink) {
-                    const label = t('admin.notesSection.links.editLink', { field: linkFieldName('color'), expression: linkTip(colorLink) });
-                    return (
-                        <button
-                            type="button"
-                            className={`admin-note-block-color is-${widgetColor} is-linked${colorLink.error ? ' is-error' : ''}`}
-                            onPointerDown={(event) => event.stopPropagation()}
-                            onClick={(event) => openLinkEditor('color', event)}
-                            aria-label={label}
-                            aria-haspopup="dialog"
-                            aria-expanded={linkEditor?.input === 'color'}
-                            title={label}
-                        >
-                            {colorLink.error ? <WarnGlyph size={9} /> : <LinkGlyph size={8} />}
-                        </button>
-                    );
-                }
+                const colorTip = colorLink && t('admin.notesSection.links.linkedTo', { field: linkFieldName('color'), expression: linkTip(colorLink) });
                 return (
                     <span className="admin-note-block-color-wrap">
-                        <button
-                            type="button"
-                            className={`admin-note-block-color is-${widgetColor}`}
-                            onPointerDown={(event) => event.stopPropagation()}
-                            onClick={() => set({ color: nextWidgetColor === 'default' ? undefined : nextWidgetColor })}
-                            aria-label={colorLabel}
-                            title={colorLabel}
-                        />
-                        {linkButton('color', null)}
+                        {colorLink ? (
+                            <span
+                                className={`admin-note-block-color is-${widgetColor} is-linked${colorLink.error ? ' is-error' : ''}`}
+                                role="img"
+                                aria-label={colorTip}
+                                title={colorTip}
+                            >
+                                {colorLink.error ? <WarnGlyph size={9} /> : null}
+                            </span>
+                        ) : (
+                            <button
+                                type="button"
+                                className={`admin-note-block-color is-${widgetColor}`}
+                                onPointerDown={(event) => event.stopPropagation()}
+                                onClick={() => set({ color: nextWidgetColor === 'default' ? undefined : nextWidgetColor })}
+                                aria-label={colorLabel}
+                                title={colorLabel}
+                            />
+                        )}
+                        {inputNames.length > 0 && widgetLinkButton()}
                     </span>
                 );
             })()}
             {!readOnly && linkEditor && (
                 <NoteLinkEditor
+                    key={linkEditor.input}
                     block={block}
                     input={linkEditor.input}
+                    inputs={inputNames.map((name) => ({ name, linked: Boolean(block.links?.[name]) }))}
+                    onSwitchInput={(name) => openLinkEditor(name, linkEditor.anchor)}
                     anchorEl={linkEditor.anchor}
                     noteBlocks={noteBlocks}
                     t={t}
