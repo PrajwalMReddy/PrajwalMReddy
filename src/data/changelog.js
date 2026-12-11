@@ -26,7 +26,7 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
-        en: 'Notes: the add-widget menu is tidier. The eight widgets you use most across your notes come first; under them, everything else is in five named groups (Writing, Structure, Links and media, Dates and tracking, Study and play) that open and close with an arrow. An open group's widgets follow its name on the same line, so the whole menu stays a few short rows, and it remembers which groups you left open. A widget in the Most used row is left out of its group, and goes back there if it drops out.',
+        en: 'Notes: the add-widget menu is tidier. The eight widgets you use most across your notes come first; under them, everything else is in five named groups (Writing, Structure, Links and media, Dates and tracking, Study and play) that open and close with an arrow. An open group\'s widgets follow its name on the same line, so the whole menu stays a few short rows, and it remembers which groups you left open. A widget among the first eight is left out of its group, and goes back there if it drops out.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ತುಣುಕು ಸೇರಿಸುವ ಪಟ್ಟಿ ಈಗ ಅಚ್ಚುಕಟ್ಟಾಗಿದೆ. ನಿಮ್ಮ ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ಹೆಚ್ಚು ಬಳಸಿದ ೮ ತುಣುಕುಗಳು ಹೆಚ್ಚು ಬಳಸಿದವು ಸಾಲಿನಲ್ಲಿವೆ; ಉಳಿದವು ಹೆಸರಿರುವ ೫ ಗುಂಪುಗಳಲ್ಲಿವೆ (ಬರಹ, ಜೋಡಣೆ, ಕೊಂಡಿಗಳು ಮತ್ತು ಚಿತ್ರಗಳು, ದಿನಗಳು ಮತ್ತು ಮುನ್ನಡೆ, ಕಲಿಕೆ ಮತ್ತು ಆಟ). ಬಾಣದ ಗುರುತಿನಿಂದ ಅವನ್ನು ತೆರೆಯಬಹುದು, ಮುಚ್ಚಬಹುದು. ತೆರೆದ ಗುಂಪಿನ ತುಣುಕುಗಳು ಅದರ ಹೆಸರಿನ ಪಕ್ಕದಲ್ಲೇ ಅದೇ ಸಾಲಿನಲ್ಲಿ ಬರುತ್ತವೆ, ಹಾಗಾಗಿ ಇಡೀ ಪಟ್ಟಿ ಕೆಲವೇ ಚಿಕ್ಕ ಸಾಲುಗಳಲ್ಲಿ ಮುಗಿಯುತ್ತದೆ; ಯಾವುವನ್ನು ತೆರೆದಿಟ್ಟಿದ್ದೀರಿ ಎಂಬುದನ್ನು ಪಟ್ಟಿ ನೆನಪಿಟ್ಟುಕೊಳ್ಳುತ್ತದೆ. ಹೆಚ್ಚು ಬಳಸಿದವು ಸಾಲಿನಲ್ಲಿರುವ ತುಣುಕು ತನ್ನ ಗುಂಪಿನಲ್ಲಿ ಮತ್ತೆ ಕಾಣುವುದಿಲ್ಲ; ಆ ಸಾಲಿನಿಂದ ಹೊರಬಿದ್ದರೆ ಗುಂಪಿಗೆ ಮರಳುತ್ತದೆ.',
     },
     {
