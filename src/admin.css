@@ -2276,8 +2276,7 @@ body.dark-mode .admin-note-widget-palette b {
     outline-offset: 1px;
 }
 
-.admin-note-widget-core button,
-.admin-note-secondary-widgets button {
+.admin-note-widget-core button {
     min-width: 0;
     justify-content: center;
 }
@@ -2313,16 +2312,6 @@ body.dark-mode .admin-note-widget-palette b {
 .admin-note-widget-group {
     flex-direction: column;
     align-items: stretch;
-}
-
-.admin-note-secondary-widgets {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.3rem;
-    min-width: 0;
-    padding-top: 0.1rem;
-    padding-left: 5.25rem;
 }
 
 .admin-note-text-tools>span {
@@ -5538,7 +5527,6 @@ body.dark-mode .admin-markdown-spoiler.is-revealed {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .admin-note-secondary-widgets,
     .admin-note-text-tools {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
@@ -5570,14 +5558,6 @@ body.dark-mode .admin-markdown-spoiler.is-revealed {
         grid-template-columns: none !important;
     }
 
-    .admin-note-secondary-widgets {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        gap: 0.3rem !important;
-        padding-left: 0 !important;
-        padding-top: 0.3rem !important;
-        grid-template-columns: none !important;
-    }
 
     .admin-note-text-tools {
         display: flex !important;

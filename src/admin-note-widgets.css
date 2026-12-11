@@ -1462,8 +1462,13 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
     margin-right: 0.35rem;
 }
 
-.admin-note-widget-palette .admin-note-secondary-widgets {
-    padding-left: calc(var(--note-toolbar-label) + 0.65rem);
+/* The widget list wraps over several lines; keep the label and the toggle on its first line. */
+.admin-note-widget-palette .admin-note-widget-top-row {
+    align-items: flex-start;
+}
+
+.admin-note-widget-palette .admin-note-widget-top-row > span {
+    line-height: 28px;
 }
 
 /* Text inside buttons is button text, not a section label. */
@@ -1477,7 +1482,6 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-on {
 }
 
 .admin-note-widget-palette .admin-note-widget-core button,
-.admin-note-widget-palette .admin-note-secondary-widgets button,
 .admin-note-widget-palette .admin-note-text-tools button,
 .admin-note-widget-palette .admin-note-options-tools .admin-note-history-btn {
     min-height: 28px;
@@ -1516,10 +1520,6 @@ body.dark-mode .admin-note-widget-palette .admin-note-text-tools button.is-activ
 }
 
 @media (max-width: 768px) {
-    .admin-note-widget-palette .admin-note-secondary-widgets {
-        padding-left: 0;
-    }
-
     .admin-note-widget-palette .admin-note-widget-top-row > span,
     .admin-note-widget-palette .admin-note-text-tools > span {
         flex-basis: 100%;

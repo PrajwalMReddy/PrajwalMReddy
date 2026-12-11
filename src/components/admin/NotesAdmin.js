@@ -601,34 +601,34 @@ const NotesAdmin = () => {
         }
     }, [expandedFolders]);
 
+    // One list, grouped by purpose: writing, structure, links and media, dates and tracking,
+    // then study and play.
     const widgetOrder = [
         'text',
         'heading',
-        'date',
-        'link',
-        'callout',
         'list',
         'todo',
-        'divider',
-        'table',
+        'quote',
+        'callout',
         'code',
+        'equation',
+        'table',
+        'divider',
+        'link',
         'note_link',
         'image',
-        'quote',
-        'habit',
+        'chart',
+        'date',
+        'countdown',
+        'timeline',
         'status',
         'progress',
         'counter',
-        'countdown',
-        'timeline',
-        'flashcards',
-        'chart',
-        'equation',
-        'picker',
         'rating',
+        'habit',
+        'flashcards',
+        'picker',
     ];
-    const primaryWidgetTypes = widgetOrder.slice(0, 10);
-    const secondaryWidgetTypes = widgetOrder.slice(primaryWidgetTypes.length);
     const activeBacklinks = useMemo(
         () => getBacklinks(selectedId, notes),
         [selectedId, notes]
@@ -2556,7 +2556,7 @@ const NotesAdmin = () => {
                                             <div className="admin-note-widget-top-row">
                                                 <span>{t('admin.notesSection.widgets')}</span>
                                                 <div className="admin-note-widget-core">
-                                                    {primaryWidgetTypes.map((blockType) => (
+                                                    {widgetOrder.map((blockType) => (
                                                         <button
                                                             type="button"
                                                             key={blockType}
@@ -2590,13 +2590,13 @@ const NotesAdmin = () => {
                                                     aria-expanded={showMoreWidgets}
                                                     aria-label={
                                                         showMoreWidgets
-                                                            ? t('admin.notesSection.hideMoreWidgets')
-                                                            : t('admin.notesSection.showMoreWidgets')
+                                                            ? t('admin.notesSection.hideTextStyling')
+                                                            : t('admin.notesSection.showTextStyling')
                                                     }
                                                     title={
                                                         showMoreWidgets
-                                                            ? t('admin.notesSection.hideMoreWidgets')
-                                                            : t('admin.notesSection.showMoreWidgets')
+                                                            ? t('admin.notesSection.hideTextStyling')
+                                                            : t('admin.notesSection.showTextStyling')
                                                     }
                                                 >
                                                     <span aria-hidden="true">
@@ -2604,28 +2604,6 @@ const NotesAdmin = () => {
                                                     </span>
                                                 </button>
                                             </div>
-                                            {showMoreWidgets && (
-                                                <div className="admin-note-secondary-widgets">
-                                                    {secondaryWidgetTypes.map((blockType) => (
-                                                        <button
-                                                            type="button"
-                                                            key={blockType}
-                                                            onClick={() => addBlock(blockType)}
-                                                        >
-                                                            <b>
-                                                                {blockType === 'habit' ? (
-                                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-1px' }}>
-                                                                        <polyline points="20 6 9 17 4 12" />
-                                                                    </svg>
-                                                                ) : (
-                                                                    BLOCK_TYPES[blockType]?.icon
-                                                                )}
-                                                            </b>
-                                                            {t(`admin.notesSection.blockTypes.${blockType}`)}
-                                                        </button>
-                                                    ))}
-                                                </div>
-                                            )}
                                         </div>
                                         {showMoreWidgets && (
                                             <>
