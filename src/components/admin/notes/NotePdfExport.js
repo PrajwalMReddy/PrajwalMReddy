@@ -102,6 +102,38 @@ const findSafeBreaks = (root) => {
         .sort((a, b) => a - b);
 };
 
+// Heights where a page may end inside a tall widget: between lines of text, never through a
+// line, picture, chart or equation. Used when ending the page between widgets would leave
+// much of it blank.
+const UNSPLITTABLE = 'img, svg, canvas, hr, input, select, textarea, .katex, .admin-nw-countdown, .admin-nw-progress, .admin-nw-flashcard, .admin-nw-habit, .admin-nw-stars';
+const findSoftBreaks = (root) => {
+    const top = root.getBoundingClientRect().top;
+    const spans = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent.trim() || node.parentElement?.closest(UNSPLITTABLE)) continue;
+        range.selectNodeContents(node);
+        Array.from(range.getClientRects()).forEach((r) => {
+            if (r.height > 0) spans.push([r.top - top, r.bottom - top]);
+        });
+    }
+    root.querySelectorAll(UNSPLITTABLE).forEach((el) => {
+        if (el.parentElement?.closest(UNSPLITTABLE)) return;
+        const r = el.getBoundingClientRect();
+        if (r.height > 0) spans.push([r.top - top, r.bottom - top]);
+    });
+    // End the page just below a line, halfway into the space before the next one
+    const ends = spans.map(([, b]) => b);
+    return ends
+        .map((b) => {
+            const next = spans.filter(([a]) => a >= b).reduce((min, [a]) => Math.min(min, a), b + 4);
+            return (b + next) / 2;
+        })
+        .filter((y) => spans.every(([a, b]) => !(a < y - 0.5 && y + 0.5 < b)))
+        .sort((a, b) => a - b);
+};
+
 /**
  * Lays a note out like the dashboard's pinned note (read-only, empty widgets left out),
  * off screen, then turns it into an A4 PDF and downloads it. Calls onDone(error?) when finished.
@@ -149,6 +181,7 @@ const NotePdfExport = ({ note, notes, onDone }) => {
             if (cancelled) return;
 
             const breaks = findSafeBreaks(root);
+            const softBreaks = findSoftBreaks(root);
             const canvas = await html2canvas(root, {
                 scale: RENDER_SCALE,
                 backgroundColor: '#ffffff',
@@ -179,10 +212,15 @@ const NotePdfExport = ({ note, notes, onDone }) => {
                 const limit = start + pagePx;
                 let end = Math.min(limit, canvas.height);
                 if (limit < canvas.height) {
-                    const safe = breaks
-                        .map((y) => Math.round(y * pxPerCss))
-                        .filter((y) => y > start + pagePx * 0.3 && y <= limit);
-                    if (safe.length) end = safe[safe.length - 1];
+                    const lastFit = (list, minShare) => {
+                        const fits = list
+                            .map((y) => Math.round(y * pxPerCss))
+                            .filter((y) => y > start + pagePx * minShare && y <= limit);
+                        return fits.length ? fits[fits.length - 1] : null;
+                    };
+                    // Prefer ending the page between widgets, as long as the page stays mostly
+                    // full; otherwise split a tall widget between two lines of text.
+                    end = lastFit(breaks, 0.8) ?? lastFit(softBreaks, 0.3) ?? lastFit(breaks, 0.3) ?? end;
                 }
                 const height = end - start;
                 slice.height = height;

@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-11
     {
         date: '2026-12-11',
+        area: 'notes',
+        en: 'Notes: downloaded PDFs no longer leave most of a page blank before a tall widget. A page still ends between widgets when that keeps it mostly full; otherwise a long widget carries on to the next page, split between two lines of text and never through a line, picture or chart.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಇಳಿಸಿಕೊಂಡ ಪಿಡಿಎಫ್‌ಗಳಲ್ಲಿ ಎತ್ತರದ ತುಣುಕಿನ ಮೊದಲು ಪುಟದ ಹೆಚ್ಚಿನ ಬಾಗ ಇನ್ನು ಖಾಲಿ ಉಳಿಯುವುದಿಲ್ಲ. ಪುಟ ಹೆಚ್ಚುಕಡಿಮೆ ತುಂಬಿದ್ದರೆ ಅದು ತುಣುಕುಗಳ ನಡುವೆಯೇ ಮುಗಿಯುತ್ತದೆ; ಇಲ್ಲದಿದ್ದರೆ ಉದ್ದದ ತುಣುಕು ಮುಂದಿನ ಪುಟಕ್ಕೆ ಮುಂದುವರಿಯುತ್ತದೆ, ಎರಡು ಸಾಲುಗಳ ನಡುವೆ ಒಡೆದು; ಯಾವುದೇ ಸಾಲು, ಚಿತ್ರ ಅಥವಾ ನಕ್ಶೆಯ ಮದ್ಯದಲ್ಲಿ ಅಲ್ಲ.',
+    },
+    {
+        date: '2026-12-11',
         area: 'dashboard',
         en: 'Dashboard: the first story in Recent News now sits as close under the card header as the content of every other card, instead of leaving an extra gap.',
         kn: 'ಹಲಗೆ: ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳ ಮೊದಲ ಸುದ್ದಿ ಈಗ ಹಲಗೆಯ ಉಳಿದ ಬಾಗಗಳಂತೆಯೇ ತಲೆಬರಹದ ಕೆಳಗೆ ಕೂರುತ್ತದೆ; ಹೆಚ್ಚಿನ ಖಾಲಿ ಜಾಗ ಇಲ್ಲ.',
