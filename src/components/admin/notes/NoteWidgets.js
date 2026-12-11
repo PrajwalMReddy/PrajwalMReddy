@@ -22,6 +22,8 @@ import {
     stripHtml,
 } from './noteUtils';
 import { MapWidget, SketchWidget, VoiceMemoWidget, WorldClockWidget } from './NoteMediaWidgets';
+import NoteLinkEditor, { LinkGlyph, WarnGlyph, flashSources, linkErrorText } from './NoteLinkEditor';
+import { getInputSpec, listInputs, resolveNoteLinks, toDisplayExpression } from './noteLinks';
 
 export const CalloutIcon = ({ type = 'info', size = 15, className = '' }) => {
     switch (type) {
@@ -380,8 +382,10 @@ const getHostLabel = (url) => {
 
 // Lays a note's widgets out for a read-only view (the pinned note on the dashboard, the PDF):
 // empty widgets are left out and the grid rows they leave empty are closed up. The note is not changed.
-export const layoutReadOnlyBlocks = (sourceBlocks) => {
-    const placed = (sourceBlocks || [])
+export const layoutReadOnlyBlocks = (sourceBlocks, { now = Date.now() } = {}) => {
+    // Linked fields show their computed values; a broken link shows its error instead.
+    const { blocks: linkedBlocks, results: linkResults } = resolveNoteLinks(sourceBlocks || [], { now });
+    const placed = linkedBlocks
         .map((b, index) => ({
             ...b,
             position: b.position || { col: (index % 3) * 4 + 1, row: Math.floor(index / 3) * 6 + 1 },
@@ -397,7 +401,7 @@ export const layoutReadOnlyBlocks = (sourceBlocks) => {
     });
     const rowMap = new Map([...usedRows].sort((a, b) => a - b).map((r, idx) => [r, idx + 1]));
     const blocks = placed.map((b) => ({ ...b, position: { ...b.position, row: rowMap.get(b.position.row || 1) || 1 } }));
-    return { blocks, lowestRow: Math.max(1, usedRows.size) };
+    return { blocks, lowestRow: Math.max(1, usedRows.size), linkResults };
 };
 
 const TIMELINE_STATUS_CYCLE = { pending: 'in-progress', 'in-progress': 'completed', completed: 'pending' };
@@ -508,6 +512,9 @@ export const NoteBlock = ({
     setActiveTextBlockId,
     saveTextSelection,
     readOnly = false,
+    // Linked fields: this widget's link results, and the note's (stored) widgets to pick from.
+    linkResults = null,
+    noteBlocks = [],
 }) => {
     const { t, formatNumber, formatDate, formatTime, language } = useContent();
     const localTimerRef = React.useRef(null);
@@ -589,6 +596,87 @@ export const NoteBlock = ({
     );
 
     const emptyHint = (text) => <div className="admin-nw-empty">{text}</div>;
+
+    /* ---------- linked fields ---------- */
+
+    const [linkEditor, setLinkEditor] = React.useState(null); // { input, anchor }
+    const linkableInputs = listInputs(block);
+    const linkOf = (input) => (block.links?.[input] ? linkResults?.[input] || { expression: block.links[input] } : null);
+    const linkFieldName = (input) => t(`admin.notesSection.links.inputs.${input}`);
+    const linkTip = (link) => {
+        const shown = toDisplayExpression(noteBlocks, link.expression);
+        return link.error ? `${linkErrorText(t, link.error)} · ${shown}` : shown;
+    };
+    const openLinkEditor = (input, event) => {
+        const anchor = event.currentTarget;
+        if (block.links?.[input]) flashSources(noteBlocks, block.links[input]);
+        setLinkEditor((current) => (current?.input === input ? null : { input, anchor }));
+    };
+    const unlinkField = (input) => {
+        const result = linkResults?.[input];
+        const { [input]: removed, ...rest } = block.links || {};
+        const spec = getInputSpec(block, input);
+        // The field keeps the last value the link gave it.
+        set({ links: Object.keys(rest).length ? rest : undefined, ...(result && !result.error && spec ? spec.apply(result.value) : {}) });
+        setLinkEditor(null);
+    };
+    const linkButton = (input, link) => {
+        const label = link
+            ? t('admin.notesSection.links.editLink', { field: linkFieldName(input), expression: linkTip(link) })
+            : t('admin.notesSection.links.linkField', { field: linkFieldName(input) });
+        return (
+            <button
+                type="button"
+                className={`admin-nw-link-btn${link ? ' is-on' : ''}`}
+                aria-label={label}
+                aria-haspopup="dialog"
+                aria-expanded={linkEditor?.input === input}
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => openLinkEditor(input, event)}
+                data-no-drag
+            >
+                <LinkGlyph size={11} />
+            </button>
+        );
+    };
+    // A field that can take its value from a link: the control as usual, with a link icon on
+    // hover or focus; once linked, the computed value (or the error) with a link glyph.
+    const renderLinkable = (input, control, linkedDisplay = control) => {
+        const link = linkOf(input);
+        if (readOnly) {
+            return link?.error ? (
+                <span className="admin-nw-linked is-error">
+                    <WarnGlyph />
+                    <span>{linkErrorText(t, link.error)}</span>
+                </span>
+            ) : (
+                control
+            );
+        }
+        if (!linkableInputs[input]) return control;
+        if (!link) {
+            return (
+                <span className="admin-nw-linkable">
+                    {control}
+                    {linkButton(input, null)}
+                </span>
+            );
+        }
+        return (
+            <span className={`admin-nw-linked${link.error ? ' is-error' : ''}`} data-tip={linkTip(link)}>
+                {link.error ? (
+                    <>
+                        <WarnGlyph />
+                        <span className="admin-nw-linked-error">{linkErrorText(t, link.error)}</span>
+                    </>
+                ) : (
+                    linkedDisplay
+                )}
+                {linkButton(input, link)}
+            </span>
+        );
+    };
+    const isLinked = (input) => Boolean(block.links?.[input]);
 
     // A field that takes the toolbar's formatting. Its editor id is "<block id>::<field>", and
     // data-rich-kind tells the toolbar which tools apply: inline (bold, italic, underline,
@@ -686,15 +774,18 @@ export const NoteBlock = ({
             title: renderTitle(blockPlaceholder),
             body: (
                 <div className="admin-nw-counter" aria-label={t('admin.ui.noteWidgets.counterControls')}>
-                    {!readOnly &&
+                    {!readOnly && !isLinked('value') &&
                         iconButton(t('admin.ui.noteWidgets.decreaseCounter'), '−', () =>
                             set({ counterValue: (block.counterValue || 0) - (block.counterStep || 1) }),
                             { className: 'is-round' }
                         )}
-                    <div className="admin-nw-counter-value" aria-live="polite">
-                        {formatNumber(block.counterValue ?? 0)}
-                    </div>
-                    {!readOnly &&
+                    {renderLinkable(
+                        'value',
+                        <div className="admin-nw-counter-value" aria-live="polite">
+                            {formatNumber(block.counterValue ?? 0)}
+                        </div>
+                    )}
+                    {!readOnly && !isLinked('value') &&
                         iconButton(t('admin.ui.noteWidgets.increaseCounter'), '+', () =>
                             set({ counterValue: (block.counterValue || 0) + (block.counterStep || 1) }),
                             { className: 'is-round' }
@@ -702,7 +793,7 @@ export const NoteBlock = ({
                 </div>
             ),
             bodyClassName: 'is-centered',
-            footer: readOnly ? null : (
+            footer: readOnly || isLinked('value') ? null : (
                 <>
                     <label className="admin-nw-inline-field">
                         <span>{t('admin.notesSection.widgetsDetail.stepSize')}</span>
@@ -818,21 +909,25 @@ export const NoteBlock = ({
         const value = Math.max(0, Math.min(100, Number(block.value) || 0));
         return renderShell({
             title: renderTitle(blockPlaceholder),
-            actions: readOnly ? (
+            actions: renderLinkable(
+                'percent',
+                readOnly ? (
+                    <span className="admin-nw-meta is-strong">{formatNumber(value)}%</span>
+                ) : (
+                    <label className="admin-nw-inline-field">
+                        <input
+                            className="admin-nw-input is-number"
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={block.value ?? 0}
+                            aria-label={t('admin.ui.noteWidgets.progressPercentage')}
+                            onChange={(event) => set({ value: Math.max(0, Math.min(100, Number(event.target.value) || 0)) })}
+                        />
+                        <span>%</span>
+                    </label>
+                ),
                 <span className="admin-nw-meta is-strong">{formatNumber(value)}%</span>
-            ) : (
-                <label className="admin-nw-inline-field">
-                    <input
-                        className="admin-nw-input is-number"
-                        type="number"
-                        min="0"
-                        max="100"
-                        value={block.value ?? 0}
-                        aria-label={t('admin.ui.noteWidgets.progressPercentage')}
-                        onChange={(event) => set({ value: Math.max(0, Math.min(100, Number(event.target.value) || 0)) })}
-                    />
-                    <span>%</span>
-                </label>
             ),
             body: (
                 <div
@@ -1169,14 +1264,15 @@ export const NoteBlock = ({
         });
     };
 
-    const renderStatus = () =>
-        renderShell({
+    const renderStatus = () => {
+        const pill = (
+            <span className={`admin-nw-pill is-${statusKey}`}>
+                {t(`admin.notesSection.widgetsDetail.${STATUS_LABEL_KEYS[statusKey]}`)}
+            </span>
+        );
+        return renderShell({
             title: renderTitle(blockPlaceholder),
-            actions: readOnly ? (
-                <span className={`admin-nw-pill is-${statusKey}`}>
-                    {t(`admin.notesSection.widgetsDetail.${STATUS_LABEL_KEYS[statusKey]}`)}
-                </span>
-            ) : (
+            actions: renderLinkable('state', readOnly ? pill : (
                 <select
                     className={`admin-nw-pill is-${statusKey}`}
                     value={block.status || 'In progress'}
@@ -1188,9 +1284,10 @@ export const NoteBlock = ({
                     <option value="Blocked">{t('admin.notesSection.widgetsDetail.blocked')}</option>
                     <option value="Done">{t('admin.notesSection.widgetsDetail.done')}</option>
                 </select>
-            ),
+            ), pill),
             className: 'is-single-row',
         });
+    };
 
     const renderCountdown = () => {
         const parts = getCountdownParts(block.dateTime);
@@ -1394,9 +1491,8 @@ export const NoteBlock = ({
 
     const renderChartWidget = () => {
         const hasValues = parseChartValues(block).length > 0;
-        const chartField = (field, captionKey, ariaKey, placeholder) => (
-            <label className="admin-nw-field">
-                <span>{t(captionKey)}</span>
+        const chartField = (field, captionKey, ariaKey, placeholder) => {
+            const control = (
                 <input
                     className="admin-nw-input"
                     value={block[field] ?? ''}
@@ -1404,8 +1500,16 @@ export const NoteBlock = ({
                     aria-label={t(ariaKey)}
                     onChange={(event) => set({ [field]: event.target.value })}
                 />
-            </label>
-        );
+            );
+            return (
+                <label className="admin-nw-field">
+                    <span>{t(captionKey)}</span>
+                    {field === 'chartValues'
+                        ? renderLinkable('values', control, <span className="admin-nw-linked-value">{block.chartValues}</span>)
+                        : control}
+                </label>
+            );
+        };
         return renderShell({
             title: renderTitle(blockPlaceholder),
             actions: readOnly ? null : (
@@ -2139,14 +2243,50 @@ export const NoteBlock = ({
                     ×
                 </button>
             )}
-            {!readOnly && canColor && (
-                <button
-                    type="button"
-                    className={`admin-note-block-color is-${widgetColor}`}
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={() => set({ color: nextWidgetColor === 'default' ? undefined : nextWidgetColor })}
-                    aria-label={colorLabel}
-                    title={colorLabel}
+            {!readOnly && canColor && (() => {
+                const colorLink = linkOf('color');
+                if (colorLink) {
+                    const label = t('admin.notesSection.links.editLink', { field: linkFieldName('color'), expression: linkTip(colorLink) });
+                    return (
+                        <button
+                            type="button"
+                            className={`admin-note-block-color is-${widgetColor} is-linked${colorLink.error ? ' is-error' : ''}`}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={(event) => openLinkEditor('color', event)}
+                            aria-label={label}
+                            aria-haspopup="dialog"
+                            aria-expanded={linkEditor?.input === 'color'}
+                            title={label}
+                        >
+                            {colorLink.error ? <WarnGlyph size={9} /> : <LinkGlyph size={8} />}
+                        </button>
+                    );
+                }
+                return (
+                    <span className="admin-note-block-color-wrap">
+                        <button
+                            type="button"
+                            className={`admin-note-block-color is-${widgetColor}`}
+                            onPointerDown={(event) => event.stopPropagation()}
+                            onClick={() => set({ color: nextWidgetColor === 'default' ? undefined : nextWidgetColor })}
+                            aria-label={colorLabel}
+                            title={colorLabel}
+                        />
+                        {linkButton('color', null)}
+                    </span>
+                );
+            })()}
+            {!readOnly && linkEditor && (
+                <NoteLinkEditor
+                    block={block}
+                    input={linkEditor.input}
+                    anchorEl={linkEditor.anchor}
+                    noteBlocks={noteBlocks}
+                    t={t}
+                    formatNumber={formatNumber}
+                    onApply={(stored) => set({ links: { ...(block.links || {}), [linkEditor.input]: stored } })}
+                    onUnlink={() => unlinkField(linkEditor.input)}
+                    onClose={() => setLinkEditor(null)}
                 />
             )}
             {!readOnly && block.type !== 'divider' && (

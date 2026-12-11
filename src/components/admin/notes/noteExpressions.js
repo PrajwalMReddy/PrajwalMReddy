@@ -1,0 +1,731 @@
+/**
+ * The small expression language behind linked widget fields. Reference: doc/expressions.md.
+ *
+ * Pure and self-contained: a hand-written tokenizer, parser and interpreter. Nothing here uses
+ * eval or new Function, nothing writes anywhere, and every expression terminates: there is no
+ * recursion or named functions in the language, and a step limit and a nesting limit guard the
+ * interpreter anyway.
+ *
+ * Values are plain JavaScript: number, string (text), boolean, array (list), and function values
+ * ({ kind: 'fn' }) for lambdas and built-ins. An error is a value too ({ kind: 'error', code,
+ * start, end, ... }) and travels up to the field that owns the expression.
+ */
+
+export const STEP_LIMIT = 10000;
+export const DEPTH_LIMIT = 100;
+
+/* ---------- errors ---------- */
+
+export const ERROR_CODES = [
+    'syntax',
+    'unknownName',
+    'unknownOutput',
+    'sourceMissing',
+    'circular',
+    'typeMismatch',
+    'invalidValue',
+    'noValue',
+    'divideByZero',
+    'wrongArgs',
+    'stepLimit',
+];
+
+export const makeError = (code, node, extra = {}) => ({
+    kind: 'error',
+    code,
+    start: node?.start ?? 0,
+    end: node?.end ?? 0,
+    ...extra,
+});
+
+export const isError = (value) => Boolean(value && typeof value === 'object' && value.kind === 'error');
+const isFn = (value) => Boolean(value && typeof value === 'object' && value.kind === 'fn');
+
+export const typeOf = (value) => {
+    if (typeof value === 'number') return 'number';
+    if (typeof value === 'string') return 'text';
+    if (typeof value === 'boolean') return 'boolean';
+    if (Array.isArray(value)) return 'list';
+    if (isFn(value)) return 'function';
+    return 'none';
+};
+
+class ExprError extends Error {
+    constructor(error) {
+        super(error.code);
+        this.error = error;
+    }
+}
+const fail = (code, node, extra) => {
+    throw new ExprError(makeError(code, node, extra));
+};
+
+/* ---------- tokenizer ---------- */
+
+const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'in', 'and', 'or', 'not', 'true', 'false']);
+const SYMBOLS = [
+    ['=>', '=>'],
+    ['>=', '>='],
+    ['<=', '<='],
+    ['!=', '!='],
+    ['==', '='],
+    ['≠', '!='],
+    ['≥', '>='],
+    ['≤', '<='],
+    ['×', '*'],
+    ['÷', '/'],
+    ['−', '-'],
+    ['+', '+'],
+    ['-', '-'],
+    ['*', '*'],
+    ['/', '/'],
+    ['=', '='],
+    ['<', '<'],
+    ['>', '>'],
+    ['(', '('],
+    [')', ')'],
+    ['[', '['],
+    [']', ']'],
+    [',', ','],
+    ['.', '.'],
+];
+
+export const tokenize = (source) => {
+    const text = String(source ?? '');
+    const tokens = [];
+    let i = 0;
+    while (i < text.length) {
+        const ch = text[i];
+        if (/\s/.test(ch)) {
+            i += 1;
+            continue;
+        }
+        const start = i;
+        if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(text[i + 1] || ''))) {
+            let j = i;
+            while (j < text.length && /[0-9]/.test(text[j])) j += 1;
+            if (text[j] === '.' && /[0-9]/.test(text[j + 1] || '')) {
+                j += 1;
+                while (j < text.length && /[0-9]/.test(text[j])) j += 1;
+            }
+            tokens.push({ type: 'number', value: Number(text.slice(i, j)), start, end: j });
+            i = j;
+            continue;
+        }
+        if (ch === '"' || ch === '“' || ch === '”') {
+            let j = i + 1;
+            let value = '';
+            while (j < text.length && text[j] !== '"' && text[j] !== '”' && text[j] !== '“') {
+                if (text[j] === '\\' && j + 1 < text.length) {
+                    value += text[j + 1];
+                    j += 2;
+                } else {
+                    value += text[j];
+                    j += 1;
+                }
+            }
+            if (j >= text.length) fail('syntax', { start, end: text.length }, { detail: 'unclosedText' });
+            tokens.push({ type: 'string', value, start, end: j + 1 });
+            i = j + 1;
+            continue;
+        }
+        if (ch === '{') {
+            const close = text.indexOf('}', i + 1);
+            if (close === -1) fail('syntax', { start, end: text.length }, { detail: 'unclosedReference' });
+            tokens.push({ type: 'ref', value: text.slice(i + 1, close).trim(), start, end: close + 1 });
+            i = close + 1;
+            continue;
+        }
+        if (/[A-Za-z_]/.test(ch)) {
+            let j = i;
+            while (j < text.length && /[A-Za-z0-9_]/.test(text[j])) j += 1;
+            const word = text.slice(i, j);
+            tokens.push({ type: KEYWORDS.has(word) ? word : 'name', value: word, start, end: j });
+            i = j;
+            continue;
+        }
+        const symbol = SYMBOLS.find(([written]) => text.startsWith(written, i));
+        if (symbol) {
+            tokens.push({ type: symbol[1], value: symbol[0], start, end: i + symbol[0].length });
+            i += symbol[0].length;
+            continue;
+        }
+        fail('syntax', { start, end: start + 1 }, { detail: 'unexpectedCharacter', text: ch });
+    }
+    tokens.push({ type: 'eof', start: text.length, end: text.length });
+    return tokens;
+};
+
+/* ---------- parser ---------- */
+// Precedence, loosest first: lambda / if / let  <  or  <  and  <  not  <  comparison
+// <  + -  <  * /  <  unary -  <  call, .output  <  literals, names, ( ), [ ].
+
+export const parse = (source) => {
+    const tokens = tokenize(source);
+    let pos = 0;
+    let depth = 0;
+    const peek = (offset = 0) => tokens[Math.min(pos + offset, tokens.length - 1)];
+    const next = () => tokens[pos++];
+    const expect = (type) => {
+        const token = peek();
+        if (token.type !== type) fail('syntax', token, { detail: 'expected', expected: type, found: token.type });
+        return next();
+    };
+    const guard = (token) => {
+        depth += 1;
+        if (depth > DEPTH_LIMIT) fail('stepLimit', token);
+    };
+
+    // `x =>` or `(a, b) =>` ahead?
+    const lambdaAhead = () => {
+        if (peek().type === 'name' && peek(1).type === '=>') return true;
+        if (peek().type !== '(') return false;
+        let k = 1;
+        if (peek(k).type === ')') return peek(k + 1).type === '=>';
+        for (;;) {
+            if (peek(k).type !== 'name') return false;
+            k += 1;
+            if (peek(k).type === ')') return peek(k + 1).type === '=>';
+            if (peek(k).type !== ',') return false;
+            k += 1;
+        }
+    };
+
+    const parseExpression = () => {
+        const token = peek();
+        guard(token);
+        let node;
+        if (lambdaAhead()) node = parseLambda();
+        else if (token.type === 'let') node = parseLet();
+        else if (token.type === 'if' && !(peek(1).type === '(' && isIfCall())) node = parseIfThen();
+        else node = parseOr();
+        depth -= 1;
+        return node;
+    };
+
+    // `if(c, a, b)` is the call form; `if (c) then a else b` is the keyword form.
+    const isIfCall = () => {
+        let k = 1;
+        let level = 0;
+        for (; peek(k).type !== 'eof'; k += 1) {
+            const type = peek(k).type;
+            if (type === '(' || type === '[') level += 1;
+            else if (type === ')' || type === ']') {
+                level -= 1;
+                if (level === 0) break;
+            } else if (type === ',' && level === 1) return true;
+        }
+        return peek(k + 1).type !== 'then';
+    };
+
+    const parseLambda = () => {
+        const start = peek().start;
+        const params = [];
+        if (peek().type === 'name') params.push(next().value);
+        else {
+            expect('(');
+            while (peek().type !== ')') {
+                params.push(expect('name').value);
+                if (peek().type === ',') next();
+            }
+            expect(')');
+        }
+        expect('=>');
+        const body = parseExpression();
+        return { type: 'lambda', params, body, start, end: body.end };
+    };
+
+    const parseLet = () => {
+        const start = next().start;
+        const bindings = [];
+        do {
+            if (bindings.length) next();
+            const name = expect('name');
+            expect('=');
+            bindings.push({ name: name.value, value: parseExpression(), start: name.start, end: name.end });
+        } while (peek().type === ',');
+        expect('in');
+        const body = parseExpression();
+        return { type: 'let', bindings, body, start, end: body.end };
+    };
+
+    const parseIfThen = () => {
+        const start = next().start;
+        const test = parseExpression();
+        expect('then');
+        const then = parseExpression();
+        expect('else');
+        const otherwise = parseExpression();
+        return { type: 'if', test, then, otherwise, start, end: otherwise.end };
+    };
+
+    const binary = (parseSide, ops) => () => {
+        let left = parseSide();
+        while (ops.includes(peek().type)) {
+            const op = next();
+            const right = parseSide();
+            left = { type: 'binary', op: op.type, left, right, start: left.start, end: right.end, opStart: op.start, opEnd: op.end };
+        }
+        return left;
+    };
+
+    const parseNot = () => {
+        if (peek().type === 'not') {
+            const op = next();
+            const operand = parseNot();
+            return { type: 'unary', op: 'not', operand, start: op.start, end: operand.end };
+        }
+        return parseComparison();
+    };
+
+    const parseComparison = () => {
+        const left = parseAdditive();
+        if (['=', '!=', '<', '<=', '>', '>='].includes(peek().type)) {
+            const op = next();
+            const right = parseAdditive();
+            return { type: 'binary', op: op.type, left, right, start: left.start, end: right.end, opStart: op.start, opEnd: op.end };
+        }
+        return left;
+    };
+
+    const parseUnary = () => {
+        if (peek().type === '-') {
+            const op = next();
+            const operand = parseUnary();
+            return { type: 'unary', op: '-', operand, start: op.start, end: operand.end };
+        }
+        return parsePostfix();
+    };
+
+    const parseMultiplicative = binary(parseUnary, ['*', '/']);
+    const parseAdditive = binary(parseMultiplicative, ['+', '-']);
+    const parseAnd = binary(parseNot, ['and']);
+    const parseOr = binary(parseAnd, ['or']);
+
+    const parseArgs = () => {
+        expect('(');
+        const args = [];
+        while (peek().type !== ')') {
+            args.push(parseExpression());
+            if (peek().type === ',') next();
+            else if (peek().type !== ')') fail('syntax', peek(), { detail: 'expected', expected: ')', found: peek().type });
+        }
+        const close = expect(')');
+        return { args, end: close.end };
+    };
+
+    const parsePostfix = () => {
+        let node = parsePrimary();
+        while (peek().type === '(') {
+            const { args, end } = parseArgs();
+            node = { type: 'call', callee: node, args, start: node.start, end };
+        }
+        return node;
+    };
+
+    const parsePrimary = () => {
+        const token = peek();
+        switch (token.type) {
+            case 'number':
+                next();
+                return { type: 'literal', value: token.value, start: token.start, end: token.end };
+            case 'string':
+                next();
+                return { type: 'literal', value: token.value, start: token.start, end: token.end };
+            case 'true':
+            case 'false':
+                next();
+                return { type: 'literal', value: token.type === 'true', start: token.start, end: token.end };
+            case 'name':
+                next();
+                return { type: 'name', name: token.value, start: token.start, end: token.end };
+            case 'if': {
+                next();
+                const { args, end } = parseArgs();
+                if (args.length !== 3) fail('wrongArgs', { start: token.start, end }, { name: 'if', expected: 3, found: args.length });
+                return { type: 'if', test: args[0], then: args[1], otherwise: args[2], start: token.start, end };
+            }
+            case 'ref': {
+                next();
+                expect('.');
+                const output = peek();
+                if (output.type !== 'name' && output.type !== 'string' && !KEYWORDS.has(output.type)) {
+                    fail('syntax', output, { detail: 'expected', expected: 'output', found: output.type });
+                }
+                next();
+                return {
+                    type: 'ref',
+                    source: token.value,
+                    output: String(output.value),
+                    start: token.start,
+                    end: output.end,
+                    sourceEnd: token.end,
+                };
+            }
+            case '(': {
+                next();
+                const inner = parseExpression();
+                const close = expect(')');
+                return { ...inner, start: token.start, end: close.end, grouped: true };
+            }
+            case '[': {
+                next();
+                const items = [];
+                while (peek().type !== ']') {
+                    items.push(parseExpression());
+                    if (peek().type === ',') next();
+                    else if (peek().type !== ']') fail('syntax', peek(), { detail: 'expected', expected: ']', found: peek().type });
+                }
+                const close = expect(']');
+                return { type: 'list', items, start: token.start, end: close.end };
+            }
+            default:
+                return fail('syntax', token, { detail: token.type === 'eof' ? 'unexpectedEnd' : 'unexpected', found: token.type });
+        }
+    };
+
+    const root = parseExpression();
+    if (peek().type !== 'eof') fail('syntax', peek(), { detail: 'unexpected', found: peek().type });
+    return root;
+};
+
+/* ---------- built-ins ---------- */
+// The whole standard library. Each entry documents itself; doc/expressions.md lists the same
+// signatures and examples, and scripts/test-expressions.mjs checks them against each other.
+
+const want = (value, type, node) => {
+    if (isError(value)) throw new ExprError(value);
+    if (typeOf(value) !== type) fail('typeMismatch', node, { expected: type, found: typeOf(value) });
+    return value;
+};
+
+const numbersOf = (list, node) => list.map((item) => want(item, 'number', node));
+
+// min(list) or min(a, b, ...)
+const spread = (args, node) => (args.length === 1 && Array.isArray(args[0]) ? numbersOf(args[0], node) : args.map((a) => want(a, 'number', node)));
+
+const toText = (value) => {
+    if (Array.isArray(value)) return value.map(toText).join(', ');
+    if (typeof value === 'number') return String(Math.round(value * 1e9) / 1e9);
+    return String(value);
+};
+
+export const BUILTINS = {
+    sum: {
+        signature: 'sum(list) → number',
+        description: 'Adds up a list of numbers. An empty list sums to 0.',
+        example: 'sum([3, 4, 5])',
+        result: '12',
+        arity: [1, 1],
+        run: ([list], { node }) => numbersOf(want(list, 'list', node), node).reduce((a, b) => a + b, 0),
+    },
+    avg: {
+        signature: 'avg(list) → number',
+        description: 'The mean of a list of numbers. An empty list has no average.',
+        example: 'avg([2, 4, 9])',
+        result: '5',
+        arity: [1, 1],
+        run: ([list], { node }) => {
+            const nums = numbersOf(want(list, 'list', node), node);
+            if (!nums.length) fail('noValue', node);
+            return nums.reduce((a, b) => a + b, 0) / nums.length;
+        },
+    },
+    min: {
+        signature: 'min(list) or min(a, b, …) → number',
+        description: 'The smallest number.',
+        example: 'min(7, 2, 5)',
+        result: '2',
+        arity: [1, Infinity],
+        run: (args, { node }) => {
+            const nums = spread(args, node);
+            if (!nums.length) fail('noValue', node);
+            return Math.min(...nums);
+        },
+    },
+    max: {
+        signature: 'max(list) or max(a, b, …) → number',
+        description: 'The largest number.',
+        example: 'max([7, 2, 5])',
+        result: '7',
+        arity: [1, Infinity],
+        run: (args, { node }) => {
+            const nums = spread(args, node);
+            if (!nums.length) fail('noValue', node);
+            return Math.max(...nums);
+        },
+    },
+    count: {
+        signature: 'count(list) → number',
+        description: 'How many items a list has.',
+        example: 'count([4, 8, 15])',
+        result: '3',
+        arity: [1, 1],
+        run: ([list], { node }) => want(list, 'list', node).length,
+    },
+    round: {
+        signature: 'round(number) or round(number, places) → number',
+        description: 'Rounds to a whole number, or to that many decimal places.',
+        example: 'round(3.14159, 2)',
+        result: '3.14',
+        arity: [1, 2],
+        run: ([value, places = 0], { node }) => {
+            const factor = 10 ** Math.max(0, Math.min(10, Math.trunc(want(places, 'number', node))));
+            return Math.round(want(value, 'number', node) * factor) / factor;
+        },
+    },
+    abs: {
+        signature: 'abs(number) → number',
+        description: 'The number without its sign.',
+        example: 'abs(-4)',
+        result: '4',
+        arity: [1, 1],
+        run: ([value], { node }) => Math.abs(want(value, 'number', node)),
+    },
+    map: {
+        signature: 'map(list, item => value) → list',
+        description: 'Applies the function to every item and returns the new list.',
+        example: 'map([1, 2, 3], x => x * 10)',
+        result: '[10, 20, 30]',
+        arity: [2, 2],
+        run: ([list, fn], { node, call }) => want(list, 'list', node).map((item) => call(want(fn, 'function', node), [item])),
+    },
+    filter: {
+        signature: 'filter(list, item => boolean) → list',
+        description: 'Keeps the items for which the function returns true.',
+        example: 'filter([5, 12, 8, 20], x => x > 7)',
+        result: '[12, 8, 20]',
+        arity: [2, 2],
+        run: ([list, fn], { node, call }) =>
+            want(list, 'list', node).filter((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
+    },
+    reduce: {
+        signature: 'reduce(list, (total, item) => value, start) → value',
+        description: 'Folds the list into one value, starting from start. Also called fold.',
+        example: 'reduce([1, 2, 3, 4], (total, x) => total * x, 1)',
+        result: '24',
+        arity: [3, 3],
+        run: ([list, fn, initial], { node, call }) => {
+            const f = want(fn, 'function', node);
+            return want(list, 'list', node).reduce((total, item) => call(f, [total, item]), initial);
+        },
+    },
+    concat: {
+        signature: 'concat(a, b, …) → text',
+        description: 'Joins values into one piece of text. Numbers and lists are written out.',
+        example: 'concat("Week ", 3)',
+        result: '"Week 3"',
+        arity: [1, Infinity],
+        run: (args, { node }) =>
+            args
+                .map((value) => {
+                    if (isFn(value)) fail('typeMismatch', node, { expected: 'text', found: 'function' });
+                    return toText(value);
+                })
+                .join(''),
+    },
+    length: {
+        signature: 'length(text or list) → number',
+        description: 'How many characters a text has, or how many items a list has.',
+        example: 'length("hello")',
+        result: '5',
+        arity: [1, 1],
+        run: ([value], { node }) => {
+            if (typeof value === 'string' || Array.isArray(value)) return value.length;
+            return fail('typeMismatch', node, { expected: 'text', found: typeOf(value) });
+        },
+    },
+};
+// fold is another name for reduce.
+export const BUILTIN_ALIASES = { fold: 'reduce' };
+
+/* ---------- interpreter ---------- */
+
+const ARITH = {
+    '+': (a, b) => a + b,
+    '-': (a, b) => a - b,
+    '*': (a, b) => a * b,
+    '/': (a, b) => a / b,
+};
+const COMPARE = {
+    '<': (a, b) => a < b,
+    '<=': (a, b) => a <= b,
+    '>': (a, b) => a > b,
+    '>=': (a, b) => a >= b,
+};
+
+const deepEqual = (a, b) => {
+    if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, i) => deepEqual(item, b[i]));
+    if (typeof a === 'string' && typeof b === 'string') return a.trim().toLowerCase() === b.trim().toLowerCase();
+    return a === b;
+};
+
+/**
+ * Evaluates an expression. `resolveRef(source, output, node)` returns the value of a widget
+ * output (or an error value); it is the only way an expression sees the note.
+ * Returns { value } or { error }.
+ */
+export const evaluate = (source, { resolveRef = (s, o, node) => makeError('sourceMissing', node) } = {}) => {
+    let steps = 0;
+    let depth = 0;
+    const tick = (node) => {
+        steps += 1;
+        if (steps > STEP_LIMIT) fail('stepLimit', node);
+    };
+
+    const callFn = (fn, args, node) => {
+        if (fn.builtin) {
+            const spec = BUILTINS[fn.builtin];
+            if (args.length < spec.arity[0] || args.length > spec.arity[1]) {
+                fail('wrongArgs', node, { name: fn.builtin, expected: spec.arity[0], found: args.length });
+            }
+            args.forEach((arg) => {
+                if (isError(arg)) throw new ExprError(arg);
+            });
+            return spec.run(args, { node, call: (f, a) => callFn(f, a, node) });
+        }
+        if (args.length !== fn.params.length) fail('wrongArgs', node, { name: 'lambda', expected: fn.params.length, found: args.length });
+        const scope = new Map(fn.scope);
+        fn.params.forEach((param, i) => scope.set(param, args[i]));
+        return run(fn.body, scope);
+    };
+
+    const run = (node, scope) => {
+        tick(node);
+        depth += 1;
+        if (depth > DEPTH_LIMIT) fail('stepLimit', node);
+        try {
+            return runNode(node, scope);
+        } finally {
+            depth -= 1;
+        }
+    };
+
+    const runNode = (node, scope) => {
+        switch (node.type) {
+            case 'literal':
+                return node.value;
+            case 'list':
+                return node.items.map((item) => run(item, scope));
+            case 'name': {
+                if (scope.has(node.name)) return scope.get(node.name);
+                const builtin = BUILTIN_ALIASES[node.name] || node.name;
+                if (BUILTINS[builtin]) return { kind: 'fn', builtin };
+                return fail('unknownName', node, { name: node.name });
+            }
+            case 'ref': {
+                const value = resolveRef(node.source, node.output, node);
+                if (isError(value)) {
+                    // A source's own problem (missing, circular, empty) shows at this reference.
+                    throw new ExprError({ ...value, start: node.start, end: node.end });
+                }
+                return value;
+            }
+            case 'lambda':
+                return { kind: 'fn', params: node.params, body: node.body, scope: new Map(scope) };
+            case 'let': {
+                const inner = new Map(scope);
+                node.bindings.forEach((binding) => inner.set(binding.name, run(binding.value, inner)));
+                return run(node.body, inner);
+            }
+            case 'if': {
+                const test = want(run(node.test, scope), 'boolean', node.test);
+                return run(test ? node.then : node.otherwise, scope);
+            }
+            case 'call': {
+                const callee = run(node.callee, scope);
+                if (!isFn(callee)) fail('typeMismatch', node.callee, { expected: 'function', found: typeOf(callee) });
+                return callFn(callee, node.args.map((arg) => run(arg, scope)), node);
+            }
+            case 'unary': {
+                const value = run(node.operand, scope);
+                if (node.op === 'not') return !want(value, 'boolean', node.operand);
+                return -want(value, 'number', node.operand);
+            }
+            case 'binary': {
+                if (node.op === 'and' || node.op === 'or') {
+                    const left = want(run(node.left, scope), 'boolean', node.left);
+                    if (node.op === 'and' ? !left : left) return left;
+                    return want(run(node.right, scope), 'boolean', node.right);
+                }
+                const left = run(node.left, scope);
+                const right = run(node.right, scope);
+                if (node.op === '=' || node.op === '!=') {
+                    if (isFn(left) || isFn(right)) fail('typeMismatch', node, { expected: 'number', found: 'function' });
+                    return node.op === '=' ? deepEqual(left, right) : !deepEqual(left, right);
+                }
+                const a = want(left, 'number', node.left);
+                const b = want(right, 'number', node.right);
+                if (COMPARE[node.op]) return COMPARE[node.op](a, b);
+                if (node.op === '/' && b === 0) fail('divideByZero', node);
+                return ARITH[node.op](a, b);
+            }
+            default:
+                return fail('syntax', node);
+        }
+    };
+
+    try {
+        const tree = parse(source);
+        const value = run(tree, new Map());
+        if (isFn(value)) return { error: makeError('typeMismatch', tree, { expected: 'number', found: 'function' }) };
+        return { value };
+    } catch (err) {
+        if (err instanceof ExprError) return { error: err.error };
+        if (err instanceof RangeError) return { error: makeError('stepLimit', { start: 0, end: String(source).length }) };
+        throw err;
+    }
+};
+
+/** Writes a value the way the docs and the live preview show it. */
+export const formatValue = (value) => {
+    if (Array.isArray(value)) return `[${value.map(formatValue).join(', ')}]`;
+    if (typeof value === 'string') return JSON.stringify(value);
+    if (typeof value === 'number') return String(Math.round(value * 1e9) / 1e9);
+    return String(value);
+};
+
+/** References in an expression, as written: [{ source, output, start, end }]. Never throws. */
+export const findReferences = (source) => {
+    try {
+        return tokenize(source)
+            .map((token, i, all) =>
+                token.type === 'ref'
+                    ? { source: token.value, output: all[i + 2] && all[i + 1].type === '.' ? String(all[i + 2].value ?? '') : '', start: token.start, end: token.end }
+                    : null
+            )
+            .filter(Boolean);
+    } catch (err) {
+        return [];
+    }
+};
+
+/** Tokens for syntax colouring. Unreadable text comes back as one plain run. */
+export const highlightTokens = (source) => {
+    const text = String(source ?? '');
+    const runs = [];
+    let tokens;
+    try {
+        tokens = tokenize(text);
+    } catch (err) {
+        tokens = null;
+    }
+    if (!tokens) return [{ kind: 'plain', text }];
+    let at = 0;
+    tokens.forEach((token) => {
+        if (token.type === 'eof') return;
+        if (token.start > at) runs.push({ kind: 'plain', text: text.slice(at, token.start) });
+        let kind = 'op';
+        if (token.type === 'number') kind = 'number';
+        else if (token.type === 'string') kind = 'text';
+        else if (token.type === 'ref') kind = 'ref';
+        else if (token.type === 'true' || token.type === 'false') kind = 'number';
+        else if (KEYWORDS.has(token.type)) kind = 'keyword';
+        else if (token.type === 'name') kind = BUILTINS[token.value] || BUILTIN_ALIASES[token.value] ? 'builtin' : 'name';
+        else if ('()[],.'.includes(token.type)) kind = 'punct';
+        runs.push({ kind, text: text.slice(token.start, token.end) });
+        at = token.end;
+    });
+    if (at < text.length) runs.push({ kind: 'plain', text: text.slice(at) });
+    return runs;
+};

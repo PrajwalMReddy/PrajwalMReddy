@@ -9,6 +9,7 @@ import 'highlight.js/styles/atom-one-dark.min.css';
 import { renderMarkdownWithFootnotes } from '../../../utils/markdownUtils';
 import { tStatic } from '../../../locales';
 import { cityFromZone, getLocalTimeZone, osmLink } from './NoteMediaWidgets';
+import { resolveNoteLinks } from './noteLinks';
 
 hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('js', javascript);
@@ -599,7 +600,7 @@ export const convertBlockToMarkdown = (block) => {
 
 export const getNotePreview = (note) => {
     if (Array.isArray(note?.blocks) && note.blocks.length > 0) {
-        const textParts = note.blocks
+        const textParts = resolveNoteLinks(note.blocks).blocks
             .map((block) => {
                 if (!block) return '';
                 if (block.type === 'table' && Array.isArray(block.rows)) {
@@ -653,9 +654,11 @@ export const sortBlocksTopLeft = (blocks = []) => {
     });
 };
 
-export const generateNoteContent = (blocks) => {
+// Markdown of a note's widgets. Linked fields are written with their computed values, so search
+// and connected AI apps read what the note shows.
+export const generateNoteContent = (blocks, { now = Date.now() } = {}) => {
     if (!Array.isArray(blocks) || !blocks.length) return '';
-    return sortBlocksTopLeft(blocks)
+    return sortBlocksTopLeft(resolveNoteLinks(blocks, { now }).blocks)
         .map((b) => convertBlockToMarkdown(b))
         .filter(Boolean)
         .join('\n\n');

@@ -54,7 +54,8 @@ body .admin-note-block[class*='admin-note-color-'] {
 
 /* The cycler: a small swatch to the left of the remove button, always visible.
    Widgets that have it get extra right padding so it never covers the header controls. */
-.admin-note-blocks .admin-note-block[data-block-id]:has(> .admin-note-block-color) {
+.admin-note-blocks .admin-note-block[data-block-id]:has(> .admin-note-block-color),
+.admin-note-blocks .admin-note-block[data-block-id]:has(> .admin-note-block-color-wrap) {
     padding-right: 2.9rem;
 }
 
@@ -2283,4 +2284,623 @@ body.dark-mode .admin-note-widget-palette .admin-note-widget-cluster-toggle:hove
 
 @media (prefers-reduced-motion: reduce) {
     .admin-note-widget-palette .admin-note-widget-cluster-arrow { transition: none; }
+}
+
+/* ==========================================================================
+   Linked fields: a value taken from another widget (see doc/expressions.md)
+   ========================================================================== */
+
+/* An unlinked field looks as it always did; its link icon shows on hover or focus. */
+.admin-note-block .admin-nw-linkable {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.admin-note-block .admin-nw-field .admin-nw-linkable {
+    display: flex;
+}
+
+.admin-note-block .admin-nw-link-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--nw-muted);
+    cursor: pointer;
+    transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.admin-note-block .admin-nw-linkable > .admin-nw-link-btn {
+    opacity: 0;
+}
+
+.admin-note-block .admin-nw-linkable:hover > .admin-nw-link-btn,
+.admin-note-block .admin-nw-linkable:focus-within > .admin-nw-link-btn,
+.admin-note-block .admin-nw-link-btn[aria-expanded='true'] {
+    opacity: 1;
+}
+
+.admin-note-block .admin-nw-link-btn:hover {
+    border-color: var(--nw-line);
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-link-btn:focus-visible {
+    outline: none;
+    border-color: var(--nw-accent);
+    box-shadow: 0 0 0 3px var(--nw-focus);
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .admin-note-block .admin-nw-linkable > .admin-nw-link-btn {
+        opacity: 0.6;
+    }
+}
+
+/* A linked field shows its value as usual, with a small link glyph. */
+.admin-note-block .admin-nw-linked {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.admin-note-block .admin-nw-linked > .admin-nw-link-btn {
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-linked-value {
+    overflow: hidden;
+    color: var(--nw-text);
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw-field .admin-nw-linked {
+    display: flex;
+    min-height: 30px;
+}
+
+.admin-note-block .admin-nw-linked.is-error,
+.admin-note-block .admin-nw-linked.is-error > .admin-nw-link-btn {
+    color: var(--ui-danger);
+}
+
+.admin-note-block .admin-nw-linked.is-error {
+    font-size: 0.76rem;
+    font-weight: 600;
+}
+
+.admin-note-block .admin-nw-linked.is-error svg {
+    flex: 0 0 auto;
+}
+
+.admin-note-block .admin-nw-linked-error {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* One-line tooltip with the source, on hover or focus. */
+.admin-note-block .admin-nw-linked[data-tip]::after {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 4px);
+    right: 0;
+    max-width: min(20rem, 70vw);
+    padding: 0.3rem 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-raised);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-text);
+    content: attr(data-tip);
+    font-family: var(--ui-font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease 0.25s;
+}
+
+.admin-note-block .admin-nw-linked[data-tip]:hover::after,
+.admin-note-block .admin-nw-linked[data-tip]:focus-within::after {
+    opacity: 1;
+}
+
+/* The colour dot: a link icon under it on hover; a linked dot carries the glyph. */
+.admin-note-block .admin-note-block-color-wrap {
+    position: absolute;
+    top: 0.6rem;
+    right: 1.55rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    width: 1.5rem;
+}
+
+.admin-note-block .admin-note-block-color-wrap > .admin-note-block-color {
+    position: static;
+    margin-top: 0.25rem;
+}
+
+.admin-note-block .admin-note-block-color-wrap > .admin-nw-link-btn {
+    opacity: 0;
+}
+
+.admin-note-block .admin-note-block-color-wrap:hover > .admin-nw-link-btn,
+.admin-note-block .admin-note-block-color-wrap:focus-within > .admin-nw-link-btn {
+    opacity: 1;
+}
+
+.admin-note-block .admin-note-block-color.is-linked {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    top: 0.75rem;
+    right: 1.8rem;
+    color: var(--ui-text-muted);
+}
+
+.admin-note-block .admin-note-block-color.is-linked[class*=' is-']:not(.is-default) {
+    color: var(--ui-on-fill);
+}
+
+body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-']:not(.is-default) {
+    color: var(--g-bg);
+}
+
+.admin-note-block .admin-note-block-color.is-linked.is-error {
+    border-color: var(--ui-danger);
+    background: var(--ui-surface);
+    color: var(--ui-danger);
+}
+
+/* The widgets a link reads from flash briefly when its glyph is clicked. */
+.admin-note-block.is-link-source {
+    animation: admin-nw-link-source 1.6s ease;
+}
+
+@keyframes admin-nw-link-source {
+    0%,
+    60% {
+        box-shadow: 0 0 0 2px var(--ui-accent-text);
+    }
+    100% {
+        box-shadow: 0 0 0 2px transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-note-block.is-link-source {
+        animation-duration: 0.01s;
+        outline: 2px solid var(--ui-accent-text);
+    }
+}
+
+/* ---------- The link editor popover ---------- */
+
+.admin-nle {
+    box-sizing: border-box;
+    position: fixed;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.65rem;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface-raised);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-text);
+    font-family: var(--ui-font);
+    font-size: 0.8rem;
+}
+
+.admin-nle-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.admin-nle-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-width: 0;
+    color: var(--ui-text-strong);
+    font-weight: 700;
+}
+
+.admin-nle-title svg {
+    color: var(--ui-accent-text);
+}
+
+.admin-nle-tabs {
+    display: inline-flex;
+    padding: 2px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-muted);
+}
+
+.admin-nle button,
+.admin-nle select,
+.admin-nle input,
+.admin-nle textarea {
+    font: inherit;
+}
+
+.admin-nle-tabs button {
+    height: 24px;
+    padding: 0 0.6rem;
+    border: 0;
+    border-radius: calc(var(--ui-radius-sm) - 2px);
+    background: transparent;
+    color: var(--ui-text-muted);
+    cursor: pointer;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.admin-nle-tabs button.is-active {
+    background: var(--ui-surface);
+    box-shadow: 0 0 0 1px var(--ui-border);
+    color: var(--ui-text-strong);
+}
+
+.admin-nle-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.admin-nle-simple {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.4rem 0.5rem;
+}
+
+.admin-nle-word {
+    color: var(--ui-text-muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+
+.admin-nle-row {
+    display: flex;
+    grid-column: 2;
+    gap: 0.4rem;
+}
+
+.admin-nle .admin-nw-select,
+.admin-nle .admin-nw-input,
+.admin-nle .admin-nw-btn {
+    height: 28px;
+    margin: 0;
+    padding: 0 0.5rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    font-size: 0.78rem;
+}
+
+.admin-nle .admin-nw-select {
+    width: 100%;
+    min-width: 0;
+}
+
+.admin-nle .admin-nw-select.is-narrow {
+    width: auto;
+    min-width: 4.2rem;
+}
+
+.admin-nle .admin-nw-input.is-number {
+    width: 5.5rem;
+    text-align: right;
+}
+
+.admin-nle .admin-nw-btn {
+    display: inline-flex;
+    align-items: center;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.admin-nle .admin-nw-btn.is-quiet {
+    border-color: transparent;
+    background: transparent;
+    color: var(--ui-text-muted);
+}
+
+.admin-nle .admin-nw-btn.is-quiet:hover {
+    color: var(--ui-text-strong);
+}
+
+.admin-nle .admin-nw-btn.is-primary {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent);
+    color: var(--ui-on-fill);
+}
+
+body.dark-mode .admin-nle .admin-nw-btn.is-primary {
+    color: var(--g-bg);
+}
+
+.admin-nle .admin-nw-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.admin-nle .admin-nw-select:focus-visible,
+.admin-nle .admin-nw-input:focus,
+.admin-nle .admin-nw-btn:focus-visible,
+.admin-nle-tabs button:focus-visible,
+.admin-nle textarea:focus {
+    outline: none;
+    border-color: var(--ui-accent-text);
+    box-shadow: 0 0 0 3px var(--ui-focus-ring);
+}
+
+body.dark-mode .admin-nle select,
+body.dark-mode .admin-nle input {
+    color-scheme: dark;
+}
+
+.admin-nle-hint {
+    margin: 0;
+    color: var(--ui-text-muted);
+    font-size: 0.76rem;
+    line-height: 1.4;
+}
+
+/* Expression input: a transparent textarea over a coloured copy of its text. */
+.admin-nle-code {
+    position: relative;
+}
+
+.admin-nle-editor {
+    position: relative;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+}
+
+.admin-nle-editor.has-error {
+    border-color: var(--ui-danger-border);
+}
+
+.admin-nle-mirror,
+.admin-nle-editor textarea {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 0.45rem 0.55rem;
+    border: 0;
+    font-family: var(--ui-font-mono);
+    font-size: 0.78rem;
+    line-height: 1.5;
+    letter-spacing: 0;
+    tab-size: 4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.admin-nle-mirror {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: var(--ui-text);
+    pointer-events: none;
+}
+
+.admin-nle-editor textarea {
+    position: relative;
+    display: block;
+    min-height: 4.4rem;
+    resize: vertical;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: transparent;
+    caret-color: var(--ui-text-strong);
+}
+
+.admin-nle-editor textarea::placeholder {
+    color: var(--ui-text-muted);
+}
+
+.admin-nle-editor textarea::selection {
+    background: var(--ui-accent-tint);
+    color: transparent;
+}
+
+.admin-nle-mirror .is-keyword {
+    color: var(--ui-violet);
+    font-weight: 600;
+}
+
+.admin-nle-mirror .is-builtin {
+    color: var(--ui-info);
+}
+
+.admin-nle-mirror .is-ref {
+    color: var(--ui-accent-text);
+    font-weight: 600;
+}
+
+.admin-nle-mirror .is-number {
+    color: var(--ui-warning);
+}
+
+.admin-nle-mirror .is-text {
+    color: var(--ui-success);
+}
+
+.admin-nle-mirror .is-op,
+.admin-nle-mirror .is-punct {
+    color: var(--ui-text-muted);
+}
+
+.admin-nle-mirror .is-error-span {
+    text-decoration: underline wavy var(--ui-danger);
+    text-decoration-skip-ink: none;
+    text-underline-offset: 3px;
+}
+
+.admin-nle-mirror .is-at-end {
+    display: inline-block;
+    min-width: 0.6em;
+}
+
+.admin-nle-suggest {
+    position: absolute;
+    z-index: 2;
+    top: calc(100% + 3px);
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 0.2rem;
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-raised);
+    box-shadow: var(--ui-shadow);
+    list-style: none;
+}
+
+.admin-nle-suggest li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.3rem 0.45rem;
+    border-radius: calc(var(--ui-radius-sm) - 2px);
+    cursor: pointer;
+}
+
+.admin-nle-suggest li.is-active {
+    background: var(--ui-accent-tint);
+}
+
+.admin-nle-suggest code {
+    color: var(--ui-text-strong);
+    font-family: var(--ui-font-mono);
+    font-size: 0.76rem;
+}
+
+.admin-nle-suggest small {
+    overflow: hidden;
+    color: var(--ui-text-muted);
+    font-family: var(--ui-font-mono);
+    font-size: 0.68rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-nle-preview {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 1.4rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-muted);
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+
+.admin-nle-preview strong {
+    color: var(--ui-text-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-nle-preview.is-error {
+    color: var(--ui-danger);
+    font-weight: 600;
+}
+
+.admin-nle-preview.is-error svg {
+    flex: 0 0 auto;
+}
+
+.admin-nle-muted {
+    color: var(--ui-text-muted);
+}
+
+.admin-nle-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.admin-nle-foot-actions {
+    display: flex;
+    gap: 0.35rem;
+}
+
+/* Read-only views (pinned note, PDF) never show link controls. */
+.admin-note-print-host .admin-nw-link-btn,
+.admin-note-block.is-readonly .admin-nw-link-btn {
+    display: none;
+}
+
+.admin-note-block .admin-nw-linked:has(> .admin-nw-link-btn[aria-expanded='true'])::after {
+    display: none;
+}
+
+/* The counter's big number keeps its place: its link icon sits on the number's corner. */
+.admin-note-block .admin-nw-counter .admin-nw-linkable > .admin-nw-link-btn,
+.admin-note-block .admin-nw-counter .admin-nw-linked > .admin-nw-link-btn {
+    position: absolute;
+    top: -0.55rem;
+    right: -1.1rem;
+}
+
+/* In a widget's head the glyph takes as little room from the title as it can. */
+.admin-note-block .admin-nw-head .admin-nw-linked,
+.admin-note-block .admin-nw-head .admin-nw-linkable {
+    gap: 0;
+}
+
+.admin-note-block .admin-nw-head .admin-nw-link-btn {
+    width: 16px;
+}
+
+/* Small round controls are exempt from the site's 40px phone touch height. */
+.admin-note-block .admin-nw-link-btn,
+.admin-note-block .admin-note-block-color {
+    min-height: 0;
+}
+
+@media (max-width: 768px) {
+    /* 16px text keeps iOS from zooming into the expression box. */
+    .admin-nle-mirror,
+    .admin-nle-editor textarea {
+        font-size: 16px;
+    }
 }

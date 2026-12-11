@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes: widgets can now take a value from other widgets in the same note. Hover over a progress bar\'s percentage, a counter, a chart\'s values, a status, or any widget\'s colour dot and a small link icon appears: pick a source in the Simple tab (for example a checklist\'s percent done, or "red when the exam is under 3 days away"), or write an expression with if, let, lambdas and map/filter/reduce, with suggestions, colouring and a live result. Linked values are worked out live in the editor, on the pinned note, in PDFs and in the note\'s text, and never written back; Unlink keeps the last value. Problems show plainly in the field: Source missing, Circular link, Type mismatch or Invalid value. The full reference with recipes is in doc/expressions.md, and its examples are run as tests.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ತುಣುಕುಗಳು ಈಗ ಅದೇ ಟಿಪ್ಪಣಿಯ ಬೇರೆ ತುಣುಕುಗಳಿಂದ ಬೆಲೆಯನ್ನು ಪಡೆಯಬಹುದು. ಮುನ್ನಡೆಯ ಶೇಕಡ, ಎಣಿಕೆ, ನಕ್ಶೆಯ ಬೆಲೆಗಳು, ಸ್ತಿತಿ ಅಥವಾ ಯಾವುದೇ ತುಣುಕಿನ ಬಣ್ಣದ ಚುಕ್ಕೆಯ ಮೇಲೆ ಸುಳಿದಾಡಿದರೆ ಕೊಂಡಿಯ ಸಣ್ಣ ಗುರುತು ಕಾಣುತ್ತದೆ: ಸರಳ ಬಾಗದಲ್ಲಿ ಮೂಲವನ್ನು ಆಯ್ಕೆಮಾಡಿ (ಉದಾಹರಣೆಗೆ ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯ ಮುಗಿದ ಶೇಕಡ, ಅಥವಾ "ಪರೀಕ್ಶೆಗೆ ೩ ದಿನಕ್ಕಿಂತ ಕಡಿಮೆ ಇದ್ದಾಗ ಕೆಂಪು"), ಇಲ್ಲವೇ if, let, =>, map, filter ಮತ್ತು reduce ಬಳಸಿ ಸೂತ್ರವನ್ನು ಬರೆಯಿರಿ; ಸಲಹೆಗಳು, ಬಣ್ಣಗಳು ಮತ್ತು ತಕ್ಶಣದ ಉತ್ತರ ಸಿಗುತ್ತವೆ. ಕೊಂಡಿಯ ಬೆಲೆಗಳನ್ನು ಸಂಪಾದಕದಲ್ಲಿ, ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯಲ್ಲಿ, ಪಿಡಿಎಫ್‌ಗಳಲ್ಲಿ ಮತ್ತು ಟಿಪ್ಪಣಿಯ ಬರಹದಲ್ಲಿ ಆಗಲೇ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ, ಎಂದಿಗೂ ಮರಳಿ ಬರೆಯಲಾಗುವುದಿಲ್ಲ; ಕೊಂಡಿ ತೆಗೆದರೆ ಕೊನೆಯ ಬೆಲೆ ಉಳಿಯುತ್ತದೆ. ತೊಂದರೆಗಳು ತುಣುಕಿನಲ್ಲೇ ಕಾಣುತ್ತವೆ: ಮೂಲ ಸಿಗಲಿಲ್ಲ, ಸುತ್ತುವ ಕೊಂಡಿ, ಬಗೆ ಹೊಂದುತ್ತಿಲ್ಲ ಅಥವಾ ತಪ್ಪಾದ ಬೆಲೆ. ಉದಾಹರಣೆಗಳಿರುವ ಪೂರ್ತಿ ವಿವರಣೆ doc/expressions.md ನಲ್ಲಿದೆ; ಅದರ ಉದಾಹರಣೆಗಳನ್ನು ಒರೆಹಚ್ಚಿ ನೋಡಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes: the map widget shows the whole world in the Equal Earth projection, so countries keep their true sizes instead of the far north and south being blown up. Zoom in past the world view and it switches to the usual street map; pins, dragging, search and zoom work the same in both, and the world view appears in PDFs too.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ನಕ್ಶೆಯ ತುಣುಕು ಇಡೀ ಜಗತ್ತನ್ನು ಈಗ ನೆಲದ ನಿಜವಾದ ಗಾತ್ರವನ್ನು ಕಾಯುವ ಬಗೆಯಲ್ಲಿ ತೋರಿಸುತ್ತದೆ, ಹಾಗಾಗಿ ದೇಶಗಳು ತಮ್ಮ ನಿಜವಾದ ಗಾತ್ರದಲ್ಲೇ ಕಾಣುತ್ತವೆ; ತೀರ ಉತ್ತರ ಮತ್ತು ದಕ್ಶಿಣದ ನಾಡುಗಳು ಇನ್ನು ಉಬ್ಬಿ ಕಾಣುವುದಿಲ್ಲ. ಹತ್ತಿರಕ್ಕೆ ಹಿಗ್ಗಿಸಿದರೆ ಎಂದಿನ ಬೀದಿ ನಕ್ಶೆಗೆ ಬದಲಾಗುತ್ತದೆ; ಗುರುತುಗಳು, ಎಳೆಯುವುದು, ಹುಡುಕಾಟ ಮತ್ತು ಹಿಗ್ಗಿಸುವಿಕೆ ಎರಡರಲ್ಲೂ ಒಂದೇ ರೀತಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ, ಮತ್ತು ಪಿಡಿಎಫ್‌ಗಳಲ್ಲೂ ಜಗತ್ತಿನ ನೋಟ ಬರುತ್ತದೆ.',
     },

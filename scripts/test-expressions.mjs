@@ -1,0 +1,256 @@
+/**
+ * Tests for the linked-field expression language (src/components/admin/notes/noteExpressions.js,
+ * noteLinks.js), and for its reference, doc/expressions.md:
+ *  - every ```expr example in the doc runs and gives the result written next to it;
+ *  - the doc's output, input, built-in and error tables match the code;
+ *  - the parser, interpreter and note-wide resolution behave (precedence, scoping, lambdas,
+ *    types, limits, loops).
+ */
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const load = (rel) => import(pathToFileURL(join(root, rel)).href);
+
+const expr = await load('src/components/admin/notes/noteExpressions.js');
+const links = await load('src/components/admin/notes/noteLinks.js');
+const { evaluate, formatValue, BUILTINS, BUILTIN_ALIASES, ERROR_CODES, STEP_LIMIT } = expr;
+const { evaluateInNote, resolveNoteLinks, WIDGET_OUTPUTS, LINKABLE_INPUTS, COLOR_INPUT, TABLE_COLUMN_OUTPUT, toStoredExpression, toDisplayExpression } = links;
+
+let passed = 0;
+let failed = 0;
+const check = (name, ok, detail = '') => {
+    if (ok) {
+        passed += 1;
+    } else {
+        failed += 1;
+        console.log(`  FAIL ${name}${detail ? `\n       ${detail}` : ''}`);
+    }
+};
+
+/* ---------- the sample note the doc's examples run against ---------- */
+
+const NOW = new Date(2026, 11, 11, 12, 0).getTime();
+const sample = [
+    { id: 'chapters', type: 'todo', label: 'Chapters', todos: ['1', '2', '3', '4', '5'].map((n, i) => ({ id: n, text: `Chapter ${n}`, checked: i < 3 })) },
+    {
+        id: 'study',
+        type: 'habit',
+        label: 'Study',
+        habitMonth: '2026-12',
+        habitCompletions: Object.fromEntries(['01', '02', '03', '08', '09', '10', '11'].map((d) => [`2026-12-${d}`, true])),
+    },
+    { id: 'exam', type: 'countdown', label: 'Exam', dateTime: '2026-12-25T09:00' },
+    { id: 'pages', type: 'counter', label: 'Pages', counterValue: 120 },
+    { id: 'essay', type: 'progress', label: 'Essay', value: 40 },
+    { id: 'hours', type: 'table', label: 'Hours', rows: [['Day', 'Hours', 'Pages'], ['Mon', '2', '10'], ['Tue', '3.5', '25'], ['Wed', '1', '0'], ['Thu', '4', '30']] },
+];
+
+// Works an expression out in the sample note, the way a link would.
+const run = (source) => evaluateInNote(sample, source, { now: NOW });
+
+/* ---------- 1. every example in the doc ---------- */
+
+const doc = readFileSync(join(root, 'doc/expressions.md'), 'utf8');
+const exampleBlocks = [...doc.matchAll(/```expr\n([\s\S]*?)```/g)].map((m) => m[1]);
+let exampleCount = 0;
+exampleBlocks.forEach((block) =>
+    block
+        .split('\n')
+        .filter((line) => line.trim())
+        .forEach((line) => {
+            const [source, expected] = line.split('→').map((part) => part.trim());
+            exampleCount += 1;
+            const { value, error } = run(source);
+            if (expected.startsWith('error:')) {
+                const code = expected.slice('error:'.length).trim();
+                check(`doc example: ${source}`, error && error.code === code, `expected error ${code}, got ${error ? `error ${error.code}` : formatValue(value)}`);
+            } else {
+                const got = error ? `error ${error.code}` : formatValue(value);
+                check(`doc example: ${source}`, got === expected, `expected ${expected}, got ${got}`);
+            }
+        })
+);
+check('doc has examples', exampleCount > 60, `found ${exampleCount}`);
+
+/* ---------- 2. the doc's tables match the code ---------- */
+
+const tableAfter = (marker) => {
+    const at = doc.indexOf(marker);
+    if (at === -1) return [];
+    return doc
+        .slice(at)
+        .split('\n')
+        .slice(1)
+        .filter((line, i, all) => line.startsWith('|') && all.slice(0, i).every((l) => l.startsWith('|')))
+        .slice(2)
+        .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim().replace(/^`|`$/g, '')));
+};
+const WIDGET_NAMES = {
+    Checklist: 'todo',
+    'Habit tracker': 'habit',
+    Countdown: 'countdown',
+    Counter: 'counter',
+    'Progress bar': 'progress',
+    Table: 'table',
+    Chart: 'chart',
+    Status: 'status',
+    'Every widget with a colour': '*',
+};
+
+const outputsInDoc = tableAfter('<!-- outputs-table').map(([widget, output, type, description]) => ({ widget: WIDGET_NAMES[widget], output, type, description }));
+const outputsInCode = [
+    ...Object.entries(WIDGET_OUTPUTS).flatMap(([widget, outputs]) =>
+        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: spec.type, description: spec.description }))
+    ),
+    { widget: 'table', output: '*column header*', type: TABLE_COLUMN_OUTPUT.type, description: TABLE_COLUMN_OUTPUT.description },
+];
+const key = (row) => `${row.widget}.${row.output}:${row.type}:${row.description}`;
+check('doc outputs table matches WIDGET_OUTPUTS', JSON.stringify(outputsInDoc.map(key).sort()) === JSON.stringify(outputsInCode.map(key).sort()),
+    `doc: ${outputsInDoc.map(key).join(' / ')}\n       code: ${outputsInCode.map(key).join(' / ')}`);
+
+const inputsInDoc = tableAfter('<!-- inputs-table').map(([widget, input, accepts, notes]) => `${WIDGET_NAMES[widget]}.${input}:${accepts}:${notes}`);
+const inputsInCode = [
+    ...Object.entries(LINKABLE_INPUTS).flatMap(([widget, inputs]) => Object.entries(inputs).map(([input, spec]) => `${widget}.${input}:${spec.accepts}:${spec.description}`)),
+    `*.color:${COLOR_INPUT.accepts}:${COLOR_INPUT.description}`,
+];
+check('doc inputs table matches LINKABLE_INPUTS', JSON.stringify(inputsInDoc.sort()) === JSON.stringify(inputsInCode.sort()),
+    `doc: ${inputsInDoc.join(' / ')}\n       code: ${inputsInCode.join(' / ')}`);
+
+Object.entries(BUILTINS).forEach(([name, spec]) => {
+    check(`doc documents ${name}`, doc.includes(`#### \`${name}\``) && doc.includes(`\`${spec.signature}\``), 'needs a "#### `name`" section with its signature');
+    const { value, error } = evaluate(spec.example);
+    check(`${name}'s own example`, !error && formatValue(value) === spec.result, `${spec.example} gave ${error ? error.code : formatValue(value)}, says ${spec.result}`);
+});
+Object.keys(BUILTIN_ALIASES).forEach((alias) => check(`doc mentions alias ${alias}`, doc.includes(`\`${alias}\``)));
+
+const errorsInDoc = tableAfter('<!-- errors-table').map(([code]) => code);
+check('doc errors table lists every error code', JSON.stringify([...errorsInDoc].sort()) === JSON.stringify([...ERROR_CODES].sort()), `doc: ${errorsInDoc}\n       code: ${ERROR_CODES}`);
+check('doc states the step limit', doc.includes(STEP_LIMIT.toLocaleString('en-US')));
+
+/* ---------- 3. the language ---------- */
+
+const is = (source, expected) => {
+    const { value, error } = evaluate(source);
+    check(source, !error && formatValue(value) === expected, `expected ${expected}, got ${error ? `error ${error.code}` : formatValue(value)}`);
+};
+const fails = (source, code, where) => {
+    const { error } = evaluate(source);
+    check(`${source} fails with ${code}`, error && error.code === code, `got ${error ? error.code : 'a value'}`);
+    if (where && error) check(`${source} points at ${where}`, source.slice(error.start, error.end) === where, `points at "${source.slice(error.start, error.end)}"`);
+};
+
+// precedence and associativity
+is('2 + 3 * 4 - 1', '13');
+is('2 * 3 + 4 * 5', '26');
+is('20 / 2 / 5', '2');
+is('1 + 2 < 4 and 3 > 2 or false', 'true');
+is('not true and false', 'false');
+is('- (2 + 3)', '-5');
+// let scoping
+is('let x = 1 in let y = x + 1 in x + y', '3');
+is('let x = 2 in (let x = 10 in x) + x', '12');
+fails('(let x = 1 in x) + x', 'unknownName', 'x');
+is('let f = x => x + 1, y = f(1) in y', '2');
+// lambdas and higher-order functions
+is('map([1, 2, 3], x => x * x)', '[1, 4, 9]');
+is('filter(map([1, 2, 3, 4], x => x * 3), x => x > 5)', '[6, 9, 12]');
+is('reduce([[1, 2], [3]], (acc, xs) => acc + count(xs), 0)', '3');
+is('let n = 10 in map([1, 2], x => x + n)', '[11, 12]');
+is('map([1, -2], abs)', '[1, 2]');
+is('reduce([], (a, b) => a + b, 7)', '7');
+fails('map([1], (a, b) => a)', 'wrongArgs');
+fails('filter([1, 2], x => x)', 'typeMismatch');
+// if
+is('if true then 1 else 2', '1');
+is('if(false, 1, if(true, 2, 3))', '2');
+is('if 1 = 1 then "a" else 1 / 0', '"a"');
+fails('if 1 then 2 else 3', 'typeMismatch', '1');
+// types
+fails('1 + "a"', 'typeMismatch', '"a"');
+fails('"a" < "b"', 'typeMismatch');
+fails('sum([1, "x"])', 'typeMismatch');
+fails('length(5)', 'typeMismatch');
+fails('x => x', 'typeMismatch');
+fails('true and 1', 'typeMismatch', '1');
+// syntax, with the place
+fails('1 +', 'syntax');
+fails('(1 + 2', 'syntax');
+fails('1 2', 'syntax', '2');
+fails('"open', 'syntax');
+fails('3 # 4', 'syntax', '#');
+fails('nope(1)', 'unknownName', 'nope');
+// limits
+const big = `[${Array.from({ length: 1000 }, (_, i) => i).join(', ')}]`;
+fails(`map(map(map(map(${big}, x => x + 1), x => x + 1), x => x + 1), x => x + 1)`, 'stepLimit');
+fails(`${'('.repeat(150)}1${')'.repeat(150)}`, 'stepLimit');
+fails(`${'-'.repeat(150)}1`, 'stepLimit');
+is(`sum(${big})`, '499500');
+
+/* ---------- 4. links across a note ---------- */
+
+const results = (blocks) => resolveNoteLinks(blocks, { now: NOW }).results;
+const loop = results([
+    { id: 'a', type: 'counter', label: 'A', links: { value: '{B}.value + 1' } },
+    { id: 'b', type: 'counter', label: 'B', links: { value: '{C}.percent' } },
+    { id: 'c', type: 'progress', label: 'C', links: { percent: '{A}.value' } },
+    { id: 'd', type: 'counter', label: 'D', links: { value: '{A}.value' } },
+]);
+check('a three-widget loop marks every widget in it', ['a', 'b', 'c'].every((id) => Object.values(loop[id])[0].error?.code === 'circular'));
+check('a widget reading a loop shows the loop too', loop.d.value.error?.code === 'circular');
+const self = results([{ id: 's', type: 'progress', label: 'S', value: 10, links: { percent: '{S}.percent + 1' } }]);
+check('a field reading itself is a loop', self.s.percent.error?.code === 'circular');
+const own = results([{ id: 'p', type: 'progress', label: 'P', value: 80, links: { color: 'if {P}.percent > 50 then "green" else "red"' } }]);
+check('colour may read its own widget\'s value', own.p.color.value === 'green');
+
+const chain = resolveNoteLinks(
+    [
+        ...sample,
+        { id: 'x', type: 'progress', label: 'X', value: 0, links: { percent: '{Chapters}.percent' } },
+        { id: 'y', type: 'counter', label: 'Y', links: { value: '{X}.percent / 10' } },
+    ],
+    { now: NOW }
+);
+check('links read other links\' computed values', chain.results.y.value.value === 6);
+check('computed values reach the blocks', chain.blocks.find((b) => b.id === 'x').value === 60);
+check('the stored blocks are not changed', sample.every((b) => !('links' in b)));
+
+const kinds = results([
+    ...sample,
+    { id: 's1', type: 'status', label: 'S1', links: { state: '"done"' } },
+    { id: 's2', type: 'status', label: 'S2', links: { state: '"Finished"' } },
+    { id: 'k1', type: 'counter', label: 'K1', links: { color: '"purple"' } },
+    { id: 'ch', type: 'chart', label: 'Ch', links: { values: '[1, "a"]' } },
+    { id: 'n1', type: 'counter', label: 'N1', links: { value: '"7"' } },
+    { id: 'm1', type: 'counter', label: 'M1', links: { value: '{#gone}.value' } },
+    { id: 'e1', type: 'counter', label: 'E1', links: { value: '{Exam}.weeks' } },
+    { id: 'z1', type: 'counter', label: 'Z1', links: { value: '{Empty}.days' } },
+    { id: 'empty', type: 'countdown', label: 'Empty', dateTime: '' },
+]);
+check('status accepts an option in any case', kinds.s1.state.value === 'done');
+check('status rejects other text', kinds.s2.state.error?.code === 'invalidValue');
+check('colour rejects other text', kinds.k1.color.error?.code === 'invalidValue');
+check('chart values must all be numbers', kinds.ch.values.error?.code === 'typeMismatch');
+check('a number field rejects text', kinds.n1.value.error?.code === 'typeMismatch');
+check('a deleted source is "Source missing"', kinds.m1.value.error?.code === 'sourceMissing');
+check('an unknown output', kinds.e1.value.error?.code === 'unknownOutput');
+check('a countdown without a date has no value', kinds.z1.value.error?.code === 'noValue');
+
+const dup = [
+    { id: 'd1', type: 'counter', label: 'Same' },
+    { id: 'd2', type: 'counter', label: 'Same' },
+    { id: 'd3', type: 'counter', label: 'Score', links: { value: '{Same}.value' } },
+];
+check('an ambiguous title is not guessed', results(dup).d3.value.error?.code === 'sourceMissing');
+check('links are stored by id', toStoredExpression(sample, '{chapters}.done + {Exam}.days') === '{#chapters}.done + {#exam}.days');
+check('links show by title', toDisplayExpression(sample, '{#chapters}.done') === '{Chapters}.done');
+check('ambiguous titles show by id', toDisplayExpression(dup, '{#d1}.value') === '{#d1}.value');
+check('braces in text are left alone', toStoredExpression(sample, 'concat("{Chapters}", {Chapters}.done)') === 'concat("{Chapters}", {#chapters}.done)');
+
+const renamed = sample.map((b) => (b.id === 'chapters' ? { ...b, label: 'Reading list' } : b));
+const kept = resolveNoteLinks([...renamed, { id: 'r', type: 'counter', label: 'R', links: { value: '{#chapters}.done' } }], { now: NOW }).results;
+check('renaming a source keeps the link', kept.r.value.value === 3);
+
+console.log(`expressions: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
+if (failed) process.exit(1);

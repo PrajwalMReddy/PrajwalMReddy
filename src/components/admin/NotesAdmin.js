@@ -23,6 +23,7 @@ import {
     normalizeFolder,
 } from './notes/noteUtils';
 import { NoteBlock, isWidgetEmpty } from './notes/NoteWidgets';
+import { resolveNoteLinks } from './notes/noteLinks';
 import NoteSidebar from './notes/NoteSidebar';
 import NotePdfExport from './notes/NotePdfExport';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
@@ -619,6 +620,11 @@ const NotesAdmin = () => {
 
     // The eight widgets used most across all notes, shown first. Every other widget sits in its
     // home group below; a widget in the top eight is left out of its group so it shows once.
+    // Linked fields are worked out live from the note's other widgets; the draft keeps what was typed.
+    const linkedNote = useMemo(() => {
+        const { blocks: linkedBlocks, results } = resolveNoteLinks(draft.blocks, { now: currentTime });
+        return { byId: new Map(linkedBlocks.map((b) => [b.id, b])), results };
+    }, [draft.blocks, currentTime]);
     const topWidgets = useMemo(() => {
         const counts = {};
         (notes || []).forEach((note) =>
@@ -2895,7 +2901,9 @@ const NotesAdmin = () => {
                                         {draft.blocks.map((block, index) => (
                                             <NoteBlock
                                                 key={block.id}
-                                                block={block}
+                                                block={linkedNote.byId.get(block.id) || block}
+                                                linkResults={linkedNote.results[block.id]}
+                                                noteBlocks={draft.blocks}
                                                 index={index}
                                                 updateBlock={updateBlock}
                                                 removeBlock={removeBlock}

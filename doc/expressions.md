@@ -1,0 +1,374 @@
+# Linked widget fields and the expression language
+
+A few widget fields in a note can take their value from other widgets in the same note instead
+of being typed in: a progress bar that follows a checklist, a status that turns to Done when the
+work is finished, a widget that goes red when a deadline is close, a chart drawn from a table.
+
+The value is written as a small **expression**. This page describes the whole language, what
+each widget offers and accepts, and the errors you can see.
+
+Code: `src/components/admin/notes/noteExpressions.js` (the language),
+`src/components/admin/notes/noteLinks.js` (what widgets offer and accept),
+`src/components/admin/notes/NoteLinkEditor.js` (the editor).
+`npm test` runs `scripts/test-expressions.mjs`, which runs every example on this page and checks
+the tables below against the code.
+
+## Overview
+
+- **Same note only.** An expression can read the widgets of the note it is in, and nothing else.
+- **Pure.** Working out an expression never changes anything: not the widgets it reads, not the
+  note, not the field that owns it. There is no assignment and no way to write.
+- **Live.** Linked values are worked out whenever the note is drawn: in the editor, on the
+  dashboard's pinned note, in downloaded PDFs, and in the note's Markdown (which search and the
+  MCP connector read). The Markdown is written when the note is saved, so a value that depends on
+  the time (days left) is as of that save there.
+- **Never written back.** The field keeps the value it had before it was linked. When you remove
+  a link (Unlink), the field keeps the last value the link gave it.
+- **Errors are shown, not hidden.** A link that can't be worked out shows its error in the field
+  (for example "Source missing"), never a silent 0. Read-only views show the same message.
+
+### Using it
+
+Hover over or focus a linkable field and a small link icon appears next to it. It opens the link
+editor:
+
+- **Simple**: pick a widget's value from a list, optionally change it by × ÷ + − a number; for
+  status and colour, pick a value, a comparison, a number, and the result for each case.
+- **Expression**: type an expression. References `{…}`, outputs and built-in names are suggested
+  as you type (↑ ↓ to choose, Enter or Tab to accept). The result, or the error with its place
+  underlined, shows below.
+
+Enter or clicking away links the field; Escape cancels. A linked field shows its value with a
+link glyph; hovering or focusing it shows the expression, and clicking the glyph reopens the
+editor and briefly outlines the widgets it reads.
+
+## Syntax
+
+### Literals
+
+| Kind | Examples |
+|---|---|
+| number | `3`, `2.5`, `.5` |
+| text | `"Done"`, `"say \"hi\""` (curly quotes “ ” work too) |
+| boolean | `true`, `false` |
+| list | `[1, 2, 3]`, `[]`, `["a", "b"]` |
+
+### Widget references
+
+`{Title}.output` reads one value from a widget, named by its title: `{Chapters}.done`.
+Titles are matched without regard to case or extra spaces. A widget without a title, or whose
+title is shared with another widget, is written by its id: `{#todo-1765480000000-abcde}`; the
+editor offers these for you. Links are saved by id, so renaming a widget never breaks them.
+
+A table offers each column by its header. A header that is not a single word is written in
+quotes: `{Hours}."Hours spent"`.
+
+### Operators, loosest first
+
+| Precedence | Operators | Notes |
+|---|---|---|
+| 1 | `x => …`, `(a, b) => …`, `if … then … else …`, `let … in …` | reach as far right as they can |
+| 2 | `or` | both sides boolean |
+| 3 | `and` | both sides boolean |
+| 4 | `not` | boolean |
+| 5 | `=` `!=` `<` `<=` `>` `>=` | also `==`, `≠`, `≤`, `≥`; one comparison per level |
+| 6 | `+` `-` | numbers; `−` works too |
+| 7 | `*` `/` | numbers; `×` and `÷` work too |
+| 8 | `-x` | negation |
+| 9 | `f(…)`, `{…}.output` | calls and references |
+
+```expr
+1 + 2 * 3                    → 7
+(1 + 2) * 3                  → 9
+10 - 4 - 3                   → 3
+2 × 3 ÷ 4                    → 1.5
+-2 * -3                      → 6
+1 < 2 and 2 < 3              → true
+not 1 > 2 or false           → true
+3 ≥ 3                        → true
+"Done" = "done"              → true
+[1, 2] = [1, 2]              → true
+```
+
+`and` and `or` stop early: the right side is not worked out when the left side decides.
+Text comparisons with `=` and `!=` ignore case and surrounding spaces.
+
+### if
+
+Two ways to write the same thing:
+
+```expr
+if 5 > 3 then "big" else "small"     → "big"
+if(5 > 3, "big", "small")            → "big"
+if (2 > 3) then 1 else 0             → 0
+```
+
+The condition must be a boolean. Both forms always need the else part.
+
+### let
+
+`let name = value in body` gives a value a name. Several names can be given at once, separated
+by commas; each can use the ones before it. Names are only visible in the body.
+
+```expr
+let x = 4 in x * x                         → 16
+let a = 2, b = a * 10 in a + b             → 22
+let x = 1 in let x = 5 in x                → 5
+```
+
+### Lambdas
+
+`x => body` and `(a, b) => body` are functions, for the built-ins that take one
+(`map`, `filter`, `reduce`). A `let` can name one, but a function can never call itself, so every
+expression finishes.
+
+```expr
+map([1, 2, 3], x => x * 2)                    → [2, 4, 6]
+let double = x => x * 2 in double(21)         → 42
+let k = 3 in map([1, 2], x => x * k)          → [3, 6]
+```
+
+## Types
+
+Every value is a **number**, **text**, **boolean** or **list**. Functions exist only to be passed
+to built-ins; an expression whose result is a function is a type mismatch.
+
+Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
+to build text from numbers. Arithmetic and `<`, `<=`, `>`, `>=` take numbers; `and`, `or`, `not`
+and `if` conditions take booleans; `=` and `!=` compare any two values.
+
+```expr
+concat("Chapter ", 3, " of ", 12)     → "Chapter 3 of 12"
+1 + "2"                               → error: typeMismatch
+if 1 then 2 else 3                    → error: typeMismatch
+```
+
+## What widgets offer (outputs)
+
+These are the only values an expression can read. The list is kept deliberately short.
+
+<!-- outputs-table: checked against WIDGET_OUTPUTS and TABLE_COLUMN_OUTPUT in noteLinks.js -->
+| Widget | Output | Type | Value |
+|---|---|---|---|
+| Checklist | `done` | number | Items ticked off. |
+| Checklist | `total` | number | Items in the list (empty lines are not counted). |
+| Checklist | `percent` | number | Share of items ticked off, 0–100 (0 when the list is empty). |
+| Habit tracker | `days` | number | Days ticked in the month the widget shows. |
+| Habit tracker | `streak` | number | Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet). |
+| Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
+| Counter | `value` | number | The count shown. |
+| Progress bar | `percent` | number | The bar's percentage, 0–100. |
+| Table | *column header* | list | One output per column, named by its header: the column's numbers as a list. Cells that are not numbers are skipped. |
+
+A table cell counts as a number when it is one, with an optional unit or symbol around it:
+`1,200`, `$40`, `75%` and `3.5 h` all count; `about 3` does not.
+
+## What can be linked (inputs)
+
+<!-- inputs-table: checked against LINKABLE_INPUTS and COLOR_INPUT in noteLinks.js -->
+| Widget | Field | Accepts | Notes |
+|---|---|---|---|
+| Progress bar | `percent` | number | The bar's percentage, rounded to a whole number and kept between 0 and 100. |
+| Counter | `value` | number | The count shown, rounded to 2 decimal places. While linked, the + and − buttons are hidden. |
+| Chart | `values` | list | The chart's values: a list of numbers (the first 8 are drawn; negatives draw as 0). |
+| Status | `state` | option | One of "Not started", "In progress", "Blocked", "Done" (case does not matter). |
+| Every widget with a colour | `color` | option | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
+
+An expression for an *option* field must give text that is one of the options; anything else
+shows "Invalid value". Nothing falls back silently.
+
+## Built-in functions
+
+<!-- builtins: every entry of BUILTINS in noteExpressions.js has a section here -->
+
+#### `sum`
+`sum(list) → number`: adds up a list of numbers. An empty list sums to 0.
+```expr
+sum([3, 4, 5])           → 12
+sum([])                  → 0
+```
+
+#### `avg`
+`avg(list) → number`: the mean of a list of numbers. An empty list has no average.
+```expr
+avg([2, 4, 9])           → 5
+avg([])                  → error: noValue
+```
+
+#### `min`
+`min(list) or min(a, b, …) → number`: the smallest number.
+```expr
+min(7, 2, 5)             → 2
+min([7, 2, 5])           → 2
+```
+
+#### `max`
+`max(list) or max(a, b, …) → number`: the largest number.
+```expr
+max([7, 2, 5])           → 7
+max(1, 9)                → 9
+```
+
+#### `count`
+`count(list) → number`: how many items a list has.
+```expr
+count([4, 8, 15])        → 3
+```
+
+#### `round`
+`round(number) or round(number, places) → number`: rounds to a whole number, or to that many
+decimal places.
+```expr
+round(3.14159, 2)        → 3.14
+round(2.5)               → 3
+```
+
+#### `abs`
+`abs(number) → number`: the number without its sign.
+```expr
+abs(-4)                  → 4
+```
+
+#### `map`
+`map(list, item => value) → list`: applies the function to every item and returns the new list.
+```expr
+map([1, 2, 3], x => x * 10)           → [10, 20, 30]
+```
+
+#### `filter`
+`filter(list, item => boolean) → list`: keeps the items for which the function returns true.
+```expr
+filter([5, 12, 8, 20], x => x > 7)    → [12, 8, 20]
+```
+
+#### `reduce`
+`reduce(list, (total, item) => value, start) → value`: folds the list into one value, starting
+from `start`. `fold` is another name for it.
+```expr
+reduce([1, 2, 3, 4], (total, x) => total * x, 1)   → 24
+fold([1, 2, 3], (total, x) => total + x, 10)       → 16
+```
+
+#### `concat`
+`concat(a, b, …) → text`: joins values into one piece of text. Numbers and lists are written out.
+```expr
+concat("Week ", 3)       → "Week 3"
+concat([1, 2], "!")      → "1, 2!"
+```
+
+#### `length`
+`length(text or list) → number`: how many characters a text has, or how many items a list has.
+```expr
+length("hello")          → 5
+length([1, 2])           → 2
+```
+
+## Errors
+
+An error shows in the linked field as a warning sign and a short message, with the expression in
+the tooltip. In the editor, the part of the expression where it happened is underlined.
+
+<!-- errors-table: one row per ERROR_CODES entry in noteExpressions.js -->
+| Code | Message | Cause | Fix |
+|---|---|---|---|
+| `syntax` | Can't read this expression | A missing bracket, quote or operand, or an unknown symbol. | Look at the underlined place. |
+| `unknownName` | Unknown name: … | A name that is not a `let` name, a lambda's parameter or a built-in. | Check the spelling; built-ins are lower case. |
+| `unknownOutput` | That widget has no value called … | The widget doesn't offer that output (see the outputs table), or a table has no such column. | Pick the output from the suggestions. |
+| `sourceMissing` | Source missing | No widget in this note has that title or id: it was deleted, or the title is shared by two widgets. | Pick the widget again, or give it a unique title. |
+| `circular` | Circular link | The link reads, directly or through other links, a value that depends on itself. Every widget in the loop shows it. | Remove one link in the loop. |
+| `typeMismatch` | Type mismatch: expected … | A value of the wrong type: text in arithmetic, a number as an `if` condition, a list for a number field. | Convert or pick a value of the right type. |
+| `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options. | Use one of the options listed above. |
+| `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
+| `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total = 0 then 0 else …`. |
+| `wrongArgs` | Wrong number of values given | A function was called with too few or too many arguments. | Check the signature above. |
+| `stepLimit` | Too much to work out | The expression took more than 10,000 steps, or is nested more than 100 levels deep. | Simplify it. |
+
+```expr
+{Nowhere}.value          → error: sourceMissing
+{Chapters}.pages         → error: unknownOutput
+pages + 1                → error: unknownName
+1 / 0                    → error: divideByZero
+round()                  → error: wrongArgs
+(1 + 2                   → error: syntax
+```
+
+## Limits
+
+- **No recursion, no named functions of your own.** A `let` can name a lambda, but the lambda
+  can't see its own name, so it can't call itself. Every expression finishes.
+- **Step limit:** 10,000 evaluation steps, and nesting at most 100 levels deep. Past that the
+  field shows "Too much to work out".
+- **Same note only:** references never reach other notes.
+- **Allowlisted values only:** expressions read only the outputs listed above, and only the
+  fields listed above can be linked.
+
+## Sample note used by the examples
+
+The recipes and the error examples run against this note, with "now" at 11 December 2026, noon.
+
+| Title | Widget | Contents | Outputs |
+|---|---|---|---|
+| Chapters | Checklist | 5 items, 3 ticked | `done` 3, `total` 5, `percent` 60 |
+| Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4 |
+| Exam | Countdown | 25 December 2026, 9:00 | `days` 13 |
+| Pages | Counter | 120 | `value` 120 |
+| Essay | Progress bar | 40% | `percent` 40 |
+| Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` [], `Hours` [2, 3.5, 1, 4], `Pages` [10, 25, 0, 30] |
+
+## Recipes
+
+**A progress bar from a checklist** (progress `percent`). The Simple tab writes the first; the
+second is the same thing spelled out.
+
+```expr
+{Chapters}.percent                                → 60
+{Chapters}.done / {Chapters}.total * 100          → 60
+```
+
+**Status Done when the checklist is complete** (status `state`).
+
+```expr
+if {Chapters}.percent = 100 then "Done" else "In progress"     → "In progress"
+if {Chapters}.done = 0 then "Not started" else if {Chapters}.percent = 100 then "Done" else "In progress"     → "In progress"
+```
+
+**Colour red when a deadline is near** (any widget's `color`).
+
+```expr
+if {Exam}.days < 3 then "red" else if {Exam}.days < 14 then "amber" else "default"    → "amber"
+```
+
+**A chart from a table column** (chart `values`).
+
+```expr
+{Hours}.Hours                          → [2, 3.5, 1, 4]
+map({Hours}.Pages, p => p / 10)        → [1, 2.5, 0, 3]
+```
+
+**A streak bonus with let and if** (counter `value`).
+
+```expr
+let streak = {Study}.streak in if streak >= 7 then 100 else streak * 10     → 40
+```
+
+**Totals and averages over a column** (counter `value`).
+
+```expr
+sum({Hours}.Hours)                                       → 10.5
+round(avg({Hours}.Hours), 1)                             → 2.6
+count(filter({Hours}.Pages, p => p > 0))                 → 3
+reduce({Hours}.Pages, (total, p) => total + p, 0)        → 65
+sum(map({Hours}.Hours, h => h * 60))                     → 630
+```
+
+**Weeks left, to one decimal place** (counter `value`).
+
+```expr
+round({Exam}.days / 7, 1)              → 1.9
+```
+
+**Pages per day still needed** (counter `value`).
+
+```expr
+let left = 300 - {Pages}.value in round(left / max({Exam}.days, 1), 1)     → 13.8
+```

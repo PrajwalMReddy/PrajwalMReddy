@@ -54,7 +54,7 @@ const PinnedNotesDashboard = () => {
 
     // Widgets with nothing in them are left out of this read-only view, and the grid rows
     // they leave empty are closed up so the note reads without gaps. The note is not changed.
-    const { blocks, lowestRow } = useMemo(
+    const { blocks, lowestRow, linkResults = {} } = useMemo(
         () => (activeNote ? layoutReadOnlyBlocks(blocksFromNote(activeNote)) : { blocks: [], lowestRow: 1 }),
         [activeNote]
     );
@@ -187,6 +187,7 @@ const PinnedNotesDashboard = () => {
                                         readOnly={true}
                                         notes={allNotes}
                                         currentTime={currentTime}
+                                        linkResults={linkResults[block.id]}
                                     />
                                 ))}
                             </div>

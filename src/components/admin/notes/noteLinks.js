@@ -1,0 +1,354 @@
+/**
+ * Linked widget fields: which values a widget offers to others (outputs), which of its fields
+ * can take a computed value (inputs), and how a whole note's links are worked out.
+ *
+ * These two lists are the allowlist. They are deliberately small: add an output or an input
+ * here and it shows in the link editor and must be added to doc/expressions.md, which
+ * scripts/test-expressions.mjs checks against this file.
+ *
+ * Links live on the block as `links: { <input>: "<expression>" }`. They are computed whenever
+ * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
+ * stored value stays what it was typed as (or what it was when the link was removed).
+ */
+import { evaluate, isError, makeError, typeOf } from './noteExpressions.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const dayKey = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+const currentMonth = (now) => dayKey(new Date(now)).slice(0, 7);
+
+const stripTags = (value) =>
+    String(value ?? '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+// A table cell as a number: "1,200", "$40", "75%" and "3.5 h" all count; anything else is skipped.
+const cellNumber = (cell) => {
+    const text = stripTags(cell).replace(/,/g, '');
+    const match = text.match(/^[^\d-]*(-?\d+(?:\.\d+)?)\s*[%a-zA-Z]*$/);
+    return match ? Number(match[1]) : null;
+};
+
+const todoItems = (block) => {
+    if (Array.isArray(block.todos)) return block.todos.filter((item) => String(item?.text ?? '').trim());
+    return String(block.text || '')
+        .split('\n')
+        .map((line) => line.match(/^\s*-\s*\[([ xX])\]\s*(.*)$/))
+        .filter((m) => m && m[2].trim())
+        .map((m) => ({ checked: m[1].toLowerCase() === 'x' }));
+};
+
+/* ---------- outputs: what a widget offers ---------- */
+
+export const WIDGET_OUTPUTS = {
+    todo: {
+        done: { type: 'number', description: 'Items ticked off.', get: (block) => todoItems(block).filter((item) => item.checked).length },
+        total: { type: 'number', description: 'Items in the list (empty lines are not counted).', get: (block) => todoItems(block).length },
+        percent: {
+            type: 'number',
+            description: 'Share of items ticked off, 0–100 (0 when the list is empty).',
+            get: (block) => {
+                const items = todoItems(block);
+                return items.length ? (items.filter((item) => item.checked).length / items.length) * 100 : 0;
+            },
+        },
+    },
+    habit: {
+        days: {
+            type: 'number',
+            description: 'Days ticked in the month the widget shows.',
+            get: (block, { now }) => {
+                const month = block.habitMonth || currentMonth(now);
+                return Object.entries(block.habitCompletions || {}).filter(([date, done]) => done && date.startsWith(`${month}-`)).length;
+            },
+        },
+        streak: {
+            type: 'number',
+            description: 'Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet).',
+            get: (block, { now }) => {
+                const done = block.habitCompletions || {};
+                const day = new Date(now);
+                if (!done[dayKey(day)]) day.setDate(day.getDate() - 1);
+                let streak = 0;
+                while (done[dayKey(day)] && streak < 3660) {
+                    streak += 1;
+                    day.setDate(day.getDate() - 1);
+                }
+                return streak;
+            },
+        },
+    },
+    countdown: {
+        days: {
+            type: 'number',
+            description: 'Whole days left until the date; negative once it has passed. No value until a date is set.',
+            get: (block, { now }) => {
+                const target = block.dateTime ? new Date(block.dateTime).getTime() : NaN;
+                if (Number.isNaN(target)) return null;
+                return Math.floor((target - now) / DAY_MS);
+            },
+        },
+    },
+    counter: {
+        value: { type: 'number', description: 'The count shown.', input: 'value', get: (block) => Number(block.counterValue) || 0 },
+    },
+    progress: {
+        percent: { type: 'number', description: 'The bar\'s percentage, 0–100.', input: 'percent', get: (block) => Math.max(0, Math.min(100, Number(block.value) || 0)) },
+    },
+};
+
+// A table offers each column, named by its header, as a list of the column's numbers.
+export const TABLE_COLUMN_OUTPUT = {
+    type: 'list',
+    description: 'One output per column, named by its header: the column\'s numbers as a list. Cells that are not numbers are skipped.',
+};
+
+export const tableColumns = (block) => {
+    const rows = Array.isArray(block.rows) ? block.rows : [];
+    const header = rows[0] || [];
+    return header
+        .map((cell, index) => ({ name: stripTags(cell), index }))
+        .filter((column) => column.name)
+        .map((column) => ({
+            ...column,
+            values: rows
+                .slice(1)
+                .map((row) => cellNumber(row?.[column.index]))
+                .filter((value) => value !== null),
+        }));
+};
+
+/** The outputs a block offers: [{ name, type }]. */
+export const listOutputs = (block) => {
+    if (!block) return [];
+    if (block.type === 'table') return tableColumns(block).map((column) => ({ name: column.name, type: 'list' }));
+    return Object.entries(WIDGET_OUTPUTS[block.type] || {}).map(([name, spec]) => ({ name, type: spec.type }));
+};
+
+/* ---------- inputs: what can be linked ---------- */
+
+export const STATUS_OPTIONS = ['Not started', 'In progress', 'Blocked', 'Done'];
+export const COLOR_OPTIONS = ['default', 'red', 'amber', 'green', 'blue', 'violet'];
+
+const matchOption = (options, value) => {
+    const wanted = String(value).trim().toLowerCase().replace(/[-_]/g, ' ');
+    return options.find((option) => option.toLowerCase() === wanted);
+};
+
+export const LINKABLE_INPUTS = {
+    progress: {
+        percent: {
+            accepts: 'number',
+            description: 'The bar\'s percentage, rounded to a whole number and kept between 0 and 100.',
+            read: (block) => Number(block.value) || 0,
+            apply: (value) => ({ value: Math.max(0, Math.min(100, Math.round(value))) }),
+        },
+    },
+    counter: {
+        value: {
+            accepts: 'number',
+            description: 'The count shown, rounded to 2 decimal places. While linked, the + and − buttons are hidden.',
+            read: (block) => Number(block.counterValue) || 0,
+            apply: (value) => ({ counterValue: Math.round(value * 100) / 100 }),
+        },
+    },
+    chart: {
+        values: {
+            accepts: 'list',
+            description: 'The chart\'s values: a list of numbers (the first 8 are drawn; negatives draw as 0).',
+            read: (block) =>
+                String(block.chartValues ?? '')
+                    .split(',')
+                    .map((value) => value.trim())
+                    .filter((value) => value !== '' && !Number.isNaN(Number(value)))
+                    .map(Number),
+            apply: (value) => ({ chartValues: value.map((n) => String(Math.round(n * 1e6) / 1e6)).join(', ') }),
+            check: (value) => value.every((item) => typeof item === 'number'),
+        },
+    },
+    status: {
+        state: {
+            accepts: 'option',
+            options: STATUS_OPTIONS,
+            description: 'One of "Not started", "In progress", "Blocked", "Done" (case does not matter).',
+            read: (block) => block.status || 'In progress',
+            apply: (value) => ({ status: matchOption(STATUS_OPTIONS, value) }),
+            check: (value) => Boolean(matchOption(STATUS_OPTIONS, value)),
+        },
+    },
+};
+
+// Every widget that has a colour can take it from a link.
+export const COLOR_INPUT = {
+    accepts: 'option',
+    options: COLOR_OPTIONS,
+    description: 'The widget\'s colour: "default", "red", "amber", "green", "blue" or "violet".',
+    read: (block) => (COLOR_OPTIONS.includes(block.color) ? block.color : 'default'),
+    apply: (value) => {
+        const color = matchOption(COLOR_OPTIONS, value);
+        return { color: color === 'default' ? undefined : color };
+    },
+    check: (value) => Boolean(matchOption(COLOR_OPTIONS, value)),
+};
+
+export const canHaveColor = (type) => type !== 'divider' && type !== 'callout';
+
+/** The fields of a block that can be linked: { name: spec }. */
+export const listInputs = (block) => {
+    if (!block) return {};
+    const inputs = { ...(LINKABLE_INPUTS[block.type] || {}) };
+    if (canHaveColor(block.type)) inputs.color = COLOR_INPUT;
+    return inputs;
+};
+
+export const getInputSpec = (block, input) => listInputs(block)[input] || null;
+
+const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text' };
+
+/* ---------- references ---------- */
+
+export const refForBlock = (block) => `#${block.id}`;
+
+/** Finds the block a reference names: "#<id>", or a title (case and spacing ignored). */
+export const findSourceBlock = (blocks, source) => {
+    const wanted = String(source || '').trim();
+    if (wanted.startsWith('#')) return blocks.find((block) => block.id === wanted.slice(1)) || null;
+    const key = wanted.toLowerCase().replace(/\s+/g, ' ');
+    const matches = blocks.filter((block) => stripTags(block.label).toLowerCase() === key && key);
+    return matches.length === 1 ? matches[0] : null;
+};
+
+/** The title a reference shows: the widget's title when it names exactly one widget, else its id. */
+export const displayRef = (blocks, block) => {
+    const title = stripTags(block?.label);
+    if (title && !/[{}]/.test(title) && findSourceBlock(blocks, title) === block) return title;
+    return refForBlock(block);
+};
+
+const rewriteRefs = (blocks, expression, toText) => {
+    let out = '';
+    let at = 0;
+    const text = String(expression ?? '');
+    const pattern = /\{([^}]*)\}/g;
+    let match;
+    // Skip braces inside text literals.
+    const inString = (index) => (text.slice(0, index).match(/"/g) || []).length % 2 === 1;
+    while ((match = pattern.exec(text))) {
+        if (inString(match.index)) continue;
+        const block = findSourceBlock(blocks, match[1]);
+        out += text.slice(at, match.index) + (block ? `{${toText(block)}}` : match[0]);
+        at = match.index + match[0].length;
+    }
+    return out + text.slice(at);
+};
+
+/** Stored form: every reference by id, so renaming a widget never breaks a link. */
+export const toStoredExpression = (blocks, expression) => rewriteRefs(blocks, expression, refForBlock);
+
+/** Editing form: references by title where the title is unambiguous. */
+export const toDisplayExpression = (blocks, expression) => rewriteRefs(blocks, expression, (block) => displayRef(blocks, block));
+
+/* ---------- resolving a note ---------- */
+
+/**
+ * Works out every link in a note.
+ * Returns { blocks, results } where `blocks` are the blocks with linked fields replaced by their
+ * computed values (errors keep the stored value), and results[blockId][input] is
+ * { expression, value } or { expression, error }.
+ */
+const createNoteResolver = (blocks, now) => {
+    const results = {};
+    const state = new Map(); // "<id>:<input>" → 'visiting' | result
+
+    const inputResult = (block, input) => {
+        const key = `${block.id}:${input}`;
+        const known = state.get(key);
+        if (known === 'visiting') return { error: makeError('circular', null) };
+        if (known) return known;
+        const expression = block.links?.[input];
+        const spec = getInputSpec(block, input);
+        if (!expression || !spec) return null;
+
+        state.set(key, 'visiting');
+        const { value, error } = evaluate(expression, {
+            resolveRef: (source, output, node) => outputValue(source, output, node),
+        });
+        let result;
+        if (error) result = { expression, error };
+        else if (typeOf(value) !== ACCEPTS_TYPE[spec.accepts]) {
+            result = { expression, error: makeError('typeMismatch', { start: 0, end: expression.length }, { expected: ACCEPTS_TYPE[spec.accepts], found: typeOf(value) }) };
+        } else if (spec.check && !spec.check(value)) {
+            result = { expression, error: makeError(spec.accepts === 'list' ? 'typeMismatch' : 'invalidValue', { start: 0, end: expression.length }, { expected: 'number', value }) };
+        } else result = { expression, value };
+        state.set(key, result);
+        results[block.id] = { ...(results[block.id] || {}), [input]: result };
+        return result;
+    };
+
+    const outputValue = (source, output, node) => {
+        const block = findSourceBlock(blocks, source);
+        if (!block) return makeError('sourceMissing', node, { source });
+        if (block.type === 'table') {
+            const column = tableColumns(block).find((col) => col.name.toLowerCase() === String(output).trim().toLowerCase());
+            return column ? column.values : makeError('unknownOutput', node, { output });
+        }
+        const spec = WIDGET_OUTPUTS[block.type]?.[output];
+        if (!spec) return makeError('unknownOutput', node, { output });
+        let effective = block;
+        if (spec.input && block.links?.[spec.input]) {
+            const linked = inputResult(block, spec.input);
+            if (linked?.error) {
+                // A loop through this widget, or a broken link upstream: report it here too.
+                return linked.error.code === 'circular' ? makeError('circular', node) : { ...linked.error, start: node.start, end: node.end };
+            }
+            if (linked) effective = { ...block, ...getInputSpec(block, spec.input).apply(linked.value) };
+        }
+        const value = spec.get(effective, { now });
+        return value === null || value === undefined ? makeError('noValue', node) : value;
+    };
+
+    return { results, inputResult, outputValue };
+};
+
+/** Works out any expression against a note, as a link would: { value } or { error }. */
+export const evaluateInNote = (sourceBlocks, expression, { now = Date.now() } = {}) => {
+    const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
+    const { outputValue } = createNoteResolver(blocks, now);
+    return evaluate(expression, { resolveRef: outputValue });
+};
+
+export const resolveNoteLinks = (sourceBlocks, { now = Date.now() } = {}) => {
+    const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
+    const hasLinks = blocks.some((block) => block.links && Object.keys(block.links).length);
+    if (!hasLinks) return { blocks, results: {} };
+
+    const { results, inputResult } = createNoteResolver(blocks, now);
+    blocks.forEach((block) => {
+        Object.keys(block.links || {}).forEach((input) => inputResult(block, input));
+    });
+
+    // Every widget in a loop shows "Circular link", not only the one where it was noticed.
+    Object.values(results).forEach((byInput) =>
+        Object.entries(byInput).forEach(([input, result]) => {
+            if (result.error?.code === 'circular') byInput[input] = { ...result, error: { ...result.error, start: 0, end: result.expression.length } };
+        })
+    );
+
+    const resolved = blocks.map((block) => {
+        const byInput = results[block.id];
+        if (!byInput) return block;
+        let next = block;
+        Object.entries(byInput).forEach(([input, result]) => {
+            if (!result.error) next = { ...next, ...getInputSpec(block, input).apply(result.value) };
+        });
+        return next;
+    });
+    return { blocks: resolved, results };
+};
+
+export { isError };
