@@ -66,6 +66,9 @@ body {
     --ui-shadow-hover: 0 6px 16px -6px rgba(var(--g-ink-rgb), 0.12);
     --ui-btn-shadow: 0 1px 2px rgba(var(--g-ink-rgb), 0.14);
     --ui-modal-shadow: 0 24px 60px -20px rgba(var(--g-ink-rgb), 0.45);
+    /* Code panels stay dark in both modes, so the syntax colours always read */
+    --ui-code-bg: var(--g-ink);
+    --ui-code-text: #E4ECE7;
     --ui-radius-sm: 6px;
     --ui-radius: 8px;
     --ui-radius-md: 10px;
@@ -125,6 +128,7 @@ body.dark-mode {
     --ui-shadow-hover: 0 8px 20px -8px rgba(0, 0, 0, 0.6);
     --ui-btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     --ui-modal-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+    --ui-code-bg: color-mix(in srgb, var(--g-bg) 80%, #000000);
     --ui-page-bg: var(--g-bg);
     --ui-chrome: var(--g-surface);
     --ui-surface-raised: var(--g-raised);

@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes: countdowns in the pinned note on the dashboard now tick every second. The heading widget is full size there again, and read-only widgets have even padding. Code widgets stay a dark panel in both modes, so the code is readable in dark mode. "Show more" opens the whole pinned note instead of a small scrolling box. The rows control under the note board is now a light footer with a quiet segmented control, like the rest of the site.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹಲಗೆಯ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯಲ್ಲಿನ ಎಣಿಕೆಗಳು ಈಗ ಪ್ರತಿ ಕ್ಶಣ ಬದಲಾಗುತ್ತವೆ. ಅಲ್ಲಿ ತಲೆಬರಹದ ತುಣುಕು ಮತ್ತೆ ಪೂರ್ತಿ ಗಾತ್ರದಲ್ಲಿದೆ; ಓದಲು ಮಾತ್ರದ ತುಣುಕುಗಳಿಗೆ ಎಲ್ಲಾ ಕಡೆ ಸಮನಾದ ಒಳಜಾಗ ಇದೆ. ಕೋಡ್ ತುಣುಕುಗಳು ಎರಡೂ ಬಣ್ಣಗಳಲ್ಲಿ ಕಪ್ಪು ಹಲಗೆಯಾಗಿಯೇ ಇರುತ್ತವೆ, ಹಾಗಾಗಿ ಕತ್ತಲಿನಲ್ಲೂ ಕೋಡ್ ಓದಬಹುದು. "ಇನ್ನಶ್ಟು ತೋರಿಸಿ" ಈಗ ಚಿಕ್ಕ ಸರಿಸುವ ಚೌಕದ ಬದಲು ಇಡೀ ಟಿಪ್ಪಣಿಯನ್ನು ತೆರೆಯುತ್ತದೆ. ಟಿಪ್ಪಣಿ ಹಲಗೆಯ ಕೆಳಗಿನ ಸಾಲುಗಳ ಹಿಡಿತ ಈಗ ಜಾಲತಾಣದ ಉಳಿದ ಬಾಗಗಳಂತೆ ತಿಳಿಯಾದ ಕೆಳಪಟ್ಟಿಯಲ್ಲಿದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes: the pinned note on the dashboard and downloaded note PDFs now use the editor\'s layout: the same grid, row height, widget sizes and widget boxes, just without the editing controls. "Show more" appears only when part of the pinned note is actually hidden.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹಲಗೆಯ ಮೇಲಿನ ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿ ಮತ್ತು ಇಳಿಸಿಕೊಳ್ಳುವ ಟಿಪ್ಪಣಿ ಪಿಡಿಎಫ್‌ಗಳು ಈಗ ತಿದ್ದುವ ಪುಟದ ಜೋಡಣೆಯನ್ನೇ ಬಳಸುತ್ತವೆ: ಅದೇ ಹಾಸು, ಸಾಲಿನ ಎತ್ತರ, ತುಣುಕುಗಳ ಗಾತ್ರ ಮತ್ತು ಚೌಕಟ್ಟುಗಳು; ತಿದ್ದುವ ಗುಂಡಿಗಳು ಮಾತ್ರ ಇಲ್ಲ. ಸಿಕ್ಕಿಸಿದ ಟಿಪ್ಪಣಿಯ ಯಾವುದಾದರೂ ಬಾಗ ನಿಜವಾಗಿ ಮರೆಯಾದಾಗ ಮಾತ್ರ "ಇನ್ನಶ್ಟು ತೋರಿಸಿ" ಕಾಣುತ್ತದೆ.',
     },

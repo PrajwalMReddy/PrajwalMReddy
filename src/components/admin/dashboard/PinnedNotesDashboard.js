@@ -59,6 +59,15 @@ const PinnedNotesDashboard = () => {
         [activeNote]
     );
 
+    // Countdowns count down live, as they do in the editor
+    const hasCountdown = blocks.some((b) => b.type === 'countdown');
+    const [currentTime, setCurrentTime] = useState(() => Date.now());
+    useEffect(() => {
+        if (!hasCountdown) return undefined;
+        const timer = window.setInterval(() => setCurrentTime(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, [hasCountdown]);
+
     const noteMarkdown = useMemo(() => {
         if (!activeNote) return '';
         if (Array.isArray(activeNote.blocks) && activeNote.blocks.length > 0) {
@@ -177,7 +186,7 @@ const PinnedNotesDashboard = () => {
                                         index={index}
                                         readOnly={true}
                                         notes={allNotes}
-                                        currentTime={Date.now()}
+                                        currentTime={currentTime}
                                     />
                                 ))}
                             </div>

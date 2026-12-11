@@ -115,6 +115,12 @@ body .admin-note-block[class*='admin-note-color-'] {
     color: var(--nw-text);
 }
 
+/* Read-only views (pinned card, PDF) have no drag handle or delete button,
+   so the padding is even */
+.admin-note-blocks .admin-note-block[data-block-id].is-readonly {
+    padding: 0.6rem 1rem;
+}
+
 body.dark-mode .admin-note-blocks .admin-note-block[data-block-id] {
     border-color: var(--nw-line);
     border-top-color: var(--nw-accent);

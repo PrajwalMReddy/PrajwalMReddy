@@ -2122,226 +2122,85 @@ body.dark-mode .admin-note-widget-palette b {
     box-shadow: none;
 }
 
+/* Canvas size stepper under the note board: a quiet segmented control on a
+   footer strip, like the other admin toolbars, in both modes. */
 .admin-note-canvas-footer {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.75rem 1rem;
-    background: rgba(var(--g-ink-rgb), 0.88);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border-top: 1px solid color-mix(in srgb, var(--ui-accent) 14%, transparent);
-    width: 100%;
-    box-sizing: border-box;
     position: sticky;
     bottom: 0;
     z-index: 6;
-}
-
-body.dark-mode .admin-note-canvas-footer {
-    background: color-mix(in srgb, var(--ui-surface) 90%, transparent);
-    border-top-color: rgba(255, 255, 255, 0.08);
+    display: flex;
+    justify-content: center;
+    padding: 0.6rem 1rem;
+    background: var(--ui-surface);
+    border-top: 1px solid var(--ui-border);
 }
 
 .admin-note-canvas-controls {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.3rem 0.45rem;
-    background: var(--ui-surface);
-    border: 1px solid color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
-    border-radius: var(--ui-radius-pill);
-    box-shadow: 0 2px 10px rgba(var(--g-ink-rgb), 0.06), 0 1px 3px rgba(var(--g-ink-rgb), 0.04);
-    transition: all 0.2s ease;
-}
-
-.admin-note-canvas-controls:hover {
-    border-color: color-mix(in srgb, var(--ui-accent) 30%, transparent);
-    box-shadow: 0 4px 14px rgba(var(--g-ink-rgb), 0.09), 0 1px 3px rgba(var(--g-ink-rgb), 0.05);
-}
-
-body.dark-mode .admin-note-canvas-controls {
+    gap: 0.15rem;
+    padding: 0.2rem;
     background: var(--ui-surface-muted);
-    border-color: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-}
-
-body.dark-mode .admin-note-canvas-controls:hover {
-    border-color: rgba(255, 255, 255, 0.22);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-pill);
 }
 
 .admin-note-canvas-btn {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    height: 32px;
-    padding: 0 0.85rem;
-    border: 1px solid color-mix(in srgb, var(--ui-accent-text) 18%, transparent);
+    gap: 0.35rem;
+    height: 30px;
+    padding: 0 0.8rem;
+    border: none;
     border-radius: var(--ui-radius-pill);
-    background: var(--ui-surface-muted);
-    color: var(--ui-accent-text);
-    font-family: inherit;
+    background: transparent;
+    color: var(--ui-text-muted);
+    font: inherit;
     font-size: 0.8rem;
     font-weight: 600;
-    line-height: 1;
-    cursor: pointer;
     white-space: nowrap;
-    user-select: none;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-    transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.admin-note-canvas-btn svg {
-    flex-shrink: 0;
-    color: var(--ui-accent-text);
-    transition: transform 0.18s ease, color 0.18s ease;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .admin-note-canvas-btn:hover:not(:disabled) {
     background: var(--ui-surface);
-    border-color: var(--ui-accent);
     color: var(--ui-accent-text);
-    transform: translateY(-1px);
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
-}
-
-.admin-note-canvas-btn:hover:not(:disabled) svg {
-    color: var(--ui-accent-text);
-    transform: scale(1.1);
-}
-
-.admin-note-canvas-btn:active:not(:disabled) {
-    transform: translateY(0);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-.admin-note-canvas-btn:focus-visible {
-    outline: 2px solid var(--ui-accent-text);
-    outline-offset: 1px;
+    box-shadow: var(--ui-shadow);
 }
 
 .admin-note-canvas-btn:disabled {
-    opacity: 0.45;
+    opacity: 0.4;
     cursor: not-allowed;
-    background: rgba(var(--g-ink-rgb), 0.5);
-    border-color: color-mix(in srgb, var(--ui-accent) 8%, transparent);
-    color: var(--g-mute);
-    box-shadow: none;
-    transform: none;
 }
 
-.admin-note-canvas-btn:disabled svg {
-    color: var(--g-mute);
-}
-
-body.dark-mode .admin-note-canvas-btn {
-    background: var(--ui-surface-raised);
-    border-color: rgba(255, 255, 255, 0.12);
-    color: var(--ui-text-strong);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-}
-
-body.dark-mode .admin-note-canvas-btn svg {
-    color: var(--g-mute);
-}
-
-body.dark-mode .admin-note-canvas-btn:hover:not(:disabled) {
-    background: var(--ui-surface-raised);
-    border-color: var(--g-link);
-    color: var(--g-link);
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
-}
-
-body.dark-mode .admin-note-canvas-btn:hover:not(:disabled) svg {
-    color: var(--g-link);
-}
-
-body.dark-mode .admin-note-canvas-btn:disabled {
-    background: rgba(255, 255, 255, 0.04);
-    border-color: transparent;
-    color: var(--g-mute);
-}
-
-body.dark-mode .admin-note-canvas-btn:disabled svg {
-    color: var(--g-mute);
+.admin-note-canvas-btn.admin-note-canvas-btn-trim:hover:not(:disabled) {
+    color: var(--ui-danger);
 }
 
 .admin-note-canvas-count {
     display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.35rem;
-    padding: 0 0.65rem;
-    color: var(--ui-accent-text);
-    font-size: 0.8125rem;
-    font-weight: 500;
+    align-items: baseline;
+    gap: 0.3rem;
+    padding: 0 0.6rem;
+    color: var(--ui-text-muted);
+    font-size: 0.8rem;
     white-space: nowrap;
     user-select: none;
 }
 
 .admin-note-canvas-count strong {
     color: var(--ui-text-strong);
+    font-size: 0.9rem;
     font-weight: 700;
-    font-size: 0.875rem;
     font-variant-numeric: tabular-nums;
 }
 
-body.dark-mode .admin-note-canvas-count {
-    color: var(--g-mute);
-}
-
-body.dark-mode .admin-note-canvas-count strong {
-    color: var(--ui-text-strong);
-}
-
 .admin-note-canvas-divider {
-    display: inline-block;
     width: 1px;
     height: 18px;
-    background: color-mix(in srgb, var(--ui-accent) 20%, transparent);
     margin: 0 0.15rem;
-}
-
-body.dark-mode .admin-note-canvas-divider {
-    background: rgba(255, 255, 255, 0.15);
-}
-
-.admin-note-canvas-btn.admin-note-canvas-btn-trim {
-    background: transparent;
-    border-color: transparent;
-    color: var(--g-mute);
-    box-shadow: none;
-}
-
-.admin-note-canvas-btn.admin-note-canvas-btn-trim:hover:not(:disabled) {
-    background: var(--ui-surface-muted);
-    border-color: var(--ui-danger-border);
-    color: var(--ui-danger);
-    box-shadow: 0 2px 5px color-mix(in srgb, var(--ui-danger) 8%, transparent);
-}
-
-.admin-note-canvas-btn.admin-note-canvas-btn-trim:hover:not(:disabled) svg {
-    color: var(--ui-danger);
-}
-
-body.dark-mode .admin-note-canvas-btn.admin-note-canvas-btn-trim {
-    background: transparent;
-    border-color: transparent;
-    color: var(--g-mute);
-    box-shadow: none;
-}
-
-body.dark-mode .admin-note-canvas-btn.admin-note-canvas-btn-trim:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ui-danger) 14%, transparent);
-    border-color: var(--ui-danger-border);
-    color: var(--ui-danger);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-
-body.dark-mode .admin-note-canvas-btn.admin-note-canvas-btn-trim:hover:not(:disabled) svg {
-    color: var(--ui-danger);
+    background: var(--ui-border);
 }
 
 .admin-note-widget-palette {
@@ -3615,7 +3474,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     overflow: hidden;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
-    background: var(--g-ink);
+    background: var(--ui-code-bg);
 }
 
 .admin-note-code-highlight,
@@ -3637,7 +3496,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     position: absolute;
     inset: 0;
     pointer-events: none;
-    color: var(--ui-text-muted);
+    color: var(--ui-code-text);
 }
 
 .admin-note-code-highlight code {
@@ -3650,7 +3509,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     z-index: 1;
     resize: none;
     color: transparent;
-    caret-color: var(--ui-on-fill);
+    caret-color: var(--ui-code-text);
     background: transparent;
 }
 
@@ -5500,7 +5359,10 @@ body.dark-mode .admin-markdown-spoiler.is-revealed {
     align-items: center;
 }
 
-.admin-note-heading-input {
+/* The read-only heading (pinned card, PDF) uses the editor's type */
+.admin-note-heading-input,
+.admin-note-heading-display {
+    margin: 0;
     width: 100%;
     background: transparent;
     border: none;
@@ -9872,13 +9734,13 @@ body.dark-mode .admin-todo-card-description,
 }
 
 .hljs-comment {
-    color: var(--g-mute);
+    color: color-mix(in srgb, var(--ui-code-text) 60%, transparent);
     font-style: italic;
 }
 
 .hljs-function,
 .hljs-title.function_ {
-    color: var(--g-link);
+    color: #E0B04E;
 }
 
 .hljs-attr,
@@ -15268,7 +15130,7 @@ body.dark-mode .admin-pinned-updated-at {
 }
 
 .admin-pinned-note-content-container.is-expanded .admin-pinned-note-content {
-    max-height: 650px;
+    max-height: none;
 }
 
 .admin-pinned-note-content-container.is-auto-fit .admin-pinned-note-content {
