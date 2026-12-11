@@ -426,3 +426,141 @@ body[data-admin-dialog] .admin-toast-stack {
         animation: none;
     }
 }
+
+/* ==========================================================================
+   Notes expressions reference (the ⓘ button in the notes Options bar,
+   src/components/admin/notes/NoteExpressionsHelp.js). Same frame as the
+   shortcuts dialog; code is coloured like the link editor.
+   ========================================================================== */
+
+.admin-note-options-tools .admin-note-expressions-help-btn {
+    margin-left: auto;
+    padding: 0.25rem;
+    min-width: 28px;
+}
+
+.admin-exh-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    padding: 0.9rem 1.4rem 0;
+}
+
+.admin-exh-intro {
+    flex: 1 1 320px;
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--ui-text-muted);
+}
+
+.admin-exh-filter {
+    flex: 0 1 260px;
+    min-height: 32px;
+    padding: 0.3rem 0.65rem;
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+    color: var(--ui-text-strong);
+    font: inherit;
+    font-size: 0.84rem;
+}
+
+.admin-exh-filter:focus-visible {
+    outline: 2px solid var(--ui-accent);
+    outline-offset: 1px;
+}
+
+.admin-exh-empty {
+    margin: 0;
+    color: var(--ui-text-muted);
+    font-size: 0.84rem;
+}
+
+.admin-exh-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.4rem 0;
+    border-top: 1px solid var(--ui-border);
+}
+
+.admin-exh-row:first-child {
+    border-top: none;
+}
+
+.admin-exh-row dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem;
+    font-size: 0.84rem;
+    color: var(--ui-text-strong);
+}
+
+.admin-exh-row dd {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--ui-text);
+}
+
+.admin-exh-code {
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: 0.78rem;
+    color: var(--ui-text-strong);
+    overflow-wrap: anywhere;
+}
+
+.admin-exh-code .is-keyword {
+    color: var(--ui-violet);
+    font-weight: 600;
+}
+
+.admin-exh-code .is-builtin {
+    color: var(--ui-info);
+}
+
+.admin-exh-code .is-ref {
+    color: var(--ui-accent-text);
+    font-weight: 600;
+}
+
+.admin-exh-code .is-number {
+    color: var(--ui-warning);
+}
+
+.admin-exh-code .is-text {
+    color: var(--ui-success);
+}
+
+.admin-exh-code .is-op,
+.admin-exh-code .is-punct {
+    color: var(--ui-text-muted);
+}
+
+.admin-exh-type {
+    padding: 0 0.4rem;
+    border-radius: var(--ui-radius-pill);
+    background: var(--ui-surface-muted);
+    color: var(--ui-text-muted);
+    font-size: 0.7rem;
+    white-space: nowrap;
+}
+
+.admin-exh-example {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem;
+    width: fit-content;
+    padding: 0.15rem 0.45rem;
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-muted);
+}
+
+.admin-exh-arrow {
+    color: var(--ui-text-muted);
+}

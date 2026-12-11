@@ -26,6 +26,7 @@ import { NoteBlock, isWidgetEmpty } from './notes/NoteWidgets';
 import { resolveNoteLinks } from './notes/noteLinks';
 import NoteSidebar from './notes/NoteSidebar';
 import NotePdfExport from './notes/NotePdfExport';
+import NoteExpressionsHelp from './notes/NoteExpressionsHelp';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import { confirmAction, notify } from '../../utils/adminDialog';
 
@@ -45,6 +46,8 @@ const NotesAdmin = () => {
     const { t, formatNumber } = useContent();
     const [notes, setNotes] = useState([]);
     const [selectedId, setSelectedId] = useState(null);
+    const [expressionsHelpOpen, setExpressionsHelpOpen] = useState(false);
+    const closeExpressionsHelp = useCallback(() => setExpressionsHelpOpen(false), []);
 
     useEffect(() => {
         document.title = t('pageTitles.adminNotes');
@@ -2741,6 +2744,21 @@ const NotesAdmin = () => {
                                                         </svg>
                                                         <span>{t('admin.notesSection.paste')}</span>
                                                     </button>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-note-history-btn admin-note-expressions-help-btn"
+                                                        onClick={() => setExpressionsHelpOpen(true)}
+                                                        title={t('admin.notesSection.expressionsHelp.open')}
+                                                        aria-label={t('admin.notesSection.expressionsHelp.open')}
+                                                        aria-haspopup="dialog"
+                                                    >
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                            <circle cx="12" cy="12" r="9.5" />
+                                                            <line x1="12" y1="11" x2="12" y2="16.5" />
+                                                            <line x1="12" y1="7.5" x2="12.01" y2="7.5" />
+                                                        </svg>
+                                                    </button>
+                                                    {expressionsHelpOpen && <NoteExpressionsHelp t={t} onClose={closeExpressionsHelp} />}
                                                 </div>
                                             </>
                                         )}

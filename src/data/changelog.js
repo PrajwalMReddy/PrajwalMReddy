@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes: an ⓘ button at the right of the Options bar opens an expressions reference, laid out like the keyboard shortcuts dialog. It covers how to write an expression, the values each widget gives, the fields that can be linked, and every function with an example and its result, and has a search box.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಆಯ್ಕೆಗಳ ಸಾಲಿನ ಬಲಬದಿಯ ⓘ ಗುಂಡಿ ಸೂತ್ರಗಳ ಕೈಪಿಡಿಯನ್ನು ತೆರೆಯುತ್ತದೆ; ಇದು ಕೀಲಿಮಣೆಯ ಸುಲಬ ಕೀಲಿಗಳ ಪಟ್ಟಿಯಂತೆಯೇ ಕಾಣುತ್ತದೆ. ಸೂತ್ರ ಬರೆಯುವ ಬಗೆ, ಪ್ರತಿ ತುಣುಕು ಕೊಡುವ ಬೆಲೆಗಳು, ಕೊಂಡಿ ಹಾಕಬಹುದಾದ ಬಾಗಗಳು, ಮತ್ತು ಎಲ್ಲಾ ಕಾರ್ಯಗಳು ಉದಾಹರಣೆ ಹಾಗೂ ಉತ್ತರದೊಂದಿಗೆ ಇದರಲ್ಲಿವೆ; ಹುಡುಕುವ ಪೆಟ್ಟಿಗೆಯೂ ಇದೆ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes links: one link button per widget instead of one per field. It sits under the colour dot, shows on hover and stays lit once anything is linked. When a widget has more than one linkable field (a status\'s state and its colour, say), the link editor\'s header switches between them, with a dot on the linked ones. Linked values no longer carry their own link icon; hovering one still shows its expression.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೊಂಡಿಗಳು: ಪ್ರತಿ ಬಾಗಕ್ಕೊಂದು ಬದಲು ಪ್ರತಿ ತುಣುಕಿಗೆ ಒಂದೇ ಕೊಂಡಿ ಗುಂಡಿ. ಅದು ಬಣ್ಣದ ಚುಕ್ಕೆಯ ಕೆಳಗಿದೆ, ಮೇಲೆ ಸುಳಿದಾಗ ಕಾಣುತ್ತದೆ, ಏನಾದರೂ ಕೊಂಡಿಯಾದ ಮೇಲೆ ಎದ್ದು ಕಾಣುತ್ತದೆ. ತುಣುಕಿನಲ್ಲಿ ಕೊಂಡಿ ಹಾಕಬಹುದಾದ ಬಾಗಗಳು ಒಂದಕ್ಕಿಂತ ಹೆಚ್ಚಿದ್ದರೆ (ಸ್ತಿತಿ ಮತ್ತು ಬಣ್ಣದಂತೆ), ಕೊಂಡಿ ಸಂಪಾದಕದ ಮೇಲ್ಬಾಗದಲ್ಲಿ ಅವುಗಳ ನಡುವೆ ಬದಲಿಸಬಹುದು; ಕೊಂಡಿಯಾದವುಗಳ ಮೇಲೆ ಚುಕ್ಕೆ ಇರುತ್ತದೆ. ಕೊಂಡಿಯಾದ ಬೆಲೆಗಳ ಪಕ್ಕ ಇನ್ನು ಬೇರೆ ಕೊಂಡಿ ಗುರುತು ಇಲ್ಲ; ಮೇಲೆ ಸುಳಿದಾಗ ಸೂತ್ರ ಕಾಣುತ್ತದೆ.',
     },
