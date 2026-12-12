@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formula editor: fixed a crash ("Something went wrong", React error 185) that could happen while typing a formula. Making room for the box\'s scrollbars could make a scrollbar appear or disappear, which asked for more room, round and round. The sizes are now set on the box directly, at most once a frame.',
+        kn: 'ಟಿಪ್ಪಣಿ ಸೂತ್ರ ಬರೆಯುವ ಪೆಟ್ಟಿಗೆ: ಸೂತ್ರ ಬರೆಯುವಾಗ ಆಗಬಹುದಾಗಿದ್ದ ಕುಸಿತವನ್ನು ("Something went wrong", React ತಪ್ಪು ೧೮೫) ಸರಿಪಡಿಸಲಾಗಿದೆ. ಪೆಟ್ಟಿಗೆಯ ಸರಿಸುಪಟ್ಟಿಗಳಿಗೆ ಜಾಗ ಮಾಡುವಾಗ ಸರಿಸುಪಟ್ಟಿ ಕಾಣಿಸುತ್ತಿತ್ತು ಅಥವಾ ಮರೆಯಾಗುತ್ತಿತ್ತು, ಅದು ಮತ್ತೆ ಜಾಗ ಕೇಳುತ್ತಿತ್ತು, ಹೀಗೆ ಸುತ್ತುತ್ತಲೇ ಇತ್ತು. ಈಗ ಅಳತೆಗಳನ್ನು ನೇರವಾಗಿ ಪೆಟ್ಟಿಗೆಯ ಮೇಲೆ, ಒಂದು ಚೌಕಟ್ಟಿಗೆ ಒಮ್ಮೆ ಮಾತ್ರ, ಹಾಕಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes tables: a cell keeps its inner margin while you type. Typing to the end of a long cell used to slide its text against the left edge, and it stayed there. Long text now wraps onto more lines and the row grows to fit, and Shift+Enter starts a new line in a cell (Enter alone still does nothing). Line breaks in cells carry over to Markdown exports. Arrow keys move between cells: left and right once the caret reaches the start or end of the text, up and down once it is on the first or last line.',
         kn: 'ಟಿಪ್ಪಣಿ ಕೋಶ್ಟಕಗಳು: ಬರೆಯುವಾಗ ಚೌಕದ ಒಳಗಿನ ಅಂಚು ಉಳಿಯುತ್ತದೆ. ಉದ್ದದ ಚೌಕದ ಕೊನೆಯವರೆಗೆ ಬರೆದಾಗ ಅದರ ಬರಹ ಎಡ ಅಂಚಿಗೆ ಸರಿದು ಅಲ್ಲೇ ಉಳಿಯುತ್ತಿತ್ತು. ಈಗ ಉದ್ದದ ಬರಹ ಮುಂದಿನ ಸಾಲುಗಳಿಗೆ ಇಳಿಯುತ್ತದೆ ಮತ್ತು ಸಾಲು ಅದಕ್ಕೆ ತಕ್ಕಂತೆ ಬೆಳೆಯುತ್ತದೆ, ಮತ್ತು Shift+Enter ಚೌಕದಲ್ಲಿ ಹೊಸ ಸಾಲನ್ನು ತೆರೆಯುತ್ತದೆ (Enter ಒಂದೇ ಏನನ್ನೂ ಮಾಡುವುದಿಲ್ಲ). ಚೌಕಗಳಲ್ಲಿನ ಹೊಸ ಸಾಲುಗಳು ಹೊರತೆಗೆದ Markdown ಕಡತಗಳಲ್ಲೂ ಉಳಿಯುತ್ತವೆ. ಬಾಣದ ಗುಂಡಿಗಳು ಚೌಕದಿಂದ ಚೌಕಕ್ಕೆ ಸರಿಸುತ್ತವೆ: ಬರಹದ ಮೊದಲು ಅಥವಾ ಕೊನೆ ತಲುಪಿದಾಗ ಎಡ ಬಲ, ಮೊದಲ ಅಥವಾ ಕೊನೆಯ ಸಾಲಿನಲ್ಲಿದ್ದಾಗ ಮೇಲೆ ಕೆಳಗೆ.',
     },

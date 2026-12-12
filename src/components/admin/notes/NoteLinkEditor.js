@@ -169,7 +169,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
         if (top + height > window.innerHeight - 8 && rect.top - height - 6 > 8) top = rect.top - height - 6;
         top = Math.max(8, Math.min(top, window.innerHeight - height - 8));
         const left = Math.max(8, Math.min(rect.left, viewport - width - 8));
-        setPosition({ top, left, width });
+        setPosition((was) => (was && was.top === top && was.left === left && was.width === width ? was : { top, left, width }));
     }, [anchorEl]);
 
     React.useLayoutEffect(() => {
@@ -309,25 +309,39 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     const lineCount = text.split('\n').length;
     // A horizontal scrollbar takes room from the bottom of the box: make the box that much taller
     // and keep the coloured copy and the line numbers clear of it, so they line up with the text.
-    const [scrollbar, setScrollbar] = React.useState({ bottom: 0, right: 0 });
+    // The sizes are written straight onto the box, not kept in state: a re-render on every measure
+    // could feed back (the extra room changes whether a scrollbar shows) and loop without end.
+    const editorRef = React.useRef(null);
+    const measureScrollbars = () => {
+        const area = textRef.current;
+        const box = editorRef.current;
+        if (!area || !box) return;
+        const style = window.getComputedStyle(area);
+        const across = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+        const down = (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0);
+        const bottom = `${Math.max(0, area.offsetHeight - area.clientHeight - across)}px`;
+        const right = `${Math.max(0, area.offsetWidth - area.clientWidth - down)}px`;
+        if (box.style.getPropertyValue('--nle-scrollbar') !== bottom) box.style.setProperty('--nle-scrollbar', bottom);
+        if (box.style.getPropertyValue('--nle-scrollbar-right') !== right) box.style.setProperty('--nle-scrollbar-right', right);
+        syncScroll();
+    };
+    // Text changes can add or remove a scrollbar without resizing the box.
+    React.useLayoutEffect(measureScrollbars, [text]); // eslint-disable-line react-hooks/exhaustive-deps
     React.useLayoutEffect(() => {
         const area = textRef.current;
-        if (!area) return;
-        const measure = () => {
-            const style = window.getComputedStyle(area);
-            const across = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
-            const down = (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0);
-            const bottom = Math.max(0, area.offsetHeight - area.clientHeight - across);
-            const right = Math.max(0, area.offsetWidth - area.clientWidth - down);
-            setScrollbar((was) => (was.bottom === bottom && was.right === right ? was : { bottom, right }));
-            syncScroll();
-        };
-        measure();
-        if (typeof ResizeObserver === 'undefined') return undefined;
-        const observer = new ResizeObserver(measure);
+        if (!area || typeof ResizeObserver === 'undefined') return undefined;
+        // Measured on the next frame, so a change it makes is never seen in the same frame.
+        let frame = 0;
+        const observer = new ResizeObserver(() => {
+            window.cancelAnimationFrame(frame);
+            frame = window.requestAnimationFrame(measureScrollbars);
+        });
         observer.observe(area);
-        return () => observer.disconnect();
-    });
+        return () => {
+            window.cancelAnimationFrame(frame);
+            observer.disconnect();
+        };
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
     // Where an error is, as line:column.
     const errorPlace = (err) => {
         const before = text.slice(0, Math.min(err.start ?? 0, text.length)).split('\n');
@@ -429,7 +443,8 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                     <div className="admin-nle-code">
                         <div
                             className={`admin-nle-editor${error ? ' has-error' : ''}`}
-                            style={{ '--nle-scrollbar': `${scrollbar.bottom}px`, '--nle-scrollbar-right': `${scrollbar.right}px`, '--nle-digits': String(Math.max(lineCount, 1)).length }}
+                            ref={editorRef}
+                            style={{ '--nle-digits': String(Math.max(lineCount, 1)).length }}
                         >
                             <div className="admin-nle-gutter" ref={gutterRef} aria-hidden="true">
                                 {Array.from({ length: Math.max(lineCount, 1) }, (_, i) => (
