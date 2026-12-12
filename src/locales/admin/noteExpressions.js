@@ -25,7 +25,7 @@ export const adminNoteExpressions = {
                 columnOutput: 'column header',
                 syntax: {
                     ref: 'A value from another widget in this note. Type { to pick one.',
-                    arithmetic: 'Add, subtract, multiply, divide; mod gives the remainder after dividing, ** the power.',
+                    arithmetic: 'Add, subtract, multiply, divide; % gives the remainder after dividing, ** the power.',
                     compare: 'Compare two values of one type, any type; gives true or false.',
                     cons: ':: puts an item in front of a list; @ joins two lists.',
                     logic: 'Combine true and false: && is and, || is or, and not is a function, so it takes brackets.',
@@ -183,7 +183,7 @@ export const adminNoteExpressions = {
                 columnOutput: 'ಲಂಬಸಾಲಿನ ತಲೆಬರಹ',
                 syntax: {
                     ref: 'ಈ ಟಿಪ್ಪಣಿಯ ಬೇರೊಂದು ತುಣುಕಿನ ಬೆಲೆ. ಆಯ್ಕೆಮಾಡಲು { ಒತ್ತಿ.',
-                    arithmetic: 'ಕೂಡಿಸಿ, ಕಳೆಯಿರಿ, ಗುಣಿಸಿ, ಬಾಗಿಸಿ; mod ಬಾಗಿಸಿದ ಮೇಲೆ ಉಳಿಯುವ ಶೇಶವನ್ನು, ** ಗಾತವನ್ನು ಕೊಡುತ್ತದೆ.',
+                    arithmetic: 'ಕೂಡಿಸಿ, ಕಳೆಯಿರಿ, ಗುಣಿಸಿ, ಬಾಗಿಸಿ; % ಬಾಗಿಸಿದ ಮೇಲೆ ಉಳಿಯುವ ಶೇಶವನ್ನು, ** ಗಾತವನ್ನು ಕೊಡುತ್ತದೆ.',
                     compare: 'ಒಂದೇ ಬಗೆಯ ಎರಡು ಬೆಲೆಗಳ ಹೋಲಿಕೆ, ಯಾವ ಬಗೆಯಾದರೂ; ಉತ್ತರ ಹೌದು ಅಥವಾ ಇಲ್ಲ.',
                     cons: ':: ಪಟ್ಟಿಯ ಮುಂದೆ ಒಂದು ಅಂಶವನ್ನು ಇಡುತ್ತದೆ; @ ಎರಡು ಪಟ್ಟಿಗಳನ್ನು ಜೋಡಿಸುತ್ತದೆ.',
                     logic: 'ಹೌದು ಮತ್ತು ಇಲ್ಲಗಳನ್ನು ಸೇರಿಸುತ್ತವೆ: && ಎಂದರೆ ಮತ್ತು, || ಎಂದರೆ ಅಥವಾ; not ಒಂದು ಕಾರ್ಯ, ಹಾಗಾಗಿ ಅದಕ್ಕೆ ಆವರಣಗಳು ಬೇಕು.',

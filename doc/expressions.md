@@ -95,7 +95,7 @@ Operators higher in the table bind tighter:
 | `f x y` | left | application: a function and the values after it |
 | `-x`, `-.x` | – | negation |
 | `**` | right | power |
-| `*` `/` `mod` `*.` `/.` | left | `mod` is the remainder, with the sign of the number divided |
+| `*` `/` `%` `*.` `/.` | left | `%` is the remainder, with the sign of the number divided |
 | `+` `-` `+.` `-.` | left | |
 | `::` | right | `x :: xs` puts `x` in front of the list `xs` |
 | `@` `^` | right | `@` joins two lists, `^` joins two strings |
@@ -116,9 +116,9 @@ operand of an operator: `1 + if c then 2 else 3`.
 2 * 3 / 4                    → 1.5
 2 ** 3 ** 2                  → 512
 -2 ** 2                      → 4
-17 mod 5                     → 2
--1 mod 7                     → -1
-2 + 10 mod 4                 → 4
+17 % 5                       → 2
+-1 % 7                       → -1
+2 + 10 % 4                   → 4
 -2 * -3                      → 6
 2.5 *. 2.                    → 5
 1 :: [2; 3]                  → [1; 2; 3]
@@ -385,7 +385,7 @@ know OCaml, here is every difference worth knowing, and why:
 
 | This language | OCaml | Why |
 |---|---|---|
-| One `number` type, for whole numbers and decimals alike | `int` and `float`, kept apart | Widgets hold decimals (39.2%, 2.5 hours) and whole numbers side by side, and either goes wherever a number goes. So `/` divides exactly (`7 / 2` is 3.5, not 3), `+.` `-.` `*.` `/.` are the same as `+` `-` `*` `/`, and `mod` and `**` take any numbers. |
+| One `number` type, for whole numbers and decimals alike | `int` and `float`, kept apart | Widgets hold decimals (39.2%, 2.5 hours) and whole numbers side by side, and either goes wherever a number goes. So `/` divides exactly (`7 / 2` is 3.5, not 3), `+.` `-.` `*.` `/.` are the same as `+` `-` `*` `/`, and `%` and `**` take any numbers. |
 | Dividing by 0 is a `divideByZero` error | an exception for `int`, `infinity` for `float` | A field shows a value or an error; there is nothing to catch an exception, and infinity is never what a note means. |
 | `{Title}.output` reads a widget | no such thing (`{ }` is a record) | It is the only way a formula sees the note. |
 | A `date` type, from `date "2026-12-25"`, `today ()` and widgets | no date type in the core language | Countdowns, habits and timelines are about days. |
@@ -404,6 +404,7 @@ know OCaml, here is every difference worth knowing, and why:
 | `find`, `first`, `last` and positions out of range give `-1` or a `noValue` error | `String.index`, `List.hd`, `List.nth` raise `Not_found` or `Failure` | There are no exceptions to catch. |
 | `random seed` gives the same number for the same seed | `Random` keeps hidden state that changes on every call | A formula must give the same answer each time the note is drawn, so a seed (often `today ()`) picks the value. |
 | A built-in with an optional last value (`round`, `split`, `join`, `slice`) runs as soon as it has the values it needs | every function has one fixed number of arguments | So `round 2.5` is a number, not a function waiting for more. Write `fun x -> round x 1` to keep the second value. |
+| The remainder is `%` (`17 % 5`), and `mod` is a reserved word | `mod` (`17 mod 5`) | `%` is how most people and most languages write it. |
 | Numbers have no `l`, `L` or `n` suffixes and no hex floats (`0x1p3`) | they exist, for the other number types | There is one number type. |
 | An answer that is a function is a type mismatch | the toplevel prints `<fun>` | A field shows a value. |
 | Text is written in `"…"` or curly quotes `“…”` | `"…"` (and `{|…|}`) | Phone keyboards type curly quotes. `{|…|}` would clash with widget references. |

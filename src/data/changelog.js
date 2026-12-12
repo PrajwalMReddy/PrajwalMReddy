@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: the remainder is now written % (17 % 5 is 2), and (%) is its function. mod is no longer read: a formula using it shows a syntax error until it is rewritten.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಶೇಶವನ್ನು ಈಗ % ಎಂದು ಬರೆಯಲಾಗುತ್ತದೆ (17 % 5 ಎಂದರೆ 2), ಮತ್ತು (%) ಅದರ ಕಾರ್ಯ. mod ಅನ್ನು ಇನ್ನು ಓದುವುದಿಲ್ಲ: ಅದನ್ನು ಬಳಸಿದ ಸೂತ್ರವು ಮತ್ತೆ ಬರೆಯುವವರೆಗೆ ತಪ್ಪನ್ನು ತೋರಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: the language guide and the formula help now describe the formula language as its own language, which borrows from OCaml but diverges from it in many ways, rather than as OCaml. The section now called Compared with OCaml lists every difference with its reason, including capitalised names, tuples needing brackets, let rec for functions only, seeded random, and built-ins with an optional last value.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಸೂತ್ರದ ಕೈಪಿಡಿ ಮತ್ತು ಸೂತ್ರದ ನೆರವು ಈಗ ಸೂತ್ರಗಳ ಬಾಶೆಯನ್ನು OCaml ಎಂದು ಅಲ್ಲ, OCaml ಇಂದ ಪಡೆದುಕೊಂಡರೂ ಅದರಿಂದ ಹಲವು ರೀತಿಗಳಲ್ಲಿ ಬೇರೆಯಾಗುವ ತನ್ನದೇ ಬಾಶೆ ಎಂದು ವಿವರಿಸುತ್ತವೆ. ಈಗ Compared with OCaml ಎಂದು ಹೆಸರಿರುವ ಬಾಗವು ಪ್ರತಿಯೊಂದು ವ್ಯತ್ಯಾಸವನ್ನೂ ಅದರ ಕಾರಣದೊಂದಿಗೆ ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ.',
     },

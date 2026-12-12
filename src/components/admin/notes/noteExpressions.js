@@ -132,13 +132,13 @@ const fail = (code, node, extra) => {
 
 /* ---------- tokenizer ---------- */
 
-const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'and', 'in', 'fun', 'mod', 'true', 'false']);
+const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'and', 'in', 'fun', 'true', 'false']);
 // OCaml's other reserved words. None of them means anything here, so, as in OCaml, none can be a
 // name: writing one is a syntax error.
 const RESERVED = new Set([
     'as', 'assert', 'asr', 'begin', 'class', 'constraint', 'do', 'done', 'downto', 'end', 'exception', 'external',
     'for', 'function', 'functor', 'include', 'inherit', 'initializer', 'land', 'lazy', 'lor', 'lsl', 'lsr', 'lxor',
-    'match', 'method', 'module', 'mutable', 'new', 'nonrec', 'object', 'of', 'open', 'or', 'private', 'sig', 'struct',
+    'match', 'method', 'mod', 'module', 'mutable', 'new', 'nonrec', 'object', 'of', 'open', 'or', 'private', 'sig', 'struct',
     'to', 'try', 'type', 'val', 'virtual', 'when', 'while', 'with',
 ]);
 // OCaml's operators that mean something here, longest first. The float forms (+. -. *. /.) are
@@ -163,6 +163,8 @@ const SYMBOLS = [
     ['-', '-'],
     ['*', '*'],
     ['/', '/'],
+    // % is the remainder (the op is called mod inside).
+    ['%', 'mod'],
     ['^', '^'],
     ['@', '@'],
     ['=', '='],
@@ -309,7 +311,7 @@ export const tokenize = (source, { comments = false } = {}) => {
 //   f x y                                   application (left)
 //   -x  -.x                                 negation
 //   **                                      power (right)
-//   *  /  mod  *.  /.                       (left)
+//   *  /  %  *.  /.                         (left)
 //   +  -  +.  -.                            (left)
 //   ::                                      add to the front of a list (right)
 //   @  ^                                    join lists, join texts (right)
@@ -1304,7 +1306,7 @@ const ARITH = {
     '-': (a, b) => a - b,
     '*': (a, b) => a * b,
     '/': (a, b) => a / b,
-    // As in OCaml, the remainder takes the sign of the number divided: -1 mod 7 is -1.
+    // The remainder takes the sign of the number divided: -1 % 7 is -1.
     mod: (a, b) => a % b,
     pow: (a, b) => a ** b,
 };
