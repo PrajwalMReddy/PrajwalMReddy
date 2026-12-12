@@ -77,7 +77,7 @@ quotes: `{Hours}."Hours spent"`.
 | 6 | `+` `-` | numbers; `−` works too |
 | 7 | `*` `/` `%` | numbers; `×` and `÷` work too; `%` is the remainder after dividing, with the divisor's sign |
 | 8 | `-x` | negation |
-| 9 | `f(…)`, `{…}.output` | calls and references |
+| 9 | `f(…)`, `xs[0]`, `{…}.output` | calls, positions and references |
 
 ```expr
 1 + 2 * 3                    → 7
@@ -97,6 +97,24 @@ not 1 > 2 or false           → true
 
 `and` and `or` stop early: the right side is not worked out when the left side decides.
 Text comparisons with `=` and `!=` ignore case and surrounding spaces.
+
+### Positions
+
+`list[n]` is the item at position n, counting from 0; `text[n]` is the character there.
+Negative positions count from the end, as in `slice`: `[-1]` is the last. A position past either
+end has no value, and a position with a fraction is cut to a whole number.
+
+```expr
+[10, 20, 30][0]                        → 10
+[10, 20, 30][-1]                       → 30
+[[1, 2], [3, 4]][1][0]                 → 3
+"Week"[0]                              → "W"
+{Hours}.Day[1]                         → "Tue"
+sort(numbers({Hours}.Hours))[0]        → 1
+map([[1, 2], [3, 4]], row => row[1])   → [2, 4]
+[10, 20][2]                            → error: noValue
+5[0]                                   → error: typeMismatch
+```
 
 ### if
 
@@ -209,6 +227,15 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Timeline | `done` | number | Milestones marked done. |
 | Timeline | `dates` | list | The milestones' dates, in the order shown (milestones without a date are skipped). |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
+| Text | `text` | text | The text, without its formatting (line breaks are kept). No value when it is empty. |
+| Heading | `text` | text | The heading. No value when it is empty. |
+| Quote | `text` | text | The quote, without its formatting (line breaks are kept). No value when it is empty. |
+| Callout | `text` | text | The callout's text, without its formatting (line breaks are kept). No value when it is empty. |
+| Code block | `text` | text | The code, as typed. No value when it is empty. |
+| List | `items` | list | The items, as a list of text from top to bottom (empty lines are skipped). |
+| Checklist | `items` | list | Every item's text, as a list from top to bottom (empty lines are skipped). |
+| Checklist | `done_items` | list | The text of the items ticked off, from top to bottom. |
+| Checklist | `left_items` | list | The text of the items not ticked off yet, from top to bottom. |
 | Table | *cell address* | text | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use number() to work with it as a number. |
 | Table | *column header* | list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers. |
 
@@ -258,7 +285,26 @@ number({Hours}.C2) + number({Hours}.C3) → 35
 | Link | `url` | text | The address linked to: text such as "https://example.com" (an address without https:// gets it). |
 | Image | `url` | text | The image's address: text such as "https://example.com/photo.jpg". |
 | Image | `caption` | text | The image's caption: any text. |
+| Text | `text` | text | The text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
+| Heading | `text` | text | The heading: any text. While linked, it can't be typed in. |
+| Quote | `text` | text | The quote: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in; the author still can. |
+| Callout | `text` | text | The callout's text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
+| Code block | `text` | text | The code: any text, shown as written. While linked, it can't be typed in. |
+| List | `items` | list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
+| Checklist | `items` | list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
+| Picker | `options` | list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
 | Every widget with a colour | `color` | option | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
+
+A text widget, heading, quote, callout or code block can take its text from a link, and a list,
+checklist or picker its items. A checklist keeps each item's tick with the item's text, so ticking
+works while it is linked, and an item keeps its tick as long as it stays in the list:
+
+```expr
+{Chapters}.left_items                         → ["Chapter 4", "Chapter 5"]
+concat("Next up: ", {Chapters}.left_items[0])  → "Next up: Chapter 4"
+map({Shopping}.items, item => upper(item))    → ["MILK", "EGGS", "BREAD"]
+{Week}.text                                   → "Week 50"
+```
 
 A header cell takes either kind of value. Text or a number replaces the heading, and the column is
 then read by its new name. A list leaves the heading as typed (it can still be edited) and fills
@@ -651,6 +697,44 @@ days_between(today(), {Exam}.date)   → 14
 days_between(today(), {Plan}.next)   → 9
 ```
 
+### Random
+
+A random value here is picked by a seed: the same seed always gives the same value, so it stays
+put when the note is drawn again, on the dashboard and in the PDF. To draw a new value, change the
+seed: a counter called "Roll" makes a roll button (`random_int(1, 6, {Roll}.value)`), and
+`today()` gives one value per day. The seed can be any value: a number, text, a date or a list.
+
+#### `random`
+`random(seed) → number`: a number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter's value or today().
+```expr
+random(42)                     → 0.307730579
+random(42) = random(42)        → true
+```
+
+#### `random_int`
+`random_int(min, max, seed) → number`: a whole number from min to max, both included, that the seed picks: the same seed always gives the same number. min and max must be whole numbers, with max not below min.
+```expr
+random_int(1, 6, 42)                         → 2
+random_int(1, 6, {Pages}.value)              → 2
+map(range(1, 5), i => random_int(1, 6, i))   → [5, 5, 6, 1, 2]
+random_int(1.5, 6, 42)                       → error: typeMismatch
+```
+
+#### `pick`
+`pick(list, seed) → value`: one item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.
+```expr
+pick(["Soup", "Salad", "Curry"], 42)   → "Soup"
+pick({Lunch}.options, today())         → "Salad"
+pick([], 42)                           → error: noValue
+```
+
+#### `shuffle`
+`shuffle(list, seed) → list`: the same items in an order the seed picks: the same seed always gives the same order.
+```expr
+shuffle([1, 2, 3, 4, 5], 42)           → [5, 1, 2, 3, 4]
+shuffle({Shopping}.items, 7)           → ["Bread", "Eggs", "Milk"]
+```
+
 ## Errors
 
 An error shows in the linked field as a warning sign and a short message, with the expression in
@@ -703,7 +787,9 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 
 | Title | Widget | Contents | Outputs |
 |---|---|---|---|
-| Chapters | Checklist | 5 items, 3 ticked | `done` 3, `total` 5, `left` 2, `percent` 60 |
+| Chapters | Checklist | Chapter 1 to Chapter 5, the first 3 ticked | `done` 3, `total` 5, `left` 2, `percent` 60, `left_items` ["Chapter 4", "Chapter 5"] |
+| Shopping | List | Milk, Eggs, Bread | `items` ["Milk", "Eggs", "Bread"] |
+| Week | Heading | Week 50 | `text` "Week 50" |
 | Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4, `total` 7, `last` date("2026-12-11") |
 | Exam | Countdown | 25 December 2026, 9:00 | `date` date("2026-12-25"), `days` 13, `hours` 333 |
 | Pages | Counter | 120 | `value` 120 |

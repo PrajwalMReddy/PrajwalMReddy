@@ -599,13 +599,18 @@ export const NoteBlock = ({
         );
     };
     const isLinked = (input) => Boolean(block.links?.[input]);
+    // A field given by a link shows the computed value and can't be typed in; a broken link
+    // shows its error in place of the field.
+    const lockedBy = (input) => !readOnly && isLinked(input);
+    const linkError = (input) => (linkOf(input)?.error ? renderLinkable(input, null) : null);
+    const lockedTitle = (input) => (lockedBy(input) ? linkTip(linkOf(input)) : undefined);
 
     // A field that takes the toolbar's formatting. Its editor id is "<block id>::<field>", and
     // data-rich-kind tells the toolbar which tools apply: inline (bold, italic, underline,
     // strike) or block (those plus lists and alignment).
-    const renderRichField = ({ field, value, onChange, kind = RICH_FIELD_KINDS.block, className = '', placeholder = '', ariaLabel = '', as: Tag = 'div' }) => {
-        if (readOnly) {
-            return <Tag className={className} dangerouslySetInnerHTML={{ __html: linkifyHtml(getRichFieldHtml(value)) }} />;
+    const renderRichField = ({ field, value, onChange, kind = RICH_FIELD_KINDS.block, className = '', placeholder = '', ariaLabel = '', as: Tag = 'div', locked = false, title }) => {
+        if (readOnly || locked) {
+            return <Tag className={className} title={title} dangerouslySetInnerHTML={{ __html: linkifyHtml(getRichFieldHtml(value)) }} />;
         }
         const editorId = `${block.id}::${field}`;
         const select = () => saveTextSelection?.(editorId);
@@ -750,6 +755,8 @@ export const NoteBlock = ({
         const addOption = (at) => writeOptions([...optionRows.slice(0, at), '', ...optionRows.slice(at)]);
         const removeOption = (at) =>
             writeOptions(optionRows.length === 1 ? [''] : optionRows.filter((_, idx) => idx !== at));
+        // Linked options show as chips: Pick still works, but they can't be typed in.
+        const fixed = readOnly || isLinked('options');
         return renderShell({
             title: renderTitle(blockPlaceholder),
             actions: readOnly ? null : (
@@ -762,7 +769,7 @@ export const NoteBlock = ({
                     >
                         {t('admin.notesSection.widgetsDetail.pick')}
                     </button>
-                    {iconButton(t('admin.notesSection.widgetsDetail.addOption'), '+', () => {
+                    {!fixed && iconButton(t('admin.notesSection.widgetsDetail.addOption'), '+', () => {
                         addOption(optionRows.length);
                         focusItem(block.id, '.admin-nw-option-input', optionRows.length);
                     })}
@@ -774,12 +781,12 @@ export const NoteBlock = ({
                     <div className={`admin-nw-picker-result${block.pickerChoice ? '' : ' is-empty'}`} aria-live="polite">
                         {block.pickerChoice || t('admin.notesSection.widgetsDetail.noChoiceYet')}
                     </div>
-                    {(!readOnly || options.length > 0) && (
+                    {(!fixed || options.length > 0) && (
                         <div className="admin-nw-caption">{t('admin.notesSection.widgetsDetail.options')}</div>
                     )}
-                    {readOnly ? (
+                    {linkError('options') || (fixed ? (
                         options.length > 0 && (
-                            <div className="admin-nw-chips">
+                            <div className="admin-nw-chips" title={lockedTitle('options')}>
                                 {options.map((opt, idx) => (
                                     <span key={`${opt}-${idx}`} className={`admin-nw-chip${opt === block.pickerChoice ? ' is-active' : ''}`}>
                                         {opt}
@@ -821,7 +828,7 @@ export const NoteBlock = ({
                                 </li>
                             ))}
                         </ul>
-                    )}
+                    ))}
                 </>
             ),
         });
@@ -985,7 +992,9 @@ export const NoteBlock = ({
         const writeItems = (next) => set({ text: next.join('\n') });
         const addItem = (at) => writeItems([...items.slice(0, at), '', ...items.slice(at)]);
         const removeItem = (at) => (items.length === 1 ? writeItems(['']) : writeItems(items.filter((_, idx) => idx !== at)));
-        const visible = readOnly ? items.filter((item) => item.trim()) : items;
+        // Linked items show as they come and can't be typed in, added or removed.
+        const fixed = readOnly || isLinked('items');
+        const visible = fixed ? items.filter((item) => item.trim()) : items;
         const marker = (idx) => (numbered ? `${formatNumber(idx + 1)}.` : '•');
         return renderShell({
             title: renderTitle(t('admin.notesSection.widgetsDetail.listLabel')),
@@ -1000,18 +1009,18 @@ export const NoteBlock = ({
                         <option value="bulleted">{t('admin.notesSection.widgetsDetail.bulleted')}</option>
                         <option value="numbered">{t('admin.notesSection.widgetsDetail.numbered')}</option>
                     </select>
-                    {iconButton(t('admin.notesSection.widgetsDetail.addListItem'), '+', () => {
+                    {!fixed && iconButton(t('admin.notesSection.widgetsDetail.addListItem'), '+', () => {
                         addItem(items.length);
                         focusItem(block.id, '.admin-nw-item-input', items.length);
                     })}
                 </>
             ),
-            body: visible.length ? (
-                <ul className={`admin-nw-items${numbered ? ' is-numbered' : ''}`}>
+            body: linkError('items') || (visible.length ? (
+                <ul className={`admin-nw-items${numbered ? ' is-numbered' : ''}`} title={lockedTitle('items')}>
                     {visible.map((item, itemIndex) => (
                         <li className="admin-nw-item" key={`${block.id}-item-${itemIndex}`}>
                             <span className="admin-nw-item-marker" aria-hidden="true">{marker(itemIndex)}</span>
-                            {readOnly ? (
+                            {fixed ? (
                                 <span className="admin-nw-item-text"><LinkifiedText text={item} /></span>
                             ) : (
                                 <>
@@ -1044,7 +1053,7 @@ export const NoteBlock = ({
                         </li>
                     ))}
                 </ul>
-            ) : null,
+            ) : null),
             bodyClassName: 'is-scroll',
         });
     };
@@ -1056,7 +1065,9 @@ export const NoteBlock = ({
             writeItems([...items.slice(0, at), { id: newItemId('todo'), text: '', checked: false }, ...items.slice(at)]);
         const removeItem = (at) =>
             writeItems(items.length === 1 ? [{ ...items[0], text: '', checked: false }] : items.filter((_, idx) => idx !== at));
-        const visible = readOnly ? items.filter((item) => String(item.text || '').trim()) : items;
+        // Linked items can still be ticked, but not typed in, added or removed.
+        const fixed = readOnly || isLinked('items');
+        const visible = fixed ? items.filter((item) => String(item.text || '').trim()) : items;
         const doneCount = items.filter((item) => item.checked && String(item.text || '').trim()).length;
         const totalCount = items.filter((item) => String(item.text || '').trim()).length;
         return renderShell({
@@ -1068,15 +1079,15 @@ export const NoteBlock = ({
                             {formatNumber(doneCount)}/{formatNumber(totalCount)}
                         </span>
                     )}
-                    {!readOnly &&
+                    {!fixed &&
                         iconButton(t('admin.notesSection.widgetsDetail.addListItem'), '+', () => {
                             addItem(items.length);
                             focusItem(block.id, '.admin-nw-item-input', items.length);
                         })}
                 </>
             ),
-            body: visible.length ? (
-                <ul className="admin-nw-items is-checklist">
+            body: linkError('items') || (visible.length ? (
+                <ul className="admin-nw-items is-checklist" title={lockedTitle('items')}>
                     {visible.map((item, idx) => (
                         <li key={item.id || idx} className={`admin-nw-item${item.checked ? ' is-checked' : ''}`}>
                             <input
@@ -1086,12 +1097,13 @@ export const NoteBlock = ({
                                 disabled={readOnly}
                                 aria-label={item.text || blockPlaceholder}
                                 onChange={(event) => {
-                                    const next = [...items];
+                                    // Linked items are the shown ones, so the ticks are saved by them.
+                                    const next = fixed ? [...visible] : [...items];
                                     next[idx] = { ...item, checked: event.target.checked };
                                     writeItems(next);
                                 }}
                             />
-                            {readOnly ? (
+                            {fixed ? (
                                 <span className="admin-nw-item-text"><LinkifiedText text={item.text} /></span>
                             ) : (
                                 <>
@@ -1124,7 +1136,7 @@ export const NoteBlock = ({
                         </li>
                     ))}
                 </ul>
-            ) : null,
+            ) : null),
             bodyClassName: 'is-scroll',
         });
     };
@@ -1758,36 +1770,41 @@ export const NoteBlock = ({
         });
     };
 
-    const renderText = () =>
-        renderShell({
-            body: (
+    const renderText = () => {
+        const fixed = readOnly || isLinked('text');
+        return renderShell({
+            body: linkError('text') || (
                 <div
-                    className={`admin-note-text-editor${readOnly ? ' is-readonly' : ''}`}
-                    contentEditable={!readOnly}
+                    key={fixed ? 'fixed' : 'editable'}
+                    className={`admin-note-text-editor${fixed ? ' is-readonly' : ''}`}
+                    contentEditable={!fixed}
                     suppressContentEditableWarning
+                    title={lockedTitle('text')}
                     ref={(element) => {
-                        if (!element || (!readOnly && document.activeElement === element)) return;
-                        const html = readOnly ? linkifyHtml(getTextEditorHtml(block.text)) : getTextEditorHtml(block.text);
+                        if (!element || (!fixed && document.activeElement === element)) return;
+                        const html = fixed ? linkifyHtml(getTextEditorHtml(block.text)) : getTextEditorHtml(block.text);
                         if (element.innerHTML !== html) element.innerHTML = html;
                     }}
-                    data-text-editor-id={block.id}
-                    onFocus={readOnly ? undefined : () => {
+                    data-text-editor-id={fixed ? undefined : block.id}
+                    onFocus={fixed ? undefined : () => {
                         setActiveTextBlockId?.(block.id);
                         saveTextSelection?.(block.id);
                     }}
-                    onKeyUp={readOnly ? undefined : saveTextSelection}
-                    onMouseUp={readOnly ? undefined : saveTextSelection}
-                    onInput={readOnly ? undefined : (event) => set({ text: event.currentTarget.innerHTML })}
+                    onKeyUp={fixed ? undefined : saveTextSelection}
+                    onMouseUp={fixed ? undefined : saveTextSelection}
+                    onInput={fixed ? undefined : (event) => set({ text: event.currentTarget.innerHTML })}
                     role="textbox"
+                    aria-readonly={fixed || undefined}
                     aria-label={typeName}
-                    data-placeholder={readOnly ? '' : blockPlaceholder}
+                    data-placeholder={fixed ? '' : blockPlaceholder}
                 />
             ),
         });
+    };
 
     const renderQuote = () =>
         renderShell({
-            body: renderRichField({
+            body: linkError('text') || renderRichField({
                 field: 'text',
                 value: block.text,
                 onChange: (text) => set({ text }),
@@ -1795,6 +1812,8 @@ export const NoteBlock = ({
                 placeholder: blockPlaceholder,
                 ariaLabel: typeName,
                 as: 'blockquote',
+                locked: lockedBy('text'),
+                title: lockedTitle('text'),
             }),
             bodyClassName: 'is-scroll',
             footer: readOnly ? (
@@ -1919,12 +1938,12 @@ export const NoteBlock = ({
                     ))}
                 </select>
             ),
-            body: (
-                <div className="admin-note-code-editor">
-                    <pre className="admin-note-code-highlight" aria-hidden={!readOnly}>
+            body: linkError('text') || (
+                <div className="admin-note-code-editor" title={lockedTitle('text')}>
+                    <pre className="admin-note-code-highlight" aria-hidden={!readOnly && !isLinked('text')}>
                         <code dangerouslySetInnerHTML={{ __html: `${highlightCode(block.text, language)}\n` }} />
                     </pre>
-                    {!readOnly && (
+                    {!readOnly && !isLinked('text') && (
                         <textarea
                             value={block.text || ''}
                             placeholder={blockPlaceholder}
@@ -2201,13 +2220,15 @@ export const NoteBlock = ({
                     <span className={`admin-nw-callout-icon is-${variant}`} aria-hidden="true">
                         <CalloutIcon type={variant} size={16} />
                     </span>
-                    {renderRichField({
+                    {linkError('text') || renderRichField({
                         field: 'text',
                         value: block.text,
                         onChange: (text) => set({ text }),
                         className: 'admin-nw-callout-text',
                         placeholder: blockPlaceholder,
                         ariaLabel: typeName,
+                        locked: lockedBy('text'),
+                        title: lockedTitle('text'),
                     })}
                 </div>
             ),
@@ -2218,8 +2239,8 @@ export const NoteBlock = ({
     const headingAlign = ['left', 'center', 'right'].includes(block.align) ? block.align : 'left';
     const renderHeading = () => (
         <div className="admin-nw admin-nw-type-heading admin-note-heading-wrap">
-            {readOnly ? (
-                <h2 className="admin-note-heading-display" style={{ textAlign: headingAlign }}>{block.text || block.label || ''}</h2>
+            {linkError('text') || (readOnly || isLinked('text') ? (
+                <h2 className="admin-note-heading-display" style={{ textAlign: headingAlign }} title={lockedTitle('text')}>{block.text || block.label || ''}</h2>
             ) : (
                 <textarea
                     className="admin-note-heading-input"
@@ -2231,7 +2252,7 @@ export const NoteBlock = ({
                     aria-label={typeName}
                     rows={1}
                 />
-            )}
+            ))}
         </div>
     );
 

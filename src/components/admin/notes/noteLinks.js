@@ -37,8 +37,43 @@ const todoItems = (block) => {
         .split('\n')
         .map((line) => line.match(/^\s*-\s*\[([ xX])\]\s*(.*)$/))
         .filter((m) => m && m[2].trim())
-        .map((m) => ({ checked: m[1].toLowerCase() === 'x' }));
+        .map((m) => ({ text: m[2], checked: m[1].toLowerCase() === 'x' }));
 };
+const todoTexts = (block, keep = () => true) => todoItems(block).filter(keep).map((item) => String(item.text).trim());
+
+// A rich text field (text, quote, callout) as plain text: formatting dropped, line breaks kept.
+const richPlainText = (html) => {
+    const text = String(html ?? '')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(p|div|li|h[1-6]|blockquote)>/gi, '\n')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&amp;/g, '&')
+        .split('\n')
+        .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    return text || null;
+};
+// Text for a rich field: shown as typed, each line break kept. Always wrapped in a paragraph, so
+// the widget reads it as HTML (escaped once) and never as Markdown or plain text.
+const richHtml = (text) => `<p>${String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>')}</p>`;
+
+const listItems = (block) =>
+    String(block.text ?? '')
+        .split('\n')
+        .map((item) => item.trim())
+        .filter(Boolean);
+
+// A list item as a widget stores it: text on one line.
+const itemText = (item) => (typeof item === 'number' ? String(Math.round(item * 1e6) / 1e6) : String(item)).replace(/\s*\n\s*/g, ' ').trim();
+const textItems = (value) => value.map(itemText).filter(Boolean);
+const isTextItems = (value) => value.every((item) => typeof item === 'number' || typeof item === 'string');
 
 const ratingStars = (value) => Math.max(0, Math.min(5, Math.round(Number(value) || 0)));
 
@@ -103,18 +138,40 @@ const pickerOptions = (block) =>
 /* ---------- outputs: what a widget offers ---------- */
 
 export const WIDGET_OUTPUTS = {
+    text: {
+        text: { type: 'text', description: 'The text, without its formatting (line breaks are kept). No value when it is empty.', input: 'text', get: (block) => richPlainText(block.text) },
+    },
+    heading: {
+        text: { type: 'text', description: 'The heading. No value when it is empty.', input: 'text', get: (block) => trimmedText(block.text || block.label) },
+    },
+    quote: {
+        text: { type: 'text', description: 'The quote, without its formatting (line breaks are kept). No value when it is empty.', input: 'text', get: (block) => richPlainText(block.text) },
+    },
+    callout: {
+        text: { type: 'text', description: 'The callout\'s text, without its formatting (line breaks are kept). No value when it is empty.', input: 'text', get: (block) => richPlainText(block.text) },
+    },
+    code: {
+        text: { type: 'text', description: 'The code, as typed. No value when it is empty.', input: 'text', get: (block) => (String(block.text ?? '').trim() ? String(block.text) : null) },
+    },
+    list: {
+        items: { type: 'list', description: 'The items, as a list of text from top to bottom (empty lines are skipped).', input: 'items', get: (block) => listItems(block) },
+    },
     todo: {
-        done: { type: 'number', description: 'Items ticked off.', get: (block) => todoItems(block).filter((item) => item.checked).length },
-        total: { type: 'number', description: 'Items in the list (empty lines are not counted).', get: (block) => todoItems(block).length },
-        left: { type: 'number', description: 'Items not ticked off yet.', get: (block) => todoItems(block).filter((item) => !item.checked).length },
+        done: { type: 'number', description: 'Items ticked off.', input: 'items', get: (block) => todoItems(block).filter((item) => item.checked).length },
+        total: { type: 'number', description: 'Items in the list (empty lines are not counted).', input: 'items', get: (block) => todoItems(block).length },
+        left: { type: 'number', description: 'Items not ticked off yet.', input: 'items', get: (block) => todoItems(block).filter((item) => !item.checked).length },
         percent: {
             type: 'number',
             description: 'Share of items ticked off, 0–100 (0 when the list is empty).',
+            input: 'items',
             get: (block) => {
                 const items = todoItems(block);
                 return items.length ? (items.filter((item) => item.checked).length / items.length) * 100 : 0;
             },
         },
+        items: { type: 'list', description: 'Every item\'s text, as a list from top to bottom (empty lines are skipped).', input: 'items', get: (block) => todoTexts(block) },
+        done_items: { type: 'list', description: 'The text of the items ticked off, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => item.checked) },
+        left_items: { type: 'list', description: 'The text of the items not ticked off yet, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => !item.checked) },
     },
     habit: {
         days: {
@@ -218,7 +275,7 @@ export const WIDGET_OUTPUTS = {
     },
     picker: {
         choice: { type: 'text', description: 'The option last picked. No value until one is picked.', get: (block) => String(block.pickerChoice ?? '').trim() || null },
-        options: { type: 'list', description: 'The options, as a list of text.', get: (block) => pickerOptions(block) },
+        options: { type: 'list', description: 'The options, as a list of text.', input: 'options', get: (block) => pickerOptions(block) },
     },
     flashcards: {
         cards: { type: 'number', description: 'Cards in the deck.', get: (block) => (Array.isArray(block.cards) ? block.cards.length : 0) },
@@ -286,6 +343,88 @@ const matchOption = (options, value) => {
 };
 
 export const LINKABLE_INPUTS = {
+    text: {
+        text: {
+            accepts: 'text',
+            description: 'The text: any text, shown without formatting. Line breaks are kept. While linked, it can\'t be typed in.',
+            read: (block) => richPlainText(block.text) ?? '',
+            apply: (value) => ({ text: richHtml(value) }),
+        },
+    },
+    heading: {
+        text: {
+            accepts: 'text',
+            description: 'The heading: any text. While linked, it can\'t be typed in.',
+            read: (block) => trimmedText(block.text || block.label) ?? '',
+            apply: (value) => ({ text: value }),
+        },
+    },
+    quote: {
+        text: {
+            accepts: 'text',
+            description: 'The quote: any text, shown without formatting. Line breaks are kept. While linked, it can\'t be typed in; the author still can.',
+            read: (block) => richPlainText(block.text) ?? '',
+            apply: (value) => ({ text: richHtml(value) }),
+        },
+    },
+    callout: {
+        text: {
+            accepts: 'text',
+            description: 'The callout\'s text: any text, shown without formatting. Line breaks are kept. While linked, it can\'t be typed in.',
+            read: (block) => richPlainText(block.text) ?? '',
+            apply: (value) => ({ text: richHtml(value) }),
+        },
+    },
+    code: {
+        text: {
+            accepts: 'text',
+            description: 'The code: any text, shown as written. While linked, it can\'t be typed in.',
+            read: (block) => String(block.text ?? ''),
+            apply: (value) => ({ text: value }),
+        },
+    },
+    list: {
+        items: {
+            accepts: 'list',
+            itemType: 'text',
+            description: 'The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can\'t be typed in, added or removed.',
+            read: (block) => listItems(block),
+            apply: (value) => ({ text: textItems(value).join('\n') }),
+            check: isTextItems,
+        },
+    },
+    todo: {
+        items: {
+            accepts: 'list',
+            itemType: 'text',
+            description: 'The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item\'s text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed.',
+            read: (block) => todoTexts(block),
+            // Ticks are kept by text (case and spacing ignored): the stored list remembers them.
+            apply: (value, block) => {
+                const stored = Array.isArray(block.todos) ? block.todos : todoItems(block);
+                const key = (text) => String(text ?? '').trim().toLowerCase();
+                const used = new Set();
+                const todos = textItems(value).map((text, index) => {
+                    const match = stored.find((item, at) => !used.has(at) && key(item.text) === key(text));
+                    const at = match ? stored.indexOf(match) : -1;
+                    if (at >= 0) used.add(at);
+                    return { id: match?.id || `linked-${index}`, text, checked: Boolean(match?.checked) };
+                });
+                return { todos };
+            },
+            check: isTextItems,
+        },
+    },
+    picker: {
+        options: {
+            accepts: 'list',
+            itemType: 'text',
+            description: 'The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can\'t be typed in, added or removed.',
+            read: (block) => pickerOptions(block),
+            apply: (value) => ({ pickerOptions: textItems(value).join('\n') }),
+            check: isTextItems,
+        },
+    },
     link: {
         text: {
             accepts: 'text',

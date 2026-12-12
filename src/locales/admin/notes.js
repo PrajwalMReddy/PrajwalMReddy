@@ -139,6 +139,8 @@ export const adminNotes = {
                     state: 'Status',
                     stars: 'Stars',
                     date: 'Date',
+                    items: 'Items',
+                    options: 'Options',
                     color: 'Colour',
                 },
                 types: {
@@ -511,6 +513,8 @@ export const adminNotes = {
                     state: 'ಸ್ತಿತಿ',
                     stars: 'ನಕ್ಶತ್ರಗಳು',
                     date: 'ದಿನಾಂಕ',
+                    items: 'ಅಂಶಗಳು',
+                    options: 'ಆಯ್ಕೆಗಳು',
                     color: 'ಬಣ್ಣ',
                 },
                 types: {

@@ -374,9 +374,17 @@ export const parse = (source) => {
 
     const parsePostfix = () => {
         let node = parsePrimary();
-        while (peek().type === '(') {
-            const { args, end } = parseArgs();
-            node = { type: 'call', callee: node, args, start: node.start, end };
+        // Calls f(x) and positions list[0] bind tightest, left to right: xs[0][1], f(x)[0].
+        while (peek().type === '(' || peek().type === '[') {
+            if (peek().type === '(') {
+                const { args, end } = parseArgs();
+                node = { type: 'call', callee: node, args, start: node.start, end };
+            } else {
+                next();
+                const position = parseExpression();
+                const close = expect(']');
+                node = { type: 'index', target: node, position, start: node.start, end: close.end };
+            }
         }
         return node;
     };
@@ -509,6 +517,10 @@ const checkPlacement = (root) => {
             case 'unary':
                 visit(node.operand, scope);
                 return;
+            case 'index':
+                visit(node.target, scope);
+                visit(node.position, scope);
+                return;
             case 'binary':
                 visit(node.left, scope);
                 visit(node.right, scope);
@@ -546,6 +558,20 @@ const toText = (value) => {
     if (isDate(value)) return dateText(value);
     if (typeof value === 'number') return String(Math.round(value * 1e9) / 1e9);
     return String(value);
+};
+
+/* ---------- seeded random numbers ---------- */
+// The same seed always gives the same number, so a random value stays put across redraws, the
+// dashboard and the PDF. The seed is any value: FNV-1a over its JSON hashes it, and one round of
+// mulberry32 turns the hash into a number from 0 up to (not including) 1.
+const seedOf = (value) => (isDate(value) ? { date: dateText(value) } : value);
+const seeded = (value) => {
+    let h = 2166136261;
+    for (const ch of JSON.stringify(seedOf(value))) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
 export const BUILTINS = {
@@ -994,6 +1020,55 @@ export const BUILTINS = {
             return [...want(list, 'list', node), ...values];
         },
     },
+    random: {
+        signature: 'random(seed) → number',
+        description: 'A number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter\'s value or today().',
+        example: 'random(42)',
+        result: '0.307730579',
+        arity: [1, 1],
+        run: ([seed]) => seeded(seed),
+    },
+    random_int: {
+        signature: 'random_int(min, max, seed) → number',
+        description: 'A whole number from min to max, both included, that the seed picks: the same seed always gives the same number. min and max must be whole numbers, with max not below min.',
+        example: 'random_int(1, 6, 42)',
+        result: '2',
+        arity: [3, 3],
+        run: ([low, high, seed], { node }) => {
+            const min = want(low, 'number', node);
+            const max = want(high, 'number', node);
+            if (!Number.isInteger(min) || !Number.isInteger(max) || max < min) fail('typeMismatch', node, { expected: 'number', found: 'number' });
+            return min + Math.floor(seeded(seed) * (max - min + 1));
+        },
+    },
+    pick: {
+        signature: 'pick(list, seed) → value',
+        description: 'One item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.',
+        example: 'pick(["Soup", "Salad", "Curry"], 42)',
+        result: '"Soup"',
+        arity: [2, 2],
+        run: ([list, seed], { node }) => {
+            const items = want(list, 'list', node);
+            if (!items.length) fail('noValue', node);
+            return items[Math.floor(seeded(seed) * items.length)];
+        },
+    },
+    shuffle: {
+        signature: 'shuffle(list, seed) → list',
+        description: 'The same items in an order the seed picks: the same seed always gives the same order.',
+        example: 'shuffle([1, 2, 3, 4, 5], 42)',
+        result: '[5, 1, 2, 3, 4]',
+        arity: [2, 2],
+        run: ([list, seed], { node }) => {
+            const items = [...want(list, 'list', node)];
+            // Fisher–Yates, each swap drawn from the seed and its step.
+            for (let i = items.length - 1; i > 0; i -= 1) {
+                const j = Math.floor(seeded([seedOf(seed), i]) * (i + 1));
+                [items[i], items[j]] = [items[j], items[i]];
+            }
+            return items;
+        },
+    },
     today: {
         signature: 'today() → date',
         description: 'Today\'s date.',
@@ -1184,6 +1259,16 @@ export const evaluate = (source, { resolveRef = (s, o, node) => makeError('sourc
                 const callee = run(node.callee, scope);
                 if (!isFn(callee)) fail('typeMismatch', node.callee, { expected: 'function', found: typeOf(callee) });
                 return callFn(callee, node.args.map((arg) => run(arg, scope)), node);
+            }
+            case 'index': {
+                // list[0] is the first item, text[0] the first character; negative positions count
+                // from the end, as in slice. A position past either end has no value.
+                const target = run(node.target, scope);
+                if (typeof target !== 'string' && !Array.isArray(target)) fail('typeMismatch', node.target, { expected: 'list', found: typeOf(target) });
+                const at = Math.trunc(want(run(node.position, scope), 'number', node.position));
+                const index = at < 0 ? target.length + at : at;
+                if (index < 0 || index >= target.length) fail('noValue', node);
+                return target[index];
             }
             case 'unary': {
                 const value = run(node.operand, scope);

@@ -43,6 +43,8 @@ const sample = [
     },
     { id: 'exam', type: 'countdown', label: 'Exam', dateTime: '2026-12-25T09:00' },
     { id: 'pages', type: 'counter', label: 'Pages', counterValue: 120 },
+    { id: 'shopping', type: 'list', label: 'Shopping', text: 'Milk\nEggs\n\nBread' },
+    { id: 'week', type: 'heading', label: 'Week', text: 'Week 50' },
     { id: 'essay', type: 'progress', label: 'Essay', value: 40 },
     { id: 'hours', type: 'table', label: 'Hours', rows: [['Day', 'Hours', 'Pages'], ['Mon', '2', '10'], ['Tue', '3.5', '25'], ['Wed', '1', '0'], ['Thu', '4', '30']] },
     { id: 'focus', type: 'rating', label: 'Focus', rating: 4 },
@@ -104,6 +106,12 @@ const tableAfter = (marker) => {
 };
 const WIDGET_NAMES = {
     Checklist: 'todo',
+    Text: 'text',
+    Heading: 'heading',
+    Quote: 'quote',
+    Callout: 'callout',
+    'Code block': 'code',
+    List: 'list',
     'Habit tracker': 'habit',
     Countdown: 'countdown',
     Counter: 'counter',
@@ -473,6 +481,52 @@ check('a link\'s address from an expression', web.blocks[1].url === 'https://exa
 check('a link\'s text from an expression', web.blocks[1].label === 'DOCS');
 check('an image\'s address can read a linked link', web.blocks[2].url === 'https://example.com/docs.png' && web.blocks[2].alt === 'A docs');
 check('a link\'s address must be text', resolveNoteLinks([{ id: 'l', type: 'link', label: 'L', links: { url: '5' } }], { now: NOW }).results.l.url.error?.code === 'typeMismatch');
+
+/* ---------- text and list widgets ---------- */
+
+const words = resolveNoteLinks(
+    [
+        { id: 'src', type: 'todo', label: 'Src', todos: [{ id: 'a', text: 'Alpha', checked: true }, { id: 'b', text: 'Beta', checked: false }, { id: 'c', text: '  ', checked: true }] },
+        { id: 'txt', type: 'text', text: '<p><b>Bold</b> &amp; plain</p><p>Second line</p>', links: {} },
+        { id: 'h', type: 'heading', label: 'H', links: { text: 'concat("Left: ", join({Src}.left_items))' } },
+        { id: 'q', type: 'quote', label: 'Q', links: { text: '"a < b\nnext"' } },
+        { id: 'k', type: 'code', label: 'K', links: { text: '"x <b>"' } },
+        { id: 'li', type: 'list', label: 'Li', links: { items: 'append({Src}.items, 3, "two\nlines", "")' } },
+        { id: 'to', type: 'todo', label: 'To', todos: [{ id: 'x', text: 'beta', checked: true }, { id: 'y', text: 'Gamma', checked: true }], links: { items: '["Alpha", "Beta"]' } },
+        { id: 'pk', type: 'picker', label: 'Pk', pickerChoice: 'Beta', links: { options: '{Src}.items' } },
+    ],
+    { now: NOW }
+);
+const wb = Object.fromEntries(words.blocks.map((b) => [b.id, b]));
+check('a checklist gives its items, done and left', JSON.stringify(evaluateInNote(words.blocks, '[{Src}.items, {Src}.done_items, {Src}.left_items]', { now: NOW }).value) === '[["Alpha","Beta"],["Alpha"],["Beta"]]');
+check('a text widget gives plain text with line breaks', evaluateInNote(words.blocks, '{#txt}.text', { now: NOW }).value === 'Bold & plain\nSecond line');
+check('a linked text widget gives its text back', evaluateInNote(words.blocks, '{Q}.text', { now: NOW }).value === 'a < b\nnext');
+check('a heading takes text', wb.h.text === 'Left: Beta');
+check('a quote\'s linked text is escaped, line breaks kept', wb.q.text === '<p>a &lt; b<br>next</p>');
+check('a code block\'s linked text is kept as written', wb.k.text === 'x <b>');
+check('a list takes text and numbers, one per line', wb.li.text === 'Alpha\nBeta\n3\ntwo lines');
+check('a linked checklist keeps ticks by text', JSON.stringify(wb.to.todos.map((t) => [t.text, t.checked])) === '[["Alpha",false],["Beta",true]]');
+check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, '[{To}.done, {To}.total, {To}.left_items]', { now: NOW }).value) === '[1,2,["Alpha"]]');
+check('a picker takes its options; the choice stays', wb.pk.pickerOptions === 'Alpha\nBeta' && wb.pk.pickerChoice === 'Beta');
+check('list items must be text or numbers', results([{ id: 'l', type: 'list', label: 'L', links: { items: '[[1]]' } }]).l.items.error?.code === 'typeMismatch');
+check('a heading wants text, not a number', results([{ id: 'h', type: 'heading', label: 'H', links: { text: '5' } }]).h.text.error?.code === 'typeMismatch');
+
+/* ---------- positions and random values ---------- */
+
+const ev = (source) => evaluate(source, { now: NOW });
+check('a position past the end has no value', ev('[1][1]').error?.code === 'noValue' && ev('[1][-2]').error?.code === 'noValue');
+check('a position must be a number', ev('[1, 2]["0"]').error?.code === 'typeMismatch');
+check('positions bind tighter than minus', ev('-[1, 2][1]').value === -2);
+check('random is between 0 and 1 for any seed', ['random(1)', 'random("a")', 'random([1, 2])', 'random(date("2026-12-25"))'].every((source) => ev(source).value >= 0 && ev(source).value < 1));
+check('random gives the same number for the same seed', ev('random(today()) = random(date("2026-12-11"))').value === true);
+check('a date seed differs from its text', ev('random(today()) != random("2026-12-11")').value === true);
+const rolls = ev('map(range(1, 600), i => random_int(1, 6, i))').value;
+check('random_int stays in range and reaches both ends', rolls.every((n) => Number.isInteger(n) && n >= 1 && n <= 6) && rolls.includes(1) && rolls.includes(6));
+check('random_int wants whole bounds in order', ev('random_int(1, 2.5, 1)').error?.code === 'typeMismatch' && ev('random_int(3, 1, 1)').error?.code === 'typeMismatch');
+check('random_int with min = max gives it', ev('random_int(4, 4, "x")').value === 4);
+check('shuffle keeps every item', JSON.stringify([...ev('shuffle(range(1, 20), "s")').value].sort((a, b) => a - b)) === JSON.stringify(ev('range(1, 20)').value));
+check('different seeds shuffle differently', JSON.stringify(ev('shuffle(range(1, 10), 1)').value) !== JSON.stringify(ev('shuffle(range(1, 10), 2)').value));
+check('pick of an empty list has no value', ev('pick([], 1)').error?.code === 'noValue');
 
 console.log(`expressions: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

@@ -11,8 +11,8 @@ import { COLOR_INPUT, LINKABLE_INPUTS, WIDGET_OUTPUTS } from './noteLinks';
 
 // Which section each built-in sits in. scripts/test-expressions.mjs checks every built-in has one.
 export const BUILTIN_GROUPS = {
-    numbers: ['sum', 'avg', 'min', 'max', 'count', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'pow', 'sqrt', 'median'],
-    lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'first', 'last', 'append', 'range', 'contains', 'length'],
+    numbers: ['sum', 'avg', 'min', 'max', 'count', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'pow', 'sqrt', 'median', 'random', 'random_int'],
+    lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'first', 'last', 'append', 'range', 'contains', 'length', 'pick', 'shuffle'],
     dates: ['today', 'date', 'year', 'month', 'day', 'weekday', 'add_days', 'add_months', 'days_between'],
     text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'text', 'number'],
 };
@@ -28,6 +28,7 @@ const SYNTAX = [
     ['text', '"Week 3"'],
     ['date', 'days_between(today(), {Exam}.date)'],
     ['lambda', 'map([1, 2, 3], x => x * 10)'],
+    ['index', '{Chapters}.left_items[0]'],
 ];
 
 const Code = ({ children }) => (
