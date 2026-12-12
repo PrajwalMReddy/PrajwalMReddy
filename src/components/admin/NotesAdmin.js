@@ -1737,7 +1737,15 @@ const NotesAdmin = () => {
     const handleBoardPointerMove = (event) => {
         if (!isMarqueeActiveRef.current || !marqueeStartRef.current) return;
         const start = marqueeStartRef.current;
-        const current = { x: event.clientX, y: event.clientY };
+        // The box stays on the board (and on screen): dragging past its edge stops at the edge.
+        const bounds = boardRef.current?.getBoundingClientRect();
+        const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+        const current = bounds
+            ? {
+                x: clamp(event.clientX, Math.max(bounds.left, 0), Math.min(bounds.right, window.innerWidth)),
+                y: clamp(event.clientY, Math.max(bounds.top, 0), Math.min(bounds.bottom, window.innerHeight)),
+            }
+            : { x: event.clientX, y: event.clientY };
         const dist = Math.hypot(current.x - start.x, current.y - start.y);
 
         if (dist >= 4) {
