@@ -45,6 +45,11 @@ Opening the editor briefly outlines the widgets the link reads.
 
 ## Syntax
 
+The syntax is OCaml's: functions are written `fun x -> …` and applied by juxtaposition (`f x y`),
+names are given with `let … in`, lists are written `[1; 2; 3]`, and the operators are OCaml's.
+Two things OCaml doesn't have are added: widget references (`{Chapters}.done`) and positions and
+slices (`xs[0]`, `xs[1:3]`).
+
 ### Literals
 
 | Kind | Examples |
@@ -52,8 +57,8 @@ Opening the editor briefly outlines the widgets the link reads.
 | number | `3`, `2.5`, `.5` |
 | text | `"Done"`, `"say \"hi\""` (curly quotes “ ” work too) |
 | boolean | `true`, `false` |
-| list | `[1, 2, 3]`, `[]`, `["a", "b"]` |
-| date | `today()`, `date("2026-12-25")`, `date(2026, 12, 25)` |
+| list | `[1; 2; 3]`, `[]`, `["a"; "b"]` (items separated by `;`, as in OCaml) |
+| date | `today ()`, `date "2026-12-25"`, `date 2026 12 25` |
 
 ### Widget references
 
@@ -69,34 +74,39 @@ quotes: `{Hours}."Hours spent"`.
 
 | Precedence | Operators | Notes |
 |---|---|---|
-| 1 | `x => …`, `(a, b) => …`, `if … then … else …`, `let … in …`, `let rec … in …` | reach as far right as they can |
-| 2 | `or` | both sides boolean |
-| 3 | `and` | both sides boolean |
+| 1 | `fun … -> …`, `if … then … else …`, `let … in …`, `let rec … in …` | reach as far right as they can |
+| 2 | `\|\|` | or: both sides boolean |
+| 3 | `&&` | and: both sides boolean |
 | 4 | `not` | boolean |
-| 5 | `=` `!=` `<` `<=` `>` `>=` | also `==`, `≠`, `≤`, `≥`; one comparison per level |
-| 6 | `+` `-` | numbers; `−` works too |
-| 7 | `*` `/` `%` | numbers; `×` and `÷` work too; `%` is the remainder after dividing, with the divisor's sign |
+| 5 | `=` `<>` `<` `<=` `>` `>=` | one comparison per level |
+| 6 | `+` `-` `^` | `+` and `-` take numbers; `^` joins two texts |
+| 7 | `*` `/` `mod` | numbers; `mod` is the remainder after dividing, with the divisor's sign |
 | 8 | `-x` | negation |
-| 9 | `f(…)`, `xs[0]`, `xs[1:3]`, `{…}.output` | calls, positions, slices and references |
+| 9 | `f x y` | application: a function and the values after it |
+| 10 | `xs[0]`, `xs[1:3]`, `{…}.output` | positions, slices and references |
 
 ```expr
 1 + 2 * 3                    → 7
 (1 + 2) * 3                  → 9
 10 - 4 - 3                   → 3
-2 × 3 ÷ 4                    → 1.5
-17 % 5                       → 2
--1 % 7                       → 6
-2 + 10 % 4                   → 4
+2 * 3 / 4                    → 1.5
+17 mod 5                     → 2
+-1 mod 7                     → 6
+2 + 10 mod 4                 → 4
 -2 * -3                      → 6
-1 < 2 and 2 < 3              → true
-not 1 > 2 or false           → true
-3 ≥ 3                        → true
+1 < 2 && 2 < 3               → true
+not 1 > 2 || false           → true
+3 >= 3                       → true
 "Done" = "done"              → true
-[1, 2] = [1, 2]              → true
+[1; 2] = [1; 2]              → true
 ```
 
-`and` and `or` stop early: the right side is not worked out when the left side decides.
-Text comparisons with `=` and `!=` ignore case and surrounding spaces.
+`&&` and `||` stop early: the right side is not worked out when the left side decides.
+Text comparisons with `=` and `<>` ignore case and surrounding spaces.
+
+```expr
+"Week " ^ text 3             → "Week 3"
+```
 
 ### Positions
 
@@ -105,14 +115,14 @@ Negative positions count from the end, as in `slice`: `[-1]` is the last. A posi
 end has no value, and a position with a fraction is cut to a whole number.
 
 ```expr
-[10, 20, 30][0]                        → 10
-[10, 20, 30][-1]                       → 30
-[[1, 2], [3, 4]][1][0]                 → 3
+[10; 20; 30][0]                        → 10
+[10; 20; 30][-1]                       → 30
+[[1; 2]; [3; 4]][1][0]                 → 3
 "Week"[0]                              → "W"
 {Hours}.Day[1]                         → "Tue"
-sort(numbers({Hours}.Hours))[0]        → 1
-map([[1, 2], [3, 4]], row => row[1])   → [2, 4]
-[10, 20][2]                            → error: noValue
+(sort (numbers {Hours}.Hours))[0]      → 1
+map [[1; 2]; [3; 4]] (fun row -> row[1])  → [2; 4]
+[10; 20][2]                            → error: noValue
 5[0]                                   → error: typeMismatch
 ```
 
@@ -123,96 +133,111 @@ walks backwards. Positions out of range are cut to the ends, so a slice never fa
 it may just be empty.
 
 ```expr
-[10, 20, 30, 40, 50][1:3]              → [20, 30]
-[10, 20, 30, 40, 50][:2]               → [10, 20]
-[10, 20, 30, 40, 50][-2:]              → [40, 50]
-[10, 20, 30, 40, 50][::2]              → [10, 30, 50]
-[10, 20, 30, 40, 50][::-1]             → [50, 40, 30, 20, 10]
+[10; 20; 30; 40; 50][1:3]              → [20; 30]
+[10; 20; 30; 40; 50][:2]               → [10; 20]
+[10; 20; 30; 40; 50][-2:]              → [40; 50]
+[10; 20; 30; 40; 50][::2]              → [10; 30; 50]
+[10; 20; 30; 40; 50][::-1]             → [50; 40; 30; 20; 10]
 "Chapter 4"[:7]                        → "Chapter"
-{Hours}.Day[1:]                        → ["Tue", "Wed", "Thu"]
-[1, 2, 3][5:]                          → []
-[1, 2, 3][::0]                         → error: invalidValue
+{Hours}.Day[1:]                        → ["Tue"; "Wed"; "Thu"]
+[1; 2; 3][5:]                          → []
+[1; 2; 3][::0]                         → error: invalidValue
 ```
 
 ### if
 
-Two ways to write the same thing:
-
 ```expr
 if 5 > 3 then "big" else "small"     → "big"
-if(5 > 3, "big", "small")            → "big"
-if (2 > 3) then 1 else 0             → 0
+if 2 > 3 then 1 else 0               → 0
 ```
 
-The condition must be a boolean. Both forms always need the else part.
+The condition must be a boolean, the else part is always needed, and both branches have the
+same type.
 
 ### let
 
-`let name = value in body` gives a value a name. Several names can be given at once, separated
-by commas; each can use the ones before it. Names are only visible in the body. As in OCaml, a
-plain `let` is not recursive: a name can't be used in its own value.
+`let name = value in body` gives a value a name, visible only in the body. Several names can be
+given at once with `and`; as in OCaml, their values are worked out before any of the names exist,
+so one can't use another (nest the lets for that). A plain `let` is not recursive either: a name
+can't be used in its own value.
 
 ```expr
 let x = 4 in x * x                         → 16
-let a = 2, b = a * 10 in a + b             → 22
+let a = 2 and b = 10 in a + b              → 12
+let a = 2 in let b = a * 10 in a + b       → 22
+let a = 2 and b = a * 10 in b              → error: unknownName
 let x = 1 in let x = 5 in x                → 5
 ```
 
 ### Functions
 
-Functions are values, as in OCaml. `x => body` and `(a, b) => body` are functions, and so is
-every built-in's name. A function can be named with `let`, passed to another function, kept in
-a list, returned from `if` or from another function, and called with `f(…)` wherever it stands.
-`let f(x) = body` is short for `let f = x => body`.
+Functions are written and used the OCaml way, and they are values like any other.
+
+**Writing one.** `fun x -> body` is a function of `x`; `fun x y -> body` takes two values and
+`fun () -> body` none. `let f x y = body in …` names one: it is short for
+`let f = fun x y -> body in …`.
+
+**Applying one.** A function is applied by writing the values after it, separated by spaces:
+`f x y`. Application binds tighter than any operator, so `f x + 1` is `(f x) + 1`; put an
+argument that is itself worked out in brackets: `f (x + 1)`, `fact (n - 1)`, `abs (-4)`. `f ()`
+gives a function no values. A `[` right after a value, with no space, is a position (`xs[0]`);
+after a space it starts a list given as an argument (`sum [1; 2]`).
 
 ```expr
-map([1, 2, 3], x => x * 2)                           → [2, 4, 6]
-let k = 3 in map([1, 2], x => x * k)                 → [3, 6]
-let double = x => x * 2 in double(21)                → 42
-let double(x) = x * 2 in map([1, 2, 3], double)      → [2, 4, 6]
-map([1, -2], abs)                                    → [1, 2]
-(x => x + 1)(1)                                      → 2
-[x => x * 2, sqrt][1](81)                            → 9
-(if 2 > 1 then floor else ceil)(2.5)                 → 2
-let twice(f, x) = f(f(x)) in twice(x => x * 3, 2)    → 18
-let compose(f, g) = x => f(g(x)) in compose(sqrt, abs)(-16) → 4
+let double x = x * 2 in double 21                     → 42
+(fun x y -> x - y) 10 3                               → 7
+map [1; 2; 3] (fun x -> x * 10)                       → [10; 20; 30]
+let double x = x * 2 in map [1; 2; 3] double          → [2; 4; 6]
+map [1; -2] abs                                       → [1; 2]
+round 3.14159 2                                       → 3.14
+length "Week" + 1                                     → 5
+let k () = 7 in k ()                                  → 7
+let xs = [1] in xs [0]                                → error: notCallable
 ```
 
-**Partial application.** As in OCaml, every function takes its values one at a time: given
-fewer values than it takes, a function gives back a function that waits for the rest, and given
-more, it passes the extra ones on to what it returns. So `add(1, 2)`, `add(1)(2)` and a function
-written `a => b => a + b` all mean the same thing. Built-ins work the same way:
-`map([1, 2])` is a function waiting for the function to map with.
+**Functions are values**: they can be named, passed to other functions, kept in a list, returned
+from `if` or from another function, and applied wherever they stand.
 
 ```expr
-let add(a, b) = a + b in add(1)(2)                   → 3
-let add = a => b => a + b in add(1, 2)               → 3
-let add(a, b) = a + b in map([1, 2], add(10))        → [11, 12]
-let over = map([1, 2]) in over(x => x * 5)           → [5, 10]
-filter([5, 12, 8], x => x > 7)                       → [12, 8]
-let f(x) = x in f(1, 2)                              → error: wrongArgs
+let twice f x = f (f x) in twice (fun x -> x * 3) 2              → 18
+let compose f g = fun x -> f (g x) in compose sqrt abs (-16)     → 4
+[floor; ceil][1] 2.5                                             → 3
+(if 2 > 1 then floor else ceil) 2.5                              → 2
+```
+
+**Partial application.** As in OCaml, a function given fewer values than it takes gives back a
+function that waits for the rest: `add 1` is a function that adds 1, and `fun a b -> …` is the
+same as `fun a -> fun b -> …`. Built-ins work the same way: `map [1; 2]` waits for the function
+to map with.
+
+```expr
+let add a b = a + b in add 1 2                        → 3
+let add = fun a -> fun b -> a + b in add 1 2          → 3
+let add a b = a + b in map [1; 2] (add 10)            → [11; 12]
+let over = map [1; 2] in over (fun x -> x * 5)        → [5; 10]
+let f x = x in f 1 2                                  → error: wrongArgs
 ```
 
 **Recursion.** `let rec` names functions that can call themselves, or each other when several are
-named together. Every value in a `let rec` must be a function.
+named together with `and`. Every value in a `let rec` must be a function.
 
 ```expr
-let rec fact(n) = if n <= 1 then 1 else n * fact(n - 1) in fact(5)                           → 120
-let rec fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2) in fib(15)                      → 610
-let rec even(n) = if n = 0 then true else odd(n - 1), odd(n) = if n = 0 then false else even(n - 1) in even(7) → false
-let f(n) = if n = 0 then 0 else f(n - 1) in f(3)                                             → error: unknownName
+let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5                            → 120
+let rec fib n = if n < 2 then n else fib (n - 1) + fib (n - 2) in fib 15                      → 610
+let rec even n = if n = 0 then true else odd (n - 1) and odd n = if n = 0 then false else even (n - 1) in even 7 → false
+let f n = if n = 0 then 0 else f (n - 1) in f 3                                              → error: unknownName
 let rec x = 1 in x                                                                           → error: syntax
-let rec loop(n) = loop(n + 1) in loop(0)                                                     → error: stepLimit
+let rec loop n = loop (n + 1) in loop 0                                                      → error: stepLimit
 ```
 
 A field shows a value, so an expression whose answer is a function (or a list holding one) is a
 type mismatch; so is writing a function out as text or comparing functions with `=`.
 
 ```expr
-x => x                                    → error: typeMismatch
-[abs, sqrt]                               → error: typeMismatch
-concat("f is ", abs)                      → error: typeMismatch
-5(1)                                      → error: notCallable
+fun x -> x                                → error: typeMismatch
+[abs; sqrt]                               → error: typeMismatch
+concat "f is " abs                        → error: typeMismatch
+5 1                                       → error: notCallable
 ```
 
 ## Types
@@ -225,19 +250,19 @@ the type beside the value (`number`, `text list`, `number -> number`).
 
 Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
 or `text` to build text from numbers, and `number` to read a number from text. Arithmetic takes
-numbers; `<`, `<=`, `>`, `>=` take two numbers or two dates; `and`, `or`, `not` and `if`
-conditions take booleans; `=` and `!=` compare two values of the same type. Both branches of an
+numbers; `<`, `<=`, `>`, `>=` take two numbers or two dates; `&&`, `||`, `not` and `if`
+conditions take booleans; `=` and `<>` compare two values of the same type. Both branches of an
 `if` have the same type, and every item of a list has the same type.
 
 ```expr
-concat("Chapter ", 3, " of ", 12)     → "Chapter 3 of 12"
+concat "Chapter " 3 " of " 12         → "Chapter 3 of 12"
 1 + "2"                               → error: typeMismatch
-today() + 1                           → error: typeMismatch
-{Exam}.date > today()                 → true
+today () + 1                          → error: typeMismatch
+{Exam}.date > today ()                → true
 if 1 then 2 else 3                    → error: typeMismatch
 if true then 1 else "one"             → error: typeMismatch
-[1, "two"]                            → error: typeMismatch
-[1, text(2)][1]                       → error: typeMismatch
+[1; "two"]                            → error: typeMismatch
+[1; text 2][1]                        → error: typeMismatch
 1 = "1"                               → error: typeMismatch
 if false then 1 + "x" else 2          → error: typeMismatch
 ```
@@ -245,7 +270,7 @@ if false then 1 + "x" else 2          → error: typeMismatch
 A **date** is a calendar day in local time: a year, month and day, always written `YYYY-MM-DD`,
 with no time of day. Dates compare with `<`, `<=`, `>`, `>=` (earlier is smaller) but don't do
 arithmetic: use `add_days`, `add_months` and `days_between`. Results show as
-`date("2026-12-25")`, which is also how to write one.
+`date "2026-12-25"`, which is also how to write one.
 
 ### Writing types
 
@@ -260,29 +285,29 @@ Types are written the OCaml way:
 | `'a`, `'b` | any type, the same one wherever the same letter appears: `'a -> 'a` gives back the type it is given |
 | `'a where 'a : text \| list` | any of those types only (for `length`, which takes text or a list) |
 | `'a elem` | an item of `'a`: text for text, `number` for a `number list` |
-| `unit -> date` | takes no values (`today()`) |
-| `number*` | in a built-in's signature, any number of values more (`min(1, 2, 3, 4)`) |
+| `unit -> date` | takes no values (`today ()`) |
+| `number*` | in a built-in's signature, any number of values more (`min 1 2 3 4`) |
 
 So `map : 'a list -> ('a -> 'b) -> 'b list` takes a list and a function from its items to
 something, and gives a list of what the function gives. A built-in with more than one signature
-can be called either way: `round(3.14159)` and `round(3.14159, 2)`.
+can be called either way: `round 3.14159` and `round 3.14159 2`.
 
 ### How types are worked out
 
 As in OCaml, nothing needs a type written on it: a name's type comes from how it is used.
-`x => x + 1` must take a number, because `+` takes numbers, so its type is `number -> number`.
-A function that never looks at what it is given takes any type: `x => x` is `'a -> 'a`, and a
-function named with `let` can be used at a different type each time (`let id = x => x in
-[id(1), length(id("ab"))]` is fine). A widget's output has the type listed in the table below.
+`fun x -> x + 1` must take a number, because `+` takes numbers, so its type is
+`number -> number`. A function that never looks at what it is given takes any type:
+`fun x -> x` is `'a -> 'a`, and a function named with `let` can be used at a different type each
+time. A widget's output has the type listed in the table below.
 
 ```expr
-let id = x => x in [id(1), length(id("ab"))]                → [1, 2]
-let first(xs) = xs[0] in concat(first([1, 2]), first("ab"))  → "1a"
-x => x(x)                                                   → error: typeMismatch
-f => f(1) + f("a")                                          → error: typeMismatch
+let id x = x in [id 1; length (id "ab")]                    → [1; 2]
+let first xs = xs[0] in concat (first [1; 2]) (first "ab")   → "1a"
+fun x -> x x                                                → error: typeMismatch
+fun f -> f 1 + f "a"                                        → error: typeMismatch
 ```
 
-`x => x(x)` has no type (`x` would be a function that takes itself), and a function given as a
+`fun x -> x x` has no type (`x` would be a function that takes itself), and a function given as a
 value has one type inside the body that names it: only `let` names can be used at more than one
 type. These are OCaml's rules too.
 
@@ -351,11 +376,11 @@ leaves out cells that aren't numbers, such as "n/a"). Both read `1,200`, and `nu
 `$40`, `75%` and `3.5 h`.
 
 ```expr
-{Hours}.Day                        → ["Mon", "Tue", "Wed", "Thu"]
-{Hours}.Hours                      → ["2", "3.5", "1", "4"]
-join({Hours}.Day, " · ")           → "Mon · Tue · Wed · Thu"
-sum(numbers({Hours}.Hours))        → 10.5
-sum({Hours}.Hours)                 → error: typeMismatch
+{Hours}.Day                        → ["Mon"; "Tue"; "Wed"; "Thu"]
+{Hours}.Hours                      → ["2"; "3.5"; "1"; "4"]
+join {Hours}.Day " · "             → "Mon · Tue · Wed · Thu"
+sum (numbers {Hours}.Hours)        → 10.5
+sum {Hours}.Hours                  → error: typeMismatch
 ```
 
 A table's cells are named like a spreadsheet's: column letter, then row number, with row 1 the
@@ -366,7 +391,7 @@ column. A linked cell's value is what the cell gives, and a column includes its 
 {Hours}.B3                              → "3.5"
 {Hours}.A2                              → "Mon"
 {Hours}.A1                              → "Day"
-number({Hours}.C2) + number({Hours}.C3) → 35
+number {Hours}.C2 + number {Hours}.C3   → 35
 {Hours}.D9                    → error: unknownOutput
 ```
 
@@ -412,9 +437,9 @@ checklist or picker its items. A checklist keeps each item's tick with the item'
 works while it is linked, and an item keeps its tick as long as it stays in the list:
 
 ```expr
-{Chapters}.left_items                         → ["Chapter 4", "Chapter 5"]
-concat("Next up: ", {Chapters}.left_items[0])  → "Next up: Chapter 4"
-map({Shopping}.items, item => upper(item))    → ["MILK", "EGGS", "BREAD"]
+{Chapters}.left_items                         → ["Chapter 4"; "Chapter 5"]
+concat "Next up: " {Chapters}.left_items[0]    → "Next up: Chapter 4"
+map {Shopping}.items (fun item -> upper item)  → ["MILK"; "EGGS"; "BREAD"]
 {Week}.text                                   → "Week 50"
 ```
 
@@ -423,8 +448,8 @@ then read by its new name. A list leaves the heading as typed (it can still be e
 the cells under it, so a column can follow another table's column or a list worked out from it:
 
 ```expr
-map(numbers({Hours}.Hours), h => h * 60)          → [120, 210, 60, 240]
-concat("Total: ", sum(numbers({Hours}.Hours)))    → "Total: 10.5"
+map (numbers {Hours}.Hours) (fun h -> h * 60)     → [120; 210; 60; 240]
+concat "Total: " (sum (numbers {Hours}.Hours))    → "Total: 10.5"
 ```
 
 An expression for an *option* field must give text that is one of the options; anything else
@@ -437,35 +462,35 @@ shows "Invalid value". Nothing falls back silently.
 #### `sum`
 `sum : number list -> number`: adds up a list of numbers. An empty list sums to 0.
 ```expr
-sum([3, 4, 5])           → 12
-sum([])                  → 0
+sum [3; 4; 5]            → 12
+sum []                   → 0
 ```
 
 #### `avg`
 `avg : number list -> number`: the mean of a list of numbers. An empty list has no average.
 ```expr
-avg([2, 4, 9])           → 5
-avg([])                  → error: noValue
+avg [2; 4; 9]            → 5
+avg []                   → error: noValue
 ```
 
 #### `min`
-`min : number list -> number`, `min : number -> number -> number* -> number`: the smallest number. Also takes the numbers one by one: `min(7, 2, 5)`.
+`min : number list -> number`, `min : number -> number -> number* -> number`: the smallest number. Also takes the numbers one by one: `min 7 2 5`.
 ```expr
-min(7, 2, 5)             → 2
-min([7, 2, 5])           → 2
+min 7 2 5                → 2
+min [7; 2; 5]            → 2
 ```
 
 #### `max`
-`max : number list -> number`, `max : number -> number -> number* -> number`: the largest number. Also takes the numbers one by one: `max(7, 2, 5)`.
+`max : number list -> number`, `max : number -> number -> number* -> number`: the largest number. Also takes the numbers one by one: `max 7 2 5`.
 ```expr
-max([7, 2, 5])           → 7
-max(1, 9)                → 9
+max [7; 2; 5]            → 7
+max 1 9                  → 9
 ```
 
 #### `count`
 `count : 'a list -> number`: how many items a list has.
 ```expr
-count([4, 8, 15])        → 3
+count [4; 8; 15]         → 3
 ```
 
 #### `numbers`
@@ -473,56 +498,56 @@ count([4, 8, 15])        → 3
 reads as one becomes it (`"1,200"`, `"$40"`, `"75%"` and `"3.5 h"` all count; `"about 3"` does
 not). Anything else is left out. Use it on a table column, whose items are text.
 ```expr
-numbers(["4", "n/a", "$2.5"])     → [4, 2.5]
-sum(numbers({Hours}.Hours))       → 10.5
+numbers ["4"; "n/a"; "$2.5"]      → [4; 2.5]
+sum (numbers {Hours}.Hours)       → 10.5
 ```
 
 #### `round`
 `round : number -> number`, `round : number -> number -> number`: rounds to a whole number, or to that many
 decimal places.
 ```expr
-round(3.14159, 2)        → 3.14
-round(2.5)               → 3
+round 3.14159 2          → 3.14
+round 2.5                → 3
 ```
 
 #### `abs`
 `abs : number -> number`: the number without its sign.
 ```expr
-abs(-4)                  → 4
+abs (-4)                 → 4
 ```
 
 #### `map`
 `map : 'a list -> ('a -> 'b) -> 'b list`: applies the function to every item and returns the new list.
 ```expr
-map([1, 2, 3], x => x * 10)           → [10, 20, 30]
+map [1; 2; 3] (fun x -> x * 10)       → [10; 20; 30]
 ```
 
 #### `filter`
 `filter : 'a list -> ('a -> boolean) -> 'a list`: keeps the items for which the function returns true.
 ```expr
-filter([5, 12, 8, 20], x => x > 7)    → [12, 8, 20]
+filter [5; 12; 8; 20] (fun x -> x > 7)  → [12; 8; 20]
 ```
 
 #### `reduce`
 `reduce : 'a list -> ('b -> 'a -> 'b) -> 'b -> 'b`: folds the list into one value, starting
 from `start`. `fold` is another name for it.
 ```expr
-reduce([1, 2, 3, 4], (total, x) => total * x, 1)   → 24
-fold([1, 2, 3], (total, x) => total + x, 10)       → 16
+reduce [1; 2; 3; 4] (fun total x -> total * x) 1   → 24
+fold [1; 2; 3] (fun total x -> total + x) 10       → 16
 ```
 
 #### `concat`
 `concat : 'a -> 'b* -> text`: joins values into one piece of text. Numbers and lists are written out.
 ```expr
-concat("Week ", 3)       → "Week 3"
-concat([1, 2], "!")      → "1, 2!"
+concat "Week " 3         → "Week 3"
+concat [1; 2] "!"        → "1, 2!"
 ```
 
 #### `length`
 `length : 'a -> number where 'a : text | list`: how many characters a text has, or how many items a list has.
 ```expr
-length("hello")          → 5
-length([1, 2])           → 2
+length "hello"           → 5
+length [1; 2]            → 2
 ```
 
 ### Numbers
@@ -530,44 +555,44 @@ length([1, 2])           → 2
 #### `floor`
 `floor : number -> number`: rounds down to a whole number.
 ```expr
-floor(3.7)               → 3
-floor(-3.2)              → -4
+floor 3.7                → 3
+floor (-3.2)             → -4
 ```
 
 #### `ceil`
 `ceil : number -> number`: rounds up to a whole number.
 ```expr
-ceil(3.2)                → 4
+ceil 3.2                 → 4
 ```
 
 #### `clamp`
 `clamp : number -> number -> number -> number`: keeps the number between low and high.
 ```expr
-clamp(140, 0, 100)       → 100
-clamp(-5, 0, 100)        → 0
-clamp(5, 10, 0)          → error: invalidValue
+clamp 140 0 100          → 100
+clamp (-5) 0 100         → 0
+clamp 5 10 0             → error: invalidValue
 ```
 
 #### `pow`
 `pow : number -> number -> number`: the number raised to the power.
 ```expr
-pow(2, 10)               → 1024
-pow(9, 0.5)              → 3
+pow 2 10                 → 1024
+pow 9 0.5                → 3
 ```
 
 #### `sqrt`
 `sqrt : number -> number`: the square root. Negative numbers have none.
 ```expr
-sqrt(81)                 → 9
-sqrt(-1)                 → error: invalidValue
+sqrt 81                  → 9
+sqrt (-1)                → error: invalidValue
 ```
 
 #### `median`
 `median : number list -> number`: the middle number once the list is sorted (the mean of the two middle
 ones for an even count).
 ```expr
-median([7, 1, 4, 10])    → 5.5
-median(numbers({Hours}.Hours))    → 2.75
+median [7; 1; 4; 10]     → 5.5
+median (numbers {Hours}.Hours)    → 2.75
 ```
 
 ### Lists
@@ -576,69 +601,69 @@ median(numbers({Hours}.Hours))    → 2.75
 `sort : 'a list -> 'a list where 'a : number | text | date`: the list in order, smallest, A or earliest first. All items must be numbers,
 all text or all dates.
 ```expr
-sort([3, 1, 2])                  → [1, 2, 3]
-sort(["pear", "Apple", "fig"])   → ["Apple", "fig", "pear"]
-sort([1, "a"])                   → error: typeMismatch
+sort [3; 1; 2]                   → [1; 2; 3]
+sort ["pear"; "Apple"; "fig"]    → ["Apple"; "fig"; "pear"]
+sort [1; "a"]                    → error: typeMismatch
 ```
 
 #### `reverse`
 `reverse : 'a list -> 'a list`: the list back to front.
 ```expr
-reverse([1, 2, 3])               → [3, 2, 1]
-last(sort(numbers({Hours}.Pages)))        → 30
+reverse [1; 2; 3]                → [3; 2; 1]
+last (sort (numbers {Hours}.Pages))       → 30
 ```
 
 #### `first`
 `first : 'a list -> 'a`: the first item. An empty list has none.
 ```expr
-first([4, 8, 15])        → 4
-first([])                → error: noValue
+first [4; 8; 15]         → 4
+first []                 → error: noValue
 ```
 
 #### `last`
 `last : 'a list -> 'a`: the last item. An empty list has none.
 ```expr
-last([4, 8, 15])         → 15
+last [4; 8; 15]          → 15
 ```
 
 #### `append`
 `append : 'a list -> 'a -> 'a* -> 'a list`: the list with the values added at the end. The list itself is not
 changed.
 ```expr
-append([1, 2], 3)                                    → [1, 2, 3]
-reduce([1, 2, 3], (acc, x) => append(acc, x * x), [])   → [1, 4, 9]
+append [1; 2] 3                                      → [1; 2; 3]
+reduce [1; 2; 3] (fun acc x -> append acc (x * x)) []   → [1; 4; 9]
 ```
 
 #### `range`
 `range : number -> number -> number list`: the whole numbers from start to end, both included (at most 1,000).
 ```expr
-range(1, 5)                          → [1, 2, 3, 4, 5]
-range(3, 1)                          → []
-sum(map(range(1, 4), x => x * x))    → 30
+range 1 5                            → [1; 2; 3; 4; 5]
+range 3 1                            → []
+sum (map (range 1 4) (fun x -> x * x))  → 30
 ```
 
 #### `any`
 `any : 'a list -> ('a -> boolean) -> boolean`: true when the function returns true for at least one item.
 ```expr
-any([3, 9, 4], x => x > 8)       → true
-any({Hours}.Pages, p => p = "0")   → true
+any [3; 9; 4] (fun x -> x > 8)   → true
+any {Hours}.Pages (fun p -> p = "0")  → true
 ```
 
 #### `all`
 `all : 'a list -> ('a -> boolean) -> boolean`: true when the function returns true for every item (and
 for an empty list).
 ```expr
-all([3, 9, 4], x => x > 2)       → true
-all(numbers({Hours}.Hours), h => h >= 2)  → false
+all [3; 9; 4] (fun x -> x > 2)   → true
+all (numbers {Hours}.Hours) (fun h -> h >= 2)  → false
 ```
 
 #### `contains`
 `contains : 'a -> 'a elem -> boolean where 'a : text | list`: whether the list has the value, or the text has the
 other text in it. Text ignores case.
 ```expr
-contains([1, 2, 3], 2)               → true
-contains("In progress", "PROG")      → true
-contains({Lunch}.options, "soup")    → true
+contains [1; 2; 3] 2                 → true
+contains "In progress" "PROG"        → true
+contains {Lunch}.options "soup"      → true
 ```
 
 ### Text
@@ -647,66 +672,66 @@ contains({Lunch}.options, "soup")    → true
 `join : 'a list -> text`, `join : 'a list -> text -> text`: writes the items out as one text, with ", " or
 the separator between them.
 ```expr
-join([1, 2, 3], " + ")   → "1 + 2 + 3"
-join(["a", "b"])         → "a, b"
+join [1; 2; 3] " + "     → "1 + 2 + 3"
+join ["a"; "b"]          → "a, b"
 ```
 
 #### `upper`
 `upper : text -> text`: the text in capitals.
 ```expr
-upper("done")            → "DONE"
+upper "done"             → "DONE"
 ```
 
 #### `lower`
 `lower : text -> text`: the text in small letters.
 ```expr
-lower("Green")           → "green"
+lower "Green"            → "green"
 ```
 
 #### `text`
 `text : 'a -> text`: the value written out as text, the way `concat` writes it.
 ```expr
-text(3.5)                → "3.5"
-text([1, 2])             → "1, 2"
+text 3.5                 → "3.5"
+text [1; 2]              → "1, 2"
 ```
 
 #### `number`
 `number : 'a -> number where 'a : number | text`: reads a number from text; a number is returned as it is. Text that is
 not a number is an invalid value.
 ```expr
-number("42")             → 42
-number("1,200")          → 1200
-number("abc")            → error: invalidValue
+number "42"              → 42
+number "1,200"           → 1200
+number "abc"             → error: invalidValue
 ```
 
 #### `trim`
 `trim : text -> text`: the text without spaces at either end.
 ```expr
-trim("  done  ")         → "done"
+trim "  done  "          → "done"
 ```
 
 #### `capitalize`
 `capitalize : text -> text`: the text with its first letter in capitals.
 ```expr
-capitalize("in progress")        → "In progress"
-capitalize(lower("DONE"))        → "Done"
+capitalize "in progress"         → "In progress"
+capitalize (lower "DONE")        → "Done"
 ```
 
 #### `split`
 `split : text -> text list`, `split : text -> text -> text list`: cuts the text into a list of texts: at the
 separator, or into words if there is none.
 ```expr
-split("a, b, c", ", ")                   → ["a", "b", "c"]
-split("  read two chapters ")            → ["read", "two", "chapters"]
-count(split("one two three"))            → 3
+split "a, b, c" ", "                     → ["a"; "b"; "c"]
+split "  read two chapters "             → ["read"; "two"; "chapters"]
+count (split "one two three")            → 3
 ```
 
 #### `replace`
 `replace : text -> text -> text -> text`: replaces every copy of find in the text with the other
 text. Case matters.
 ```expr
-replace("a-b-c", "-", " ")               → "a b c"
-replace("Not started", "Not ", "")       → "started"
+replace "a-b-c" "-" " "                  → "a b c"
+replace "Not started" "Not " ""          → "started"
 ```
 
 #### `slice`
@@ -714,38 +739,38 @@ replace("Not started", "Not ", "")       → "started"
 position start up to (not including) end. Positions count from 0; negative ones count from the
 end.
 ```expr
-slice("Chapter 4", 0, 7)                 → "Chapter"
-slice("report.pdf", -3)                  → "pdf"
-slice({Hours}.Pages, 1, 3)               → ["25", "0"]
+slice "Chapter 4" 0 7                    → "Chapter"
+slice "report.pdf" (-3)                  → "pdf"
+slice {Hours}.Pages 1 3                  → ["25"; "0"]
 ```
 
 #### `starts_with`
 `starts_with : text -> text -> boolean`: whether the text begins with the other text. Case does
 not matter.
 ```expr
-starts_with("Chapter 4", "chap")          → true
+starts_with "Chapter 4" "chap"            → true
 ```
 
 #### `ends_with`
 `ends_with : text -> text -> boolean`: whether the text ends with the other text. Case does not
 matter.
 ```expr
-ends_with("report.pdf", ".PDF")           → true
+ends_with "report.pdf" ".PDF"             → true
 ```
 
 #### `find`
 `find : text -> text -> number`: where the part first appears in the text, counting from 0, or -1
 if it does not. Case does not matter.
 ```expr
-find("In progress", "prog")              → 3
-find("Done", "x")                        → -1
+find "In progress" "prog"                → 3
+find "Done" "x"                          → -1
 ```
 
 #### `repeat`
 `repeat : text -> number -> text`: the text that many times over (at most 1,000 characters in all).
 ```expr
-repeat("★", 3)                           → "★★★"
-repeat("ab", 600)                        → error: stepLimit
+repeat "★" 3                             → "★★★"
+repeat "ab" 600                          → error: stepLimit
 ```
 
 
@@ -754,98 +779,98 @@ repeat("ab", 600)                        → error: stepLimit
 #### `today`
 `today : unit -> date`: today's date.
 ```expr
-today()                  → date("2026-12-11")
+today ()                 → date "2026-12-11"
 ```
 
 #### `date`
 `date : 'a -> date where 'a : text | date`, `date : number -> number -> number -> date`: a date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn't exist is an invalid value.
 ```expr
-date(2026, 12, 25)       → date("2026-12-25")
-date("2026-02-30")       → error: invalidValue
-date("2026-12-25 09:00") → error: invalidValue
-date("25/12/2026")       → error: invalidValue
+date 2026 12 25          → date "2026-12-25"
+date "2026-02-30"        → error: invalidValue
+date "2026-12-25 09:00"  → error: invalidValue
+date "25/12/2026"        → error: invalidValue
 ```
 
 #### `year`
 `year : date -> number`: the year.
 ```expr
-year(date("2026-12-25"))         → 2026
+year (date "2026-12-25")         → 2026
 ```
 
 #### `month`
 `month : date -> number`: the month, 1 (January) to 12.
 ```expr
-month(date("2026-12-25"))        → 12
+month (date "2026-12-25")        → 12
 ```
 
 #### `day`
 `day : date -> number`: the day of the month, 1 to 31.
 ```expr
-day(date("2026-12-25"))          → 25
+day (date "2026-12-25")          → 25
 ```
 
 #### `weekday`
 `weekday : date -> number`: the day of the week, 1 (Monday) to 7 (Sunday).
 ```expr
-weekday(date("2026-12-25"))      → 5
+weekday (date "2026-12-25")      → 5
 ```
 
 #### `add_days`
 `add_days : date -> number -> date`: the date that many days later (earlier for a negative number). Parts of a day are dropped.
 ```expr
-add_days(date("2026-12-25"), 10)  → date("2027-01-04")
+add_days (date "2026-12-25") 10   → date "2027-01-04"
 ```
 
 #### `add_months`
 `add_months : date -> number -> date`: the same day that many months later, or the month's last day when it is shorter.
 ```expr
-add_months(date("2026-01-31"), 1) → date("2026-02-28")
+add_months (date "2026-01-31") 1  → date "2026-02-28"
 ```
 
 #### `days_between`
 `days_between : date -> date -> number`: whole calendar days from the first date to the second; negative when the second is earlier.
 ```expr
-days_between(today(), {Exam}.date)   → 14
-days_between(today(), {Plan}.next)   → 9
+days_between (today ()) {Exam}.date  → 14
+days_between (today ()) {Plan}.next  → 9
 ```
 
 ### Random
 
 A random value here is picked by a seed: the same seed always gives the same value, so it stays
 put when the note is drawn again, on the dashboard and in the PDF. To draw a new value, change the
-seed: a counter called "Roll" makes a roll button (`random_int(1, 6, {Roll}.value)`), and
-`today()` gives one value per day. The seed can be any value: a number, text, a date or a list.
+seed: a counter called "Roll" makes a roll button (`random_int 1 6 {Roll}.value`), and
+`today ()` gives one value per day. The seed can be any value: a number, text, a date or a list.
 
 #### `random`
-`random : 'a -> number`: a number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter's value or today().
+`random : 'a -> number`: a number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter's value or today ().
 ```expr
-random(42)                     → 0.307730579
-random(42) = random(42)        → true
+random 42                      → 0.307730579
+random 42 = random 42          → true
 ```
 
 #### `random_int`
 `random_int : number -> number -> 'a -> number`: a whole number from min to max, both included, that the seed picks: the same seed always gives the same number. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value.
 ```expr
-random_int(1, 6, 42)                         → 2
-random_int(1, 6, {Pages}.value)              → 2
-map(range(1, 5), i => random_int(1, 6, i))   → [5, 5, 6, 1, 2]
-random_int(0.5, 6.5, 42)                     → 2
-random_int(1.2, 1.8, 42)                     → error: invalidValue
+random_int 1 6 42                            → 2
+random_int 1 6 {Pages}.value                 → 2
+map (range 1 5) (fun i -> random_int 1 6 i)  → [5; 5; 6; 1; 2]
+random_int 0.5 6.5 42                        → 2
+random_int 1.2 1.8 42                        → error: invalidValue
 ```
 
 #### `pick`
 `pick : 'a list -> 'b -> 'a`: one item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.
 ```expr
-pick(["Soup", "Salad", "Curry"], 42)   → "Soup"
-pick({Lunch}.options, today())         → "Salad"
-pick([], 42)                           → error: noValue
+pick ["Soup"; "Salad"; "Curry"] 42     → "Soup"
+pick {Lunch}.options (today ())        → "Salad"
+pick [] 42                             → error: noValue
 ```
 
 #### `shuffle`
 `shuffle : 'a list -> 'b -> 'a list`: the same items in an order the seed picks: the same seed always gives the same order.
 ```expr
-shuffle([1, 2, 3, 4, 5], 42)           → [5, 1, 2, 3, 4]
-shuffle({Shopping}.items, 7)           → ["Bread", "Eggs", "Milk"]
+shuffle [1; 2; 3; 4; 5] 42             → [5; 1; 2; 3; 4]
+shuffle {Shopping}.items 7             → ["Bread"; "Eggs"; "Milk"]
 ```
 
 ## Errors
@@ -862,7 +887,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `sourceMissing` | Source missing | No widget in this note has that title or id: it was deleted, or the title is shared by two widgets. | Pick the widget again, or give it a unique title. |
 | `circular` | Circular link | The link reads, directly or through other links, a value that depends on itself. Every widget in the loop shows it. | Remove one link in the loop. |
 | `typeMismatch` | Type mismatch: expected …, found … | Types that don't fit together, found before anything is worked out: text in arithmetic, a number as an `if` condition, branches or list items of different types. Shown as "Type mismatch: expected …" when the value only turns out wrong once worked out, such as a list for a number field. | Convert or pick a value of the right type: `text(3)`, `number("3")`. |
-| `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options, or a function was given a value it can't use (`number("abc")`, `sqrt(-1)`). | Use one of the options listed above. |
+| `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options, or a function was given a value it can't use (`number "abc"`, `sqrt (-1)`). | Use one of the options listed above. |
 | `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
 | `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total = 0 then 0 else …`. |
 | `wrongArgs` | Wrong number of values given | A function was called with too few or too many arguments. | Check the signature above. |
@@ -874,14 +899,14 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 {Chapters}.pages         → error: unknownOutput
 pages + 1                → error: unknownName
 1 / 0                    → error: divideByZero
-round()                  → error: wrongArgs
+round ()                 → error: wrongArgs
 (1 + 2                   → error: syntax
 ```
 
 ## Limits
 
 - **Every expression finishes.** Without `let rec`, every expression that passes the type check
-  finishes by itself: a function can't be given to itself (`x => x(x)` has no type), which is
+  finishes by itself: a function can't be given to itself (`fun x -> x x` has no type), which is
   what endless recursion needs. With `let rec`, a function can call itself forever, and the limits
   stop it: at most 100,000 evaluation steps, calls at most 1,000 deep, and an expression written
   at most 100 levels deep. Past any of them the field shows "Too much to work out".
@@ -895,20 +920,20 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 
 | Title | Widget | Contents | Outputs |
 |---|---|---|---|
-| Chapters | Checklist | Chapter 1 to Chapter 5, the first 3 ticked | `done` 3, `total` 5, `left` 2, `percent` 60, `left_items` ["Chapter 4", "Chapter 5"] |
-| Shopping | List | Milk, Eggs, Bread | `items` ["Milk", "Eggs", "Bread"] |
+| Chapters | Checklist | Chapter 1 to Chapter 5, the first 3 ticked | `done` 3, `total` 5, `left` 2, `percent` 60, `left_items` ["Chapter 4"; "Chapter 5"] |
+| Shopping | List | Milk, Eggs, Bread | `items` ["Milk"; "Eggs"; "Bread"] |
 | Week | Heading | Week 50 | `text` "Week 50" |
-| Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4, `total` 7, `last` date("2026-12-11") |
-| Exam | Countdown | 25 December 2026, 9:00 | `date` date("2026-12-25"), `days` 13, `hours` 333 |
+| Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4, `total` 7, `last` date "2026-12-11" |
+| Exam | Countdown | 25 December 2026, 9:00 | `date` date "2026-12-25", `days` 13, `hours` 333 |
 | Pages | Counter | 120 | `value` 120 |
 | Essay | Progress bar | 40% | `percent` 40 |
-| Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` ["Mon", "Tue", "Wed", "Thu"], `Hours` ["2", "3.5", "1", "4"], `Pages` ["10", "25", "0", "30"] |
+| Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` ["Mon"; "Tue"; "Wed"; "Thu"], `Hours` ["2"; "3.5"; "1"; "4"], `Pages` ["10"; "25"; "0"; "30"] |
 | Focus | Rating | 4 stars | `stars` 4 |
 | Stage | Status | Blocked | `state` "Blocked" |
-| Lunch | Picker | Soup, Salad, Curry; Curry picked | `choice` "Curry", `options` ["Soup", "Salad", "Curry"] |
+| Lunch | Picker | Soup, Salad, Curry; Curry picked | `choice` "Curry", `options` ["Soup"; "Salad"; "Curry"] |
 | Words | Flashcards | 3 cards | `cards` 3 |
-| Due | Date | 15 January 2027 | `date` date("2027-01-15") |
-| Plan | Timeline | Outline 1 Dec (done), Draft 20 Dec, Final 10 Jan 2027 | `total` 3, `done` 1, `next` date("2026-12-20") |
+| Due | Date | 15 January 2027 | `date` date "2027-01-15" |
+| Plan | Timeline | Outline 1 Dec (done), Draft 20 Dec, Final 10 Jan 2027 | `total` 3, `done` 1, `next` date "2026-12-20" |
 
 ## Recipes
 
@@ -936,8 +961,8 @@ if {Exam}.days < 3 then "red" else if {Exam}.days < 14 then "amber" else "defaul
 **A chart from a table column** (chart `values`).
 
 ```expr
-numbers({Hours}.Hours)                          → [2, 3.5, 1, 4]
-map(numbers({Hours}.Pages), p => p / 10)        → [1, 2.5, 0, 3]
+numbers {Hours}.Hours                           → [2; 3.5; 1; 4]
+map (numbers {Hours}.Pages) (fun p -> p / 10)   → [1; 2.5; 0; 3]
 ```
 
 **A streak bonus with let and if** (counter `value`).
@@ -949,29 +974,29 @@ let streak = {Study}.streak in if streak >= 7 then 100 else streak * 10     → 
 **Totals and averages over a column** (counter `value`).
 
 ```expr
-sum(numbers({Hours}.Hours))                                       → 10.5
-round(avg(numbers({Hours}.Hours)), 1)                             → 2.6
-count(filter(numbers({Hours}.Pages), p => p > 0))                 → 3
-reduce(numbers({Hours}.Pages), (total, p) => total + p, 0)        → 65
-sum(map(numbers({Hours}.Hours), h => h * 60))                     → 630
+sum (numbers {Hours}.Hours)                                       → 10.5
+round (avg (numbers {Hours}.Hours)) 1                             → 2.6
+count (filter (numbers {Hours}.Pages) (fun p -> p > 0))           → 3
+reduce (numbers {Hours}.Pages) (fun total p -> total + p) 0       → 65
+sum (map (numbers {Hours}.Hours) (fun h -> h * 60))               → 630
 ```
 
 **Weeks left, to one decimal place** (counter `value`).
 
 ```expr
-round({Exam}.days / 7, 1)              → 1.9
+round ({Exam}.days / 7) 1              → 1.9
 ```
 
 **Pages per day still needed** (counter `value`).
 
 ```expr
-let left = 300 - {Pages}.value in round(left / max({Exam}.days, 1), 1)     → 13.8
+let left = 300 - {Pages}.value in round (left / max {Exam}.days 1) 1       → 13.8
 ```
 
 **Rating from a habit** (rating `stars`).
 
 ```expr
-clamp(ceil({Study}.days / 2), 0, 5)                      → 4
+clamp (ceil ({Study}.days / 2)) 0 5                      → 4
 ```
 
 **Colour from another widget's status** (any widget's `color`).
@@ -984,25 +1009,25 @@ if {Stage}.state = "Blocked" then "red" else "default"   → "red"
 
 ```expr
 {Exam}.hours                                             → 333
-round({Chapters}.left / max({Exam}.days, 1), 2)          → 0.15
+round ({Chapters}.left / max {Exam}.days 1) 2            → 0.15
 ```
 
 **A widget's first word, in capitals** (status `state` or colour).
 
 ```expr
-if starts_with({Lunch}.choice, "c") then "amber" else "default"     → "amber"
-upper(first(split({Stage}.state)))                              → "BLOCKED"
+if starts_with {Lunch}.choice "c" then "amber" else "default"       → "amber"
+upper (first (split {Stage}.state))                             → "BLOCKED"
 ```
 
 **A countdown to the next milestone** (countdown `date`), and **days of the week studied** (counter `value`).
 
 ```expr
-{Plan}.next                                              → date("2026-12-20")
-count(filter({Study}.dates, d => weekday(d) <= 5))       → 7
+{Plan}.next                                              → date "2026-12-20"
+count (filter {Study}.dates (fun d -> weekday d <= 5))   → 7
 ```
 
 **A cell worked out from its row** (a table cell, say D2 in a "Pages per hour" column).
 
 ```expr
-round(number({Hours}.C2) / number({Hours}.B2), 1)       → 5
+round (number {Hours}.C2 / number {Hours}.B2) 1         → 5
 ```

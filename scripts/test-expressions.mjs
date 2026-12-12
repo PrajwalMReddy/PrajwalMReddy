@@ -180,66 +180,109 @@ const fails = (source, code, where) => {
 is('2 + 3 * 4 - 1', '13');
 is('2 * 3 + 4 * 5', '26');
 is('20 / 2 / 5', '2');
-is('17 % 5', '2');
-is('-1 % 7', '6');
-is('7 % -3', '-2');
-is('2 + 10 % 4 * 3', '8');
-is('20 % 7 % 4', '2');
-is('5.5 % 2', '1.5');
-fails('3 % 0', 'divideByZero', '3 % 0');
-is('1 + 2 < 4 and 3 > 2 or false', 'true');
-is('not true and false', 'false');
-is('- (2 + 3)', '-5');
+is('17 mod 5', '2');
+is('-1 mod 7', '6');
+is('7 mod - 3', '-2');
+is('2 + 10 mod 4 * 3', '8');
+is('20 mod 7 mod 4', '2');
+is('5.5 mod 2', '1.5');
+fails('3 mod 0', 'divideByZero', '3 mod 0');
+is('1 + 2 < 4 && 3 > 2 || false', 'true');
+is('not true && false', 'false');
+is('-(2 + 3)', '-5');
 // let scoping
 is('let x = 1 in let y = x + 1 in x + y', '3');
 is('let x = 2 in (let x = 10 in x) + x', '12');
 fails('(let x = 1 in x) + x', 'unknownName', 'x');
 // lambdas and higher-order functions
-is('map([1, 2, 3], x => x * x)', '[1, 4, 9]');
-is('filter(map([1, 2, 3, 4], x => x * 3), x => x > 5)', '[6, 9, 12]');
-is('reduce([[1, 2], [3]], (acc, xs) => acc + count(xs), 0)', '3');
-is('let n = 10 in map([1, 2], x => x + n)', '[11, 12]');
-is('map([1, -2], x => abs(x))', '[1, 2]');
-is('map([[1, 2], [3]], xs => map(xs, y => y * 2))', '[[2, 4], [6]]');
-is('reduce([], (a, b) => a + b, 7)', '7');
-fails('filter([1, 2], x => x)', 'typeMismatch');
+is('map [1; 2; 3] (fun x -> x * x)', '[1; 4; 9]');
+is('filter (map [1; 2; 3; 4] (fun x -> x * 3)) (fun x -> x > 5)', '[6; 9; 12]');
+is('reduce [[1; 2]; [3]] (fun acc xs -> acc + count xs) 0', '3');
+is('let n = 10 in map [1; 2] (fun x -> x + n)', '[11; 12]');
+is('map [1; -2] (fun x -> abs x)', '[1; 2]');
+is('map [[1; 2]; [3]] (fun xs -> map xs (fun y -> y * 2))', '[[2; 4]; [6]]');
+is('reduce [] (fun a b -> a + b) 7', '7');
+fails('filter [1; 2] (fun x -> x)', 'typeMismatch');
 // if
 is('if true then 1 else 2', '1');
-is('if(false, 1, if(true, 2, 3))', '2');
+is('if false then 1 else if true then 2 else 3', '2');
 is('if 1 = 1 then 1 else 1 / 0', '1');
 fails('if 1 then 2 else 3', 'typeMismatch', '1');
 // types
 fails('1 + "a"', 'typeMismatch', '"a"');
 fails('"a" < "b"', 'typeMismatch');
-fails('sum([1, "x"])', 'typeMismatch');
-fails('length(5)', 'typeMismatch');
+fails('sum [1; "x"]', 'typeMismatch');
+fails('length 5', 'typeMismatch');
 // functions are values, as in OCaml
-fails('x => x', 'typeMismatch', 'x => x');
-is('let f = x => x + 1 in f(1)', '2');
-fails('let f = x => x(x) in f(f)', 'typeMismatch');
-fails('[x => x, 1]', 'typeMismatch');
-is('(if true then (x => x) else (y => y))(3)', '3');
-is('(x => x)(1)', '1');
-fails('map([1], x => x(x))', 'typeMismatch');
-is('map([1, -2], abs)', '[1, 2]');
-is('let s = sum in s([1])', '1');
-fails('let sum = 3 in sum([1])', 'notCallable', 'sum');
-fails('map([1], 5)', 'typeMismatch');
-fails('sum([1], x => x)', 'wrongArgs');
-is('reduce([1, 2, 3], (a, b) => a + b, 0)', '6');
-is('fold([1, 2, 3], (a, b) => max(a, b), 0)', '3');
+fails('fun x -> x', 'typeMismatch', 'fun x -> x');
+is('let f x = x + 1 in f 1', '2');
+fails('let f x = x x in f f', 'typeMismatch');
+fails('[fun x -> x; 1]', 'typeMismatch');
+is('(if true then fun x -> x else fun y -> y) 3', '3');
+is('(fun x -> x) 1', '1');
+fails('map [1] (fun x -> x x)', 'typeMismatch');
+is('map [1; -2] abs', '[1; 2]');
+is('let s = sum in s [1]', '1');
+fails('let sum = 3 in sum [1]', 'notCallable', 'sum');
+fails('map [1] 5', 'typeMismatch');
+fails('sum [1] (fun x -> x)', 'wrongArgs');
+is('reduce [1; 2; 3] (fun a b -> a + b) 0', '6');
+is('fold [1; 2; 3] (fun a b -> max a b) 0', '3');
 fails('[abs] = [abs]', 'typeMismatch');
-fails('text(abs)', 'typeMismatch', 'text(abs)');
-fails('random(abs)', 'typeMismatch');
+fails('text abs', 'typeMismatch', 'text abs');
+fails('random abs', 'typeMismatch');
 // let f(x) = …, partial application and currying
-is('let f(a, b) = a - b in [f(5, 2), f(5)(2)]', '[3, 3]');
-is('let f = a => b => a - b in f(5, 2)', '3');
-is('let k() = 7 in k()', '7');
-is('let over = map([1, 2]) in over(x => x * 5)', '[5, 10]');
-is('let add(a, b) = a + b in reduce(map([1, 2, 3], add), (total, f) => f(total), 0)', '6');
-fails('let f(a) = a in f(1, 2)', 'wrongArgs');
-fails('map([1], (a, b) => a)', 'typeMismatch');
-fails('let f(a, b) = a in f(1)', 'typeMismatch');
+is('let f a b = a - b in [f 5 2; f 5 2]', '[3; 3]');
+is('let f a = fun b -> a - b in f 5 2', '3');
+is('let k () = 7 in k ()', '7');
+is('let over = map [1; 2] in over (fun x -> x * 5)', '[5; 10]');
+is('let add a b = a + b in reduce (map [1; 2; 3] add) (fun total f -> f total) 0', '6');
+fails('let f a = a in f 1 2', 'wrongArgs');
+fails('map [1] (fun a b -> a)', 'typeMismatch');
+fails('let f a b = a in f 1', 'typeMismatch');
+// OCaml syntax: fun, let f x =, application by juxtaposition, [a; b]
+is('let double x = x * 2 in double 21', '42');
+is('(fun x y -> x - y) 10 3', '7');
+is('map [1; 2; 3] (fun x -> x * 10)', '[10; 20; 30]');
+is('let add a b = a + b in [add 1 2; (add 1) 2]', '[3; 3]');
+is('let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5', '120');
+is('let k () = 7 in [k (); k ()]', '[7; 7]');
+is('(fun () -> 4) ()', '4');
+is('let f x y z = x + y + z in f 1 2 3', '6');
+is('let compose f g = fun x -> f (g x) in compose sqrt abs (-16)', '4');
+is('round 3.14159 2', '3.14');
+is('length "abc" + 1', '4');
+is('-abs (-3)', '-3');
+is('upper "a" = "A"', 'true');
+is('1 <> 2', 'true');
+is('sum [1; 2] * 2', '6');
+is('[[1; 2]; [3]][1][0]', '3');
+is('let a = 2 and b = 3 in a * b', '6');
+is('let rec even n = if n = 0 then true else odd (n - 1) and odd n = if n = 0 then false else even (n - 1) in odd 9', 'true');
+is('true && not false || false', 'true');
+is('7 mod 3', '1');
+is('-1 mod 7', '6');
+is('"Week " ^ text 3', '"Week 3"');
+fails('"a" ^ 1', 'typeMismatch', '1');
+is('[1; 2;]', '[1; 2]');
+is('abs(-2)', '2');
+// no other syntax: the forms of other languages are syntax errors
+fails('x => x', 'syntax');
+fails('map([1], abs)', 'syntax', ',');
+fails('[1, 2]', 'syntax', ',');
+fails('if(true, 1, 2)', 'syntax', ',');
+fails('let a = 1, b = 2 in a', 'syntax', ',');
+fails('let f(a, b) = a in 1', 'syntax');
+fails('1 != 2', 'syntax', '!');
+fails('1 == 1', 'syntax', '=');
+fails('5 % 2', 'syntax', '%');
+fails('true and false', 'syntax', 'and');
+fails('2 × 3', 'syntax', '×');
+fails('k () 1', 'syntax', '()');
+fails('()', 'syntax', '()');
+// a [ touching a value is a position; after a space it starts a list given as an argument
+is('let first xs = xs[0] in first [5; 6]', '5');
+fails('let xs = [1] in xs [0]', 'notCallable', 'xs');
 // static types, as in OCaml: checked before anything runs, at the place they disagree
 const typeIs = (source, expected) => {
     const { type, error } = typeOfExpression(source);
@@ -247,27 +290,27 @@ const typeIs = (source, expected) => {
 };
 typeIs('1 + 2', 'number');
 typeIs('map', "'a list -> ('a -> 'b) -> 'b list");
-typeIs('x => x', "'a -> 'a");
-typeIs('(f, g) => x => f(g(x))', "('a -> 'b) -> ('c -> 'a) -> 'c -> 'b");
+typeIs('fun x -> x', "'a -> 'a");
+typeIs('fun f g -> fun x -> f (g x)', "('a -> 'b) -> ('c -> 'a) -> 'c -> 'b");
 typeIs('slice', "'a -> number -> 'a where 'a : text | list");
-typeIs('(xs, i) => xs[i]', "'a -> number -> 'a elem where 'a : text | list");
-typeIs('map([1, 2])', "(number -> 'a) -> 'a list");
+typeIs('fun xs i -> xs[i]', "'a -> number -> 'a elem where 'a : text | list");
+typeIs('map [1; 2]', "(number -> 'a) -> 'a list");
 typeIs('today', 'unit -> date');
-typeIs('let rec len(xs) = if count(xs) = 0 then 0 else 1 + len(slice(xs, 1)) in len', "'a list -> number");
-typeIs('x => x < x', "'a -> boolean where 'a : number | date");
-typeIs('let id = x => x in [id(1), length(id("ab"))]', 'number list');
+typeIs('let rec len xs = if count xs = 0 then 0 else 1 + len (slice xs 1) in len', "'a list -> number");
+typeIs('fun x -> x < x', "'a -> boolean where 'a : number | date");
+typeIs('let id x = x in [id 1; length (id "ab")]', 'number list');
 fails('if false then 1 + "x" else 2', 'typeMismatch', '"x"');
-fails('f => f(1) + f("a")', 'typeMismatch', '"a"');
-fails('[1, 2, "three"]', 'typeMismatch', '"three"');
+fails('fun f -> f 1 + f "a"', 'typeMismatch', '"a"');
+fails('[1; 2; "three"]', 'typeMismatch', '"three"');
 fails('if true then 1 else "one"', 'typeMismatch', '"one"');
-fails('length(5)', 'typeMismatch', '5');
-fails('x => x(x)', 'typeMismatch');
-fails('date(2026, 12)', 'wrongArgs');
-fails('round(1, 2, 3)', 'wrongArgs');
-fails('5(1)', 'notCallable', '5');
-const lengthError = evaluate('length(5)').error;
+fails('length 5', 'typeMismatch', '5');
+fails('fun x -> x x', 'typeMismatch');
+fails('date 2026 12', 'wrongArgs');
+fails('round 1 2 3', 'wrongArgs');
+fails('5 1', 'notCallable', '5');
+const lengthError = evaluate('length 5').error;
 check('a static type error names both types', lengthError.static && lengthError.expected === 'text | list' && lengthError.found === 'number');
-const sumError = evaluate('sum(["a"])').error;
+const sumError = evaluate('sum ["a"]').error;
 check('a static error names the whole types', sumError.expected === 'number list' && sumError.found === 'text list');
 // a reference has its output's type, so a mismatch is found before anything is read
 let refRead = false;
@@ -275,75 +318,78 @@ const refTyped = evaluate('{A}.items + 1', { resolveRef: () => { refRead = true;
 check('a typed reference is checked before it is read', refTyped.error?.code === 'typeMismatch' && !refRead);
 check('an untyped reference takes the type it is used at', evaluate('{A}.v + 1', { resolveRef: () => 2 }).value === 3);
 // let is not recursive; let rec is
-fails('let f(n) = f(n) in 1', 'unknownName', 'f');
-is('let rec f(n) = if n = 0 then 0 else 1 + f(n - 1) in f(200)', '200');
-is('let rec even(n) = if n = 0 then true else odd(n - 1), odd(n) = if n = 0 then false else even(n - 1) in odd(9)', 'true');
+fails('let f n = f n in 1', 'unknownName', 'f');
+is('let rec f n = if n = 0 then 0 else 1 + f (n - 1) in f 200', '200');
+is('let rec even n = if n = 0 then true else odd (n - 1) and odd n = if n = 0 then false else even (n - 1) in odd 9', 'true');
 fails('let rec x = 1 in x', 'syntax', '1');
-fails('let rec f(n) = f(n + 1) in f(0)', 'stepLimit');
-fails('let rec f(n) = if n = 0 then 0 else 1 + f(n - 1) in f(100000)', 'stepLimit');
+fails('let rec f n = f (n + 1) in f 0', 'stepLimit');
+fails('let rec f n = if n = 0 then 0 else 1 + f (n - 1) in f 100000', 'stepLimit');
 is('let sum = 3 in sum + 1', '4');
-fails('true and 1', 'typeMismatch', '1');
+fails('true && 1', 'typeMismatch', '1');
 // syntax, with the place
 fails('1 +', 'syntax');
 fails('(1 + 2', 'syntax');
-fails('1 2', 'syntax', '2');
+fails('1 2', 'notCallable', '1');
+fails('fun -> 1', 'syntax', '->');
+fails('let f x in 1', 'syntax', 'in');
+fails('map [1] fun x -> x', 'syntax', 'fun');
 fails('"open', 'syntax');
 fails('3 # 4', 'syntax', '#');
-fails('nope(1)', 'unknownName', 'nope');
+fails('nope 1', 'unknownName', 'nope');
 // limits
-const big = `[${Array.from({ length: 1000 }, (_, i) => i).join(', ')}]`;
-fails(`map(range(1, 1000), x => sum(map(${big}, y => y + x)))`, 'stepLimit');
+const big = `[${Array.from({ length: 1000 }, (_, i) => i).join('; ')}]`;
+fails(`map (range 1 1000) (fun x -> sum (map ${big} (fun y -> y + x)))`, 'stepLimit');
 fails(`${'('.repeat(150)}1${')'.repeat(150)}`, 'stepLimit');
 fails(`${'-'.repeat(150)}1`, 'stepLimit');
-is(`sum(${big})`, '499500');
+is(`sum ${big}`, '499500');
 // newer built-ins
-fails('any([1], 5)', 'typeMismatch');
-is('let f = all in f([1, 2], x => x > 0)', 'true');
-is('all([], x => x > 1)', 'true');
-fails('any([1, 2], x => x)', 'typeMismatch');
-fails('range(1, 2000)', 'stepLimit');
-fails('contains(5, 1)', 'typeMismatch');
-fails('contains("abc", 1)', 'typeMismatch');
-is('contains([[1, 2]], [1, 2])', 'true');
-is('sort([])', '[]');
-fails('pow(10, 400)', 'invalidValue');
-is('number(7)', '7');
-fails('number("")', 'invalidValue');
-fails('upper(1)', 'typeMismatch');
+fails('any [1] 5', 'typeMismatch');
+is('let f = all in f [1; 2] (fun x -> x > 0)', 'true');
+is('all [] (fun x -> x > 1)', 'true');
+fails('any [1; 2] (fun x -> x)', 'typeMismatch');
+fails('range 1 2000', 'stepLimit');
+fails('contains 5 1', 'typeMismatch');
+fails('contains "abc" 1', 'typeMismatch');
+is('contains [[1; 2]] [1; 2]', 'true');
+is('sort []', '[]');
+fails('pow 10 400', 'invalidValue');
+is('number 7', '7');
+fails('number ""', 'invalidValue');
+fails('upper 1', 'typeMismatch');
 // dates and append
-fails('today() + 1', 'typeMismatch');
-fails('date("2026-02-30")', 'invalidValue');
-fails('date(2026, 13, 1)', 'invalidValue');
-fails('date("soon")', 'invalidValue');
-fails('date(2026, 12)', 'wrongArgs');
-fails('year(2026)', 'typeMismatch');
-fails('today() < 5', 'typeMismatch');
-fails('date("2026-03-29 12:00")', 'invalidValue');
-fails('date("2026-3-9")', 'invalidValue');
-is('date("2026-03-30") > date("2026-03-29")', 'true');
-is('days_between(date("2026-03-28"), date("2026-03-30"))', '2');
-is('days_between(date("2026-12-25"), date("2026-12-26"))', '1');
-fails('now()', 'unknownName');
-fails('hour(today())', 'unknownName');
-is('add_months(date("2026-03-31"), -13)', 'date("2025-02-28")');
-is('add_days(date("2026-12-31"), 1)', 'date("2027-01-01")');
-is('date(date("2026-01-02"))', 'date("2026-01-02")');
-is('sort([date("2027-01-01"), date("2026-01-01")])', '[date("2026-01-01"), date("2027-01-01")]');
-is('contains([date("2026-01-01")], date("2026-01-01"))', 'true');
-is('append([], [1])', '[[1]]');
-fails('append(5, 1)', 'typeMismatch');
-is('let f = append in f([1], 2)', '[1, 2]');
+fails('today () + 1', 'typeMismatch');
+fails('date "2026-02-30"', 'invalidValue');
+fails('date 2026 13 1', 'invalidValue');
+fails('date "soon"', 'invalidValue');
+fails('date 2026 12', 'wrongArgs');
+fails('year 2026', 'typeMismatch');
+fails('today () < 5', 'typeMismatch');
+fails('date "2026-03-29 12:00"', 'invalidValue');
+fails('date "2026-3-9"', 'invalidValue');
+is('date "2026-03-30" > date "2026-03-29"', 'true');
+is('days_between (date "2026-03-28") (date "2026-03-30")', '2');
+is('days_between (date "2026-12-25") (date "2026-12-26")', '1');
+fails('now ()', 'unknownName');
+fails('hour (today ())', 'unknownName');
+is('add_months (date "2026-03-31") (-13)', 'date "2025-02-28"');
+is('add_days (date "2026-12-31") 1', 'date "2027-01-01"');
+is('date (date "2026-01-02")', 'date "2026-01-02"');
+is('sort [date "2027-01-01"; date "2026-01-01"]', '[date "2026-01-01"; date "2027-01-01"]');
+is('contains [date "2026-01-01"] (date "2026-01-01")', 'true');
+is('append [] [1]', '[[1]]');
+fails('append 5 1', 'typeMismatch');
+is('let f = append in f [1] 2', '[1; 2]');
 // text built-ins
-is('split("")', '[]');
-is('split("ab", "")', '["a", "b"]');
-is('replace("aaa", "", "x")', '"aaa"');
-is('slice([1, 2, 3], -2)', '[2, 3]');
-is('slice("abc", 5)', '""');
-fails('slice(5, 1)', 'typeMismatch');
-fails('replace("a", 1, "b")', 'typeMismatch');
-is('repeat("x", -2)', '""');
-is('capitalize("")', '""');
-is('find("", "")', '0');
+is('split ""', '[]');
+is('split "ab" ""', '["a"; "b"]');
+is('replace "aaa" "" "x"', '"aaa"');
+is('slice [1; 2; 3] (-2)', '[2; 3]');
+is('slice "abc" 5', '""');
+fails('slice 5 1', 'typeMismatch');
+fails('replace "a" 1 "b"', 'typeMismatch');
+is('repeat "x" (-2)', '""');
+is('capitalize ""', '""');
+is('find "" ""', '0');
 is('let find = 2 in find + 1', '3');
 
 /* ---------- 4. links across a note ---------- */
@@ -379,7 +425,7 @@ const kinds = results([
     { id: 's1', type: 'status', label: 'S1', links: { state: '"done"' } },
     { id: 's2', type: 'status', label: 'S2', links: { state: '"Finished"' } },
     { id: 'k1', type: 'counter', label: 'K1', links: { color: '"purple"' } },
-    { id: 'ch', type: 'chart', label: 'Ch', links: { values: '[1, "a"]' } },
+    { id: 'ch', type: 'chart', label: 'Ch', links: { values: '[1; "a"]' } },
     { id: 'n1', type: 'counter', label: 'N1', links: { value: '"7"' } },
     { id: 'm1', type: 'counter', label: 'M1', links: { value: '{#gone}.value' } },
     { id: 'e1', type: 'counter', label: 'E1', links: { value: '{Exam}.weeks' } },
@@ -404,7 +450,7 @@ const more = resolveNoteLinks(
         { id: 's3', type: 'status', label: 'S3', links: { state: 'if {Chapters}.left = 0 then "Done" else "In progress"' } },
         { id: 'k2', type: 'counter', label: 'K2', links: { color: 'if {S3}.state = "In progress" then "amber" else "green"' } },
         { id: 'p2', type: 'picker', label: 'P2', pickerOptions: 'x' },
-        { id: 'c3', type: 'counter', label: 'C3', links: { value: 'length({P2}.choice)' } },
+        { id: 'c3', type: 'counter', label: 'C3', links: { value: 'length {P2}.choice' } },
     ],
     { now: NOW }
 );
@@ -417,10 +463,10 @@ check('a picker with nothing picked has no choice', more.results.c3.value.error?
 const dated = resolveNoteLinks(
     [
         ...sample,
-        { id: 'd1', type: 'date', label: 'D1', date: '2026-01-01', links: { date: 'add_days({Exam}.date, 1)' } },
-        { id: 'cd', type: 'countdown', label: 'CD', dateTime: '', links: { date: 'date("2026-12-21")' } },
+        { id: 'd1', type: 'date', label: 'D1', date: '2026-01-01', links: { date: 'add_days {Exam}.date 1' } },
+        { id: 'cd', type: 'countdown', label: 'CD', dateTime: '', links: { date: 'date "2026-12-21"' } },
         { id: 'k3', type: 'counter', label: 'K3', links: { value: '{CD}.days' } },
-        { id: 'k4', type: 'counter', label: 'K4', links: { value: 'today()' } },
+        { id: 'k4', type: 'counter', label: 'K4', links: { value: 'today ()' } },
     ],
     { now: NOW }
 );
@@ -448,42 +494,42 @@ check('renaming a source keeps the link', kept.r.value.value === 3);
 
 const grid = (links) => [{ id: 't', type: 'table', label: 'T', rows: [['Item', 'Hours', 'Rate'], ['A', '2', '10'], ['B', '3', ''], ['C', '<b>x</b>', '']], links }];
 const cells = (links) => resolveNoteLinks(grid(links), { now: NOW });
-const one = cells({ C3: 'number({T}.B3) * 10', C4: 'upper("<i>")' });
+const one = cells({ C3: 'number {T}.B3 * 10', C4: 'upper "<i>"' });
 check('a linked cell gets its value', one.results.t.C3?.value === 30 && one.blocks[0].rows[2][2] === '30');
 check('a text value is written into the cell escaped', one.blocks[0].rows[3][2] === '&lt;I&gt;');
 check('stored rows are not changed', grid({}).every((b) => b.rows[2][2] === ''));
-const col = resolveNoteLinks([...grid({ C3: '5' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum(numbers({T}.Rate))' } }], { now: NOW });
+const col = resolveNoteLinks([...grid({ C3: '5' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum (numbers {T}.Rate)' } }], { now: NOW });
 check('a column includes its linked cells', col.results.k.value.value === 15);
-const loopCell = cells({ C3: 'count({T}.Rate)' });
+const loopCell = cells({ C3: 'count {T}.Rate' });
 check('a cell reading its own column is a loop', loopCell.results.t.C3.error?.code === 'circular');
-const otherCol = cells({ C3: 'sum(numbers({T}.Hours))' });
+const otherCol = cells({ C3: 'sum (numbers {T}.Hours)' });
 check('a cell may read another column', otherCol.results.t.C3.value === 5);
 check('a column is a list of text, numbers too', JSON.stringify(evaluateInNote(grid({}), '{T}.Hours', { now: NOW }).value) === '["2","3","x"]');
 check('a cell is text, numbers too', evaluateInNote(grid({}), '{T}.B2', { now: NOW }).value === '2');
-check('numbers reads a column, leaving out text', JSON.stringify(evaluateInNote(grid({}), 'numbers({T}.Hours)', { now: NOW }).value) === '[2,3]');
-check('numbers reads units and symbols', JSON.stringify(evaluateInNote([], 'numbers(["1,200", "$40", "75%", "3.5 h", "about 3", "yes"])', { now: NOW }).value) === '[1200,40,75,3.5]');
+check('numbers reads a column, leaving out text', JSON.stringify(evaluateInNote(grid({}), 'numbers {T}.Hours', { now: NOW }).value) === '[2,3]');
+check('numbers reads units and symbols', JSON.stringify(evaluateInNote([], 'numbers ["1,200"; "$40"; "75%"; "3.5 h"; "about 3"; "yes"]', { now: NOW }).value) === '[1200,40,75,3.5]');
 check('a text column is a list of text', JSON.stringify(evaluateInNote(grid({}), '{T}.Item', { now: NOW }).value) === '["A","B","C"]');
 check('a column skips empty cells', JSON.stringify(evaluateInNote(grid({}), '{T}.Rate', { now: NOW }).value) === '["10"]');
-check('number functions refuse a mixed column', evaluateInNote(grid({}), 'sum({T}.Hours)', { now: NOW }).error?.code === 'typeMismatch');
+check('number functions refuse a mixed column', evaluateInNote(grid({}), 'sum {T}.Hours', { now: NOW }).error?.code === 'typeMismatch');
 const header = cells({ A1: '"Thing"' });
 check('a header takes text for its heading', header.results.t.A1?.value === 'Thing' && header.blocks[0].rows[0][0] === 'Thing');
 const numHeader = cells({ B1: '2026' });
 check('a header takes a number for its heading', numHeader.blocks[0].rows[0][1] === '2026');
-const renamedCol = resolveNoteLinks([...grid({ C1: '"Price"' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum(numbers({T}.Price))' } }], { now: NOW });
+const renamedCol = resolveNoteLinks([...grid({ C1: '"Price"' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum (numbers {T}.Price)' } }], { now: NOW });
 check('a column is read by its linked heading', renamedCol.results.k.value.value === 10);
-const filled = cells({ C1: '["7", "y"]' });
+const filled = cells({ C1: '["7"; "y"]' });
 check('a header list fills the column under it', JSON.stringify(filled.blocks[0].rows.map((r) => r[2])) === '["Rate","7","y",""]');
-const keepOwn = cells({ C1: '[7, 8, 9]', C3: '100' });
+const keepOwn = cells({ C1: '[7; 8; 9]', C3: '100' });
 check('a body cell with its own link keeps it', JSON.stringify(keepOwn.blocks[0].rows.map((r) => r[2])) === '["Rate","7","100","9"]');
-const longList = cells({ C1: 'range(1, 10)' });
+const longList = cells({ C1: 'range 1 10' });
 check('items past the last row are not shown', longList.blocks[0].rows.length === 4 && longList.blocks[0].rows[3][2] === '3');
-const fillRead = resolveNoteLinks([...grid({ C1: '[1, 2, 3]' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum(numbers({T}.Rate)) + number({T}.C3)' } }], { now: NOW });
+const fillRead = resolveNoteLinks([...grid({ C1: '[1; 2; 3]' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum (numbers {T}.Rate) + number {T}.C3' } }], { now: NOW });
 check('a filled column and its cells read the fill', fillRead.results.k.value.value === 8);
-check('a header list may read another column', cells({ C1: 'map(numbers({T}.Hours), h => h * 10)' }).blocks[0].rows[2][2] === '30');
+check('a header list may read another column', cells({ C1: 'map (numbers {T}.Hours) (fun h -> h * 10)' }).blocks[0].rows[2][2] === '30');
 check('a header list reading its own column is a loop', cells({ C1: '{T}.Rate' }).results.t.C1.error?.code === 'circular');
-check('a header refuses a date', cells({ A1: 'today()' }).results.t.A1.error?.code === 'typeMismatch');
+check('a header refuses a date', cells({ A1: 'today ()' }).results.t.A1.error?.code === 'typeMismatch');
 check('a header list refuses lists of lists', cells({ A1: '[[1]]' }).results.t.A1.error?.code === 'typeMismatch');
-const listCell = cells({ C2: '[1, 2]' });
+const listCell = cells({ C2: '[1; 2]' });
 check('a cell takes a number or text only', listCell.results.t.C2.error?.code === 'typeMismatch');
 check('outside the table is not a cell', evaluateInNote(grid({}), '{T}.Z1', { now: NOW }).error?.code === 'unknownOutput');
 check('an empty cell has no value', evaluateInNote(grid({}), '{T}.C3', { now: NOW }).error?.code === 'noValue');
@@ -497,7 +543,7 @@ check('chart labels go with the values drawn', JSON.stringify(inChart('{C}.label
 check('chart total sums the values drawn', inChart('{C}.total').value === 60);
 check('chart target has no value until set', inChart('{C}.target').error?.code === 'noValue');
 check('chart target reads the stored target', inChart('{C}.target', { chartTarget: '25' }).value === 25);
-const linkedChart = resolveNoteLinks(chartNote({ labels: '["A, B", text(2), "C"]', target: '{C}.total / 3' }), { now: NOW });
+const linkedChart = resolveNoteLinks(chartNote({ labels: '["A, B"; text 2; "C"]', target: '{C}.total / 3' }), { now: NOW });
 check('chart labels take text, commas become spaces', linkedChart.blocks[0].chartLabels === 'A  B, 2, C');
 check('a chart target can follow its own values', linkedChart.blocks[0].chartTarget === '20');
 check('chart labels refuse a list of lists', resolveNoteLinks(chartNote({ labels: '[[1]]' }), { now: NOW }).results.c.labels.error?.code === 'typeMismatch');
@@ -524,8 +570,8 @@ check('world clock minutes', evaluateInNote(clocks, '{W}.minutes', { now: NOW })
 const web = resolveNoteLinks(
     [
         { id: 'p', type: 'picker', label: 'P', pickerOptions: 'docs\nblog', pickerChoice: 'docs' },
-        { id: 'l', type: 'link', label: 'L', url: 'old.example', links: { url: 'concat("https://example.com/", {P}.choice)', text: 'upper({P}.choice)' } },
-        { id: 'i', type: 'image', label: 'I', links: { url: 'concat({L}.url, ".png")', caption: 'concat("A ", {P}.choice)' } },
+        { id: 'l', type: 'link', label: 'L', url: 'old.example', links: { url: 'concat "https://example.com/" {P}.choice', text: 'upper {P}.choice' } },
+        { id: 'i', type: 'image', label: 'I', links: { url: 'concat {L}.url ".png"', caption: 'concat "A " {P}.choice' } },
     ],
     { now: NOW }
 );
@@ -540,17 +586,17 @@ const words = resolveNoteLinks(
     [
         { id: 'src', type: 'todo', label: 'Src', todos: [{ id: 'a', text: 'Alpha', checked: true }, { id: 'b', text: 'Beta', checked: false }, { id: 'c', text: '  ', checked: true }] },
         { id: 'txt', type: 'text', text: '<p><b>Bold</b> &amp; plain</p><p>Second line</p>', links: {} },
-        { id: 'h', type: 'heading', label: 'H', links: { text: 'concat("Left: ", join({Src}.left_items))' } },
+        { id: 'h', type: 'heading', label: 'H', links: { text: 'concat "Left: " (join {Src}.left_items)' } },
         { id: 'q', type: 'quote', label: 'Q', links: { text: '"a < b\nnext"' } },
         { id: 'k', type: 'code', label: 'K', links: { text: '"x <b>"' } },
-        { id: 'li', type: 'list', label: 'Li', links: { items: 'append({Src}.items, text(3), "two\nlines", "")' } },
-        { id: 'to', type: 'todo', label: 'To', todos: [{ id: 'x', text: 'beta', checked: true }, { id: 'y', text: 'Gamma', checked: true }], links: { items: '["Alpha", "Beta"]' } },
+        { id: 'li', type: 'list', label: 'Li', links: { items: 'append {Src}.items (text 3) "two\nlines" ""' } },
+        { id: 'to', type: 'todo', label: 'To', todos: [{ id: 'x', text: 'beta', checked: true }, { id: 'y', text: 'Gamma', checked: true }], links: { items: '["Alpha"; "Beta"]' } },
         { id: 'pk', type: 'picker', label: 'Pk', pickerChoice: 'Beta', links: { options: '{Src}.items' } },
     ],
     { now: NOW }
 );
 const wb = Object.fromEntries(words.blocks.map((b) => [b.id, b]));
-check('a checklist gives its items, done and left', JSON.stringify(evaluateInNote(words.blocks, '[{Src}.items, {Src}.done_items, {Src}.left_items]', { now: NOW }).value) === '[["Alpha","Beta"],["Alpha"],["Beta"]]');
+check('a checklist gives its items, done and left', JSON.stringify(evaluateInNote(words.blocks, '[{Src}.items; {Src}.done_items; {Src}.left_items]', { now: NOW }).value) === '[["Alpha","Beta"],["Alpha"],["Beta"]]');
 check('a text widget gives plain text with line breaks', evaluateInNote(words.blocks, '{#txt}.text', { now: NOW }).value === 'Bold & plain\nSecond line');
 check('a linked text widget gives its text back', evaluateInNote(words.blocks, '{Q}.text', { now: NOW }).value === 'a < b\nnext');
 check('a heading takes text', wb.h.text === 'Left: Beta');
@@ -558,7 +604,7 @@ check('a quote\'s linked text is escaped, line breaks kept', wb.q.text === '<p>a
 check('a code block\'s linked text is kept as written', wb.k.text === 'x <b>');
 check('a list takes text, one item per line', wb.li.text === 'Alpha\nBeta\n3\ntwo lines');
 check('a linked checklist keeps ticks by text', JSON.stringify(wb.to.todos.map((t) => [t.text, t.checked])) === '[["Alpha",false],["Beta",true]]');
-check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, '[[text({To}.done), text({To}.total)], {To}.left_items]', { now: NOW }).value) === '[["1","2"],["Alpha"]]');
+check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, '[[text {To}.done; text {To}.total]; {To}.left_items]', { now: NOW }).value) === '[["1","2"],["Alpha"]]');
 check('a picker takes its options; the choice stays', wb.pk.pickerOptions === 'Alpha\nBeta' && wb.pk.pickerChoice === 'Beta');
 check('list items must be text or numbers', results([{ id: 'l', type: 'list', label: 'L', links: { items: '[[1]]' } }]).l.items.error?.code === 'typeMismatch');
 check('a heading wants text, not a number', results([{ id: 'h', type: 'heading', label: 'H', links: { text: '5' } }]).h.text.error?.code === 'typeMismatch');
@@ -567,34 +613,34 @@ check('a heading wants text, not a number', results([{ id: 'h', type: 'heading',
 
 const ev = (source) => evaluate(source, { now: NOW });
 check('a position past the end has no value', ev('[1][1]').error?.code === 'noValue' && ev('[1][-2]').error?.code === 'noValue');
-check('a position must be a number', ev('[1, 2]["0"]').error?.code === 'typeMismatch');
+check('a position must be a number', ev('[1; 2]["0"]').error?.code === 'typeMismatch');
 const sl = (e) => JSON.stringify(ev(e).value);
-check('a slice takes from up to not including to', sl('[1, 2, 3, 4, 5][1:3]') === '[2,3]');
-check('a slice may leave out either end', sl('[1, 2, 3][:2]') === '[1,2]' && sl('[1, 2, 3][1:]') === '[2,3]' && sl('[1, 2, 3][:]') === '[1,2,3]');
-check('a slice counts negatives from the end', sl('[1, 2, 3, 4][-3:-1]') === '[2,3]');
-check('a slice steps, backwards too', sl('[1, 2, 3, 4, 5][::2]') === '[1,3,5]' && sl('[1, 2, 3, 4, 5][::-1]') === '[5,4,3,2,1]' && sl('[1, 2, 3, 4, 5][3:0:-1]') === '[4,3,2]' && sl('[1, 2, 3, 4, 5][-1::-2]') === '[5,3,1]');
-check('a slice out of range is cut to the ends', sl('[1, 2][5:]') === '[]' && sl('[1, 2][-9:9]') === '[1,2]' && sl('[1, 2][::-1][9:]') === '[]');
+check('a slice takes from up to not including to', sl('[1; 2; 3; 4; 5][1:3]') === '[2,3]');
+check('a slice may leave out either end', sl('[1; 2; 3][:2]') === '[1,2]' && sl('[1; 2; 3][1:]') === '[2,3]' && sl('[1; 2; 3][:]') === '[1,2,3]');
+check('a slice counts negatives from the end', sl('[1; 2; 3; 4][-3:-1]') === '[2,3]');
+check('a slice steps, backwards too', sl('[1; 2; 3; 4; 5][::2]') === '[1,3,5]' && sl('[1; 2; 3; 4; 5][::-1]') === '[5,4,3,2,1]' && sl('[1; 2; 3; 4; 5][3:0:-1]') === '[4,3,2]' && sl('[1; 2; 3; 4; 5][-1::-2]') === '[5,3,1]');
+check('a slice out of range is cut to the ends', sl('[1; 2][5:]') === '[]' && sl('[1; 2][-9:9]') === '[1,2]' && sl('[1; 2][::-1][9:]') === '[]');
 check('a slice of text is text', ev('"Chapter 4"[-1:]').value === '4' && ev('"abc"[::-1]').value === 'cba');
-check('a slice refuses a step of 0', ev('[1, 2][::0]').error?.code === 'invalidValue');
-check('a slice needs numbers', ev('[1, 2]["a":]').error?.code === 'typeMismatch');
+check('a slice refuses a step of 0', ev('[1; 2][::0]').error?.code === 'invalidValue');
+check('a slice needs numbers', ev('[1; 2]["a":]').error?.code === 'typeMismatch');
 check('empty brackets are a syntax error', ev('[1, 2][]').error?.code === 'syntax');
-check('a slice of a slice', ev('range(1, 10)[2:8][::3][1]').value === 6);
-check('positions bind tighter than minus', ev('-[1, 2][1]').value === -2);
-check('random is between 0 and 1 for any seed', ['random(1)', 'random("a")', 'random([1, 2])', 'random(date("2026-12-25"))'].every((source) => ev(source).value >= 0 && ev(source).value < 1));
-check('random gives the same number for the same seed', ev('random(today()) = random(date("2026-12-11"))').value === true);
-check('a date seed differs from its text', ev('random(today()) != random("2026-12-11")').value === true);
-const rolls = ev('map(range(1, 600), i => random_int(1, 6, i))').value;
+check('a slice of a slice', ev('(range 1 10)[2:8][::3][1]').value === 6);
+check('positions bind tighter than minus', ev('-[1; 2][1]').value === -2);
+check('random is between 0 and 1 for any seed', ['random 1', 'random "a"', 'random [1; 2]', 'random (date "2026-12-25")'].every((source) => ev(source).value >= 0 && ev(source).value < 1));
+check('random gives the same number for the same seed', ev('random (today ()) = random (date "2026-12-11")').value === true);
+check('a date seed differs from its text', ev('random (today ()) <> random "2026-12-11"').value === true);
+const rolls = ev('map (range 1 600) (fun i -> random_int 1 6 i)').value;
 check('random_int stays in range and reaches both ends', rolls.every((n) => Number.isInteger(n) && n >= 1 && n <= 6) && rolls.includes(1) && rolls.includes(6));
-check('random_int takes decimal bounds, brought in', ev('random_int(1.5, 2.5, 1)').value === 2 && ev('map(range(1, 200), i => random_int(0.5, 3.9, i))').value.every((n) => n >= 1 && n <= 3));
-check('random_int with no whole number in range is invalid', ev('random_int(3, 1, 1)').error?.code === 'invalidValue' && ev('random_int(1.2, 1.8, 1)').error?.code === 'invalidValue');
-check('date() drops decimals', ev('date(2026, 12, 25.7) = date(2026, 12, 25)').value === true);
+check('random_int takes decimal bounds, brought in', ev('random_int 1.5 2.5 1').value === 2 && ev('map (range 1 200) (fun i -> random_int 0.5 3.9 i)').value.every((n) => n >= 1 && n <= 3));
+check('random_int with no whole number in range is invalid', ev('random_int 3 1 1').error?.code === 'invalidValue' && ev('random_int 1.2 1.8 1').error?.code === 'invalidValue');
+check('date() drops decimals', ev('date 2026 12 25.7 = date 2026 12 25').value === true);
 check('a progress bar keeps one decimal place', resolveNoteLinks([{ id: 'p', type: 'progress', label: 'P', links: { percent: '39.24' } }], { now: NOW }).blocks[0].value === 39.2);
 check('a rating keeps one decimal place', resolveNoteLinks([{ id: 'r', type: 'rating', label: 'R', links: { stars: '3.46' } }], { now: NOW }).blocks[0].rating === 3.5);
 check('a counter keeps two decimal places', resolveNoteLinks([{ id: 'c', type: 'counter', label: 'C', links: { value: '10 / 3' } }], { now: NOW }).blocks[0].counterValue === 3.33);
-check('random_int with min = max gives it', ev('random_int(4, 4, "x")').value === 4);
-check('shuffle keeps every item', JSON.stringify([...ev('shuffle(range(1, 20), "s")').value].sort((a, b) => a - b)) === JSON.stringify(ev('range(1, 20)').value));
-check('different seeds shuffle differently', JSON.stringify(ev('shuffle(range(1, 10), 1)').value) !== JSON.stringify(ev('shuffle(range(1, 10), 2)').value));
-check('pick of an empty list has no value', ev('pick([], 1)').error?.code === 'noValue');
+check('random_int with min = max gives it', ev('random_int 4 4 "x"').value === 4);
+check('shuffle keeps every item', JSON.stringify([...ev('shuffle (range 1 20) "s"').value].sort((a, b) => a - b)) === JSON.stringify(ev('range 1 20').value));
+check('different seeds shuffle differently', JSON.stringify(ev('shuffle (range 1 10) 1').value) !== JSON.stringify(ev('shuffle (range 1 10) 2').value));
+check('pick of an empty list has no value', ev('pick [] 1').error?.code === 'noValue');
 
 console.log(`expressions: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

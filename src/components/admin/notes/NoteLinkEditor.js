@@ -86,7 +86,7 @@ const quoteOutput = (name) => (IDENT.test(name) ? name : JSON.stringify(name));
 
 /* ---------- autocomplete ---------- */
 
-const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'in', 'and', 'or', 'not', 'true', 'false'];
+const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'and', 'in', 'fun', 'not', 'mod', 'true', 'false'];
 
 const suggestionsAt = (text, caret, noteBlocks) => {
     const before = text.slice(0, caret);
@@ -116,7 +116,7 @@ const suggestionsAt = (text, caret, noteBlocks) => {
         const prefix = m[2];
         const names = [...Object.keys(BUILTINS), ...Object.keys(BUILTIN_ALIASES)]
             .filter((name) => name.startsWith(prefix) && name !== prefix)
-            .map((name) => ({ label: name, detail: BUILTINS[BUILTIN_ALIASES[name] || name].signature.split('\n')[0], insert: `${name}(` }));
+            .map((name) => ({ label: name, detail: BUILTINS[BUILTIN_ALIASES[name] || name].signature.split('\n')[0], insert: `${name} ` }));
         const keywords = KEYWORD_SUGGESTIONS.filter((word) => word.startsWith(prefix) && word !== prefix).map((word) => ({ label: word, detail: '', insert: `${word} ` }));
         const items = [...names, ...keywords];
         return items.length ? { from: caret - prefix.length, items } : null;
@@ -390,7 +390,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     const previewValue = (value) => {
         if (typeof value === 'number') return formatNumber(Math.round(value * 100) / 100);
         if (accepts === 'option') return optionLabel(input === 'color' ? COLOR_OPTIONS.find((o) => o === String(value).toLowerCase()) || value : STATUS_OPTIONS.find((o) => o.toLowerCase() === String(value).toLowerCase()) || value);
-        if (Array.isArray(value)) return `[${value.map((v) => (typeof v === 'number' ? formatNumber(Math.round(v * 100) / 100) : formatValue(v))).join(', ')}]`;
+        if (Array.isArray(value)) return `[${value.map((v) => (typeof v === 'number' ? formatNumber(Math.round(v * 100) / 100) : formatValue(v))).join('; ')}]`;
         return formatValue(value);
     };
 

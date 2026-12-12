@@ -384,10 +384,9 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                     const outer = new Map(env);
                     node.bindings.forEach((binding, i) => inner.set(binding.name, generalize(outer, own[i])));
                 } else {
-                    node.bindings.forEach((binding) => {
-                        const t = infer(binding.value, inner);
-                        inner.set(binding.name, generalize(inner, t));
-                    });
+                    // let … and …: every value is typed outside the new names, as in OCaml.
+                    const types = node.bindings.map((binding) => infer(binding.value, env));
+                    types.forEach((t, i) => inner.set(node.bindings[i].name, generalize(env, t)));
                 }
                 return infer(node.body, inner);
             }
@@ -427,12 +426,17 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 return want;
             }
             case 'binary': {
-                if (node.op === 'and' || node.op === 'or') {
+                if (node.op === '&&' || node.op === '||') {
                     unify(BOOLEAN, infer(node.left, env), node.left);
                     unify(BOOLEAN, infer(node.right, env), node.right);
                     return BOOLEAN;
                 }
-                if (node.op === '=' || node.op === '!=') {
+                if (node.op === '^') {
+                    unify(TEXT, infer(node.left, env), node.left);
+                    unify(TEXT, infer(node.right, env), node.right);
+                    return TEXT;
+                }
+                if (node.op === '=' || node.op === '<>') {
                     const left = infer(node.left, env);
                     unify(left, infer(node.right, env), node.right);
                     return BOOLEAN;

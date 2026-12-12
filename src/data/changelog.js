@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas now use OCaml\'s syntax, and only it: fun x -> x * 2 is a function, f x y applies one, let f x = … names one, let a = 1 and b = 2 in … names several at once, lists are written [1; 2; 3], and the operators are &&, ||, not, =, <>, mod and ^ (which joins text). The old forms (x => …, f(a, b), [1, 2], if(c, a, b), and/or as operators, !=, % and the ×, ÷, ≠ signs) are no longer read: a formula written with them shows a syntax error until it is rewritten. Results show as they are written, such as [1; 2] and date "2026-12-25".',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು ಈಗ OCaml ನ ಬರಹ ರೀತಿಯನ್ನು ಮಾತ್ರ ಬಳಸುತ್ತವೆ: fun x -> x * 2 ಒಂದು ಕಾರ್ಯ, f x y ಕಾರ್ಯವನ್ನು ಅನ್ವಯಿಸುತ್ತದೆ, let f x = … ಕಾರ್ಯಕ್ಕೆ ಹೆಸರಿಡುತ್ತದೆ, let a = 1 and b = 2 in … ಹಲವು ಹೆಸರುಗಳನ್ನು ಒಟ್ಟಿಗೆ ಇಡುತ್ತದೆ, ಪಟ್ಟಿಗಳನ್ನು [1; 2; 3] ಎಂದು ಬರೆಯಲಾಗುತ್ತದೆ, ಮತ್ತು &&, ||, not, =, <>, mod, ^ (ಬರಹಗಳನ್ನು ಜೋಡಿಸುತ್ತದೆ) ಬಳಕೆಯಲ್ಲಿವೆ. ಹಳೆಯ ರೂಪಗಳನ್ನು (x => …, f(a, b), [1, 2], if(c, a, b), and/or, !=, % ಮತ್ತು ×, ÷, ≠) ಇನ್ನು ಓದುವುದಿಲ್ಲ: ಅವುಗಳಿಂದ ಬರೆದ ಸೂತ್ರವು ಮತ್ತೆ ಬರೆಯುವವರೆಗೆ "ಈ ಸೂತ್ರವನ್ನು ಓದಲಾಗಲಿಲ್ಲ" ಎಂದು ತೋರಿಸುತ್ತದೆ. ಉತ್ತರಗಳು ಬರೆಯುವ ರೀತಿಯಲ್ಲೇ ಕಾಣುತ್ತವೆ, [1; 2] ಮತ್ತು date "2026-12-25" ನಂತೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes tables: the table tools moved out of the table into the editor\'s Options row, on a line under Undo, Redo and Paste. They show for the table you last typed in, so the table itself keeps all its room.',
         kn: 'ಟಿಪ್ಪಣಿ ಕೋಶ್ಟಕಗಳು: ಕೋಶ್ಟಕದ ಸಾದನಗಳು ಕೋಶ್ಟಕದಿಂದ ಹೊರಬಂದು ತಿದ್ದುವ ಪುಟದ ಆಯ್ಕೆಗಳ ಸಾಲಿಗೆ, ರದ್ದುಗೊಳಿಸಿ, ಮತ್ತೆಮಾಡಿ ಮತ್ತು ಅಂಟಿಸಿ ಗುಂಡಿಗಳ ಕೆಳಗಿನ ಸಾಲಿಗೆ ಹೋಗಿವೆ. ನೀವು ಕೊನೆಯದಾಗಿ ಬರೆದ ಕೋಶ್ಟಕಕ್ಕೆ ಅವು ಕಾಣಿಸುತ್ತವೆ, ಹಾಗಾಗಿ ಕೋಶ್ಟಕಕ್ಕೆ ಅದರ ಎಲ್ಲಾ ಜಾಗ ಉಳಿಯುತ್ತದೆ.',
     },
