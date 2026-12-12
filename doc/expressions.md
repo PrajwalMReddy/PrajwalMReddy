@@ -45,11 +45,12 @@ Opening the editor briefly outlines the widgets the link reads.
 
 ## Syntax
 
-Formulas are written in a small language of their own. It is not OCaml, but its syntax and
-meaning are close to OCaml's: functions are values, `let` names things, every expression has a
-type worked out before it runs, and the operators bind in the same order. Anyone who knows OCaml
-will find it familiar; [Compared with OCaml](#compared-with-ocaml) lists where the two differ,
-and why.
+Formulas are written in a small language of their own. It borrows much of its look from OCaml
+(functions are values, `let` names things, every expression has a type worked out before it
+runs, and the operators bind in OCaml's order), but it diverges from OCaml in many ways: one
+number type, widget references, dates, `xs[i]`, overloaded built-ins, errors in place of
+exceptions, and no `match`, records or modules, among others. Don't expect OCaml code to work
+here as written. [Compared with OCaml](#compared-with-ocaml) lists every difference, and why.
 
 ### Literals
 
@@ -379,8 +380,8 @@ type.
 
 ## Compared with OCaml
 
-This language is not OCaml, but it is close to it. For readers who know OCaml, this is where the
-two part ways, and why:
+This language borrows from OCaml but is not OCaml, and it differs in many ways. For readers who
+know OCaml, here is every difference worth knowing, and why:
 
 | This language | OCaml | Why |
 |---|---|---|
@@ -394,6 +395,16 @@ two part ways, and why:
 | No `char` type: `s.[i]` is a one-character string | `s.[i]` is a `char` | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
 | `if` always has an `else` | `if c then e` is allowed when `e` is `unit` | Nothing has side effects, so an `if` without `else` could only give `()`. |
 | `==` and `!=` are equality on every type, functions included: data by what it holds, a built-in by its name and the values already given to it, any other function only with itself | `==` is physical equality (the same value in memory) | Equality should work on all types, functions too, which `=` refuses as in OCaml. Physical equality means nothing to a formula, since values have no place in memory here. |
+| Names may start with a capital letter (`Total`) | capitalised names are constructors and modules | There are no constructors or modules here, and widget words are often capitalised. |
+| A tuple always needs its brackets: `(1, 2)` | `1, 2` is a tuple too | Keeps `,` from being mistaken for something else in a one-line formula. |
+| `let rec` names only functions | `let rec` also allows some values (`let rec xs = 1 :: xs`) | There are no cyclic values here; every list is finite. |
+| Comparing two functions with `=` or `<` is a type error before anything runs | a runtime exception (`compare: functional value`) | Errors are found as early as they can be; `==` compares functions instead. |
+| `sort` puts numbers, strings or dates in their natural order | `List.sort` takes a comparison function | The lists widgets give only need ordering one way; `reverse` gives the other. |
+| `round x 1` rounds to a number of decimal places; `text` and `number` convert any value | `Float.round` rounds to a whole number; `string_of_int`, `float_of_string` and the rest, one per type | One number type, and a field usually wants a tidy figure or a piece of text. |
+| `find`, `first`, `last` and positions out of range give `-1` or a `noValue` error | `String.index`, `List.hd`, `List.nth` raise `Not_found` or `Failure` | There are no exceptions to catch. |
+| `random seed` gives the same number for the same seed | `Random` keeps hidden state that changes on every call | A formula must give the same answer each time the note is drawn, so a seed (often `today ()`) picks the value. |
+| A built-in with an optional last value (`round`, `split`, `join`, `slice`) runs as soon as it has the values it needs | every function has one fixed number of arguments | So `round 2.5` is a number, not a function waiting for more. Write `fun x -> round x 1` to keep the second value. |
+| Numbers have no `l`, `L` or `n` suffixes and no hex floats (`0x1p3`) | they exist, for the other number types | There is one number type. |
 | An answer that is a function is a type mismatch | the toplevel prints `<fun>` | A field shows a value. |
 | Text is written in `"…"` or curly quotes `“…”` | `"…"` (and `{|…|}`) | Phone keyboards type curly quotes. `{|…|}` would clash with widget references. |
 | Not there: `match` and patterns, records, variants, exceptions, `ref` and mutation, loops, `;` sequences, modules, type annotations, labelled arguments | all of these | Formulas are short, pure and give one value; the language stays small. Their keywords are reserved, so a formula never means something other than it would in OCaml. |

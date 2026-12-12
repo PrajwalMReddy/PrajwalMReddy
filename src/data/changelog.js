@@ -26,8 +26,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
-        en: 'Notes formulas: the language guide and the formula help now describe the formula language as its own language, close to OCaml in syntax and meaning, rather than as OCaml. The section on where the two differ is now called Compared with OCaml.',
-        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಸೂತ್ರದ ಕೈಪಿಡಿ ಮತ್ತು ಸೂತ್ರದ ನೆರವು ಈಗ ಸೂತ್ರಗಳ ಬಾಶೆಯನ್ನು OCaml ಎಂದು ಅಲ್ಲ, ಬರಹದಲ್ಲೂ ಅರ್ತದಲ್ಲೂ OCaml ಅನ್ನು ಹೋಲುವ ತನ್ನದೇ ಬಾಶೆ ಎಂದು ವಿವರಿಸುತ್ತವೆ. ಎರಡರ ವ್ಯತ್ಯಾಸಗಳ ಬಾಗದ ಹೆಸರು ಈಗ Compared with OCaml.',
+        en: 'Notes formulas: the language guide and the formula help now describe the formula language as its own language, which borrows from OCaml but diverges from it in many ways, rather than as OCaml. The section now called Compared with OCaml lists every difference with its reason, including capitalised names, tuples needing brackets, let rec for functions only, seeded random, and built-ins with an optional last value.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಸೂತ್ರದ ಕೈಪಿಡಿ ಮತ್ತು ಸೂತ್ರದ ನೆರವು ಈಗ ಸೂತ್ರಗಳ ಬಾಶೆಯನ್ನು OCaml ಎಂದು ಅಲ್ಲ, OCaml ಇಂದ ಪಡೆದುಕೊಂಡರೂ ಅದರಿಂದ ಹಲವು ರೀತಿಗಳಲ್ಲಿ ಬೇರೆಯಾಗುವ ತನ್ನದೇ ಬಾಶೆ ಎಂದು ವಿವರಿಸುತ್ತವೆ. ಈಗ Compared with OCaml ಎಂದು ಹೆಸರಿರುವ ಬಾಗವು ಪ್ರತಿಯೊಂದು ವ್ಯತ್ಯಾಸವನ್ನೂ ಅದರ ಕಾರಣದೊಂದಿಗೆ ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ.',
     },
     {
         date: '2026-12-12',
