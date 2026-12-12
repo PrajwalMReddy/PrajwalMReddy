@@ -307,6 +307,27 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
         if (gutterRef.current) gutterRef.current.scrollTop = area.scrollTop;
     };
     const lineCount = text.split('\n').length;
+    // A horizontal scrollbar takes room from the bottom of the box: make the box that much taller
+    // and keep the coloured copy and the line numbers clear of it, so they line up with the text.
+    const [scrollbar, setScrollbar] = React.useState({ bottom: 0, right: 0 });
+    React.useLayoutEffect(() => {
+        const area = textRef.current;
+        if (!area) return;
+        const measure = () => {
+            const style = window.getComputedStyle(area);
+            const across = (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0);
+            const down = (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0);
+            const bottom = Math.max(0, area.offsetHeight - area.clientHeight - across);
+            const right = Math.max(0, area.offsetWidth - area.clientWidth - down);
+            setScrollbar((was) => (was.bottom === bottom && was.right === right ? was : { bottom, right }));
+            syncScroll();
+        };
+        measure();
+        if (typeof ResizeObserver === 'undefined') return undefined;
+        const observer = new ResizeObserver(measure);
+        observer.observe(area);
+        return () => observer.disconnect();
+    });
     // Where an error is, as line:column.
     const errorPlace = (err) => {
         const before = text.slice(0, Math.min(err.start ?? 0, text.length)).split('\n');
@@ -406,7 +427,10 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
 
             <div className="admin-nle-panel">
                     <div className="admin-nle-code">
-                        <div className={`admin-nle-editor${error ? ' has-error' : ''}`}>
+                        <div
+                            className={`admin-nle-editor${error ? ' has-error' : ''}`}
+                            style={{ '--nle-scrollbar': `${scrollbar.bottom}px`, '--nle-scrollbar-right': `${scrollbar.right}px`, '--nle-digits': String(Math.max(lineCount, 1)).length }}
+                        >
                             <div className="admin-nle-gutter" ref={gutterRef} aria-hidden="true">
                                 {Array.from({ length: Math.max(lineCount, 1) }, (_, i) => (
                                     <span key={i} className={error && errorPlace(error).startsWith(`${i + 1}:`) ? 'is-error' : ''}>

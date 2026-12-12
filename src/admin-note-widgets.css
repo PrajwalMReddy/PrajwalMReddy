@@ -2866,8 +2866,14 @@ body.dark-mode .admin-nle input {
     flex: 0 0 auto;
     flex-direction: column;
     align-items: flex-end;
-    min-width: 2.2rem;
+    /* Sized by its widest number, never by how many lines there are: the text box sets the
+       height, and the numbers scroll with it. */
+    contain: size;
+    width: max(2.2rem, calc(var(--nle-digits, 1) * 1ch + 1.05rem));
     padding-right: 0.45rem;
+    /* The text box has the scrollbar's height added to its own padding and loses it again to the
+       scrollbar, so the numbers need it twice to scroll as far. */
+    padding-bottom: calc(0.5rem + 2 * var(--nle-scrollbar, 0px));
     overflow: hidden;
     border-right: 1px solid var(--ui-border);
     color: var(--ui-text-muted);
@@ -2887,7 +2893,9 @@ body.dark-mode .admin-nle input {
 
 .admin-nle-mirror {
     position: absolute;
-    inset: 0;
+    inset: 0 var(--nle-scrollbar-right, 0px) var(--nle-scrollbar, 0px) 0;
+    /* Matches the text box's extra padding, so both scroll exactly as far. */
+    padding-bottom: calc(0.5rem + var(--nle-scrollbar, 0px));
     overflow: hidden;
     color: var(--ui-text);
     pointer-events: none;
@@ -2903,6 +2911,7 @@ body.dark-mode .admin-nle input {
     color: transparent;
     caret-color: var(--ui-text-strong);
     scrollbar-width: thin;
+    padding-bottom: calc(0.5rem + var(--nle-scrollbar, 0px));
 }
 
 .admin-nle-editor textarea::placeholder {

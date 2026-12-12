@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-11',
         area: 'notes',
+        en: 'Notes link editor: a long formula no longer spills past the box. The line numbers used to stretch the box to every line while the text stopped at eight, so the extra lines showed below the text and under its scrollbar. The box now keeps to its eight lines, the line numbers scroll with the text, and the last line stays clear of the scrollbar.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೊಂಡಿ ತಿದ್ದುವ ಪೆಟ್ಟಿಗೆ: ಉದ್ದದ ಸೂತ್ರ ಇನ್ನು ಪೆಟ್ಟಿಗೆಯಿಂದ ಹೊರಗೆ ಚೆಲ್ಲುವುದಿಲ್ಲ. ಸಾಲುಗಳ ಎಣಿಕೆ ಪೆಟ್ಟಿಗೆಯನ್ನು ಎಲ್ಲ ಸಾಲುಗಳಿಗೂ ಎಳೆಯುತ್ತಿತ್ತು, ಬರಹ ಎಂಟು ಸಾಲಿಗೆ ನಿಲ್ಲುತ್ತಿತ್ತು, ಹಾಗಾಗಿ ಉಳಿದ ಸಾಲುಗಳು ಬರಹದ ಕೆಳಗೆ, ಅದರ ಸರಿಸುವ ಪಟ್ಟಿಯ ಅಡಿಯಲ್ಲಿ ಕಾಣುತ್ತಿದ್ದವು. ಈಗ ಪೆಟ್ಟಿಗೆ ಎಂಟು ಸಾಲಿಗೇ ನಿಲ್ಲುತ್ತದೆ, ಸಾಲುಗಳ ಎಣಿಕೆ ಬರಹದೊಡನೆ ಸರಿಯುತ್ತದೆ, ಮತ್ತು ಕೊನೆಯ ಸಾಲು ಸರಿಸುವ ಪಟ್ಟಿಯಿಂದ ಮುಚ್ಚಿಹೋಗುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-11',
+        area: 'notes',
         en: 'Notes tables: everything a table gives formulas is now text, numbers included, so its values are always of one type. A column is a list of its cells\' text from top to bottom (empty cells left out), and a cell such as {Hours}.B3 is its text. A column of names can now label a chart or be joined into text. To calculate, say so: number() reads one cell, and the new numbers() reads a column, leaving out cells that aren\'t numbers: sum(numbers({Hours}.Hours)). Existing formulas that added up a column or a cell directly now show a type mismatch until numbers() or number() is added. Text such as "about 3" is no longer read as the number 3.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೋಶ್ಟಕಗಳು: ಕೋಶ್ಟಕವು ಸೂತ್ರಗಳಿಗೆ ಕೊಡುವುದೆಲ್ಲ ಈಗ ಬರಹ, ಸಂಕ್ಯೆಗಳೂ ಸೇರಿ, ಹಾಗಾಗಿ ಅದರ ಬೆಲೆಗಳು ಯಾವಾಗಲೂ ಒಂದೇ ಬಗೆಯವು. ಲಂಬಸಾಲು ಮೇಲಿನಿಂದ ಕೆಳಗಿನವರೆಗೆ ಅದರ ಚೌಕಗಳ ಬರಹದ ಪಟ್ಟಿ (ಕಾಲಿ ಚೌಕಗಳು ಬಿಟ್ಟುಹೋಗುತ್ತವೆ), ಮತ್ತು {Hours}.B3 ನಂತಹ ಚೌಕ ಅದರ ಬರಹ. ಹೆಸರುಗಳ ಲಂಬಸಾಲನ್ನು ಈಗ ನಕ್ಶೆಯ ಹೆಸರುಗಳಿಗೆ ಬಳಸಬಹುದು ಅಥವಾ ಬರಹವಾಗಿ ಜೋಡಿಸಬಹುದು. ಲೆಕ್ಕ ಹಾಕಲು ಅದನ್ನು ಹೇಳಿ: number() ಒಂದು ಚೌಕವನ್ನು ಓದುತ್ತದೆ, ಹೊಸ numbers() ಲಂಬಸಾಲನ್ನು ಓದಿ ಸಂಕ್ಯೆಯಲ್ಲದ ಚೌಕಗಳನ್ನು ಬಿಡುತ್ತದೆ: sum(numbers({Hours}.Hours)). ಲಂಬಸಾಲನ್ನು ಅಥವಾ ಚೌಕವನ್ನು ನೇರವಾಗಿ ಕೂಡಿಸುತ್ತಿದ್ದ ಹಳೆಯ ಸೂತ್ರಗಳು numbers() ಅಥವಾ number() ಸೇರಿಸುವವರೆಗೆ ಬಗೆ ಹೊಂದುತ್ತಿಲ್ಲ ಎಂದು ತೋರಿಸುತ್ತವೆ. "about 3" ನಂತಹ ಬರಹವನ್ನು ಇನ್ನು ೩ ಎಂದು ಓದುವುದಿಲ್ಲ.'
     },
