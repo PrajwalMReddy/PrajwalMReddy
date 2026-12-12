@@ -26,14 +26,20 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: the language guide and the formula help now describe the formula language as its own language, close to OCaml in syntax and meaning, rather than as OCaml. The section on where the two differ is now called Compared with OCaml.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಸೂತ್ರದ ಕೈಪಿಡಿ ಮತ್ತು ಸೂತ್ರದ ನೆರವು ಈಗ ಸೂತ್ರಗಳ ಬಾಶೆಯನ್ನು OCaml ಎಂದು ಅಲ್ಲ, ಬರಹದಲ್ಲೂ ಅರ್ತದಲ್ಲೂ OCaml ಅನ್ನು ಹೋಲುವ ತನ್ನದೇ ಬಾಶೆ ಎಂದು ವಿವರಿಸುತ್ತವೆ. ಎರಡರ ವ್ಯತ್ಯಾಸಗಳ ಬಾಗದ ಹೆಸರು ಈಗ Compared with OCaml.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: a list\'s item is now written xs[0] (the [ touches the list; f [0] with a space still passes a list). Tuples such as (1, "a") join the language, with fst, snd and let (a, b) = … in; flashcards offer their cards as (front, back) pairs. == and != are equality on every type, functions included. The language guide lists these differences from OCaml with their reasons.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಪಟ್ಟಿಯ ಅಂಶವನ್ನು ಈಗ xs[0] ಎಂದು ಬರೆಯಲಾಗುತ್ತದೆ ([ ಪಟ್ಟಿಗೆ ಅಂಟಿರಬೇಕು; ನಡುವೆ ಜಾಗವಿರುವ f [0] ಪಟ್ಟಿಯನ್ನೇ ಕೊಡುತ್ತದೆ). (1, "a") ನಂತಹ ಗುಂಪುಗಳು ಬಂದಿವೆ, fst, snd ಮತ್ತು let (a, b) = … in ಜೊತೆಗೆ; ಕಲಿಕೆಯ ಚೀಟಿಗಳು ತಮ್ಮ ಚೀಟಿಗಳನ್ನು (ಮುಂದು, ಹಿಂದು) ಜೋಡಿಗಳಾಗಿ ಕೊಡುತ್ತವೆ. == ಮತ್ತು != ಕಾರ್ಯಗಳೂ ಸೇರಿ ಎಲ್ಲ ಬಗೆಗಳ ಸಮಾನತೆ. ಸೂತ್ರದ ಕೈಪಿಡಿ OCaml ನಿಂದ ಇರುವ ಈ ವ್ಯತ್ಯಾಸಗಳನ್ನು ಕಾರಣಗಳೊಂದಿಗೆ ಪಟ್ಟಿ ಮಾಡುತ್ತದೆ.',
     },
     {
         date: '2026-12-12',
         area: 'notes',
-        en: 'Notes formulas now follow OCaml everywhere it makes sense. Precedence and grouping are OCaml\'s; not is a function (not (a > b)); new operators **, :: and @, and operators as functions such as (+); comments (* … *); OCaml number forms (1_000, 1e3, 0x1F) and escapes; () is a value; positions are xs.(i) and s.[i] (slices use slice); = and < compare any two values of one type, and text exactly; mod keeps the sign of the number divided; map, filter, fold_left, exists and for_all take the function first; types are written string and bool. == and != compare functions too. The few differences that remain are listed with their reasons in the language guide.',
-        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು ಈಗ ಸರಿಯೆನಿಸುವ ಎಲ್ಲೆಡೆ OCaml ಅನ್ನು ಅನುಸರಿಸುತ್ತವೆ. ಮೊದಲು ಯಾವುದು ಎಂಬ ಕ್ರಮ OCaml ನದು; not ಒಂದು ಕಾರ್ಯ (not (a > b)); ಹೊಸ **, :: ಮತ್ತು @, ಮತ್ತು (+) ನಂತೆ ಕಾರ್ಯಗಳಾಗಿ ಬಳಸಬಹುದಾದ ಗುರುತುಗಳು; (* … *) ಟಿಪ್ಪಣಿಗಳು; OCaml ನ ಸಂಕ್ಯೆಯ ರೂಪಗಳು (1_000, 1e3, 0x1F); () ಒಂದು ಬೆಲೆ; ಸ್ತಾನಗಳು xs.(i) ಮತ್ತು s.[i] (ಬಾಗಗಳಿಗೆ slice); = ಮತ್ತು < ಒಂದೇ ಬಗೆಯ ಯಾವ ಎರಡು ಬೆಲೆಗಳನ್ನೂ ಹೋಲಿಸುತ್ತವೆ, ಬರಹವನ್ನು ಇದ್ದಂತೆಯೇ; mod ಬಾಗಿಸಿದ ಸಂಕ್ಯೆಯ ಕೂಡು ಕಳೆ ಗುರುತನ್ನು ಉಳಿಸುತ್ತದೆ; map, filter, fold_left, exists ಮತ್ತು for_all ಮೊದಲು ಕಾರ್ಯವನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ; ಬಗೆಗಳನ್ನು string ಮತ್ತು bool ಎಂದು ಬರೆಯಲಾಗುತ್ತದೆ. == ಮತ್ತು != ಕಾರ್ಯಗಳನ್ನೂ ಹೋಲಿಸುತ್ತವೆ. ಉಳಿದ ಕೆಲವು ವ್ಯತ್ಯಾಸಗಳು ಅವುಗಳ ಕಾರಣಗಳೊಂದಿಗೆ ಸೂತ್ರದ ಕೈಪಿಡಿಯಲ್ಲಿವೆ.',
+        en: 'Notes formulas now look and behave much more like OCaml, while staying their own language. Precedence and grouping match OCaml\'s; not is a function (not (a > b)); new operators **, :: and @, and operators as functions such as (+); comments (* … *); number forms such as 1_000, 1e3 and 0x1F, and escapes; () is a value; positions are xs.(i) and s.[i] (slices use slice); = and < compare any two values of one type, and text exactly; mod keeps the sign of the number divided; map, filter, fold_left, exists and for_all take the function first; types are written string and bool. == and != compare functions too. The few differences that remain are listed with their reasons in the language guide.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು ತಮ್ಮದೇ ಬಾಶೆಯಾಗಿ ಉಳಿದು, ಈಗ OCaml ಅನ್ನು ಹೆಚ್ಚು ಹೋಲುತ್ತವೆ. ಮೊದಲು ಯಾವುದು ಎಂಬ ಕ್ರಮ OCaml ನಂತೆಯೇ; not ಒಂದು ಕಾರ್ಯ (not (a > b)); ಹೊಸ **, :: ಮತ್ತು @, ಮತ್ತು (+) ನಂತೆ ಕಾರ್ಯಗಳಾಗಿ ಬಳಸಬಹುದಾದ ಗುರುತುಗಳು; (* … *) ಟಿಪ್ಪಣಿಗಳು; 1_000, 1e3, 0x1F ನಂತಹ ಸಂಕ್ಯೆಯ ರೂಪಗಳು; () ಒಂದು ಬೆಲೆ; ಸ್ತಾನಗಳು xs.(i) ಮತ್ತು s.[i] (ಬಾಗಗಳಿಗೆ slice); = ಮತ್ತು < ಒಂದೇ ಬಗೆಯ ಯಾವ ಎರಡು ಬೆಲೆಗಳನ್ನೂ ಹೋಲಿಸುತ್ತವೆ, ಬರಹವನ್ನು ಇದ್ದಂತೆಯೇ; mod ಬಾಗಿಸಿದ ಸಂಕ್ಯೆಯ ಕೂಡು ಕಳೆ ಗುರುತನ್ನು ಉಳಿಸುತ್ತದೆ; map, filter, fold_left, exists ಮತ್ತು for_all ಮೊದಲು ಕಾರ್ಯವನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ; ಬಗೆಗಳನ್ನು string ಮತ್ತು bool ಎಂದು ಬರೆಯಲಾಗುತ್ತದೆ. == ಮತ್ತು != ಕಾರ್ಯಗಳನ್ನೂ ಹೋಲಿಸುತ್ತವೆ. ಉಳಿದ ಕೆಲವು ವ್ಯತ್ಯಾಸಗಳು ಅವುಗಳ ಕಾರಣಗಳೊಂದಿಗೆ ಸೂತ್ರದ ಕೈಪಿಡಿಯಲ್ಲಿವೆ.',
     },
     {
         date: '2026-12-12',

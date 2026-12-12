@@ -45,27 +45,27 @@ Opening the editor briefly outlines the widgets the link reads.
 
 ## Syntax
 
-The language is OCaml: its syntax, its operators with their precedence and associativity, its
-functions, `let`, `if`, lists and types, all work as they do in OCaml. Where it differs, it is
-because the job needs it (it reads widgets, shows one value in a field, and has a small library
-of its own instead of OCaml's modules); every difference is listed, with its reason, in
-[Differences from OCaml](#differences-from-ocaml).
+Formulas are written in a small language of their own. It is not OCaml, but its syntax and
+meaning are close to OCaml's: functions are values, `let` names things, every expression has a
+type worked out before it runs, and the operators bind in the same order. Anyone who knows OCaml
+will find it familiar; [Compared with OCaml](#compared-with-ocaml) lists where the two differ,
+and why.
 
 ### Literals
 
 | Kind | Examples |
 |---|---|
 | number | `3`, `2.5`, `2.`, `1_000`, `1e3`, `2.5e-3`, `0x1F`, `0o17`, `0b101` |
-| string | `"Done"`, `"say \"hi\""`, `"a\tb"` (OCaml's escapes; curly quotes “ ” work too) |
+| string | `"Done"`, `"say \"hi\""`, `"a\tb"` (escapes `\\ \" \n \t` and more; curly quotes “ ” work too) |
 | bool | `true`, `false` |
 | unit | `()` |
 | list | `[1; 2; 3]`, `[]`, `["a"; "b"]` (items separated by `;`, a last `;` allowed) |
 | tuple | `(1, "a")`, `(1, 2, 3)` (two or more values of any types, separated by `,` in `(...)`) |
 | date | `today ()`, `date "2026-12-25"`, `date 2026 12 25` |
 
-Comments are OCaml's: `(* … *)`, and they nest. Names are letters, digits, `_` and `'` (`x'`,
-`total_2`); `_` alone binds nothing. OCaml's keywords can't be names (`match`, `type`, `or` and
-the rest are syntax errors).
+Comments are written `(* … *)`, and they nest. Names are letters, digits, `_` and `'` (`x'`,
+`total_2`); `_` alone binds nothing. Keywords can't be names, and nor can a set of reserved
+words kept for later (`match`, `type`, `or` and the rest are syntax errors).
 
 ```expr
 1_000 + 1e3                  → 2000
@@ -86,7 +86,7 @@ quotes: `{Hours}."Hours spent"`.
 
 ### Operators, tightest first
 
-OCaml's table, for the operators there are here:
+Operators higher in the table bind tighter:
 
 | Operators | Associativity | Notes |
 |---|---|---|
@@ -104,7 +104,7 @@ OCaml's table, for the operators there are here:
 | `if`, `let … in`, `fun … ->` | – | reach as far right as they can |
 
 The float operators `+.` `-.` `*.` `/.` are the same as `+` `-` `*` `/`, since there is one
-number type. `not` is a function, as in OCaml, so it binds like one: `not a && b` is
+number type. `not` is a function, so it binds like one: `not a && b` is
 `(not a) && b`, and `not (a > b)` needs its brackets. An `if`, `let` or `fun` can be the last
 operand of an operator: `1 + if c then 2 else 3`.
 
@@ -131,7 +131,7 @@ not 1 > 2                    → error: typeMismatch
 
 `&&` and `||` stop early: the right side is not worked out when the left side decides.
 
-An operator in brackets is a function of two values, as in OCaml: `(+)`, `(^)`, `(=)`. Write
+An operator in brackets is a function of two values: `(+)`, `(^)`, `(=)`. Write
 `( * )` with spaces, since `(*` starts a comment.
 
 ```expr
@@ -143,7 +143,7 @@ map ((-) 10) [1; 2]                  → [9; 8]
 ### Comparisons
 
 `=`, `<>`, `<`, `<=`, `>` and `>=` compare two values of the same type, any type but functions,
-the way OCaml's structural comparison does: numbers and dates by size (earlier is smaller), text
+by structure: numbers and dates by size (earlier is smaller), text
 Character by character (so `"Done"` and `"done"` differ, and capitals come before small
 letters), `false` before `true`, tuples item by item from left to right, and lists item by item, a shorter list first when one is the
 start of the other.
@@ -217,7 +217,7 @@ needed.
 ### let
 
 `let name = value in body` gives a value a name, visible only in the body. Several names can be
-given at once with `and`; as in OCaml, their values are worked out before any of the names exist,
+given at once with `and`; their values are worked out before any of the names exist,
 so one can't use another (nest the lets for that), and a name can't be given twice. A plain
 `let` is not recursive either: a name can't be used in its own value. `let _ = …` works the
 value out and names nothing. Tuples can be unpacked directly: `let (a, b) = p in …`.
@@ -235,7 +235,7 @@ let x = 1 in let x = 5 in x                → 5
 
 ### Functions
 
-Functions are written and used the OCaml way, and they are values like any other.
+Functions are values like any other.
 
 **Writing one.** `fun x -> body` is a function of `x`; `fun x y -> body` takes two values,
 `fun () -> body` takes `()`, `fun _ -> body` takes anything and ignores it, and `fun (a, b) -> body`
@@ -269,7 +269,7 @@ let compose f g = fun x -> f (g x) in compose sqrt abs (-16)     → 4
 (if 2 > 1 then floor else ceil) 2.5                              → 2
 ```
 
-**Partial application.** As in OCaml, a function given fewer values than it takes gives back a
+**Partial application.** A function given fewer values than it takes gives back a
 function that waits for the rest: `add 1` is a function that adds 1, and `fun a b -> …` is the
 same as `fun a -> fun b -> …`. Built-ins work the same way: `map abs` waits for the list.
 
@@ -308,7 +308,7 @@ abs = abs                                 → error: typeMismatch
 ## Types
 
 Every value is a **number**, **string**, **bool**, **unit**, **date**, **tuple**, **list** or **function**,
-and, as in OCaml, every expression has one type that is worked out from the expression itself
+and every expression has one type that is worked out from the expression itself
 **before** anything runs. An expression whose types don't fit together is rejected at the place
 they disagree, even in a branch that would never run, and nothing is worked out. The link editor
 shows the type beside the value (`number`, `string list`, `number -> number`).
@@ -339,7 +339,7 @@ arithmetic: use `add_days`, `add_months` and `days_between`. Results show as
 
 ### Writing types
 
-Types are written the OCaml way:
+Types are written like this:
 
 | Written | Means |
 |---|---|
@@ -360,7 +360,7 @@ either way: `round 3.14159` and `round 3.14159 2`.
 
 ### How types are worked out
 
-As in OCaml, nothing needs a type written on it: a name's type comes from how it is used.
+Nothing needs a type written on it: a name's type comes from how it is used.
 `fun x -> x + 1` must take a number, because `+` takes numbers, so its type is
 `number -> number`. A function that never looks at what it is given takes any type:
 `fun x -> x` is `'a -> 'a`, and a function named with `let` can be used at a different type each
@@ -375,13 +375,14 @@ fun f -> f 1 + f "a"                                        → error: typeMisma
 
 `fun x -> x x` has no type (`x` would be a function that takes itself), and a function given as a
 value has one type inside the body that names it: only `let` names can be used at more than one
-type. These are OCaml's rules too.
+type.
 
-## Differences from OCaml
+## Compared with OCaml
 
-Everything not listed here works as in OCaml. Each difference has a reason:
+This language is not OCaml, but it is close to it. For readers who know OCaml, this is where the
+two part ways, and why:
 
-| Here | In OCaml | Why |
+| This language | OCaml | Why |
 |---|---|---|
 | One `number` type, for whole numbers and decimals alike | `int` and `float`, kept apart | Widgets hold decimals (39.2%, 2.5 hours) and whole numbers side by side, and either goes wherever a number goes. So `/` divides exactly (`7 / 2` is 3.5, not 3), `+.` `-.` `*.` `/.` are the same as `+` `-` `*` `/`, and `mod` and `**` take any numbers. |
 | Dividing by 0 is a `divideByZero` error | an exception for `int`, `infinity` for `float` | A field shows a value or an error; there is nothing to catch an exception, and infinity is never what a note means. |
@@ -619,8 +620,7 @@ filter (fun x -> x > 7) [5; 12; 8; 20]  → [12; 8; 20]
 
 #### `fold_left`
 `fold_left : ('b -> 'a -> 'b) -> 'b -> 'a list -> 'b`: folds the list into one value from the
-left, starting from the second value: `fold_left f a [x; y]` is `f (f a x) y`, as OCaml's
-`List.fold_left`.
+left, starting from the second value: `fold_left f a [x; y]` is `f (f a x) y`.
 ```expr
 fold_left (fun total x -> total * x) 1 [1; 2; 3; 4]  → 24
 fold_left (fun total x -> total + x) 10 [1; 2; 3]  → 16
@@ -641,7 +641,7 @@ length [1; 2]            → 2
 ```
 
 #### `not`
-`not : bool -> bool`: the other bool. A function, as in OCaml, so `not (a > b)` needs its
+`not : bool -> bool`: the other bool. A function, so `not (a > b)` needs its
 brackets.
 ```expr
 not true                 → false
@@ -726,14 +726,14 @@ last [4; 8; 15]          → 15
 ```
 
 #### `fst`
-`fst : 'a * 'b -> 'a`: the first value of a pair, as OCaml's `fst`.
+`fst : 'a * 'b -> 'a`: the first value of a pair.
 ```expr
 fst (1, "a")             → 1
 map fst {Words}.pairs    → ["a"; "c"; "e"]
 ```
 
 #### `snd`
-`snd : 'a * 'b -> 'b`: the second value of a pair, as OCaml's `snd`.
+`snd : 'a * 'b -> 'b`: the second value of a pair.
 ```expr
 snd (1, "a")             → "a"
 map snd {Words}.pairs    → ["b"; "d"; "f"]

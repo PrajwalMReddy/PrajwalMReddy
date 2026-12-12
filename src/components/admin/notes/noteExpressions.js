@@ -304,7 +304,7 @@ export const tokenize = (source, { comments = false } = {}) => {
 };
 
 /* ---------- parser ---------- */
-// The syntax is OCaml's, with OCaml's precedence and associativity. Tightest first:
+// The syntax is close to OCaml's, with the same precedence and associativity. Tightest first:
 //   xs[i]  s.[i]  {Widget}.output           positions and references
 //   f x y                                   application (left)
 //   -x  -.x                                 negation
@@ -758,7 +758,7 @@ export const BUILTINS = {
     },
     not: {
         types: ['bool -> bool'],
-        description: 'The other boolean: not true is false. A function, as in OCaml, so not (a > b) needs its brackets.',
+        description: 'The other boolean: not true is false. A function, so not (a > b) needs its brackets.',
         example: 'not (2 > 3)',
         result: 'true',
         arity: [1, 1],
@@ -774,7 +774,7 @@ export const BUILTINS = {
     },
     map: {
         types: ['(\'a -> \'b) -> \'a list -> \'b list'],
-        description: 'Applies the function to every item and returns the new list, as OCaml\'s List.map.',
+        description: 'Applies the function to every item and returns the new list.',
         example: 'map (fun x -> x * 10) [1; 2; 3]',
         result: '[10; 20; 30]',
         arity: [2, 2],
@@ -782,7 +782,7 @@ export const BUILTINS = {
     },
     filter: {
         types: ['(\'a -> bool) -> \'a list -> \'a list'],
-        description: 'Keeps the items for which the function returns true, as OCaml\'s List.filter.',
+        description: 'Keeps the items for which the function returns true.',
         example: 'filter (fun x -> x > 7) [5; 12; 8; 20]',
         result: '[12; 8; 20]',
         arity: [2, 2],
@@ -791,7 +791,7 @@ export const BUILTINS = {
     },
     fold_left: {
         types: ['(\'b -> \'a -> \'b) -> \'b -> \'a list -> \'b'],
-        description: 'Folds the list into one value from the left, starting from start, as OCaml\'s List.fold_left: fold_left f a [x; y] is f (f a x) y.',
+        description: 'Folds the list into one value from the left, starting from start: fold_left f a [x; y] is f (f a x) y.',
         example: 'fold_left (fun total x -> total * x) 1 [1; 2; 3; 4]',
         result: '24',
         arity: [3, 3],
@@ -936,7 +936,7 @@ export const BUILTINS = {
     },
     fst: {
         types: ['\'a * \'b -> \'a'],
-        description: 'The first value of a pair, as OCaml\'s fst.',
+        description: 'The first value of a pair.',
         example: 'fst (1, "a")',
         result: '1',
         arity: [1, 1],
@@ -947,7 +947,7 @@ export const BUILTINS = {
     },
     snd: {
         types: ['\'a * \'b -> \'b'],
-        description: 'The second value of a pair, as OCaml\'s snd.',
+        description: 'The second value of a pair.',
         example: 'snd (1, "a")',
         result: '"a"',
         arity: [1, 1],
@@ -971,7 +971,7 @@ export const BUILTINS = {
     },
     exists: {
         types: ['(\'a -> bool) -> \'a list -> bool'],
-        description: 'True when the function returns true for at least one item, as OCaml\'s List.exists.',
+        description: 'True when the function returns true for at least one item.',
         example: 'exists (fun x -> x > 8) [3; 9; 4]',
         result: 'true',
         arity: [2, 2],
@@ -980,7 +980,7 @@ export const BUILTINS = {
     },
     for_all: {
         types: ['(\'a -> bool) -> \'a list -> bool'],
-        description: 'True when the function returns true for every item (and for an empty list), as OCaml\'s List.for_all.',
+        description: 'True when the function returns true for every item (and for an empty list).',
         example: 'for_all (fun x -> x > 2) [3; 9; 4]',
         result: 'true',
         arity: [2, 2],

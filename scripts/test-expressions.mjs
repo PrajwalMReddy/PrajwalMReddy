@@ -243,7 +243,7 @@ is('let add a b = a + b in fold_left (fun total f -> f total) 0 (map add [1; 2; 
 fails('let f a = a in f 1 2', 'wrongArgs');
 fails('map (fun a b -> a) [1]', 'typeMismatch');
 fails('let f a b = a in f 1', 'typeMismatch');
-// OCaml syntax: fun, let f x =, application by juxtaposition, [a; b]
+// OCaml-like syntax: fun, let f x =, application by juxtaposition, [a; b]
 is('let double x = x * 2 in double 21', '42');
 is('(fun x y -> x - y) 10 3', '7');
 is('map (fun x -> x * 10) [1; 2; 3]', '[10; 20; 30]');
