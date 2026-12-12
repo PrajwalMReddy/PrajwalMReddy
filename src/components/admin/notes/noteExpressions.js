@@ -52,6 +52,9 @@ export const makeError = (code, node, extra = {}) => ({
 export const isError = (value) => Boolean(value && typeof value === 'object' && value.kind === 'error');
 const isFn = (value) => Boolean(value && typeof value === 'object' && value.kind === 'fn');
 export const isDate = (value) => Boolean(value && typeof value === 'object' && value.kind === 'date');
+// (), the one value of type unit.
+export const UNIT = Object.freeze({ kind: 'unit' });
+const isUnit = (value) => value === UNIT;
 
 /* ---------- dates ---------- */
 // A date is a calendar day (year, month, day) in local time, with no time of day. It is written
@@ -110,6 +113,7 @@ export const typeOf = (value) => {
     if (Array.isArray(value)) return 'list';
     if (isFn(value)) return 'function';
     if (isDate(value)) return 'date';
+    if (isUnit(value)) return 'unit';
     return 'none';
 };
 
@@ -125,20 +129,40 @@ const fail = (code, node, extra) => {
 
 /* ---------- tokenizer ---------- */
 
-const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'and', 'in', 'fun', 'not', 'mod', 'true', 'false']);
-// OCaml's operators, and nothing else.
+const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'and', 'in', 'fun', 'mod', 'true', 'false']);
+// OCaml's other reserved words. None of them means anything here, so, as in OCaml, none can be a
+// name: writing one is a syntax error.
+const RESERVED = new Set([
+    'as', 'assert', 'asr', 'begin', 'class', 'constraint', 'do', 'done', 'downto', 'end', 'exception', 'external',
+    'for', 'function', 'functor', 'include', 'inherit', 'initializer', 'land', 'lazy', 'lor', 'lsl', 'lsr', 'lxor',
+    'match', 'method', 'module', 'mutable', 'new', 'nonrec', 'object', 'of', 'open', 'or', 'private', 'sig', 'struct',
+    'to', 'try', 'type', 'val', 'virtual', 'when', 'while', 'with',
+]);
+// OCaml's operators that mean something here, longest first. The float forms (+. -. *. /.) are
+// the same as the plain ones, since there is one number type.
 const SYMBOLS = [
     ['->', '->'],
+    ['::', '::'],
+    ['**', '**'],
+    ['+.', '+'],
+    ['-.', '-'],
+    ['*.', '*'],
+    ['/.', '/'],
     ['<>', '<>'],
+    ['==', '=='],
+    ['!=', '!='],
     ['>=', '>='],
     ['<=', '<='],
     ['&&', '&&'],
     ['||', '||'],
+    ['.(', '.('],
+    ['.[', '.['],
     ['+', '+'],
     ['-', '-'],
     ['*', '*'],
     ['/', '/'],
     ['^', '^'],
+    ['@', '@'],
     ['=', '='],
     ['<', '<'],
     ['>', '>'],
@@ -146,12 +170,43 @@ const SYMBOLS = [
     [')', ')'],
     ['[', '['],
     [']', ']'],
-    [':', ':'],
     [';', ';'],
     ['.', '.'],
 ];
 
-export const tokenize = (source) => {
+// OCaml's number literals: 1_000, 2.5, 2., 1e3, 2.5e-3, 0x1F, 0o17, 0b101.
+const NUMBER_RE = /^(?:0[xX][0-9a-fA-F][0-9a-fA-F_]*|0[oO][0-7][0-7_]*|0[bB][01][01_]*|[0-9][0-9_]*(?:\.[0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?)/;
+const readNumber = (written) => {
+    const plain = written.replace(/_/g, '');
+    if (/^0[oO]/.test(plain)) return parseInt(plain.slice(2), 8);
+    if (/^0[bB]/.test(plain)) return parseInt(plain.slice(2), 2);
+    return Number(plain);
+};
+
+// OCaml's escapes in text: \\ \" \' \n \t \b \r, \ followed by a space, \ddd (decimal), \xhh,
+// \o ooo, \u{hex}, and a \ at the end of a line, which skips the line break and the next line's
+// leading blanks. Any other \ stays as it is, as OCaml does.
+const ESCAPES = { '\\': '\\', '"': '"', "'": "'", n: '\n', t: '\t', b: '\b', r: '\r', ' ': ' ' };
+const readEscape = (text, j) => {
+    const c = text[j + 1];
+    if (c in ESCAPES) return [ESCAPES[c], j + 2];
+    let m;
+    if ((m = /^[0-9]{3}/.exec(text.slice(j + 1))) && Number(m[0]) < 256) return [String.fromCharCode(Number(m[0])), j + 4];
+    if ((m = /^x([0-9a-fA-F]{2})/.exec(text.slice(j + 1)))) return [String.fromCharCode(parseInt(m[1], 16)), j + 4];
+    if ((m = /^o([0-3][0-7]{2})/.exec(text.slice(j + 1)))) return [String.fromCharCode(parseInt(m[1], 8)), j + 5];
+    if ((m = /^u\{([0-9a-fA-F]{1,6})\}/.exec(text.slice(j + 1))) && parseInt(m[1], 16) <= 0x10ffff) {
+        return [String.fromCodePoint(parseInt(m[1], 16)), j + 1 + m[0].length];
+    }
+    if (c === '\n' || (c === '\r' && text[j + 2] === '\n')) {
+        let k = j + (c === '\r' ? 3 : 2);
+        while (text[k] === ' ' || text[k] === '\t') k += 1;
+        return ['', k];
+    }
+    return ['\\', j + 1];
+};
+
+// Tokens of an expression. With { comments: true } comments come back too, as 'comment' tokens.
+export const tokenize = (source, { comments = false } = {}) => {
     const text = String(source ?? '');
     const tokens = [];
     let i = 0;
@@ -162,24 +217,47 @@ export const tokenize = (source) => {
             continue;
         }
         const start = i;
-        if (/[0-9]/.test(ch) || (ch === '.' && /[0-9]/.test(text[i + 1] || ''))) {
+        // (* comments *), which nest, as in OCaml; text inside them is skipped whole.
+        if (text.startsWith('(*', i)) {
+            let depth = 0;
             let j = i;
-            while (j < text.length && /[0-9]/.test(text[j])) j += 1;
-            if (text[j] === '.' && /[0-9]/.test(text[j + 1] || '')) {
-                j += 1;
-                while (j < text.length && /[0-9]/.test(text[j])) j += 1;
+            while (j < text.length) {
+                if (text.startsWith('(*', j)) {
+                    depth += 1;
+                    j += 2;
+                } else if (text.startsWith('*)', j)) {
+                    depth -= 1;
+                    j += 2;
+                    if (!depth) break;
+                } else if (text[j] === '"') {
+                    j += 1;
+                    while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
+                    j += 1;
+                } else j += 1;
             }
-            tokens.push({ type: 'number', value: Number(text.slice(i, j)), start, end: j });
+            if (depth) fail('syntax', { start, end: text.length }, { detail: 'unclosedComment' });
+            if (comments) tokens.push({ type: 'comment', start, end: j });
             i = j;
             continue;
         }
+        if (/[0-9]/.test(ch)) {
+            const written = NUMBER_RE.exec(text.slice(i))[0];
+            const j = i + written.length;
+            // 3abc or 0x1G: letters run into the number.
+            if (/[A-Za-z_']/.test(text[j] || '')) fail('syntax', { start, end: j + 1 }, { detail: 'unexpectedCharacter', text: text[j] });
+            tokens.push({ type: 'number', value: readNumber(written), start, end: j });
+            i = j;
+            continue;
+        }
+        // Text is written in double quotes; curly quotes, which phone keyboards type, work too.
         if (ch === '"' || ch === '“' || ch === '”') {
             let j = i + 1;
             let value = '';
             while (j < text.length && text[j] !== '"' && text[j] !== '”' && text[j] !== '“') {
                 if (text[j] === '\\' && j + 1 < text.length) {
-                    value += text[j + 1];
-                    j += 2;
+                    const [piece, after] = readEscape(text, j);
+                    value += piece;
+                    j = after;
                 } else {
                     value += text[j];
                     j += 1;
@@ -197,11 +275,16 @@ export const tokenize = (source) => {
             i = close + 1;
             continue;
         }
+        // Names, as in OCaml: letters, digits, _ and ' (x', total_2). A lone _ binds nothing.
         if (/[A-Za-z_]/.test(ch)) {
             let j = i;
-            while (j < text.length && /[A-Za-z0-9_]/.test(text[j])) j += 1;
+            while (j < text.length && /[A-Za-z0-9_']/.test(text[j])) j += 1;
             const word = text.slice(i, j);
-            tokens.push({ type: KEYWORDS.has(word) ? word : 'name', value: word, start, end: j });
+            let type = 'name';
+            if (KEYWORDS.has(word)) type = word;
+            else if (RESERVED.has(word)) type = 'reserved';
+            else if (word === '_') type = '_';
+            tokens.push({ type, value: word, start, end: j });
             i = j;
             continue;
         }
@@ -218,13 +301,24 @@ export const tokenize = (source) => {
 };
 
 /* ---------- parser ---------- */
-// The syntax is OCaml's. Precedence, loosest first: fun / if / let  <  ||  <  &&  <  not
-// <  comparison (= <> < <= > >=)  <  + - ^  <  * / mod  <  unary -  <  application f x y
-// <  positions xs[0], slices xs[1:3] and references {…}.output  <  literals, names, ( ), [ ].
-//
-// Functions: `fun x y -> body`, `let f x y = body in …`, applied by juxtaposition, `f x y`.
-// `()` stands for no values: `fun () -> 1`, `let k () = 1`, `k ()`. A `[` right after a value,
-// with no space, is a position or a slice (`xs[0]`); after a space it starts a list (`f [1; 2]`).
+// The syntax is OCaml's, with OCaml's precedence and associativity. Tightest first:
+//   xs.(i)  s.[i]  {Widget}.output          positions and references
+//   f x y                                   application (left)
+//   -x  -.x                                 negation
+//   **                                      power (right)
+//   *  /  mod  *.  /.                       (left)
+//   +  -  +.  -.                            (left)
+//   ::                                      add to the front of a list (right)
+//   @  ^                                    join lists, join texts (right)
+//   =  <>  ==  !=  <  <=  >  >=             (left)
+//   &&                                      (right)
+//   ||                                      (right)
+//   if   let … in   fun … ->                reach as far right as they can
+// `not` is a function, as in OCaml: `not a && b` is `(not a) && b`. An if, let or fun can also be
+// the last operand of an operator: `1 + if c then 2 else 3`.
+
+const BINARY_NAMES = { '**': 'pow', '::': 'cons', '@': 'append' };
+const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', 'mod', '**', '^', '@', '=', '<>', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
 
 export const parse = (source) => {
     const tokens = tokenize(source);
@@ -232,15 +326,18 @@ export const parse = (source) => {
     let depth = 0;
     const peek = (offset = 0) => tokens[Math.min(pos + offset, tokens.length - 1)];
     const next = () => tokens[pos++];
+    const found = (token) => (token.type === 'reserved' ? token.value : token.type);
     const expect = (type) => {
         const token = peek();
-        if (token.type !== type) fail('syntax', token, { detail: 'expected', expected: type, found: token.type });
+        if (token.type !== type) fail('syntax', token, { detail: 'expected', expected: type, found: found(token) });
         return next();
     };
     const guard = (token) => {
         depth += 1;
         if (depth > DEPTH_LIMIT) fail('stepLimit', token);
     };
+
+    const STARTS_OWN = new Set(['fun', 'let', 'if']);
 
     const parseExpression = () => {
         const token = peek();
@@ -253,56 +350,70 @@ export const parse = (source) => {
         depth -= 1;
         return node;
     };
+    // An operator's last operand may be an if, let or fun, which then reaches as far right as it can.
+    const operand = (parseSide) => (STARTS_OWN.has(peek().type) ? parseExpression() : parseSide());
 
-    // Parameters: names, or `()` for none. Stops at the token that ends them (= or ->).
+    // Parameters: names, _ (binds nothing) and () (takes unit). Stops at = or ->.
     const parseParams = (end) => {
         const params = [];
-        let unit = false;
+        const seen = new Set();
         while (peek().type !== end) {
-            if (peek().type === 'name' && !unit) params.push(next().value);
-            else if (peek().type === '(' && peek(1).type === ')' && !params.length && !unit) {
+            const token = peek();
+            if (token.type === 'name') {
+                if (seen.has(token.value)) fail('syntax', token, { detail: 'boundTwice', name: token.value });
+                seen.add(token.value);
+                params.push(next().value);
+            } else if (token.type === '_') {
+                next();
+                params.push('_');
+            } else if (token.type === '(' && peek(1).type === ')') {
                 next();
                 next();
-                unit = true;
-            } else fail('syntax', peek(), { detail: 'expected', expected: end, found: peek().type });
+                params.push('()');
+            } else fail('syntax', token, { detail: 'expected', expected: end, found: found(token) });
         }
-        return params.length || unit ? params : null;
+        return params;
     };
 
     // fun x y -> body
     const parseFun = () => {
         const start = next().start;
         const params = parseParams('->');
-        if (!params) fail('syntax', peek(), { detail: 'expected', expected: 'name', found: peek().type });
+        if (!params.length) fail('syntax', peek(), { detail: 'expected', expected: 'name', found: found(peek()) });
         expect('->');
         const body = parseExpression();
         return { type: 'lambda', params, body, start, end: body.end };
     };
 
     // let x = 1 and f x = x + 1 in …, where `let f x = body` is short for `let f = fun x -> body`.
-    // As in OCaml, `let` is not recursive; `let rec` makes the names visible inside their own
-    // values, so functions can call themselves and each other. Every value of a let rec must be
-    // a function.
+    // As in OCaml, `let` is not recursive and its names are set together; `let rec` makes the
+    // names visible inside their own values. Every value of a let rec must be a function.
     const parseLet = () => {
         const start = next().start;
         const rec = peek().type === 'rec';
         if (rec) next();
         const bindings = [];
+        const seen = new Set();
         do {
             if (bindings.length) next();
-            const name = expect('name');
+            const nameToken = peek().type === '_' && !rec ? next() : expect('name');
+            if (nameToken.type === 'name') {
+                if (seen.has(nameToken.value)) fail('syntax', nameToken, { detail: 'boundTwice', name: nameToken.value });
+                seen.add(nameToken.value);
+            }
             const params = parseParams('=');
             const eq = expect('=');
             let value = parseExpression();
-            if (params) value = { type: 'lambda', params, body: value, start: eq.end, end: value.end };
+            if (params.length) value = { type: 'lambda', params, body: value, start: eq.end, end: value.end };
             if (rec && value.type !== 'lambda') fail('syntax', value, { detail: 'recNeedsFunction' });
-            bindings.push({ name: name.value, value, start: name.start, end: name.end });
+            bindings.push({ name: nameToken.value, value, start: nameToken.start, end: nameToken.end });
         } while (peek().type === 'and');
         expect('in');
         const body = parseExpression();
         return { type: 'let', rec, bindings, body, start, end: body.end };
     };
 
+    // if c then a else b. There is no unit to give back, so the else part is always needed.
     const parseIfThen = () => {
         const start = next().start;
         const test = parseExpression();
@@ -313,57 +424,54 @@ export const parse = (source) => {
         return { type: 'if', test, then, otherwise, start, end: otherwise.end };
     };
 
-    const binary = (parseSide, ops) => () => {
+    const binaryNode = (op, left, right) => ({
+        type: 'binary',
+        op: BINARY_NAMES[op.type] || op.type,
+        left,
+        right,
+        start: left.start,
+        end: right.end,
+        opStart: op.start,
+        opEnd: op.end,
+    });
+    const leftAssoc = (parseSide, ops) => () => {
         let left = parseSide();
         while (ops.includes(peek().type)) {
             const op = next();
-            const right = parseSide();
-            left = { type: 'binary', op: op.type, left, right, start: left.start, end: right.end, opStart: op.start, opEnd: op.end };
+            const right = operand(parseSide);
+            left = binaryNode(op, left, right);
         }
         return left;
     };
-
-    const parseNot = () => {
-        if (peek().type === 'not') {
+    const rightAssoc = (parseSide, ops) => {
+        const self = () => {
+            const left = parseSide();
+            if (!ops.includes(peek().type)) return left;
             const op = next();
             guard(op);
-            const operand = parseNot();
+            const right = operand(self);
             depth -= 1;
-            return { type: 'unary', op: 'not', operand, start: op.start, end: operand.end };
-        }
-        return parseComparison();
+            return binaryNode(op, left, right);
+        };
+        return self;
     };
-
-    const parseComparison = () => {
-        const left = parseAdditive();
-        if (['=', '<>', '<', '<=', '>', '>='].includes(peek().type)) {
-            const op = next();
-            const right = parseAdditive();
-            return { type: 'binary', op: op.type, left, right, start: left.start, end: right.end, opStart: op.start, opEnd: op.end };
-        }
-        return left;
-    };
-
-    const parseUnary = () => {
-        if (peek().type === '-') {
-            const op = next();
-            guard(op);
-            const operand = parseUnary();
-            depth -= 1;
-            return { type: 'unary', op: '-', operand, start: op.start, end: operand.end };
-        }
-        return parseApplication();
-    };
-
-    const parseMultiplicative = binary(parseUnary, ['*', '/', 'mod']);
-    const parseAdditive = binary(parseMultiplicative, ['+', '-', '^']);
-    const parseAnd = binary(parseNot, ['&&']);
-    const parseOr = binary(parseAnd, ['||']);
 
     // What can start an argument in `f x y`: a value, a name, a reference or a bracket.
     const ARGUMENT_START = new Set(['number', 'string', 'name', 'ref', 'true', 'false', '(', '[']);
 
-    // f x y: a function given values one after another. `f ()` gives it none.
+    const parsePostfix = () => {
+        let node = parsePrimary();
+        // xs.(i) is the item of a list at i, s.[i] the character of a text at i (counting from 0).
+        while (peek().type === '.(' || peek().type === '.[') {
+            const open = next();
+            const position = parseExpression();
+            const close = expect(open.type === '.(' ? ')' : ']');
+            node = { type: 'index', of: open.type === '.(' ? 'list' : 'text', target: node, position, start: node.start, end: close.end };
+        }
+        return node;
+    };
+
+    // f x y: a function given values one after another; f () gives it unit.
     const parseApplication = () => {
         const head = parsePostfix();
         const args = [];
@@ -373,52 +481,33 @@ export const parse = (source) => {
             args.push(arg);
             end = arg.end;
         }
-        if (!args.length) {
-            if (head.type === 'unit') fail('syntax', head, { detail: 'unexpected', found: '()' });
-            return head;
-        }
-        // () is the only value given: a call with none. Anywhere else it has no meaning.
-        const units = args.filter((arg) => arg.type === 'unit');
-        if (head.type === 'unit') fail('syntax', head, { detail: 'unexpected', found: '()' });
-        if (units.length && args.length > 1) fail('syntax', units[0], { detail: 'unexpected', found: '()' });
-        return { type: 'call', callee: head, args: units.length ? [] : args, start: head.start, end };
+        return args.length ? { type: 'call', callee: head, args, start: head.start, end } : head;
     };
 
-    const parsePostfix = () => {
-        let node = parsePrimary();
-        // Positions and slices bind tightest, left to right (xs[0][1]), and only with no space
-        // before the bracket: after a space it starts a list given as an argument (f [1; 2]).
-        const touching = () => peek().start === tokens[pos - 1].end;
-        while (peek().type === '[' && touching()) {
-            next();
-            // xs[i] is a position; xs[from:to] and xs[from:to:step] are slices, any part left out.
-            const part = () => (peek().type === ':' || peek().type === ']' ? null : parseExpression());
-            const position = part();
-            if (peek().type === ':') {
-                next();
-                const until = part();
-                let step = null;
-                if (peek().type === ':') {
-                    next();
-                    step = part();
-                }
-                const close = expect(']');
-                node = { type: 'slice', target: node, from: position, until, step, start: node.start, end: close.end };
-            } else {
-                if (!position) fail('syntax', peek(), { detail: 'unexpected', found: peek().type });
-                const close = expect(']');
-                node = { type: 'index', target: node, position, start: node.start, end: close.end };
-            }
+    const parseUnary = () => {
+        if (peek().type === '-') {
+            const op = next();
+            guard(op);
+            const operandNode = operand(parseUnary);
+            depth -= 1;
+            return { type: 'unary', op: '-', operand: operandNode, start: op.start, end: operandNode.end };
         }
-        return node;
+        return parseApplication();
     };
+
+    const parsePower = rightAssoc(parseUnary, ['**']);
+    const parseMultiplicative = leftAssoc(parsePower, ['*', '/', 'mod']);
+    const parseAdditive = leftAssoc(parseMultiplicative, ['+', '-']);
+    const parseCons = rightAssoc(parseAdditive, ['::']);
+    const parseConcat = rightAssoc(parseCons, ['@', '^']);
+    const parseComparison = leftAssoc(parseConcat, ['=', '<>', '==', '!=', '<', '<=', '>', '>=']);
+    const parseAnd = rightAssoc(parseComparison, ['&&']);
+    const parseOr = rightAssoc(parseAnd, ['||']);
 
     const parsePrimary = () => {
         const token = peek();
         switch (token.type) {
             case 'number':
-                next();
-                return { type: 'literal', value: token.value, start: token.start, end: token.end };
             case 'string':
                 next();
                 return { type: 'literal', value: token.value, start: token.start, end: token.end };
@@ -433,23 +522,25 @@ export const parse = (source) => {
                 next();
                 expect('.');
                 const output = peek();
-                if (output.type !== 'name' && output.type !== 'string' && !KEYWORDS.has(output.type)) {
-                    fail('syntax', output, { detail: 'expected', expected: 'output', found: output.type });
+                if (output.type !== 'name' && output.type !== 'string' && !KEYWORDS.has(output.type) && output.type !== 'reserved') {
+                    fail('syntax', output, { detail: 'expected', expected: 'output', found: found(output) });
                 }
                 next();
-                return {
-                    type: 'ref',
-                    source: token.value,
-                    output: String(output.value),
-                    start: token.start,
-                    end: output.end,
-                    sourceEnd: token.end,
-                };
+                return { type: 'ref', source: token.value, output: String(output.value), start: token.start, end: output.end, sourceEnd: token.end };
             }
             case '(': {
                 next();
-                // () gives a function no values: `k ()`.
+                // () is unit, the one value of type unit: `k ()`.
                 if (peek().type === ')') return { type: 'unit', start: token.start, end: next().end };
+                // (+), (^), (=), …: an operator as a function of two values, as in OCaml. Write
+                // ( * ) with spaces, since (* starts a comment.
+                if (OPERATOR_FUNCTIONS.has(peek().type) && peek(1).type === ')') {
+                    const op = next();
+                    const close = next();
+                    const at = { start: token.start, end: close.end };
+                    const side = (name) => ({ type: 'name', name, ...at });
+                    return { type: 'lambda', params: ['%a', '%b'], body: binaryNode(op, side('%a'), side('%b')), name: `(${op.value})`, ...at };
+                }
                 const inner = parseExpression();
                 const close = expect(')');
                 return { ...inner, start: token.start, end: close.end, grouped: true };
@@ -461,23 +552,21 @@ export const parse = (source) => {
                     items.push(parseExpression());
                     // [1; 2; 3], as in OCaml (a last ; is allowed).
                     if (peek().type === ';') next();
-                    else if (peek().type !== ']') fail('syntax', peek(), { detail: 'expected', expected: ']', found: peek().type });
+                    else if (peek().type !== ']') fail('syntax', peek(), { detail: 'expected', expected: ']', found: found(peek()) });
                 }
                 const close = expect(']');
                 return { type: 'list', items, start: token.start, end: close.end };
             }
             default:
-                return fail('syntax', token, { detail: token.type === 'eof' ? 'unexpectedEnd' : 'unexpected', found: token.type });
+                return fail('syntax', token, { detail: token.type === 'eof' ? 'unexpectedEnd' : 'unexpected', found: found(token) });
         }
     };
 
     const root = parseExpression();
-    if (peek().type !== 'eof') fail('syntax', peek(), { detail: 'unexpected', found: peek().type });
+    if (peek().type !== 'eof') fail('syntax', peek(), { detail: 'unexpected', found: found(peek()) });
     return root;
 };
 
-// The built-ins that take a function, and which argument it is.
-export const FUNCTION_ARGUMENTS = { map: 1, filter: 1, reduce: 1, fold: 1, any: 1, all: 1 };
 
 /* ---------- built-ins ---------- */
 // The whole standard library. Each entry documents itself; doc/expressions.md lists the same
@@ -583,7 +672,7 @@ export const BUILTINS = {
         run: ([list], { node }) => want(list, 'list', node).length,
     },
     numbers: {
-        types: ['\'a list -> number list where \'a : number | text'],
+        types: ['\'a list -> number list where \'a : number | string'],
         description: 'Reads a list as numbers, in order: a number stays as it is, and text that reads as one becomes it ("1,200", "$40", "75%" and "3.5 h" all count). Anything else is left out. Use it on a table column, whose items are text.',
         example: 'numbers ["4"; "n/a"; "$2.5"]',
         result: '[4; 2.5]',
@@ -604,6 +693,14 @@ export const BUILTINS = {
             return Math.round(want(value, 'number', node) * factor) / factor;
         },
     },
+    not: {
+        types: ['bool -> bool'],
+        description: 'The other boolean: not true is false. A function, as in OCaml, so not (a > b) needs its brackets.',
+        example: 'not (2 > 3)',
+        result: 'true',
+        arity: [1, 1],
+        run: ([value], { node }) => !want(value, 'boolean', node),
+    },
     abs: {
         types: ['number -> number'],
         description: 'The number without its sign.',
@@ -613,35 +710,35 @@ export const BUILTINS = {
         run: ([value], { node }) => Math.abs(want(value, 'number', node)),
     },
     map: {
-        types: ['\'a list -> (\'a -> \'b) -> \'b list'],
-        description: 'Applies the function to every item and returns the new list.',
-        example: 'map [1; 2; 3] (fun x -> x * 10)',
+        types: ['(\'a -> \'b) -> \'a list -> \'b list'],
+        description: 'Applies the function to every item and returns the new list, as OCaml\'s List.map.',
+        example: 'map (fun x -> x * 10) [1; 2; 3]',
         result: '[10; 20; 30]',
         arity: [2, 2],
-        run: ([list, fn], { node, call }) => want(list, 'list', node).map((item) => call(want(fn, 'function', node), [item])),
+        run: ([fn, list], { node, call }) => want(list, 'list', node).map((item) => call(want(fn, 'function', node), [item])),
     },
     filter: {
-        types: ['\'a list -> (\'a -> boolean) -> \'a list'],
-        description: 'Keeps the items for which the function returns true.',
-        example: 'filter [5; 12; 8; 20] (fun x -> x > 7)',
+        types: ['(\'a -> bool) -> \'a list -> \'a list'],
+        description: 'Keeps the items for which the function returns true, as OCaml\'s List.filter.',
+        example: 'filter (fun x -> x > 7) [5; 12; 8; 20]',
         result: '[12; 8; 20]',
         arity: [2, 2],
-        run: ([list, fn], { node, call }) =>
+        run: ([fn, list], { node, call }) =>
             want(list, 'list', node).filter((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
-    reduce: {
-        types: ['\'a list -> (\'b -> \'a -> \'b) -> \'b -> \'b'],
-        description: 'Folds the list into one value, starting from start. Also called fold.',
-        example: 'reduce [1; 2; 3; 4] (fun total x -> total * x) 1',
+    fold_left: {
+        types: ['(\'b -> \'a -> \'b) -> \'b -> \'a list -> \'b'],
+        description: 'Folds the list into one value from the left, starting from start, as OCaml\'s List.fold_left: fold_left f a [x; y] is f (f a x) y.',
+        example: 'fold_left (fun total x -> total * x) 1 [1; 2; 3; 4]',
         result: '24',
         arity: [3, 3],
-        run: ([list, fn, initial], { node, call }) => {
+        run: ([fn, initial, list], { node, call }) => {
             const f = want(fn, 'function', node);
             return want(list, 'list', node).reduce((total, item) => call(f, [total, item]), initial);
         },
     },
     concat: {
-        types: ['\'a -> \'b* -> text'],
+        types: ['\'a -> \'b* -> string'],
         description: 'Joins values into one piece of text. Numbers and lists are written out.',
         example: 'concat "Week " 3',
         result: '"Week 3"',
@@ -650,7 +747,7 @@ export const BUILTINS = {
             args.map((value) => toText(value, node)).join(''),
     },
     length: {
-        types: ['\'a -> number where \'a : text | list'],
+        types: ['\'a -> number where \'a : string | list'],
         description: 'How many characters a text has, or how many items a list has.',
         example: 'length "hello"',
         result: '5',
@@ -727,7 +824,7 @@ export const BUILTINS = {
         },
     },
     sort: {
-        types: ['\'a list -> \'a list where \'a : number | text | date'],
+        types: ['\'a list -> \'a list where \'a : number | string | date'],
         description: 'The list in order, smallest, A or earliest first. All items must be numbers, all text or all dates.',
         example: 'sort [3; 1; 2]',
         result: '[1; 2; 3]',
@@ -787,38 +884,38 @@ export const BUILTINS = {
             return to < from ? [] : Array.from({ length: to - from + 1 }, (_, i) => from + i);
         },
     },
-    any: {
-        types: ['\'a list -> (\'a -> boolean) -> boolean'],
-        description: 'True when the function returns true for at least one item.',
-        example: 'any [3; 9; 4] (fun x -> x > 8)',
+    exists: {
+        types: ['(\'a -> bool) -> \'a list -> bool'],
+        description: 'True when the function returns true for at least one item, as OCaml\'s List.exists.',
+        example: 'exists (fun x -> x > 8) [3; 9; 4]',
         result: 'true',
         arity: [2, 2],
-        run: ([list, fn], { node, call }) =>
+        run: ([fn, list], { node, call }) =>
             want(list, 'list', node).some((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
-    all: {
-        types: ['\'a list -> (\'a -> boolean) -> boolean'],
-        description: 'True when the function returns true for every item (and for an empty list).',
-        example: 'all [3; 9; 4] (fun x -> x > 2)',
+    for_all: {
+        types: ['(\'a -> bool) -> \'a list -> bool'],
+        description: 'True when the function returns true for every item (and for an empty list), as OCaml\'s List.for_all.',
+        example: 'for_all (fun x -> x > 2) [3; 9; 4]',
         result: 'true',
         arity: [2, 2],
-        run: ([list, fn], { node, call }) =>
+        run: ([fn, list], { node, call }) =>
             want(list, 'list', node).every((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
     contains: {
-        types: ['\'a -> \'a elem -> boolean where \'a : text | list'],
-        description: 'Whether the list has the value, or the text has the other text in it. Text ignores case.',
+        types: ['\'a -> \'a elem -> bool where \'a : string | list'],
+        description: 'Whether the list has the value (compared with =), or the text has the other text in it.',
         example: 'contains [1; 2; 3] 2',
         result: 'true',
         arity: [2, 2],
         run: ([where, value], { node }) => {
-            if (Array.isArray(where)) return where.some((item) => deepEqual(item, value));
-            if (typeof where === 'string') return where.toLowerCase().includes(want(value, 'text', node).toLowerCase());
+            if (Array.isArray(where)) return where.some((item) => compareValues(item, value, node) === 0);
+            if (typeof where === 'string') return where.includes(want(value, 'text', node));
             return fail('typeMismatch', node, { expected: 'list', found: typeOf(where) });
         },
     },
     join: {
-        types: ['\'a list -> text', '\'a list -> text -> text'],
+        types: ['\'a list -> string', '\'a list -> string -> string'],
         description: 'Writes the items out as one text, with ", " or the separator between them.',
         example: 'join [1; 2; 3] " + "',
         result: '"1 + 2 + 3"',
@@ -826,7 +923,7 @@ export const BUILTINS = {
         run: ([list, separator = ', '], { node }) => want(list, 'list', node).map((item) => toText(item, node)).join(want(separator, 'text', node)),
     },
     upper: {
-        types: ['text -> text'],
+        types: ['string -> string'],
         description: 'The text in capitals.',
         example: 'upper "done"',
         result: '"DONE"',
@@ -834,7 +931,7 @@ export const BUILTINS = {
         run: ([value], { node }) => want(value, 'text', node).toUpperCase(),
     },
     lower: {
-        types: ['text -> text'],
+        types: ['string -> string'],
         description: 'The text in small letters.',
         example: 'lower "Green"',
         result: '"green"',
@@ -842,7 +939,7 @@ export const BUILTINS = {
         run: ([value], { node }) => want(value, 'text', node).toLowerCase(),
     },
     text: {
-        types: ['\'a -> text'],
+        types: ['\'a -> string'],
         description: 'The value written out as text, the way concat writes it.',
         example: 'text 3.5',
         result: '"3.5"',
@@ -850,7 +947,7 @@ export const BUILTINS = {
         run: ([value], { node }) => toText(value, node),
     },
     number: {
-        types: ['\'a -> number where \'a : number | text'],
+        types: ['\'a -> number where \'a : number | string'],
         description: 'Reads a number from text; a number is returned as it is. Text that is not a number is an invalid value.',
         example: 'number "42"',
         result: '42',
@@ -864,7 +961,7 @@ export const BUILTINS = {
         },
     },
     trim: {
-        types: ['text -> text'],
+        types: ['string -> string'],
         description: 'The text without spaces at either end.',
         example: 'trim "  done  "',
         result: '"done"',
@@ -872,7 +969,7 @@ export const BUILTINS = {
         run: ([value], { node }) => want(value, 'text', node).trim(),
     },
     capitalize: {
-        types: ['text -> text'],
+        types: ['string -> string'],
         description: 'The text with its first letter in capitals.',
         example: 'capitalize "in progress"',
         result: '"In progress"',
@@ -883,7 +980,7 @@ export const BUILTINS = {
         },
     },
     split: {
-        types: ['text -> text list', 'text -> text -> text list'],
+        types: ['string -> string list', 'string -> string -> string list'],
         description: 'Cuts the text into a list of texts: at the separator, or into words if there is none.',
         example: 'split "a, b, c" ", "',
         result: '["a"; "b"; "c"]',
@@ -896,7 +993,7 @@ export const BUILTINS = {
         },
     },
     replace: {
-        types: ['text -> text -> text -> text'],
+        types: ['string -> string -> string -> string'],
         description: 'Replaces every copy of find in the text with the other text. Case matters.',
         example: 'replace "a-b-c" "-" " "',
         result: '"a b c"',
@@ -909,7 +1006,7 @@ export const BUILTINS = {
         },
     },
     slice: {
-        types: ['\'a -> number -> \'a where \'a : text | list', '\'a -> number -> number -> \'a where \'a : text | list'],
+        types: ['\'a -> number -> \'a where \'a : string | list', '\'a -> number -> number -> \'a where \'a : string | list'],
         description: 'The part from position start up to (not including) end. Positions count from 0; negative ones count from the end.',
         example: 'slice "Chapter 4" 0 7',
         result: '"Chapter"',
@@ -921,7 +1018,7 @@ export const BUILTINS = {
         },
     },
     starts_with: {
-        types: ['text -> text -> boolean'],
+        types: ['string -> string -> bool'],
         description: 'Whether the text begins with the other text. Case does not matter.',
         example: 'starts_with "Chapter 4" "chap"',
         result: 'true',
@@ -929,7 +1026,7 @@ export const BUILTINS = {
         run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().startsWith(want(part, 'text', node).toLowerCase()),
     },
     ends_with: {
-        types: ['text -> text -> boolean'],
+        types: ['string -> string -> bool'],
         description: 'Whether the text ends with the other text. Case does not matter.',
         example: 'ends_with "report.pdf" ".PDF"',
         result: 'true',
@@ -937,7 +1034,7 @@ export const BUILTINS = {
         run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().endsWith(want(part, 'text', node).toLowerCase()),
     },
     find: {
-        types: ['text -> text -> number'],
+        types: ['string -> string -> number'],
         description: 'Where the part first appears in the text, counting from 0, or -1 if it does not. Case does not matter.',
         example: 'find "In progress" "prog"',
         result: '3',
@@ -945,7 +1042,7 @@ export const BUILTINS = {
         run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().indexOf(want(part, 'text', node).toLowerCase()),
     },
     repeat: {
-        types: ['text -> number -> text'],
+        types: ['string -> number -> string'],
         description: 'The text that many times over (at most 1,000 characters in all).',
         example: 'repeat "★" 3',
         result: '"★★★"',
@@ -1032,7 +1129,7 @@ export const BUILTINS = {
         },
     },
     date: {
-        types: ['\'a -> date where \'a : text | date', 'number -> number -> number -> date'],
+        types: ['\'a -> date where \'a : string | date', 'number -> number -> number -> date'],
         description: 'A date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn\'t exist is an invalid value.',
         example: 'date 2026 12 25',
         result: 'date "2026-12-25"',
@@ -1108,9 +1205,9 @@ export const BUILTINS = {
         run: ([from, to], { node }) => dayNumber(want(to, 'date', node)) - dayNumber(want(from, 'date', node)),
     },
 };
-// fold is another name for reduce.
-export const BUILTIN_ALIASES = { fold: 'reduce' };
-// Each built-in's signature, one line per typed form: "slice : 'a -> number -> 'a where 'a : text | list".
+// Other names for built-ins (none at present).
+export const BUILTIN_ALIASES = {};
+// Each built-in's signature, one line per typed form: "slice : 'a -> number -> 'a where 'a : string | list".
 Object.entries(BUILTINS).forEach(([name, spec]) => {
     spec.signature = spec.types.map((form) => `${name} : ${form}`).join('\n');
 });
@@ -1122,21 +1219,47 @@ const ARITH = {
     '-': (a, b) => a - b,
     '*': (a, b) => a * b,
     '/': (a, b) => a / b,
-    // The remainder takes the divisor's sign, so -1 mod 7 is 6.
-    mod: (a, b) => ((a % b) + b) % b,
+    // As in OCaml, the remainder takes the sign of the number divided: -1 mod 7 is -1.
+    mod: (a, b) => a % b,
+    pow: (a, b) => a ** b,
 };
 const COMPARE = {
-    '<': (a, b) => a < b,
-    '<=': (a, b) => a <= b,
-    '>': (a, b) => a > b,
-    '>=': (a, b) => a >= b,
+    '=': (c) => c === 0,
+    '<>': (c) => c !== 0,
+    '<': (c) => c < 0,
+    '<=': (c) => c <= 0,
+    '>': (c) => c > 0,
+    '>=': (c) => c >= 0,
 };
 
-const deepEqual = (a, b) => {
-    if (isDate(a) && isDate(b)) return a.ms === b.ms;
-    if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, i) => deepEqual(item, b[i]));
-    if (typeof a === 'string' && typeof b === 'string') return a.trim().toLowerCase() === b.trim().toLowerCase();
-    return a === b;
+// OCaml's structural comparison: -1, 0 or 1. Both sides have the same type (the checker sees to
+// that). Numbers and dates by size, text by its characters, false before true, lists item by item
+// and then by length. Functions can't be compared, as in OCaml.
+const compareValues = (a, b, node) => {
+    if (isFn(a) || isFn(b)) fail('typeMismatch', node, { expected: 'number', found: 'function' });
+    if (isDate(a) && isDate(b)) return Math.sign(a.ms - b.ms);
+    if (Array.isArray(a) && Array.isArray(b)) {
+        for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+            const c = compareValues(a[i], b[i], node);
+            if (c) return c;
+        }
+        return Math.sign(a.length - b.length);
+    }
+    if (a === b) return 0;
+    return a < b ? -1 : 1;
+};
+
+// == and != : like = and <>, but functions can be compared too. A built-in is the same as itself
+// given the same values so far; any other function is the same only as itself. (OCaml's == asks
+// whether two values are one value in memory; values here have no place in memory, so data is
+// compared by what it holds.)
+const sameValue = (a, b) => {
+    if (isFn(a) || isFn(b)) {
+        if (isFn(a) && isFn(b) && a.builtin && a.builtin === b.builtin) return sameValue(a.bound || [], b.bound || []);
+        return a === b;
+    }
+    if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, i) => sameValue(item, b[i]));
+    return compareValues(a, b, null) === 0;
 };
 
 /**
@@ -1158,7 +1281,8 @@ export const evaluate = (
     const callFn = (fn, given, node) => {
         if (fn.builtin) {
             const spec = BUILTINS[fn.builtin];
-            const args = [...(fn.bound || []), ...given];
+            // A built-in of type unit -> t (today) is given ().
+            const args = spec.arity[1] === 0 && given.length === 1 && isUnit(given[0]) ? [] : [...(fn.bound || []), ...given];
             // Too few values: wait for the rest, as a user's function does (map(xs) is a function).
             if (given.length && args.length < spec.arity[0]) return { ...fn, bound: args };
             if (args.length < spec.arity[0] || args.length > spec.arity[1]) {
@@ -1173,7 +1297,8 @@ export const evaluate = (
         // As in OCaml, a function given fewer values than it takes waits for the rest, and one
         // given more passes the extra ones on to what it returns: add(1, 2) is add(1)(2).
         const scope = new Map(fn.scope);
-        fn.params.slice(0, args.length).forEach((param, i) => scope.set(param, args[i]));
+        // _ and () bind nothing.
+        fn.params.slice(0, args.length).forEach((param, i) => param !== '_' && param !== '()' && scope.set(param, args[i]));
         if (args.length < fn.params.length) {
             return { ...fn, params: fn.params.slice(args.length), scope };
         }
@@ -1198,6 +1323,8 @@ export const evaluate = (
         switch (node.type) {
             case 'literal':
                 return node.value;
+            case 'unit':
+                return UNIT;
             case 'list':
                 return node.items.map((item) => run(item, scope));
             case 'name': {
@@ -1215,7 +1342,7 @@ export const evaluate = (
                 return value;
             }
             case 'lambda':
-                return { kind: 'fn', params: node.params, body: node.body, scope: new Map(scope) };
+                return { kind: 'fn', params: node.params, body: node.body, scope: new Map(scope), ...(node.name ? { name: node.name } : {}) };
             case 'let': {
                 const inner = new Map(scope);
                 // A function named by let carries its name, for error messages.
@@ -1229,7 +1356,7 @@ export const evaluate = (
                 } else {
                     // As in OCaml, let … and … works out every value first, outside the new names.
                     const values = node.bindings.map((binding) => named(run(binding.value, scope), binding.name));
-                    node.bindings.forEach((binding, i) => inner.set(binding.name, values[i]));
+                    node.bindings.forEach((binding, i) => binding.name !== '_' && inner.set(binding.name, values[i]));
                 }
                 return run(node.body, inner);
             }
@@ -1243,41 +1370,16 @@ export const evaluate = (
                 return callFn(callee, node.args.map((arg) => run(arg, scope)), node);
             }
             case 'index': {
-                // list[0] is the first item, text[0] the first character; negative positions count
-                // from the end, as in slice. A position past either end has no value.
+                // xs.(i) and s.[i]: the item or character at i, counting from 0, as in OCaml. A
+                // position outside the list or text has no value, and it must be a whole number.
                 const target = run(node.target, scope);
-                if (typeof target !== 'string' && !Array.isArray(target)) fail('typeMismatch', node.target, { expected: 'list', found: typeOf(target) });
-                const at = Math.trunc(want(run(node.position, scope), 'number', node.position));
-                const index = at < 0 ? target.length + at : at;
-                if (index < 0 || index >= target.length) fail('noValue', node);
-                return target[index];
+                const at = want(run(node.position, scope), 'number', node.position);
+                if (!Number.isInteger(at)) fail('invalidValue', node.position, { value: at });
+                if (at < 0 || at >= target.length) fail('noValue', node);
+                return target[at];
             }
-            case 'slice': {
-                // As in Python: from up to (not including) until, every step-th item. Negative
-                // positions count from the end; a negative step walks backwards. Out of range is fine.
-                const target = run(node.target, scope);
-                if (typeof target !== 'string' && !Array.isArray(target)) fail('typeMismatch', node.target, { expected: 'list', found: typeOf(target) });
-                const n = target.length;
-                const num = (part) => (part ? Math.trunc(want(run(part, scope), 'number', part)) : null);
-                const step = num(node.step) ?? 1;
-                if (step === 0) fail('invalidValue', node.step, { value: 0 });
-                const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-                const place = (value, fallback, low, high) => (value === null ? fallback : clamp(value < 0 ? value + n : value, low, high));
-                const items = [];
-                if (step > 0) {
-                    const until = place(num(node.until), n, 0, n);
-                    for (let i = place(num(node.from), 0, 0, n); i < until; i += step) items.push(target[i]);
-                } else {
-                    const until = place(num(node.until), -1, -1, n - 1);
-                    for (let i = place(num(node.from), n - 1, -1, n - 1); i > until; i += step) items.push(target[i]);
-                }
-                return typeof target === 'string' ? items.join('') : items;
-            }
-            case 'unary': {
-                const value = run(node.operand, scope);
-                if (node.op === 'not') return !want(value, 'boolean', node.operand);
-                return -want(value, 'number', node.operand);
-            }
+            case 'unary':
+                return -want(run(node.operand, scope), 'number', node.operand);
             case 'binary': {
                 if (node.op === '&&' || node.op === '||') {
                     const left = want(run(node.left, scope), 'boolean', node.left);
@@ -1286,17 +1388,14 @@ export const evaluate = (
                 }
                 const left = run(node.left, scope);
                 const right = run(node.right, scope);
-                // a ^ b joins two texts.
                 if (node.op === '^') return want(left, 'text', node.left) + want(right, 'text', node.right);
-                if (node.op === '=' || node.op === '<>') {
-                    if (holdsFunction(left) || holdsFunction(right)) fail('typeMismatch', node, { expected: 'number', found: 'function' });
-                    return node.op === '=' ? deepEqual(left, right) : !deepEqual(left, right);
-                }
-                // Dates compare with < <= > >= like numbers (earlier is smaller); they don't do arithmetic.
-                if (COMPARE[node.op] && isDate(left) && isDate(right)) return COMPARE[node.op](left.ms, right.ms);
+                if (node.op === 'cons') return [left, ...want(right, 'list', node.right)];
+                if (node.op === 'append') return [...want(left, 'list', node.left), ...want(right, 'list', node.right)];
+                if (node.op === '==') return sameValue(left, right);
+                if (node.op === '!=') return !sameValue(left, right);
+                if (COMPARE[node.op]) return COMPARE[node.op](compareValues(left, right, node));
                 const a = want(left, 'number', node.left);
                 const b = want(right, 'number', node.right);
-                if (COMPARE[node.op]) return COMPARE[node.op](a, b);
                 if ((node.op === '/' || node.op === 'mod') && b === 0) fail('divideByZero', node);
                 return ARITH[node.op](a, b);
             }
@@ -1342,6 +1441,7 @@ export const formatValue = (value) => {
     if (Array.isArray(value)) return `[${value.map(formatValue).join('; ')}]`;
     if (isDate(value)) return `date ${JSON.stringify(dateText(value))}`;
     if (isFn(value)) return value.builtin || value.name || 'function';
+    if (isUnit(value)) return '()';
     if (typeof value === 'string') return JSON.stringify(value);
     if (typeof value === 'number') return String(Math.round(value * 1e9) / 1e9);
     return String(value);
@@ -1368,7 +1468,7 @@ export const highlightTokens = (source) => {
     const runs = [];
     let tokens;
     try {
-        tokens = tokenize(text);
+        tokens = tokenize(text, { comments: true });
     } catch (err) {
         tokens = null;
     }
@@ -1378,7 +1478,8 @@ export const highlightTokens = (source) => {
         if (token.type === 'eof') return;
         if (token.start > at) runs.push({ kind: 'plain', text: text.slice(at, token.start) });
         let kind = 'op';
-        if (token.type === 'number') kind = 'number';
+        if (token.type === 'comment') kind = 'plain';
+        else if (token.type === 'number') kind = 'number';
         else if (token.type === 'string') kind = 'text';
         else if (token.type === 'ref') kind = 'ref';
         else if (token.type === 'true' || token.type === 'false') kind = 'number';

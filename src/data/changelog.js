@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas now follow OCaml everywhere it makes sense. Precedence and grouping are OCaml\'s; not is a function (not (a > b)); new operators **, :: and @, and operators as functions such as (+); comments (* … *); OCaml number forms (1_000, 1e3, 0x1F) and escapes; () is a value; positions are xs.(i) and s.[i] (slices use slice); = and < compare any two values of one type, and text exactly; mod keeps the sign of the number divided; map, filter, fold_left, exists and for_all take the function first; types are written string and bool. == and != compare functions too. The few differences that remain are listed with their reasons in the language guide.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು ಈಗ ಸರಿಯೆನಿಸುವ ಎಲ್ಲೆಡೆ OCaml ಅನ್ನು ಅನುಸರಿಸುತ್ತವೆ. ಮೊದಲು ಯಾವುದು ಎಂಬ ಕ್ರಮ OCaml ನದು; not ಒಂದು ಕಾರ್ಯ (not (a > b)); ಹೊಸ **, :: ಮತ್ತು @, ಮತ್ತು (+) ನಂತೆ ಕಾರ್ಯಗಳಾಗಿ ಬಳಸಬಹುದಾದ ಗುರುತುಗಳು; (* … *) ಟಿಪ್ಪಣಿಗಳು; OCaml ನ ಸಂಕ್ಯೆಯ ರೂಪಗಳು (1_000, 1e3, 0x1F); () ಒಂದು ಬೆಲೆ; ಸ್ತಾನಗಳು xs.(i) ಮತ್ತು s.[i] (ಬಾಗಗಳಿಗೆ slice); = ಮತ್ತು < ಒಂದೇ ಬಗೆಯ ಯಾವ ಎರಡು ಬೆಲೆಗಳನ್ನೂ ಹೋಲಿಸುತ್ತವೆ, ಬರಹವನ್ನು ಇದ್ದಂತೆಯೇ; mod ಬಾಗಿಸಿದ ಸಂಕ್ಯೆಯ ಕೂಡು ಕಳೆ ಗುರುತನ್ನು ಉಳಿಸುತ್ತದೆ; map, filter, fold_left, exists ಮತ್ತು for_all ಮೊದಲು ಕಾರ್ಯವನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ; ಬಗೆಗಳನ್ನು string ಮತ್ತು bool ಎಂದು ಬರೆಯಲಾಗುತ್ತದೆ. == ಮತ್ತು != ಕಾರ್ಯಗಳನ್ನೂ ಹೋಲಿಸುತ್ತವೆ. ಉಳಿದ ಕೆಲವು ವ್ಯತ್ಯಾಸಗಳು ಅವುಗಳ ಕಾರಣಗಳೊಂದಿಗೆ ಸೂತ್ರದ ಕೈಪಿಡಿಯಲ್ಲಿವೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes tables: the table tools are tidier. Row and column actions have drawn icons instead of arrows and signs, with a bin for delete; alignment is one joined control and the header-column switch an icon beside it, both under Column; the number format sits under Numbers, and the two colour menus under Colour, labelled Cell and Row, each with a dot of its colour. The tools no longer run past the right edge of the Options row.',
         kn: 'ಟಿಪ್ಪಣಿ ಕೋಶ್ಟಕಗಳು: ಕೋಶ್ಟಕದ ಸಾದನಗಳು ಈಗ ಹೆಚ್ಚು ಅಚ್ಚುಕಟ್ಟು. ಅಡ್ಡಸಾಲು ಮತ್ತು ಲಂಬಸಾಲಿನ ಕೆಲಸಗಳಿಗೆ ಬಾಣ ಮತ್ತು ಗುರುತುಗಳ ಬದಲು ಚಿತ್ರಗಳಿವೆ, ಅಳಿಸಲು ಕಸದ ಬುಟ್ಟಿ; ಜೋಡಣೆ ಒಂದೇ ಜೋಡಿಸಿದ ಸಾದನ, ಅದರ ಪಕ್ಕ ತಲೆಬರಹದ ಲಂಬಸಾಲಿನ ಚಿತ್ರ, ಎರಡೂ ಲಂಬಸಾಲು ಎಂಬುದರ ಕೆಳಗೆ; ಸಂಕ್ಯೆಗಳ ರೂಪ ಸಂಕ್ಯೆಗಳು ಎಂಬುದರ ಕೆಳಗೆ, ಮತ್ತು ಎರಡು ಬಣ್ಣದ ಪಟ್ಟಿಗಳು ಬಣ್ಣ ಎಂಬುದರ ಕೆಳಗೆ, ಚೌಕ ಮತ್ತು ಅಡ್ಡಸಾಲು ಎಂಬ ಹೆಸರುಗಳೊಂದಿಗೆ, ಪ್ರತಿಯೊಂದಕ್ಕೂ ಅದರ ಬಣ್ಣದ ಚುಕ್ಕೆ. ಸಾದನಗಳು ಇನ್ನು ಆಯ್ಕೆಗಳ ಸಾಲಿನ ಬಲ ಅಂಚನ್ನು ದಾಟುವುದಿಲ್ಲ.',
     },

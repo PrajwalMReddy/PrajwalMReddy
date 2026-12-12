@@ -12,8 +12,9 @@ import { COLOR_INPUT, LINKABLE_INPUTS, WIDGET_OUTPUTS } from './noteLinks';
 // Which section each built-in sits in. scripts/test-expressions.mjs checks every built-in has one.
 export const BUILTIN_GROUPS = {
     numbers: ['sum', 'avg', 'min', 'max', 'count', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'pow', 'sqrt', 'median', 'random', 'random_int'],
-    lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'first', 'last', 'append', 'range', 'contains', 'length', 'pick', 'shuffle'],
+    lists: ['map', 'filter', 'fold_left', 'exists', 'for_all', 'sort', 'reverse', 'first', 'last', 'append', 'range', 'contains', 'length', 'pick', 'shuffle'],
     dates: ['today', 'date', 'year', 'month', 'day', 'weekday', 'add_days', 'add_months', 'days_between'],
+    logic: ['not'],
     text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'text', 'number'],
 };
 
@@ -21,18 +22,21 @@ const SYNTAX = [
     ['ref', '{Chapters}.done'],
     ['arithmetic', '{Pages}.value * 2 - 1'],
     ['compare', '{Exam}.days < 7'],
+    ['cons', '0 :: [1; 2] @ [3]'],
     ['logic', 'not ({A}.value > 1 && {B}.value > 1)'],
     ['ifThen', 'if {Chapters}.left = 0 then "Done" else "In progress"'],
     ['let', 'let left = {Chapters}.left in left * 2'],
     ['list', '[1; 2; 3]'],
     ['text', '"Week " ^ text 3'],
     ['date', 'days_between (today ()) {Exam}.date'],
-    ['lambda', 'let double x = x * 2 in map [1; 2; 3] double'],
-    ['apply', 'map [1; 2; 3] (fun x -> x * 10)'],
+    ['lambda', 'let double x = x * 2 in map double [1; 2; 3]'],
+    ['apply', 'map (fun x -> x * 10) [1; 2; 3]'],
+    ['operator', 'fold_left (+) 0 [1; 2; 3]'],
     ['types', 'fun x -> x + 1'],
     ['rec', 'let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5'],
-    ['index', '{Chapters}.left_items[0]'],
-    ['slice', '{Chapters}.left_items[0:3]'],
+    ['index', '{Chapters}.left_items.(0)'],
+    ['slice', 'slice {Chapters}.left_items 0 3'],
+    ['comment', '(* hours a day *) {Hours}.value / 7'],
 ];
 
 const Code = ({ children }) => (

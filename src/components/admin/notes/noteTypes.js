@@ -5,16 +5,16 @@
  * a branch that would never run.
  *
  * Types:
- *   number, text, boolean, date, unit         { k: 'con', name }
+ *   number, string, bool, date, unit          { k: 'con', name }
  *   t list                                    { k: 'list', of }
  *   a -> b                                    { k: 'fn', from, to }   (curried: a -> b -> c)
  *   'a                                        { k: 'var', id, ref, cls }
  *
- * Unlike OCaml, a few built-ins and operators take more than one type (length takes text or a
- * list; < takes numbers or dates). They are typed with a class on a type variable: 'a can only
- * become one of the types listed (text | list). Positions and contains also relate a sequence to
- * its items: the item of a text is text, the item of a 'a list is 'a. That is an `elem`
- * constraint, solved once the sequence's type is known.
+ * Unlike OCaml, a few built-ins take more than one type (length takes a string or a list). They
+ * are typed with a class on a type variable: 'a can only become one of the types listed
+ * (string | list). contains also relates a sequence to its items: the item of a string is a
+ * string, the item of a 'a list is 'a. That is an `elem` constraint, solved once the sequence's
+ * type is known.
  *
  * A widget output's type comes from typeOfRef; one whose type isn't known (a widget that is
  * missing, say) is a fresh type variable, and the evaluator's own checks report the rest.
@@ -34,8 +34,8 @@ const failAt = (code, node, extra = {}) => {
 
 const con = (name) => ({ k: 'con', name });
 const NUMBER = con('number');
-const TEXT = con('text');
-const BOOLEAN = con('boolean');
+const TEXT = con('string');
+const BOOLEAN = con('bool');
 const DATE = con('date');
 const UNIT = con('unit');
 const listOf = (of) => ({ k: 'list', of });
@@ -46,7 +46,7 @@ const prune = (t) => {
     return t;
 };
 
-// The head of a type, as a class lists it: number, text, boolean, date, unit, list or fn.
+// The head of a type, as a class lists it: number, string, bool, date, unit, list or fn.
 const headOf = (t) => (t.k === 'con' ? t.name : t.k);
 
 /**
@@ -157,7 +157,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             const still = [];
             for (const c of pending) {
                 const s = prune(c.s);
-                if (s.k === 'con' && s.name === 'text') {
+                if (s.k === 'con' && s.name === 'string') {
                     unifyInner(TEXT, c.e, TEXT, c.e, c.node);
                     changed = true;
                 } else if (s.k === 'list') {
@@ -320,6 +320,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 
     const refType = (node) => {
         const spec = typeOfRef(node.source, node.output);
+        // Widgets name their types number, text, boolean and date.
         const base = (name) => (name === 'number' ? NUMBER : name === 'text' ? TEXT : name === 'boolean' ? BOOLEAN : name === 'date' ? DATE : fresh());
         if (!spec || !spec.type) return fresh();
         if (spec.type === 'list') return listOf(spec.item ? base(spec.item) : fresh());
@@ -350,6 +351,8 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         switch (node.type) {
             case 'literal':
                 return typeof node.value === 'number' ? NUMBER : typeof node.value === 'string' ? TEXT : BOOLEAN;
+            case 'unit':
+                return UNIT;
             case 'ref':
                 return refType(node);
             case 'name': {
@@ -365,9 +368,11 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             }
             case 'lambda': {
                 const inner = new Map(env);
+                // () takes unit; _ takes anything and binds nothing.
                 const params = node.params.map((param) => {
+                    if (param === '()') return UNIT;
                     const t = fresh();
-                    inner.set(param, mono(t));
+                    if (param !== '_') inner.set(param, mono(t));
                     return t;
                 });
                 return curry(params, infer(node.body, inner));
@@ -386,7 +391,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 } else {
                     // let … and …: every value is typed outside the new names, as in OCaml.
                     const types = node.bindings.map((binding) => infer(binding.value, env));
-                    types.forEach((t, i) => inner.set(node.bindings[i].name, generalize(env, t)));
+                    types.forEach((t, i) => node.bindings[i].name !== '_' && inner.set(node.bindings[i].name, generalize(env, t)));
                 }
                 return infer(node.body, inner);
             }
@@ -401,54 +406,54 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 const name = callee.type === 'name' && !env.has(callee.name) ? builtinName(callee.name) : null;
                 if (name) return builtinCall(node, name, args, env);
                 let t = infer(callee, env);
-                if (!args.length) return apply(t, null, UNIT, node);
                 args.forEach((arg, i) => {
                     t = apply(t, arg, infer(arg, env), node, i > 0);
                 });
                 return t;
             }
             case 'index': {
-                const seq = fresh(new Set(['text', 'list']));
-                unify(seq, infer(node.target, env), node.target);
+                // xs.(i) takes a list, s.[i] a string; there is no char type, so a character is a string.
+                const item = node.of === 'list' ? fresh() : TEXT;
+                unify(node.of === 'list' ? listOf(item) : TEXT, infer(node.target, env), node.target);
                 unify(NUMBER, infer(node.position, env), node.position);
-                return elemOf(seq, node);
+                return item;
             }
-            case 'slice': {
-                // xs[from:to:step] is a part of the same list or text.
-                const seq = fresh(new Set(['text', 'list']));
-                unify(seq, infer(node.target, env), node.target);
-                [node.from, node.until, node.step].forEach((part) => part && unify(NUMBER, infer(part, env), part));
-                return seq;
-            }
-            case 'unary': {
-                const want = node.op === 'not' ? BOOLEAN : NUMBER;
-                unify(want, infer(node.operand, env), node.operand);
-                return want;
-            }
+            case 'unary':
+                unify(NUMBER, infer(node.operand, env), node.operand);
+                return NUMBER;
             case 'binary': {
+                const side = (want, child) => unify(want, infer(child, env), child);
                 if (node.op === '&&' || node.op === '||') {
-                    unify(BOOLEAN, infer(node.left, env), node.left);
-                    unify(BOOLEAN, infer(node.right, env), node.right);
+                    side(BOOLEAN, node.left);
+                    side(BOOLEAN, node.right);
                     return BOOLEAN;
                 }
                 if (node.op === '^') {
-                    unify(TEXT, infer(node.left, env), node.left);
-                    unify(TEXT, infer(node.right, env), node.right);
+                    side(TEXT, node.left);
+                    side(TEXT, node.right);
                     return TEXT;
                 }
-                if (node.op === '=' || node.op === '<>') {
+                // x :: xs puts x in front of a list of its type; xs @ ys joins two lists of one type.
+                if (node.op === 'cons') {
+                    const item = infer(node.left, env);
+                    const list = listOf(item);
+                    side(list, node.right);
+                    return list;
+                }
+                if (node.op === 'append') {
+                    const list = listOf(fresh());
+                    side(list, node.left);
+                    side(list, node.right);
+                    return list;
+                }
+                // Comparisons take two values of any one type, as in OCaml: 'a -> 'a -> bool.
+                if (['=', '<>', '==', '!=', '<', '<=', '>', '>='].includes(node.op)) {
                     const left = infer(node.left, env);
-                    unify(left, infer(node.right, env), node.right);
+                    side(left, node.right);
                     return BOOLEAN;
                 }
-                if (['<', '<=', '>', '>='].includes(node.op)) {
-                    const side = fresh(new Set(['number', 'date']));
-                    unify(side, infer(node.left, env), node.left);
-                    unify(side, infer(node.right, env), node.right);
-                    return BOOLEAN;
-                }
-                unify(NUMBER, infer(node.left, env), node.left);
-                unify(NUMBER, infer(node.right, env), node.right);
+                side(NUMBER, node.left);
+                side(NUMBER, node.right);
                 return NUMBER;
             }
             default:
@@ -478,7 +483,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 //     A variable used only in that parameter is new each time ('a -> 'b* -> text: every 'b differs).
 //   `'s elem` is the item type of 's (text for text, 'a for 'a list).
 //   ` where 's : text | list` limits a variable to those types.
-//   `unit -> date` takes no values.
+//   `unit -> date` is given ().
 
 const tokenizeType = (text) => {
     const tokens = [];
@@ -547,8 +552,6 @@ export const parseTypeForm = (text) => {
         const elsewhere = new Set();
         [...params, t].forEach((p) => namesIn(p, elsewhere));
         const repeatOnly = repeat ? new Set([...namesIn(repeat)].filter((name) => !elsewhere.has(name))) : new Set();
-        // unit -> t takes no values.
-        const fixed = params.length === 1 && params[0].k === 'con' && params[0].name === 'unit' ? [] : params;
-        return { params: fixed, repeat, result: t, classes, repeatOnly };
+        return { params, repeat, result: t, classes, repeatOnly };
     }
 };

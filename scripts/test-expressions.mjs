@@ -132,12 +132,14 @@ const WIDGET_NAMES = {
 };
 
 const outputsInDoc = tableAfter('<!-- outputs-table').map(([widget, output, type, description]) => ({ widget: WIDGET_NAMES[widget], output, type, description }));
+// Widgets name their types text and boolean; the doc writes them as OCaml does, string and bool.
+const ocamlType = (type) => type.replace(/\btext\b/g, 'string').replace(/\bboolean\b/g, 'bool');
 const outputsInCode = [
     ...Object.entries(WIDGET_OUTPUTS).flatMap(([widget, outputs]) =>
-        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: spec.item ? `${spec.item} ${spec.type}` : spec.type, description: spec.description }))
+        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: ocamlType(spec.item ? `${spec.item} ${spec.type}` : spec.type), description: spec.description }))
     ),
-    { widget: 'table', output: '*column header*', type: `${TABLE_COLUMN_OUTPUT.item} ${TABLE_COLUMN_OUTPUT.type}`, description: TABLE_COLUMN_OUTPUT.description },
-    { widget: 'table', output: '*cell address*', type: TABLE_CELL_OUTPUT.type, description: TABLE_CELL_OUTPUT.description },
+    { widget: 'table', output: '*column header*', type: ocamlType(`${TABLE_COLUMN_OUTPUT.item} ${TABLE_COLUMN_OUTPUT.type}`), description: TABLE_COLUMN_OUTPUT.description },
+    { widget: 'table', output: '*cell address*', type: ocamlType(TABLE_CELL_OUTPUT.type), description: TABLE_CELL_OUTPUT.description },
 ];
 const key = (row) => `${row.widget}.${row.output}:${row.type}:${row.description}`;
 check('doc outputs table matches WIDGET_OUTPUTS', JSON.stringify(outputsInDoc.map(key).sort()) === JSON.stringify(outputsInCode.map(key).sort()),
@@ -181,8 +183,8 @@ is('2 + 3 * 4 - 1', '13');
 is('2 * 3 + 4 * 5', '26');
 is('20 / 2 / 5', '2');
 is('17 mod 5', '2');
-is('-1 mod 7', '6');
-is('7 mod - 3', '-2');
+is('-1 mod 7', '-1');
+is('7 mod -3', '1');
 is('2 + 10 mod 4 * 3', '8');
 is('20 mod 7 mod 4', '2');
 is('5.5 mod 2', '1.5');
@@ -195,14 +197,14 @@ is('let x = 1 in let y = x + 1 in x + y', '3');
 is('let x = 2 in (let x = 10 in x) + x', '12');
 fails('(let x = 1 in x) + x', 'unknownName', 'x');
 // lambdas and higher-order functions
-is('map [1; 2; 3] (fun x -> x * x)', '[1; 4; 9]');
-is('filter (map [1; 2; 3; 4] (fun x -> x * 3)) (fun x -> x > 5)', '[6; 9; 12]');
-is('reduce [[1; 2]; [3]] (fun acc xs -> acc + count xs) 0', '3');
-is('let n = 10 in map [1; 2] (fun x -> x + n)', '[11; 12]');
-is('map [1; -2] (fun x -> abs x)', '[1; 2]');
-is('map [[1; 2]; [3]] (fun xs -> map xs (fun y -> y * 2))', '[[2; 4]; [6]]');
-is('reduce [] (fun a b -> a + b) 7', '7');
-fails('filter [1; 2] (fun x -> x)', 'typeMismatch');
+is('map (fun x -> x * x) [1; 2; 3]', '[1; 4; 9]');
+is('filter (fun x -> x > 5) (map (fun x -> x * 3) [1; 2; 3; 4])', '[6; 9; 12]');
+is('fold_left (fun acc xs -> acc + count xs) 0 [[1; 2]; [3]]', '3');
+is('let n = 10 in map (fun x -> x + n) [1; 2]', '[11; 12]');
+is('map (fun x -> abs x) [1; -2]', '[1; 2]');
+is('map (fun xs -> map (fun y -> y * 2) xs) [[1; 2]; [3]]', '[[2; 4]; [6]]');
+is('fold_left (fun a b -> a + b) 7 []', '7');
+fails('filter (fun x -> x) [1; 2]', 'typeMismatch');
 // if
 is('if true then 1 else 2', '1');
 is('if false then 1 else if true then 2 else 3', '2');
@@ -210,7 +212,7 @@ is('if 1 = 1 then 1 else 1 / 0', '1');
 fails('if 1 then 2 else 3', 'typeMismatch', '1');
 // types
 fails('1 + "a"', 'typeMismatch', '"a"');
-fails('"a" < "b"', 'typeMismatch');
+is('"a" < "b"', 'true');
 fails('sum [1; "x"]', 'typeMismatch');
 fails('length 5', 'typeMismatch');
 // functions are values, as in OCaml
@@ -220,14 +222,14 @@ fails('let f x = x x in f f', 'typeMismatch');
 fails('[fun x -> x; 1]', 'typeMismatch');
 is('(if true then fun x -> x else fun y -> y) 3', '3');
 is('(fun x -> x) 1', '1');
-fails('map [1] (fun x -> x x)', 'typeMismatch');
-is('map [1; -2] abs', '[1; 2]');
+fails('map (fun x -> x x) [1]', 'typeMismatch');
+is('map abs [1; -2]', '[1; 2]');
 is('let s = sum in s [1]', '1');
 fails('let sum = 3 in sum [1]', 'notCallable', 'sum');
-fails('map [1] 5', 'typeMismatch');
+fails('map 5 [1]', 'typeMismatch');
 fails('sum [1] (fun x -> x)', 'wrongArgs');
-is('reduce [1; 2; 3] (fun a b -> a + b) 0', '6');
-is('fold [1; 2; 3] (fun a b -> max a b) 0', '3');
+is('fold_left (fun a b -> a + b) 0 [1; 2; 3]', '6');
+is('fold_left (fun a b -> max a b) 0 [1; 2; 3]', '3');
 fails('[abs] = [abs]', 'typeMismatch');
 fails('text abs', 'typeMismatch', 'text abs');
 fails('random abs', 'typeMismatch');
@@ -235,16 +237,16 @@ fails('random abs', 'typeMismatch');
 is('let f a b = a - b in [f 5 2; f 5 2]', '[3; 3]');
 is('let f a = fun b -> a - b in f 5 2', '3');
 is('let k () = 7 in k ()', '7');
-is('let over = map [1; 2] in over (fun x -> x * 5)', '[5; 10]');
-is('let add a b = a + b in reduce (map [1; 2; 3] add) (fun total f -> f total) 0', '6');
+is('let over = (fun f -> map f [1; 2]) in over (fun x -> x * 5)', '[5; 10]');
+is('let add a b = a + b in fold_left (fun total f -> f total) 0 (map add [1; 2; 3])', '6');
 fails('let f a = a in f 1 2', 'wrongArgs');
-fails('map [1] (fun a b -> a)', 'typeMismatch');
+fails('map (fun a b -> a) [1]', 'typeMismatch');
 fails('let f a b = a in f 1', 'typeMismatch');
 // OCaml syntax: fun, let f x =, application by juxtaposition, [a; b]
 is('let double x = x * 2 in double 21', '42');
 is('(fun x y -> x - y) 10 3', '7');
-is('map [1; 2; 3] (fun x -> x * 10)', '[10; 20; 30]');
-is('let add a b = a + b in [add 1 2; (add 1) 2]', '[3; 3]');
+is('map (fun x -> x * 10) [1; 2; 3]', '[10; 20; 30]');
+is('let add a b = a + b in [add 1 2; add 1 2]', '[3; 3]');
 is('let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5', '120');
 is('let k () = 7 in [k (); k ()]', '[7; 7]');
 is('(fun () -> 4) ()', '4');
@@ -256,16 +258,26 @@ is('-abs (-3)', '-3');
 is('upper "a" = "A"', 'true');
 is('1 <> 2', 'true');
 is('sum [1; 2] * 2', '6');
-is('[[1; 2]; [3]][1][0]', '3');
+is('[[1; 2]; [3]].(1).(0)', '3');
 is('let a = 2 and b = 3 in a * b', '6');
 is('let rec even n = if n = 0 then true else odd (n - 1) and odd n = if n = 0 then false else even (n - 1) in odd 9', 'true');
 is('true && not false || false', 'true');
 is('7 mod 3', '1');
-is('-1 mod 7', '6');
+is('-1 mod 7', '-1');
 is('"Week " ^ text 3', '"Week 3"');
 fails('"a" ^ 1', 'typeMismatch', '1');
-is('[1; 2;]', '[1; 2]');
-is('abs(-2)', '2');
+is('[1; 2]', '[1; 2]');
+is('abs (-2)', '2');
+// == and != compare any two values of one type, functions included
+is('1 == 1', 'true');
+is('[1; 2] != [1; 3]', 'true');
+is('abs == abs', 'true');
+is('abs != sqrt', 'true');
+is('round 2 == round 2', 'true');
+is('let f x = x in f == f', 'true');
+is('(fun x -> x) == (fun x -> x)', 'false');
+fails('1 == "a"', 'typeMismatch', '"a"');
+fails('abs = abs', 'typeMismatch');
 // no other syntax: the forms of other languages are syntax errors
 fails('x => x', 'syntax');
 fails('map([1], abs)', 'syntax', ',');
@@ -273,15 +285,14 @@ fails('[1, 2]', 'syntax', ',');
 fails('if(true, 1, 2)', 'syntax', ',');
 fails('let a = 1, b = 2 in a', 'syntax', ',');
 fails('let f(a, b) = a in 1', 'syntax');
-fails('1 != 2', 'syntax', '!');
-fails('1 == 1', 'syntax', '=');
 fails('5 % 2', 'syntax', '%');
 fails('true and false', 'syntax', 'and');
 fails('2 × 3', 'syntax', '×');
-fails('k () 1', 'syntax', '()');
-fails('()', 'syntax', '()');
+is('let k () x = x + 1 in k () 1', '2');
+is('()', '()');
+fails('k () 1', 'unknownName', 'k');
 // a [ touching a value is a position; after a space it starts a list given as an argument
-is('let first xs = xs[0] in first [5; 6]', '5');
+is('let first xs = xs.(0) in first [5; 6]', '5');
 fails('let xs = [1] in xs [0]', 'notCallable', 'xs');
 // static types, as in OCaml: checked before anything runs, at the place they disagree
 const typeIs = (source, expected) => {
@@ -289,15 +300,16 @@ const typeIs = (source, expected) => {
     check(`type of ${source}`, type === expected, `expected ${expected}, got ${error ? `error ${error.code}` : type}`);
 };
 typeIs('1 + 2', 'number');
-typeIs('map', "'a list -> ('a -> 'b) -> 'b list");
+typeIs('map', "('a -> 'b) -> 'a list -> 'b list");
 typeIs('fun x -> x', "'a -> 'a");
 typeIs('fun f g -> fun x -> f (g x)', "('a -> 'b) -> ('c -> 'a) -> 'c -> 'b");
-typeIs('slice', "'a -> number -> 'a where 'a : text | list");
-typeIs('fun xs i -> xs[i]', "'a -> number -> 'a elem where 'a : text | list");
-typeIs('map [1; 2]', "(number -> 'a) -> 'a list");
+typeIs('slice', "'a -> number -> 'a where 'a : string | list");
+typeIs('fun xs i -> xs.(i)', "'a list -> number -> 'a");
+typeIs('fun s i -> s.[i]', 'string -> number -> string');
+typeIs('(fun f -> map f [1; 2])', "(number -> 'a) -> 'a list");
 typeIs('today', 'unit -> date');
 typeIs('let rec len xs = if count xs = 0 then 0 else 1 + len (slice xs 1) in len', "'a list -> number");
-typeIs('fun x -> x < x', "'a -> boolean where 'a : number | date");
+typeIs('fun x -> x < x', "'a -> bool");
 typeIs('let id x = x in [id 1; length (id "ab")]', 'number list');
 fails('if false then 1 + "x" else 2', 'typeMismatch', '"x"');
 fails('fun f -> f 1 + f "a"', 'typeMismatch', '"a"');
@@ -309,9 +321,9 @@ fails('date 2026 12', 'wrongArgs');
 fails('round 1 2 3', 'wrongArgs');
 fails('5 1', 'notCallable', '5');
 const lengthError = evaluate('length 5').error;
-check('a static type error names both types', lengthError.static && lengthError.expected === 'text | list' && lengthError.found === 'number');
+check('a static type error names both types', lengthError.static && lengthError.expected === 'string | list' && lengthError.found === 'number');
 const sumError = evaluate('sum ["a"]').error;
-check('a static error names the whole types', sumError.expected === 'number list' && sumError.found === 'text list');
+check('a static error names the whole types', sumError.expected === 'number list' && sumError.found === 'string list');
 // a reference has its output's type, so a mismatch is found before anything is read
 let refRead = false;
 const refTyped = evaluate('{A}.items + 1', { resolveRef: () => { refRead = true; return ['x']; }, typeOfRef: () => ({ type: 'list', item: 'text' }) });
@@ -338,15 +350,15 @@ fails('3 # 4', 'syntax', '#');
 fails('nope 1', 'unknownName', 'nope');
 // limits
 const big = `[${Array.from({ length: 1000 }, (_, i) => i).join('; ')}]`;
-fails(`map (range 1 1000) (fun x -> sum (map ${big} (fun y -> y + x)))`, 'stepLimit');
+fails(`map (fun x -> sum (map (fun y -> y + x) ${big})) (range 1 1000)`, 'stepLimit');
 fails(`${'('.repeat(150)}1${')'.repeat(150)}`, 'stepLimit');
 fails(`${'-'.repeat(150)}1`, 'stepLimit');
 is(`sum ${big}`, '499500');
 // newer built-ins
-fails('any [1] 5', 'typeMismatch');
-is('let f = all in f [1; 2] (fun x -> x > 0)', 'true');
-is('all [] (fun x -> x > 1)', 'true');
-fails('any [1; 2] (fun x -> x)', 'typeMismatch');
+fails('exists 5 [1]', 'typeMismatch');
+is('let f = for_all in f (fun x -> x > 0) [1; 2]', 'true');
+is('for_all (fun x -> x > 1) []', 'true');
+fails('exists (fun x -> x) [1; 2]', 'typeMismatch');
 fails('range 1 2000', 'stepLimit');
 fails('contains 5 1', 'typeMismatch');
 fails('contains "abc" 1', 'typeMismatch');
@@ -525,7 +537,7 @@ const longList = cells({ C1: 'range 1 10' });
 check('items past the last row are not shown', longList.blocks[0].rows.length === 4 && longList.blocks[0].rows[3][2] === '3');
 const fillRead = resolveNoteLinks([...grid({ C1: '[1; 2; 3]' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum (numbers {T}.Rate) + number {T}.C3' } }], { now: NOW });
 check('a filled column and its cells read the fill', fillRead.results.k.value.value === 8);
-check('a header list may read another column', cells({ C1: 'map (numbers {T}.Hours) (fun h -> h * 10)' }).blocks[0].rows[2][2] === '30');
+check('a header list may read another column', cells({ C1: 'map (fun h -> h * 10) (numbers {T}.Hours)' }).blocks[0].rows[2][2] === '30');
 check('a header list reading its own column is a loop', cells({ C1: '{T}.Rate' }).results.t.C1.error?.code === 'circular');
 check('a header refuses a date', cells({ A1: 'today ()' }).results.t.A1.error?.code === 'typeMismatch');
 check('a header list refuses lists of lists', cells({ A1: '[[1]]' }).results.t.A1.error?.code === 'typeMismatch');
@@ -612,26 +624,26 @@ check('a heading wants text, not a number', results([{ id: 'h', type: 'heading',
 /* ---------- positions and random values ---------- */
 
 const ev = (source) => evaluate(source, { now: NOW });
-check('a position past the end has no value', ev('[1][1]').error?.code === 'noValue' && ev('[1][-2]').error?.code === 'noValue');
-check('a position must be a number', ev('[1; 2]["0"]').error?.code === 'typeMismatch');
+check('a position past the end has no value', ev('[1].(1)').error?.code === 'noValue' && ev('[1].(-2)').error?.code === 'noValue');
+check('a position must be a number', ev('[1; 2].("0")').error?.code === 'typeMismatch');
 const sl = (e) => JSON.stringify(ev(e).value);
-check('a slice takes from up to not including to', sl('[1; 2; 3; 4; 5][1:3]') === '[2,3]');
-check('a slice may leave out either end', sl('[1; 2; 3][:2]') === '[1,2]' && sl('[1; 2; 3][1:]') === '[2,3]' && sl('[1; 2; 3][:]') === '[1,2,3]');
-check('a slice counts negatives from the end', sl('[1; 2; 3; 4][-3:-1]') === '[2,3]');
-check('a slice steps, backwards too', sl('[1; 2; 3; 4; 5][::2]') === '[1,3,5]' && sl('[1; 2; 3; 4; 5][::-1]') === '[5,4,3,2,1]' && sl('[1; 2; 3; 4; 5][3:0:-1]') === '[4,3,2]' && sl('[1; 2; 3; 4; 5][-1::-2]') === '[5,3,1]');
-check('a slice out of range is cut to the ends', sl('[1; 2][5:]') === '[]' && sl('[1; 2][-9:9]') === '[1,2]' && sl('[1; 2][::-1][9:]') === '[]');
-check('a slice of text is text', ev('"Chapter 4"[-1:]').value === '4' && ev('"abc"[::-1]').value === 'cba');
-check('a slice refuses a step of 0', ev('[1; 2][::0]').error?.code === 'invalidValue');
-check('a slice needs numbers', ev('[1; 2]["a":]').error?.code === 'typeMismatch');
+check('a slice takes from up to not including to', sl('slice [1; 2; 3; 4; 5] 1 3') === '[2,3]');
+check('a slice may leave out either end', sl('slice [1; 2; 3] 0 2') === '[1,2]' && sl('slice [1; 2; 3] 1') === '[2,3]' && sl('[1; 2; 3]') === '[1,2,3]');
+check('a slice counts negatives from the end', sl('slice [1; 2; 3; 4] (-3) (-1)') === '[2,3]');
+check('a slice out of range is cut to the ends', sl('slice [1; 2] 5') === '[]' && sl('slice [1; 2] (-9) 9') === '[1,2]' && sl('slice (reverse [1; 2]) 9') === '[]');
+check('a slice of text is text', ev('slice "Chapter 4" (-1)').value === '4');
+check('a slice needs numbers', ev('slice [1; 2] "a"').error?.code === 'typeMismatch');
 check('empty brackets are a syntax error', ev('[1, 2][]').error?.code === 'syntax');
-check('a slice of a slice', ev('(range 1 10)[2:8][::3][1]').value === 6);
-check('positions bind tighter than minus', ev('-[1; 2][1]').value === -2);
+check('a slice of a slice', ev('(slice (slice (range 1 10) 2 8) 3).(1)').value === 7);
+check('a position must be whole', ev('[1; 2].(0.5)').error?.code === 'invalidValue');
+check('text positions take s.[i]', ev('"abc".[2]').value === 'c' && ev('"abc".(0)').error?.code === 'typeMismatch');
+check('positions bind tighter than minus', ev('-[1; 2].(1)').value === -2);
 check('random is between 0 and 1 for any seed', ['random 1', 'random "a"', 'random [1; 2]', 'random (date "2026-12-25")'].every((source) => ev(source).value >= 0 && ev(source).value < 1));
 check('random gives the same number for the same seed', ev('random (today ()) = random (date "2026-12-11")').value === true);
 check('a date seed differs from its text', ev('random (today ()) <> random "2026-12-11"').value === true);
-const rolls = ev('map (range 1 600) (fun i -> random_int 1 6 i)').value;
+const rolls = ev('map (fun i -> random_int 1 6 i) (range 1 600)').value;
 check('random_int stays in range and reaches both ends', rolls.every((n) => Number.isInteger(n) && n >= 1 && n <= 6) && rolls.includes(1) && rolls.includes(6));
-check('random_int takes decimal bounds, brought in', ev('random_int 1.5 2.5 1').value === 2 && ev('map (range 1 200) (fun i -> random_int 0.5 3.9 i)').value.every((n) => n >= 1 && n <= 3));
+check('random_int takes decimal bounds, brought in', ev('random_int 1.5 2.5 1').value === 2 && ev('map (fun i -> random_int 0.5 3.9 i) (range 1 200)').value.every((n) => n >= 1 && n <= 3));
 check('random_int with no whole number in range is invalid', ev('random_int 3 1 1').error?.code === 'invalidValue' && ev('random_int 1.2 1.8 1').error?.code === 'invalidValue');
 check('date() drops decimals', ev('date 2026 12 25.7 = date 2026 12 25').value === true);
 check('a progress bar keeps one decimal place', resolveNoteLinks([{ id: 'p', type: 'progress', label: 'P', links: { percent: '39.24' } }], { now: NOW }).blocks[0].value === 39.2);

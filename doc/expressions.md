@@ -45,20 +45,33 @@ Opening the editor briefly outlines the widgets the link reads.
 
 ## Syntax
 
-The syntax is OCaml's: functions are written `fun x -> …` and applied by juxtaposition (`f x y`),
-names are given with `let … in`, lists are written `[1; 2; 3]`, and the operators are OCaml's.
-Two things OCaml doesn't have are added: widget references (`{Chapters}.done`) and positions and
-slices (`xs[0]`, `xs[1:3]`).
+The language is OCaml: its syntax, its operators with their precedence and associativity, its
+functions, `let`, `if`, lists and types, all work as they do in OCaml. Where it differs, it is
+because the job needs it (it reads widgets, shows one value in a field, and has a small library
+of its own instead of OCaml's modules); every difference is listed, with its reason, in
+[Differences from OCaml](#differences-from-ocaml).
 
 ### Literals
 
 | Kind | Examples |
 |---|---|
-| number | `3`, `2.5`, `.5` |
-| text | `"Done"`, `"say \"hi\""` (curly quotes “ ” work too) |
-| boolean | `true`, `false` |
-| list | `[1; 2; 3]`, `[]`, `["a"; "b"]` (items separated by `;`, as in OCaml) |
+| number | `3`, `2.5`, `2.`, `1_000`, `1e3`, `2.5e-3`, `0x1F`, `0o17`, `0b101` |
+| string | `"Done"`, `"say \"hi\""`, `"a\tb"` (OCaml's escapes; curly quotes “ ” work too) |
+| bool | `true`, `false` |
+| unit | `()` |
+| list | `[1; 2; 3]`, `[]`, `["a"; "b"]` (items separated by `;`, a last `;` allowed) |
 | date | `today ()`, `date "2026-12-25"`, `date 2026 12 25` |
+
+Comments are OCaml's: `(* … *)`, and they nest. Names are letters, digits, `_` and `'` (`x'`,
+`total_2`); `_` alone binds nothing. OCaml's keywords can't be names (`match`, `type`, `or` and
+the rest are syntax errors).
+
+```expr
+1_000 + 1e3                  → 2000
+0x10 + 2.                    → 18
+(* hours *) 2 + 3            → 5
+let x' = 3 in x' * 2         → 6
+```
 
 ### Widget references
 
@@ -70,78 +83,121 @@ editor offers these for you. Links are saved by id, so renaming a widget never b
 A table offers each column by its header. A header that is not a single word is written in
 quotes: `{Hours}."Hours spent"`.
 
-### Operators, loosest first
+### Operators, tightest first
 
-| Precedence | Operators | Notes |
+OCaml's table, for the operators there are here:
+
+| Operators | Associativity | Notes |
 |---|---|---|
-| 1 | `fun … -> …`, `if … then … else …`, `let … in …`, `let rec … in …` | reach as far right as they can |
-| 2 | `\|\|` | or: both sides boolean |
-| 3 | `&&` | and: both sides boolean |
-| 4 | `not` | boolean |
-| 5 | `=` `<>` `<` `<=` `>` `>=` | one comparison per level |
-| 6 | `+` `-` `^` | `+` and `-` take numbers; `^` joins two texts |
-| 7 | `*` `/` `mod` | numbers; `mod` is the remainder after dividing, with the divisor's sign |
-| 8 | `-x` | negation |
-| 9 | `f x y` | application: a function and the values after it |
-| 10 | `xs[0]`, `xs[1:3]`, `{…}.output` | positions, slices and references |
+| `xs.(i)`, `s.[i]`, `{…}.output` | – | positions and references |
+| `f x y` | left | application: a function and the values after it |
+| `-x`, `-.x` | – | negation |
+| `**` | right | power |
+| `*` `/` `mod` `*.` `/.` | left | `mod` is the remainder, with the sign of the number divided |
+| `+` `-` `+.` `-.` | left | |
+| `::` | right | `x :: xs` puts `x` in front of the list `xs` |
+| `@` `^` | right | `@` joins two lists, `^` joins two strings |
+| `=` `<>` `==` `!=` `<` `<=` `>` `>=` | left | compare two values of one type |
+| `&&` | right | and |
+| `\|\|` | right | or |
+| `if`, `let … in`, `fun … ->` | – | reach as far right as they can |
+
+The float operators `+.` `-.` `*.` `/.` are the same as `+` `-` `*` `/`, since there is one
+number type. `not` is a function, as in OCaml, so it binds like one: `not a && b` is
+`(not a) && b`, and `not (a > b)` needs its brackets. An `if`, `let` or `fun` can be the last
+operand of an operator: `1 + if c then 2 else 3`.
 
 ```expr
 1 + 2 * 3                    → 7
 (1 + 2) * 3                  → 9
 10 - 4 - 3                   → 3
 2 * 3 / 4                    → 1.5
+2 ** 3 ** 2                  → 512
+-2 ** 2                      → 4
 17 mod 5                     → 2
--1 mod 7                     → 6
+-1 mod 7                     → -1
 2 + 10 mod 4                 → 4
 -2 * -3                      → 6
+2.5 *. 2.                    → 5
+1 :: [2; 3]                  → [1; 2; 3]
+[1; 2] @ [3]                 → [1; 2; 3]
+"Week " ^ text 3             → "Week 3"
 1 < 2 && 2 < 3               → true
-not 1 > 2 || false           → true
-3 >= 3                       → true
-"Done" = "done"              → true
-[1; 2] = [1; 2]              → true
+not (1 > 2) || false         → true
+not 1 > 2                    → error: typeMismatch
+1 + if true then 2 else 3    → 3
 ```
 
 `&&` and `||` stop early: the right side is not worked out when the left side decides.
-Text comparisons with `=` and `<>` ignore case and surrounding spaces.
+
+An operator in brackets is a function of two values, as in OCaml: `(+)`, `(^)`, `(=)`. Write
+`( * )` with spaces, since `(*` starts a comment.
 
 ```expr
-"Week " ^ text 3             → "Week 3"
+fold_left (+) 0 [1; 2; 3]            → 6
+fold_left ( * ) 1 [2; 3; 4]          → 24
+map ((-) 10) [1; 2]                  → [9; 8]
+```
+
+### Comparisons
+
+`=`, `<>`, `<`, `<=`, `>` and `>=` compare two values of the same type, any type but functions,
+the way OCaml's structural comparison does: numbers and dates by size (earlier is smaller), text
+character by character (so `"Done"` and `"done"` differ, and capitals come before small
+letters), `false` before `true`, and lists item by item, a shorter list first when one is the
+start of the other.
+
+```expr
+3 >= 3                       → true
+"Done" = "done"              → false
+"apple" < "banana"           → true
+[1; 2] = [1; 2]              → true
+[1; 2] < [1; 3]              → true
+[1] < [1; 0]                 → true
+false < true                 → true
+1 < 2 = true                 → true
+```
+
+`==` and `!=` are like `=` and `<>`, but they also work on functions: a built-in is the same as
+itself (given the same values so far), and any other function is the same only as itself, so two
+functions written the same way are still different.
+
+```expr
+[1; 2] == [1; 2]                       → true
+abs == abs                             → true
+abs != sqrt                            → true
+let f x = x in f == f                  → true
+(fun x -> x) == (fun x -> x)           → false
+1 == "a"                               → error: typeMismatch
 ```
 
 ### Positions
 
-`list[n]` is the item at position n, counting from 0; `text[n]` is the character there.
-Negative positions count from the end, as in `slice`: `[-1]` is the last. A position past either
-end has no value, and a position with a fraction is cut to a whole number.
+`xs.(i)` is the item of a list at position `i`, and `s.[i]` the character of a string there,
+counting from 0, as OCaml writes them for arrays and strings. A position must be a whole number
+inside the list or string; any other has no value. For the last item use `last`; for a part,
+`slice`.
 
 ```expr
-[10; 20; 30][0]                        → 10
-[10; 20; 30][-1]                       → 30
-[[1; 2]; [3; 4]][1][0]                 → 3
-"Week"[0]                              → "W"
-{Hours}.Day[1]                         → "Tue"
-(sort (numbers {Hours}.Hours))[0]      → 1
-map [[1; 2]; [3; 4]] (fun row -> row[1])  → [2; 4]
-[10; 20][2]                            → error: noValue
-5[0]                                   → error: typeMismatch
+[10; 20; 30].(0)                       → 10
+[10; 20; 30].(2)                       → 30
+[[1; 2]; [3; 4]].(1).(0)               → 3
+"Week".[0]                             → "W"
+{Hours}.Day.(1)                        → "Tue"
+(sort (numbers {Hours}.Hours)).(0)     → 1
+map (fun row -> row.(1)) [[1; 2]; [3; 4]]  → [2; 4]
+[10; 20].(2)                           → error: noValue
+[10; 20].(-1)                          → error: noValue
+[10; 20].(0.5)                         → error: invalidValue
+"Week".(0)                             → error: typeMismatch
 ```
 
-`list[from:to]` is a slice: the items from position `from` up to, not including, position `to`,
-as a new list (`text[from:to]` gives text). Leave out `from` to start at the beginning and `to`
-to go to the end. A third part, `list[from:to:step]`, takes every step-th item; a negative step
-walks backwards. Positions out of range are cut to the ends, so a slice never fails for that:
-it may just be empty.
-
 ```expr
-[10; 20; 30; 40; 50][1:3]              → [20; 30]
-[10; 20; 30; 40; 50][:2]               → [10; 20]
-[10; 20; 30; 40; 50][-2:]              → [40; 50]
-[10; 20; 30; 40; 50][::2]              → [10; 30; 50]
-[10; 20; 30; 40; 50][::-1]             → [50; 40; 30; 20; 10]
-"Chapter 4"[:7]                        → "Chapter"
-{Hours}.Day[1:]                        → ["Tue"; "Wed"; "Thu"]
-[1; 2; 3][5:]                          → []
-[1; 2; 3][::0]                         → error: invalidValue
+slice [10; 20; 30; 40; 50] 1 3         → [20; 30]
+slice [10; 20; 30; 40; 50] (-2)        → [40; 50]
+slice "Chapter 4" 0 7                  → "Chapter"
+slice {Hours}.Day 1                    → ["Tue"; "Wed"; "Thu"]
+reverse [10; 20; 30]                   → [30; 20; 10]
 ```
 
 ### if
@@ -151,21 +207,23 @@ if 5 > 3 then "big" else "small"     → "big"
 if 2 > 3 then 1 else 0               → 0
 ```
 
-The condition must be a boolean, the else part is always needed, and both branches have the
-same type.
+The condition must be a bool, both branches have the same type, and the else part is always
+needed.
 
 ### let
 
 `let name = value in body` gives a value a name, visible only in the body. Several names can be
 given at once with `and`; as in OCaml, their values are worked out before any of the names exist,
-so one can't use another (nest the lets for that). A plain `let` is not recursive either: a name
-can't be used in its own value.
+so one can't use another (nest the lets for that), and a name can't be given twice. A plain
+`let` is not recursive either: a name can't be used in its own value. `let _ = …` works the
+value out and names nothing.
 
 ```expr
 let x = 4 in x * x                         → 16
 let a = 2 and b = 10 in a + b              → 12
 let a = 2 in let b = a * 10 in a + b       → 22
 let a = 2 and b = a * 10 in b              → error: unknownName
+let a = 1 and a = 2 in a                   → error: syntax
 let x = 1 in let x = 5 in x                → 5
 ```
 
@@ -173,26 +231,26 @@ let x = 1 in let x = 5 in x                → 5
 
 Functions are written and used the OCaml way, and they are values like any other.
 
-**Writing one.** `fun x -> body` is a function of `x`; `fun x y -> body` takes two values and
-`fun () -> body` none. `let f x y = body in …` names one: it is short for
-`let f = fun x y -> body in …`.
+**Writing one.** `fun x -> body` is a function of `x`; `fun x y -> body` takes two values,
+`fun () -> body` takes `()` and `fun _ -> body` takes anything and ignores it. `let f x y = body
+in …` names one: it is short for `let f = fun x y -> body in …`.
 
 **Applying one.** A function is applied by writing the values after it, separated by spaces:
 `f x y`. Application binds tighter than any operator, so `f x + 1` is `(f x) + 1`; put an
-argument that is itself worked out in brackets: `f (x + 1)`, `fact (n - 1)`, `abs (-4)`. `f ()`
-gives a function no values. A `[` right after a value, with no space, is a position (`xs[0]`);
-after a space it starts a list given as an argument (`sum [1; 2]`).
+argument that is itself worked out in brackets: `f (x + 1)`, `fact (n - 1)`, `abs (-4)`
+(`abs -4` is `abs - 4`). `f ()` gives a function `()`.
 
 ```expr
 let double x = x * 2 in double 21                     → 42
 (fun x y -> x - y) 10 3                               → 7
-map [1; 2; 3] (fun x -> x * 10)                       → [10; 20; 30]
-let double x = x * 2 in map [1; 2; 3] double          → [2; 4; 6]
-map [1; -2] abs                                       → [1; 2]
+map (fun x -> x * 10) [1; 2; 3]                       → [10; 20; 30]
+let double x = x * 2 in map double [1; 2; 3]          → [2; 4; 6]
+map abs [1; -2]                                       → [1; 2]
 round 3.14159 2                                       → 3.14
 length "Week" + 1                                     → 5
 let k () = 7 in k ()                                  → 7
-let xs = [1] in xs [0]                                → error: notCallable
+(fun _ -> 1) "anything"                               → 1
+abs -4                                                → error: typeMismatch
 ```
 
 **Functions are values**: they can be named, passed to other functions, kept in a list, returned
@@ -201,20 +259,19 @@ from `if` or from another function, and applied wherever they stand.
 ```expr
 let twice f x = f (f x) in twice (fun x -> x * 3) 2              → 18
 let compose f g = fun x -> f (g x) in compose sqrt abs (-16)     → 4
-[floor; ceil][1] 2.5                                             → 3
+[floor; ceil].(1) 2.5                                            → 3
 (if 2 > 1 then floor else ceil) 2.5                              → 2
 ```
 
 **Partial application.** As in OCaml, a function given fewer values than it takes gives back a
 function that waits for the rest: `add 1` is a function that adds 1, and `fun a b -> …` is the
-same as `fun a -> fun b -> …`. Built-ins work the same way: `map [1; 2]` waits for the function
-to map with.
+same as `fun a -> fun b -> …`. Built-ins work the same way: `map abs` waits for the list.
 
 ```expr
 let add a b = a + b in add 1 2                        → 3
-let add = fun a -> fun b -> a + b in add 1 2          → 3
-let add a b = a + b in map [1; 2] (add 10)            → [11; 12]
-let over = map [1; 2] in over (fun x -> x * 5)        → [5; 10]
+let add a = fun b -> a + b in add 1 2                 → 3
+let add a b = a + b in map (add 10) [1; 2]            → [11; 12]
+let tens = map (fun x -> x * 10) in tens [1; 2]       → [10; 20]
 let f x = x in f 1 2                                  → error: wrongArgs
 ```
 
@@ -225,6 +282,7 @@ named together with `and`. Every value in a `let rec` must be a function.
 let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5                            → 120
 let rec fib n = if n < 2 then n else fib (n - 1) + fib (n - 2) in fib 15                      → 610
 let rec even n = if n = 0 then true else odd (n - 1) and odd n = if n = 0 then false else even (n - 1) in even 7 → false
+let rec sum_to n = if n = 0 then 0 else n + sum_to (n - 1) in sum_to 10                       → 55
 let f n = if n = 0 then 0 else f (n - 1) in f 3                                              → error: unknownName
 let rec x = 1 in x                                                                           → error: syntax
 let rec loop n = loop (n + 1) in loop 0                                                      → error: stepLimit
@@ -237,22 +295,23 @@ type mismatch; so is writing a function out as text or comparing functions with 
 fun x -> x                                → error: typeMismatch
 [abs; sqrt]                               → error: typeMismatch
 concat "f is " abs                        → error: typeMismatch
+abs = abs                                 → error: typeMismatch
 5 1                                       → error: notCallable
 ```
 
 ## Types
 
-Every value is a **number**, **text**, **boolean**, **date**, **list** or **function**, and, as in
-OCaml, every expression has one type that is worked out from the expression itself **before**
-anything runs. An expression whose types don't fit together is rejected at the place they
-disagree, even in a branch that would never run, and nothing is worked out. The link editor shows
-the type beside the value (`number`, `text list`, `number -> number`).
+Every value is a **number**, **string**, **bool**, **unit**, **date**, **list** or **function**,
+and, as in OCaml, every expression has one type that is worked out from the expression itself
+**before** anything runs. An expression whose types don't fit together is rejected at the place
+they disagree, even in a branch that would never run, and nothing is worked out. The link editor
+shows the type beside the value (`number`, `string list`, `number -> number`).
 
 Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
-or `text` to build text from numbers, and `number` to read a number from text. Arithmetic takes
-numbers; `<`, `<=`, `>`, `>=` take two numbers or two dates; `&&`, `||`, `not` and `if`
-conditions take booleans; `=` and `<>` compare two values of the same type. Both branches of an
-`if` have the same type, and every item of a list has the same type.
+or `text` to build a string from numbers, and `number` to read a number from a string.
+Arithmetic takes numbers; `&&`, `||`, `not` and `if` conditions take bools; comparisons take two
+values of the same type. Both branches of an `if` have the same type, and every item of a list
+has the same type.
 
 ```expr
 concat "Chapter " 3 " of " 12         → "Chapter 3 of 12"
@@ -262,13 +321,13 @@ today () + 1                          → error: typeMismatch
 if 1 then 2 else 3                    → error: typeMismatch
 if true then 1 else "one"             → error: typeMismatch
 [1; "two"]                            → error: typeMismatch
-[1; text 2][1]                        → error: typeMismatch
+[1; text 2].(1)                       → error: typeMismatch
 1 = "1"                               → error: typeMismatch
 if false then 1 + "x" else 2          → error: typeMismatch
 ```
 
 A **date** is a calendar day in local time: a year, month and day, always written `YYYY-MM-DD`,
-with no time of day. Dates compare with `<`, `<=`, `>`, `>=` (earlier is smaller) but don't do
+with no time of day. Dates compare like any other value (earlier is smaller) but don't do
 arithmetic: use `add_days`, `add_months` and `days_between`. Results show as
 `date "2026-12-25"`, which is also how to write one.
 
@@ -278,19 +337,19 @@ Types are written the OCaml way:
 
 | Written | Means |
 |---|---|
-| `number`, `text`, `boolean`, `date` | one value of that type |
+| `number`, `string`, `bool`, `unit`, `date` | one value of that type |
 | `number list` | a list of numbers; `number list list` is a list of lists |
-| `number -> text` | a function from a number to text |
+| `number -> string` | a function from a number to a string |
 | `number -> number -> number` | a function that takes two numbers, one at a time: `number -> (number -> number)`, so it can be given both at once or one and then the other |
 | `'a`, `'b` | any type, the same one wherever the same letter appears: `'a -> 'a` gives back the type it is given |
-| `'a where 'a : text \| list` | any of those types only (for `length`, which takes text or a list) |
-| `'a elem` | an item of `'a`: text for text, `number` for a `number list` |
-| `unit -> date` | takes no values (`today ()`) |
+| `'a where 'a : string \| list` | any of those types only (for `length`, which takes a string or a list) |
+| `'a elem` | an item of `'a`: a string for a string, `number` for a `number list` |
+| `unit -> date` | takes `()` (`today ()`) |
 | `number*` | in a built-in's signature, any number of values more (`min 1 2 3 4`) |
 
-So `map : 'a list -> ('a -> 'b) -> 'b list` takes a list and a function from its items to
-something, and gives a list of what the function gives. A built-in with more than one signature
-can be called either way: `round 3.14159` and `round 3.14159 2`.
+So `map : ('a -> 'b) -> 'a list -> 'b list` takes a function and a list of what it takes, and
+gives a list of what the function gives. A built-in with more than one signature can be called
+either way: `round 3.14159` and `round 3.14159 2`.
 
 ### How types are worked out
 
@@ -302,7 +361,7 @@ time. A widget's output has the type listed in the table below.
 
 ```expr
 let id x = x in [id 1; length (id "ab")]                    → [1; 2]
-let first xs = xs[0] in concat (first [1; 2]) (first "ab")   → "1a"
+let first xs = xs.(0) in concat (first [1; 2]) (first ["a"])  → "1a"
 fun x -> x x                                                → error: typeMismatch
 fun f -> f 1 + f "a"                                        → error: typeMismatch
 ```
@@ -310,6 +369,27 @@ fun f -> f 1 + f "a"                                        → error: typeMisma
 `fun x -> x x` has no type (`x` would be a function that takes itself), and a function given as a
 value has one type inside the body that names it: only `let` names can be used at more than one
 type. These are OCaml's rules too.
+
+## Differences from OCaml
+
+Everything not listed here works as in OCaml. Each difference has a reason:
+
+| Here | In OCaml | Why |
+|---|---|---|
+| One `number` type, for whole numbers and decimals alike | `int` and `float`, kept apart | Widgets hold decimals (39.2%, 2.5 hours) and whole numbers side by side, and either goes wherever a number goes. So `/` divides exactly (`7 / 2` is 3.5, not 3), `+.` `-.` `*.` `/.` are the same as `+` `-` `*` `/`, and `mod` and `**` take any numbers. |
+| Dividing by 0 is a `divideByZero` error | an exception for `int`, `infinity` for `float` | A field shows a value or an error; there is nothing to catch an exception, and infinity is never what a note means. |
+| `{Title}.output` reads a widget | no such thing (`{ }` is a record) | It is the only way a formula sees the note. |
+| A `date` type, from `date "2026-12-25"`, `today ()` and widgets | no date type in the core language | Countdowns, habits and timelines are about days. |
+| A small library with flat names: `map`, `sum`, `concat`, `days_between`, … | modules: `List.map`, `String.concat`, … | Formulas are one line. Where OCaml's `List` has the function, the name, argument order and meaning are the same (`map`, `filter`, `fold_left`, `exists`, `for_all`, `length`). |
+| A few built-ins take more than one type (`length` of a string or a list) or any number of values (`min 7 2 5`, `concat`) | no overloading, a fixed number of arguments | Convenience in a one-line formula. Their types say so: `'a where 'a : string \| list`, `number*`. User functions are never overloaded. |
+| `xs.(i)` works on lists | `.( )` is for arrays; lists use `List.nth` | The lists here are what widgets give (a column, a checklist's items), and reading one item is common. |
+| No `char` type: `s.[i]` is a one-character string | `s.[i]` is a `char` | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
+| `if` always has an `else` | `if c then e` is allowed when `e` is `unit` | Nothing has side effects, so an `if` without `else` could only give `()`. |
+| `==` and `!=` compare data by what it holds, functions by identity | `==` asks whether two values are the same in memory | Values have no place in memory here; for functions, which can't be compared with `=`, it is the same idea. |
+| An answer that is a function is a type mismatch | the toplevel prints `<fun>` | A field shows a value. |
+| Text is written in `"…"` or curly quotes `“…”` | `"…"` (and `{|…|}`) | Phone keyboards type curly quotes. `{|…|}` would clash with widget references. |
+| Not there: `match` and patterns, tuples, records, variants, exceptions, `ref` and mutation, loops, `;` sequences, modules, type annotations, labelled arguments | all of these | Formulas are short, pure and give one value; the language stays small. Their keywords are reserved, so a formula never means something other than it would in OCaml. |
+| Errors are values shown in the field; work stops after 100,000 steps | exceptions; no limit | A formula must never hang or crash the note. |
 
 ## What widgets offer (outputs)
 
@@ -337,37 +417,37 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | World clock | `minutes` | number list | The minute now (0–59) on each clock, in the order shown. |
 | Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
 | Voice memo | `minutes` | number | The recording's length in minutes (1.5 is a minute and a half). No value until something is recorded. |
-| Link | `text` | text | The link's text. No value when it has none. |
-| Link | `url` | text | The address linked to. No value until one is set. |
-| Image | `url` | text | The image's address. No value until one is set. |
-| Image | `caption` | text | The image's caption. No value when it has none. |
+| Link | `text` | string | The link's text. No value when it has none. |
+| Link | `url` | string | The address linked to. No value until one is set. |
+| Image | `url` | string | The image's address. No value until one is set. |
+| Image | `caption` | string | The image's caption. No value when it has none. |
 | Counter | `value` | number | The count shown. |
 | Progress bar | `percent` | number | The bar's percentage, 0–100. |
 | Rating | `stars` | number | Stars given, 0–5. |
-| Status | `state` | text | The status: "Not started", "In progress", "Blocked" or "Done". |
+| Status | `state` | string | The status: "Not started", "In progress", "Blocked" or "Done". |
 | Chart | `values` | number list | The values drawn, as a list of numbers (at most 24). |
-| Chart | `labels` | text list | The label of each value drawn, as a list of text (an unlabelled value gives ""). |
+| Chart | `labels` | string list | The label of each value drawn, as a list of text (an unlabelled value gives ""). |
 | Chart | `total` | number | The sum of the values drawn. |
 | Chart | `target` | number | The target line's value. No value until a target is set. |
-| Picker | `choice` | text | The option last picked. No value until one is picked. |
-| Picker | `options` | text list | The options, as a list of text. |
+| Picker | `choice` | string | The option last picked. No value until one is picked. |
+| Picker | `options` | string list | The options, as a list of text. |
 | Flashcards | `cards` | number | Cards in the deck. |
 | Date | `date` | date | The date shown. No value until a date is set. |
 | Timeline | `total` | number | Milestones in the timeline. |
 | Timeline | `done` | number | Milestones marked done. |
 | Timeline | `dates` | date list | The milestones' dates, in the order shown (milestones without a date are skipped). |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
-| Text | `text` | text | The text, without its formatting (line breaks are kept). No value when it is empty. |
-| Heading | `text` | text | The heading. No value when it is empty. |
-| Quote | `text` | text | The quote, without its formatting (line breaks are kept). No value when it is empty. |
-| Callout | `text` | text | The callout's text, without its formatting (line breaks are kept). No value when it is empty. |
-| Code block | `text` | text | The code, as typed. No value when it is empty. |
-| List | `items` | text list | The items, as a list of text from top to bottom (empty lines are skipped). |
-| Checklist | `items` | text list | Every item's text, as a list from top to bottom (empty lines are skipped). |
-| Checklist | `done_items` | text list | The text of the items ticked off, from top to bottom. |
-| Checklist | `left_items` | text list | The text of the items not ticked off yet, from top to bottom. |
-| Table | *cell address* | text | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use number() to work with it as a number. |
-| Table | *column header* | text list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers. |
+| Text | `text` | string | The text, without its formatting (line breaks are kept). No value when it is empty. |
+| Heading | `text` | string | The heading. No value when it is empty. |
+| Quote | `text` | string | The quote, without its formatting (line breaks are kept). No value when it is empty. |
+| Callout | `text` | string | The callout's text, without its formatting (line breaks are kept). No value when it is empty. |
+| Code block | `text` | string | The code, as typed. No value when it is empty. |
+| List | `items` | string list | The items, as a list of text from top to bottom (empty lines are skipped). |
+| Checklist | `items` | string list | Every item's text, as a list from top to bottom (empty lines are skipped). |
+| Checklist | `done_items` | string list | The text of the items ticked off, from top to bottom. |
+| Checklist | `left_items` | string list | The text of the items not ticked off yet, from top to bottom. |
+| Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use number() to work with it as a number. |
+| Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers. |
 
 **Everything a table gives is text**, numbers included, so its values are always of one type: a
 column is always a list of text, never a mix of numbers and text that changes with what someone
@@ -438,8 +518,8 @@ works while it is linked, and an item keeps its tick as long as it stays in the 
 
 ```expr
 {Chapters}.left_items                         → ["Chapter 4"; "Chapter 5"]
-concat "Next up: " {Chapters}.left_items[0]    → "Next up: Chapter 4"
-map {Shopping}.items (fun item -> upper item)  → ["MILK"; "EGGS"; "BREAD"]
+concat "Next up: " {Chapters}.left_items.(0)   → "Next up: Chapter 4"
+map (fun item -> upper item) {Shopping}.items  → ["MILK"; "EGGS"; "BREAD"]
 {Week}.text                                   → "Week 50"
 ```
 
@@ -448,7 +528,7 @@ then read by its new name. A list leaves the heading as typed (it can still be e
 the cells under it, so a column can follow another table's column or a list worked out from it:
 
 ```expr
-map (numbers {Hours}.Hours) (fun h -> h * 60)     → [120; 210; 60; 240]
+map (fun h -> h * 60) (numbers {Hours}.Hours)     → [120; 210; 60; 240]
 concat "Total: " (sum (numbers {Hours}.Hours))    → "Total: 10.5"
 ```
 
@@ -494,7 +574,7 @@ count [4; 8; 15]         → 3
 ```
 
 #### `numbers`
-`numbers : 'a list -> number list where 'a : number | text`: reads a list as numbers, in order: a number stays as it is, and text that
+`numbers : 'a list -> number list where 'a : number | string`: reads a list as numbers, in order: a number stays as it is, and text that
 reads as one becomes it (`"1,200"`, `"$40"`, `"75%"` and `"3.5 h"` all count; `"about 3"` does
 not). Anything else is left out. Use it on a table column, whose items are text.
 ```expr
@@ -517,37 +597,47 @@ abs (-4)                 → 4
 ```
 
 #### `map`
-`map : 'a list -> ('a -> 'b) -> 'b list`: applies the function to every item and returns the new list.
+`map : ('a -> 'b) -> 'a list -> 'b list`: applies the function to every item and returns the new list.
 ```expr
-map [1; 2; 3] (fun x -> x * 10)       → [10; 20; 30]
+map (fun x -> x * 10) [1; 2; 3]       → [10; 20; 30]
 ```
 
 #### `filter`
-`filter : 'a list -> ('a -> boolean) -> 'a list`: keeps the items for which the function returns true.
+`filter : ('a -> bool) -> 'a list -> 'a list`: keeps the items for which the function returns true.
 ```expr
-filter [5; 12; 8; 20] (fun x -> x > 7)  → [12; 8; 20]
+filter (fun x -> x > 7) [5; 12; 8; 20]  → [12; 8; 20]
 ```
 
-#### `reduce`
-`reduce : 'a list -> ('b -> 'a -> 'b) -> 'b -> 'b`: folds the list into one value, starting
-from `start`. `fold` is another name for it.
+#### `fold_left`
+`fold_left : ('b -> 'a -> 'b) -> 'b -> 'a list -> 'b`: folds the list into one value from the
+left, starting from the second value: `fold_left f a [x; y]` is `f (f a x) y`, as OCaml's
+`List.fold_left`.
 ```expr
-reduce [1; 2; 3; 4] (fun total x -> total * x) 1   → 24
-fold [1; 2; 3] (fun total x -> total + x) 10       → 16
+fold_left (fun total x -> total * x) 1 [1; 2; 3; 4]  → 24
+fold_left (fun total x -> total + x) 10 [1; 2; 3]  → 16
 ```
 
 #### `concat`
-`concat : 'a -> 'b* -> text`: joins values into one piece of text. Numbers and lists are written out.
+`concat : 'a -> 'b* -> string`: joins values into one piece of text. Numbers and lists are written out.
 ```expr
 concat "Week " 3         → "Week 3"
 concat [1; 2] "!"        → "1, 2!"
 ```
 
 #### `length`
-`length : 'a -> number where 'a : text | list`: how many characters a text has, or how many items a list has.
+`length : 'a -> number where 'a : string | list`: how many characters a text has, or how many items a list has.
 ```expr
 length "hello"           → 5
 length [1; 2]            → 2
+```
+
+#### `not`
+`not : bool -> bool`: the other bool. A function, as in OCaml, so `not (a > b)` needs its
+brackets.
+```expr
+not true                 → false
+not (2 > 3)              → true
+not (2 > 3) && true      → true
 ```
 
 ### Numbers
@@ -598,7 +688,7 @@ median (numbers {Hours}.Hours)    → 2.75
 ### Lists
 
 #### `sort`
-`sort : 'a list -> 'a list where 'a : number | text | date`: the list in order, smallest, A or earliest first. All items must be numbers,
+`sort : 'a list -> 'a list where 'a : number | string | date`: the list in order, smallest, A or earliest first. All items must be numbers,
 all text or all dates.
 ```expr
 sort [3; 1; 2]                   → [1; 2; 3]
@@ -631,7 +721,7 @@ last [4; 8; 15]          → 15
 changed.
 ```expr
 append [1; 2] 3                                      → [1; 2; 3]
-reduce [1; 2; 3] (fun acc x -> append acc (x * x)) []   → [1; 4; 9]
+fold_left (fun acc x -> append acc (x * x)) [] [1; 2; 3]  → [1; 4; 9]
 ```
 
 #### `range`
@@ -639,37 +729,38 @@ reduce [1; 2; 3] (fun acc x -> append acc (x * x)) []   → [1; 4; 9]
 ```expr
 range 1 5                            → [1; 2; 3; 4; 5]
 range 3 1                            → []
-sum (map (range 1 4) (fun x -> x * x))  → 30
+sum (map (fun x -> x * x) (range 1 4))  → 30
 ```
 
-#### `any`
-`any : 'a list -> ('a -> boolean) -> boolean`: true when the function returns true for at least one item.
+#### `exists`
+`exists : ('a -> bool) -> 'a list -> bool`: true when the function returns true for at least one item.
 ```expr
-any [3; 9; 4] (fun x -> x > 8)   → true
-any {Hours}.Pages (fun p -> p = "0")  → true
+exists (fun x -> x > 8) [3; 9; 4]  → true
+exists (fun p -> p = "0") {Hours}.Pages  → true
 ```
 
-#### `all`
-`all : 'a list -> ('a -> boolean) -> boolean`: true when the function returns true for every item (and
+#### `for_all`
+`for_all : ('a -> bool) -> 'a list -> bool`: true when the function returns true for every item (and
 for an empty list).
 ```expr
-all [3; 9; 4] (fun x -> x > 2)   → true
-all (numbers {Hours}.Hours) (fun h -> h >= 2)  → false
+for_all (fun x -> x > 2) [3; 9; 4]  → true
+for_all (fun h -> h >= 2) (numbers {Hours}.Hours)  → false
 ```
 
 #### `contains`
-`contains : 'a -> 'a elem -> boolean where 'a : text | list`: whether the list has the value, or the text has the
-other text in it. Text ignores case.
+`contains : 'a -> 'a elem -> bool where 'a : string | list`: whether the list has the value, or the text has the
+other text in it. Both compare exactly, as `=` does.
 ```expr
 contains [1; 2; 3] 2                 → true
-contains "In progress" "PROG"        → true
-contains {Lunch}.options "soup"      → true
+contains "In progress" "prog"        → true
+contains "In progress" "PROG"        → false
+contains {Lunch}.options "Soup"      → true
 ```
 
 ### Text
 
 #### `join`
-`join : 'a list -> text`, `join : 'a list -> text -> text`: writes the items out as one text, with ", " or
+`join : 'a list -> string`, `join : 'a list -> string -> string`: writes the items out as one text, with ", " or
 the separator between them.
 ```expr
 join [1; 2; 3] " + "     → "1 + 2 + 3"
@@ -677,26 +768,26 @@ join ["a"; "b"]          → "a, b"
 ```
 
 #### `upper`
-`upper : text -> text`: the text in capitals.
+`upper : string -> string`: the text in capitals.
 ```expr
 upper "done"             → "DONE"
 ```
 
 #### `lower`
-`lower : text -> text`: the text in small letters.
+`lower : string -> string`: the text in small letters.
 ```expr
 lower "Green"            → "green"
 ```
 
 #### `text`
-`text : 'a -> text`: the value written out as text, the way `concat` writes it.
+`text : 'a -> string`: the value written out as text, the way `concat` writes it.
 ```expr
 text 3.5                 → "3.5"
 text [1; 2]              → "1, 2"
 ```
 
 #### `number`
-`number : 'a -> number where 'a : number | text`: reads a number from text; a number is returned as it is. Text that is
+`number : 'a -> number where 'a : number | string`: reads a number from text; a number is returned as it is. Text that is
 not a number is an invalid value.
 ```expr
 number "42"              → 42
@@ -705,20 +796,20 @@ number "abc"             → error: invalidValue
 ```
 
 #### `trim`
-`trim : text -> text`: the text without spaces at either end.
+`trim : string -> string`: the text without spaces at either end.
 ```expr
 trim "  done  "          → "done"
 ```
 
 #### `capitalize`
-`capitalize : text -> text`: the text with its first letter in capitals.
+`capitalize : string -> string`: the text with its first letter in capitals.
 ```expr
 capitalize "in progress"         → "In progress"
 capitalize (lower "DONE")        → "Done"
 ```
 
 #### `split`
-`split : text -> text list`, `split : text -> text -> text list`: cuts the text into a list of texts: at the
+`split : string -> string list`, `split : string -> string -> string list`: cuts the text into a list of texts: at the
 separator, or into words if there is none.
 ```expr
 split "a, b, c" ", "                     → ["a"; "b"; "c"]
@@ -727,7 +818,7 @@ count (split "one two three")            → 3
 ```
 
 #### `replace`
-`replace : text -> text -> text -> text`: replaces every copy of find in the text with the other
+`replace : string -> string -> string -> string`: replaces every copy of find in the text with the other
 text. Case matters.
 ```expr
 replace "a-b-c" "-" " "                  → "a b c"
@@ -735,7 +826,7 @@ replace "Not started" "Not " ""          → "started"
 ```
 
 #### `slice`
-`slice : 'a -> number -> 'a where 'a : text | list`, `slice : 'a -> number -> number -> 'a where 'a : text | list`: the part from
+`slice : 'a -> number -> 'a where 'a : string | list`, `slice : 'a -> number -> number -> 'a where 'a : string | list`: the part from
 position start up to (not including) end. Positions count from 0; negative ones count from the
 end.
 ```expr
@@ -745,21 +836,21 @@ slice {Hours}.Pages 1 3                  → ["25"; "0"]
 ```
 
 #### `starts_with`
-`starts_with : text -> text -> boolean`: whether the text begins with the other text. Case does
+`starts_with : string -> string -> bool`: whether the text begins with the other text. Case does
 not matter.
 ```expr
 starts_with "Chapter 4" "chap"            → true
 ```
 
 #### `ends_with`
-`ends_with : text -> text -> boolean`: whether the text ends with the other text. Case does not
+`ends_with : string -> string -> bool`: whether the text ends with the other text. Case does not
 matter.
 ```expr
 ends_with "report.pdf" ".PDF"             → true
 ```
 
 #### `find`
-`find : text -> text -> number`: where the part first appears in the text, counting from 0, or -1
+`find : string -> string -> number`: where the part first appears in the text, counting from 0, or -1
 if it does not. Case does not matter.
 ```expr
 find "In progress" "prog"                → 3
@@ -767,7 +858,7 @@ find "Done" "x"                          → -1
 ```
 
 #### `repeat`
-`repeat : text -> number -> text`: the text that many times over (at most 1,000 characters in all).
+`repeat : string -> number -> string`: the text that many times over (at most 1,000 characters in all).
 ```expr
 repeat "★" 3                             → "★★★"
 repeat "ab" 600                          → error: stepLimit
@@ -783,7 +874,7 @@ today ()                 → date "2026-12-11"
 ```
 
 #### `date`
-`date : 'a -> date where 'a : text | date`, `date : number -> number -> number -> date`: a date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn't exist is an invalid value.
+`date : 'a -> date where 'a : string | date`, `date : number -> number -> number -> date`: a date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn't exist is an invalid value.
 ```expr
 date 2026 12 25          → date "2026-12-25"
 date "2026-02-30"        → error: invalidValue
@@ -853,7 +944,7 @@ random 42 = random 42          → true
 ```expr
 random_int 1 6 42                            → 2
 random_int 1 6 {Pages}.value                 → 2
-map (range 1 5) (fun i -> random_int 1 6 i)  → [5; 5; 6; 1; 2]
+map (fun i -> random_int 1 6 i) (range 1 5)  → [5; 5; 6; 1; 2]
 random_int 0.5 6.5 42                        → 2
 random_int 1.2 1.8 42                        → error: invalidValue
 ```
@@ -899,7 +990,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 {Chapters}.pages         → error: unknownOutput
 pages + 1                → error: unknownName
 1 / 0                    → error: divideByZero
-round ()                 → error: wrongArgs
+round 1 2 3              → error: wrongArgs
 (1 + 2                   → error: syntax
 ```
 
@@ -962,7 +1053,7 @@ if {Exam}.days < 3 then "red" else if {Exam}.days < 14 then "amber" else "defaul
 
 ```expr
 numbers {Hours}.Hours                           → [2; 3.5; 1; 4]
-map (numbers {Hours}.Pages) (fun p -> p / 10)   → [1; 2.5; 0; 3]
+map (fun p -> p / 10) (numbers {Hours}.Pages)   → [1; 2.5; 0; 3]
 ```
 
 **A streak bonus with let and if** (counter `value`).
@@ -976,9 +1067,9 @@ let streak = {Study}.streak in if streak >= 7 then 100 else streak * 10     → 
 ```expr
 sum (numbers {Hours}.Hours)                                       → 10.5
 round (avg (numbers {Hours}.Hours)) 1                             → 2.6
-count (filter (numbers {Hours}.Pages) (fun p -> p > 0))           → 3
-reduce (numbers {Hours}.Pages) (fun total p -> total + p) 0       → 65
-sum (map (numbers {Hours}.Hours) (fun h -> h * 60))               → 630
+count (filter (fun p -> p > 0) (numbers {Hours}.Pages))           → 3
+fold_left (fun total p -> total + p) 0 (numbers {Hours}.Pages)    → 65
+sum (map (fun h -> h * 60) (numbers {Hours}.Hours))               → 630
 ```
 
 **Weeks left, to one decimal place** (counter `value`).
@@ -1023,7 +1114,7 @@ upper (first (split {Stage}.state))                             → "BLOCKED"
 
 ```expr
 {Plan}.next                                              → date "2026-12-20"
-count (filter {Study}.dates (fun d -> weekday d <= 5))   → 7
+count (filter (fun d -> weekday d <= 5) {Study}.dates)   → 7
 ```
 
 **A cell worked out from its row** (a table cell, say D2 in a "Pages per hour" column).
