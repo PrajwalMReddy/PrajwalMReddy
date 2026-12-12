@@ -11,6 +11,7 @@ import { renderMarkdownWithFootnotes } from '../../../utils/markdownUtils';
 import { tStatic } from '../../../locales';
 import { cityFromZone, getLocalTimeZone, osmLink } from './NoteMediaWidgets';
 import { resolveNoteLinks } from './noteLinks';
+import { columnFormat, formatCellNumber } from './noteTables';
 
 hljs.registerLanguage('javascript', javascript);
 hljs.registerLanguage('js', javascript);
@@ -389,9 +390,15 @@ export const convertBlockToMarkdown = (block) => {
             const header = rows[0] || [];
             const dataRows = rows.slice(1);
             const cellText = (c) => htmlToMarkdown(c || '').trim().replace(/\n+/g, '<br>').replace(/\|/g, '\\|').trim() || ' ';
+            // Body cells show as their column formats them ("$40.00"); columns keep their alignment.
+            const bodyText = (c, col) => {
+                const formatted = formatCellNumber(c, columnFormat(block, col));
+                return formatted === null ? cellText(c) : formatted;
+            };
+            const rule = { center: ':---:', right: '---:' };
             const headerLine = `| ${header.map(cellText).join(' | ')} |`;
-            const sepLine = `| ${header.map(() => '---').join(' | ')} |`;
-            const dataLines = dataRows.map((r) => `| ${r.map(cellText).join(' | ')} |`);
+            const sepLine = `| ${header.map((_, col) => rule[columnFormat(block, col).align] || '---').join(' | ')} |`;
+            const dataLines = dataRows.map((r) => `| ${r.map(bodyText).join(' | ')} |`);
             const tableMarkdown = [headerLine, sepLine, ...dataLines].join('\n');
             return label ? `**${label}**\n\n${tableMarkdown}` : tableMarkdown;
         }

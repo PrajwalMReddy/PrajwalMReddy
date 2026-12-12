@@ -1189,11 +1189,15 @@ const NotesAdmin = () => {
         }
     };
 
-    const updateBlock = useCallback((blockId, changes) => {
+    // `others` ({ [blockId]: changes }) changes more widgets in the same step, as when moving a
+    // table row rewrites formulas elsewhere that name its cells.
+    const updateBlock = useCallback((blockId, changes, others = null) => {
         const current = draftRef.current;
-        const nextBlocks = current.blocks.map((block) =>
-            block.id === blockId ? { ...block, ...changes } : block
-        );
+        const nextBlocks = current.blocks.map((block) => {
+            if (block.id === blockId) return { ...block, ...changes };
+            if (others?.[block.id]) return { ...block, ...others[block.id] };
+            return block;
+        });
         const nextDraft = { ...current, blocks: nextBlocks };
 
         const isTextEdit = 'text' in changes || 'label' in changes;

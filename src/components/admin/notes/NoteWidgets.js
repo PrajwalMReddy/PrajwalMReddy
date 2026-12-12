@@ -7,6 +7,7 @@ import {
     getStatusKey,
     getCurrentMonthValue,
     getHabitCalendarDays,
+    escapeHtml,
     getRichFieldHtml,
     getWidgetColor,
     readRichField,
@@ -24,6 +25,7 @@ import {
 import { MapWidget, SketchWidget, VoiceMemoWidget, WorldClockWidget } from './NoteMediaWidgets';
 import NoteLinkEditor, { LinkGlyph, WarnGlyph, flashSources, linkErrorText } from './NoteLinkEditor';
 import { CHART_MAX_POINTS, chartHtml, chartPoints, chartStyle, chartSummary, splitChartList } from './noteChart';
+import { CELL_COLORS, CURRENCY_SYMBOLS, DECIMAL_PLACES, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, MIN_TABLE_ROWS, NUMBER_FORMATS, cellColor, changeTableShape, columnFormat, formatCellNumber, withCellColors, withColumnFormat } from './noteTables';
 import { cellAddress, getInputSpec, isColumnFilled, linkFieldLabel, listInputs, parseCellAddress, resolveNoteLinks, tableCellInput, tableRows, toDisplayExpression } from './noteLinks';
 
 export const CalloutIcon = ({ type = 'info', size = 15, className = '' }) => {
@@ -521,6 +523,17 @@ export const NoteBlock = ({
     const [linkEditor, setLinkEditor] = React.useState(null); // { input, anchor }
     // A table's last selected cell ("B2", or a header such as "B1"): the link button opens at it.
     const [selectedCell, setSelectedCell] = React.useState(null);
+    // The cell to edit once a row or column change has been drawn ([row, col]). The edited cell is
+    // left first: a focused cell isn't redrawn, so it would keep showing what used to be there.
+    const pendingCellFocus = React.useRef(null);
+    React.useLayoutEffect(() => {
+        if (!pendingCellFocus.current) return;
+        const [r, c] = pendingCellFocus.current;
+        const target = document.querySelector(`.admin-note-block[data-block-id="${block.id}"] .admin-nw-table`)?.rows[r]?.cells[c]?.querySelector('.admin-nw-table-cell');
+        if (!target) return;
+        pendingCellFocus.current = null;
+        placeCaret(target, true);
+    });
     const linkableInputs = listInputs(block);
     const linkOf = (input) => (block.links?.[input] ? linkResults?.[input] || { expression: block.links[input] } : null);
     const linkFieldName = (input) => linkFieldLabel(t, input);
@@ -608,9 +621,15 @@ export const NoteBlock = ({
     // A field that takes the toolbar's formatting. Its editor id is "<block id>::<field>", and
     // data-rich-kind tells the toolbar which tools apply: inline (bold, italic, underline,
     // strike) or block (those plus lists and alignment).
-    const renderRichField = ({ field, value, onChange, kind = RICH_FIELD_KINDS.block, className = '', placeholder = '', ariaLabel = '', as: Tag = 'div', locked = false, title }) => {
+    // `shown(value)` gives the text to show while the field isn't being edited (a table cell's
+    // number format, "$40.00"), or null to show the value as typed. Editing shows what was typed.
+    const renderRichField = ({ field, value, onChange, kind = RICH_FIELD_KINDS.block, className = '', placeholder = '', ariaLabel = '', as: Tag = 'div', locked = false, title, shown }) => {
+        const displayHtml = (raw) => {
+            const text = shown ? shown(raw) : null;
+            return text === null || text === undefined ? getRichFieldHtml(raw) : escapeHtml(text);
+        };
         if (readOnly || locked) {
-            return <Tag className={className} title={title} dangerouslySetInnerHTML={{ __html: linkifyHtml(getRichFieldHtml(value)) }} />;
+            return <Tag className={className} title={title} dangerouslySetInnerHTML={{ __html: linkifyHtml(displayHtml(value)) }} />;
         }
         const editorId = `${block.id}::${field}`;
         const select = () => saveTextSelection?.(editorId);
@@ -621,7 +640,7 @@ export const NoteBlock = ({
                 suppressContentEditableWarning
                 ref={(element) => {
                     if (!element || document.activeElement === element) return;
-                    const html = getRichFieldHtml(value);
+                    const html = displayHtml(value);
                     if (element.innerHTML !== html) element.innerHTML = html;
                 }}
                 data-text-editor-id={editorId}
@@ -630,10 +649,25 @@ export const NoteBlock = ({
                 aria-multiline="true"
                 aria-label={ariaLabel || placeholder}
                 data-placeholder={placeholder}
-                onFocus={() => {
+                onFocus={(event) => {
+                    const element = event.currentTarget;
+                    const typed = getRichFieldHtml(value);
+                    if (shown && element.innerHTML !== typed) {
+                        element.innerHTML = typed;
+                        const range = document.createRange();
+                        range.selectNodeContents(element);
+                        range.collapse(false);
+                        window.getSelection().removeAllRanges();
+                        window.getSelection().addRange(range);
+                    }
                     setActiveTextBlockId?.(editorId);
                     select();
                 }}
+                onBlur={shown ? (event) => {
+                    const element = event.currentTarget;
+                    const html = displayHtml(readRichField(element));
+                    if (element.innerHTML !== html) element.innerHTML = html;
+                } : undefined}
                 // A one-line field (a table cell) takes a new line only with Shift+Enter.
                 onKeyDown={kind === RICH_FIELD_KINDS.inline ? (event) => {
                     if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
@@ -2118,17 +2152,33 @@ export const NoteBlock = ({
             });
             set({ rows: kept, ...(dropped ? { links: Object.keys(links).length ? links : undefined } : {}), ...extra });
         };
+        // Inserting, deleting and moving rows and columns works on the stored table (linked cells
+        // keep their formulas, not their computed values) and carries colours, formats and links
+        // along; formulas elsewhere that name a moved cell follow it. `focus` is the cell to edit next.
+        const storedBlock = noteBlocks?.find((b) => b.id === block.id) || block;
+        const reshape = (op, focus) => {
+            const result = changeTableShape(storedBlock, noteBlocks || [], op);
+            if (!result) return;
+            const nextHeight = result.changes.rows.length + 2;
+            const grow = (block.height || type.height || 4) < nextHeight ? { height: Math.min(30, nextHeight) } : {};
+            const editing = document.activeElement;
+            if (editing?.closest?.('.admin-nw-table') && editing.closest('.admin-note-block')?.dataset.blockId === block.id) editing.blur();
+            pendingCellFocus.current = focus || null;
+            if (focus) setSelectedCell(cellAddress(focus[0], focus[1]));
+            updateBlock?.(block.id, { ...result.changes, ...grow }, Object.keys(result.others).length ? result.others : null);
+        };
         const changeColumns = (count) => {
-            const next = Math.max(1, Math.min(8, count));
-            setRows(rows.map((row) => Array.from({ length: next }, (_, idx) => row[idx] || '')));
+            if (count > columnCount) reshape({ axis: 'column', kind: 'insert', at: columnCount });
+            else if (count < columnCount) reshape({ axis: 'column', kind: 'delete', at: columnCount - 1 });
         };
         const changeRows = (count) => {
-            const next = Math.max(2, Math.min(40, count));
-            const nextRows = Array.from({ length: next }, (_, idx) => rows[idx] || Array.from({ length: columnCount }, () => ''));
-            // Grow the widget with the table so new rows are never hidden.
-            const neededHeight = next + 2;
-            setRows(nextRows, (block.height || type.height || 4) < neededHeight ? { height: Math.min(30, neededHeight) } : {});
+            if (count > rows.length) reshape({ axis: 'row', kind: 'insert', at: rows.length });
+            else if (count < rows.length) reshape({ axis: 'row', kind: 'delete', at: rows.length - 1 });
         };
+        const selected = selectedCell ? parseCellAddress(selectedCell) : null;
+        const current = selected && selected.row < rows.length && selected.col < columnCount ? selected : null;
+        const formatOf = (col) => columnFormat(block, col);
+        const shownIn = (col) => (formatOf(col).number ? (value) => formatCellNumber(value, formatOf(col)) : undefined);
         // The link that gives a cell its value: its own, or its column's linked header's list.
         const cellLink = (rowIndex, cellIndex) => {
             const own = linkOf(cellAddress(rowIndex, cellIndex));
@@ -2144,7 +2194,17 @@ export const NoteBlock = ({
         const tableCellClass = (rowIndex, cellIndex) => {
             const found = cellLink(rowIndex, cellIndex);
             const target = !readOnly && found && linkEditor?.input === found.input;
-            return [found && 'is-linked', found?.link.error && 'is-error', target && 'is-link-target'].filter(Boolean).join(' ') || undefined;
+            const format = formatOf(cellIndex);
+            const color = cellColor(block, rowIndex, cellIndex);
+            return [
+                found && 'is-linked',
+                found?.link.error && 'is-error',
+                target && 'is-link-target',
+                format.align && `is-align-${format.align}`,
+                format.number && rowIndex > 0 && 'is-number',
+                color && `is-color-${color}`,
+                block.headerColumn && cellIndex === 0 && rowIndex > 0 && 'is-header-cell',
+            ].filter(Boolean).join(' ') || undefined;
         };
         // A linked cell: its computed value (already in the rows), or the link's error. Not editable.
         const linkedCell = (rowIndex, cellIndex, cell) => {
@@ -2160,7 +2220,123 @@ export const NoteBlock = ({
                     </span>
                 );
             }
-            return <span className="admin-nw-table-cell is-linked" tabIndex={readOnly ? undefined : 0} title={label} dangerouslySetInnerHTML={{ __html: cell }} />;
+            const formatted = rowIndex > 0 ? formatCellNumber(cell, formatOf(cellIndex)) : null;
+            return <span className="admin-nw-table-cell is-linked" tabIndex={readOnly ? undefined : 0} title={label} dangerouslySetInnerHTML={{ __html: formatted === null ? cell : escapeHtml(formatted) }} />;
+        };
+        // Alt+arrows move the selected row (up, down) or column (left, right); arrows alone move
+        // between cells.
+        const moveSelected = (axis, by) => {
+            if (!current) return;
+            const from = axis === 'row' ? current.row : current.col;
+            const to = from + by;
+            reshape({ axis, kind: 'move', from, to }, axis === 'row' ? [to, current.col] : [current.row, to]);
+        };
+        const tableKeyDown = (event) => {
+            if (event.altKey && !event.shiftKey && !event.ctrlKey && !event.metaKey && event.key.startsWith('Arrow')) {
+                const target = event.target.closest?.('td');
+                if (!target) return;
+                event.preventDefault();
+                const { key } = event;
+                if (key === 'ArrowUp' || key === 'ArrowDown') moveSelected('row', key === 'ArrowUp' ? -1 : 1);
+                else moveSelected('column', key === 'ArrowLeft' ? -1 : 1);
+                return;
+            }
+            moveBetweenCells(event);
+        };
+        const detail = (key) => t(`admin.notesSection.widgetsDetail.${key}`);
+        // Buttons keep the cell's caret: a mouse press on them doesn't take the focus.
+        const keepFocus = (event) => event.preventDefault();
+        const toolButton = (labelKey, glyph, onClick, { disabled = false, pressed } = {}) => (
+            <button
+                type="button"
+                className={`admin-nw-icon-btn admin-nw-table-tool${pressed ? ' is-on' : ''}`}
+                onMouseDown={keepFocus}
+                onClick={onClick}
+                disabled={disabled || !current}
+                aria-label={detail(labelKey)}
+                aria-pressed={pressed === undefined ? undefined : pressed}
+                title={detail(labelKey)}
+            >
+                {glyph}
+            </button>
+        );
+        const alignGlyph = (align) => (
+            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                {[3, 7, 11].map((y, i) => {
+                    const width = i === 1 ? 8 : 12;
+                    const x = align === 'left' ? 2 : align === 'right' ? 14 - width : 8 - width / 2;
+                    return <rect key={y} x={x} y={y} width={width} height="1.6" rx="0.8" fill="currentColor" />;
+                })}
+            </svg>
+        );
+        const tableTools = () => {
+            const row = current?.row ?? 0;
+            const col = current?.col ?? 0;
+            const format = current ? formatOf(col) : {};
+            const setFormat = (changes) => set({ columnFormats: withColumnFormat(storedBlock, col, changes) });
+            const rowCells = Array.from({ length: columnCount }, (_, c) => [row, c]);
+            const rowColors = rowCells.map(([r, c]) => cellColor(block, r, c));
+            const rowColor = rowColors.every((color) => color === rowColors[0]) ? rowColors[0] || '' : '';
+            const colorOptions = [
+                <option key="none" value="">{detail('colorNone')}</option>,
+                ...CELL_COLORS.map((color) => <option key={color} value={color}>{t(`admin.notesSection.widgetColors.${color}`)}</option>),
+            ];
+            const select = (labelKey, value, onChange, options) => (
+                <select className="admin-nw-select admin-nw-table-select" value={value} onChange={(event) => onChange(event.target.value)} disabled={!current} title={detail(labelKey)} aria-label={detail(labelKey)}>
+                    {options}
+                </select>
+            );
+            return (
+                <div className="admin-nw-table-tools" role="toolbar" aria-label={detail('tableTools')}>
+                    <span className="admin-nw-table-group" role="group" aria-label={detail('row')}>
+                        <span className="admin-nw-table-group-label" aria-hidden="true">{detail('row')}</span>
+                        {toolButton('insertRowAbove', '+↑', () => reshape({ axis: 'row', kind: 'insert', at: row }, [row, col]), { disabled: row < 1 || rows.length >= MAX_TABLE_ROWS })}
+                        {toolButton('insertRowBelow', '+↓', () => reshape({ axis: 'row', kind: 'insert', at: row + 1 }, [row + 1, col]), { disabled: rows.length >= MAX_TABLE_ROWS })}
+                        {toolButton('moveRowUp', '↑', () => moveSelected('row', -1), { disabled: row < 2 })}
+                        {toolButton('moveRowDown', '↓', () => moveSelected('row', 1), { disabled: row < 1 || row >= rows.length - 1 })}
+                        {toolButton('deleteRow', '×', () => reshape({ axis: 'row', kind: 'delete', at: row }, [Math.min(row, rows.length - 2), col]), { disabled: row < 1 || rows.length <= MIN_TABLE_ROWS })}
+                    </span>
+                    <span className="admin-nw-table-group" role="group" aria-label={detail('column')}>
+                        <span className="admin-nw-table-group-label" aria-hidden="true">{detail('column')}</span>
+                        {toolButton('insertColumnLeft', '+←', () => reshape({ axis: 'column', kind: 'insert', at: col }, [row, col]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
+                        {toolButton('insertColumnRight', '+→', () => reshape({ axis: 'column', kind: 'insert', at: col + 1 }, [row, col + 1]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
+                        {toolButton('moveColumnLeft', '←', () => moveSelected('column', -1), { disabled: col < 1 })}
+                        {toolButton('moveColumnRight', '→', () => moveSelected('column', 1), { disabled: col >= columnCount - 1 })}
+                        {toolButton('deleteColumn', '×', () => reshape({ axis: 'column', kind: 'delete', at: col }, [row, Math.min(col, columnCount - 2)]), { disabled: columnCount <= 1 })}
+                    </span>
+                    <span className="admin-nw-table-group" role="group" aria-label={detail('align')}>
+                        {['left', 'center', 'right'].map((align) => (
+                            <React.Fragment key={align}>
+                                {toolButton(`align${align[0].toUpperCase()}${align.slice(1)}`, alignGlyph(align), () => setFormat({ align }), { pressed: (format.align || 'left') === align })}
+                            </React.Fragment>
+                        ))}
+                    </span>
+                    <span className="admin-nw-table-group">
+                        {select('numberFormat', format.number || '', (value) => setFormat({ number: value || null }), [
+                            <option key="plain" value="">{detail('numberPlain')}</option>,
+                            ...NUMBER_FORMATS.map((kind) => <option key={kind} value={kind}>{detail(`number${kind[0].toUpperCase()}${kind.slice(1)}`)}</option>),
+                        ])}
+                        {format.number && select('decimals', format.decimals === undefined ? '' : String(format.decimals), (value) => setFormat({ decimals: value === '' ? null : Number(value) }), [
+                            <option key="auto" value="">{detail('decimalsAuto')}</option>,
+                            ...DECIMAL_PLACES.map((places) => <option key={places} value={String(places)}>{t('admin.notesSection.widgetsDetail.decimalPlaces', { count: formatNumber(places) })}</option>),
+                        ])}
+                        {format.number === 'currency' && select('currencySymbol', format.currency || '$', (value) => setFormat({ currency: value === '$' ? null : value }), CURRENCY_SYMBOLS.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>))}
+                    </span>
+                    <span className="admin-nw-table-group">
+                        {select('cellColor', cellColor(block, row, col) || '', (value) => set({ cellColors: withCellColors(storedBlock, [[row, col]], value || null) }), colorOptions)}
+                        {select('rowColor', rowColor, (value) => set({ cellColors: withCellColors(storedBlock, rowCells, value || null) }), colorOptions)}
+                        <button
+                            type="button"
+                            className={`admin-nw-btn admin-nw-table-toggle${block.headerColumn ? ' is-on' : ''}`}
+                            onMouseDown={keepFocus}
+                            onClick={() => set({ headerColumn: block.headerColumn ? undefined : true })}
+                            aria-pressed={Boolean(block.headerColumn)}
+                        >
+                            {detail('headerColumn')}
+                        </button>
+                    </span>
+                </div>
+            );
         };
         const stepper = (labelKey, value, onMinus, onPlus, minusLabel, plusLabel, min, max) => (
             <span className="admin-nw-stepper">
@@ -2179,7 +2355,7 @@ export const NoteBlock = ({
                 </>
             ),
             body: (
-                <table className="admin-nw-table" onKeyDown={readOnly ? undefined : moveBetweenCells}>
+                <table className="admin-nw-table" onKeyDown={readOnly ? undefined : tableKeyDown}>
                     <tbody>
                         {rows.map((row, rowIndex) => (
                             <tr key={`${block.id}-${rowIndex}`} className={rowIndex === 0 ? 'is-header' : ''}>
@@ -2197,6 +2373,7 @@ export const NoteBlock = ({
                                             kind: RICH_FIELD_KINDS.inline,
                                             className: 'admin-nw-table-cell',
                                             as: 'span',
+                                            shown: rowIndex > 0 ? shownIn(cellIndex) : undefined,
                                             ariaLabel: `${t('admin.notesSection.widgetsDetail.rows')} ${formatNumber(rowIndex + 1)}, ${t('admin.notesSection.widgetsDetail.columns')} ${formatNumber(cellIndex + 1)}`,
                                             onChange: (text) => {
                                                 const next = rows.map((currentRow) => [...currentRow]);
@@ -2211,6 +2388,7 @@ export const NoteBlock = ({
                     </tbody>
                 </table>
             ),
+            footer: readOnly ? null : tableTools(),
             bodyClassName: 'is-scroll',
         });
     };

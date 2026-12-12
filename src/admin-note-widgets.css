@@ -1501,6 +1501,80 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-part {
     flex: 0 0 auto;
 }
 
+/* Column formats: alignment, numbers lined up by their digits. */
+.admin-note-block .admin-nw-table td.is-align-center .admin-nw-table-cell {
+    text-align: center;
+}
+
+.admin-note-block .admin-nw-table td.is-align-right .admin-nw-table-cell {
+    text-align: right;
+}
+
+.admin-note-block .admin-nw-table td.is-number .admin-nw-table-cell {
+    font-variant-numeric: tabular-nums;
+}
+
+/* The first column styled as headers. */
+.admin-note-block .admin-nw-table td.is-header-cell {
+    background: color-mix(in srgb, var(--nw-accent) 10%, var(--nw-surface));
+    font-weight: 650;
+}
+
+/* Cell colours: a light wash of a theme colour; the text keeps its own colour. */
+.admin-note-block .admin-nw-table tr td.is-color-red { background: color-mix(in srgb, var(--ui-danger) 16%, var(--nw-surface)); }
+.admin-note-block .admin-nw-table tr td.is-color-amber { background: color-mix(in srgb, var(--ui-warning) 18%, var(--nw-surface)); }
+.admin-note-block .admin-nw-table tr td.is-color-green { background: color-mix(in srgb, var(--ui-success) 16%, var(--nw-surface)); }
+.admin-note-block .admin-nw-table tr td.is-color-blue { background: color-mix(in srgb, var(--ui-info) 16%, var(--nw-surface)); }
+.admin-note-block .admin-nw-table tr td.is-color-violet { background: color-mix(in srgb, var(--ui-violet) 16%, var(--nw-surface)); }
+
+/* The table's tools show while you work in the table. */
+.admin-note-block .admin-nw-type-table .admin-nw-foot {
+    padding-top: 0.35rem;
+}
+
+.admin-note-block .admin-nw-type-table:not(:focus-within) .admin-nw-foot {
+    display: none;
+}
+
+.admin-note-block .admin-nw-table-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.6rem;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw-table-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.admin-note-block .admin-nw-table-group-label {
+    margin-right: 0.1rem;
+    color: var(--ui-text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.admin-note-block .admin-nw .admin-nw-icon-btn.admin-nw-table-tool {
+    width: auto;
+    min-width: 26px;
+    padding: 0 0.3rem;
+    font-size: 0.8rem;
+}
+
+.admin-note-block .admin-nw .admin-nw-table-tool.is-on,
+.admin-note-block .admin-nw .admin-nw-table-toggle.is-on {
+    border-color: var(--nw-accent);
+    background: color-mix(in srgb, var(--nw-accent) 14%, var(--nw-surface));
+}
+
+.admin-note-block .admin-nw .admin-nw-table-select {
+    max-width: 9.5rem;
+}
+
 /* The cell the open link editor is for. */
 .admin-note-block .admin-nw-table td.is-link-target {
     box-shadow: inset 0 0 0 2px var(--nw-accent);
