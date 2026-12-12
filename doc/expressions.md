@@ -52,7 +52,7 @@ Opening the editor briefly outlines the widgets the link reads.
 | number | `3`, `2.5`, `.5` |
 | text | `"Done"`, `"say \"hi\""` (curly quotes “ ” work too) |
 | boolean | `true`, `false` |
-| list | `[1; 2; 3]` (as in OCaml) or `[1, 2, 3]`, `[]`, `["a"; "b"]` |
+| list | `[1, 2, 3]`, `[]`, `["a", "b"]` |
 | date | `today()`, `date("2026-12-25")`, `date(2026, 12, 25)` |
 
 ### Widget references
@@ -69,16 +69,15 @@ quotes: `{Hours}."Hours spent"`.
 
 | Precedence | Operators | Notes |
 |---|---|---|
-| 1 | `fun x -> …`, `if … then … else …`, `let … in …`, `let rec … in …` | reach as far right as they can |
+| 1 | `x => …`, `(a, b) => …`, `if … then … else …`, `let … in …`, `let rec … in …` | reach as far right as they can |
 | 2 | `or` | both sides boolean |
 | 3 | `and` | both sides boolean |
 | 4 | `not` | boolean |
-| 5 | `=` `<>` `<` `<=` `>` `>=` | also `!=`, `==`, `≠`, `≤`, `≥`; one comparison per level |
+| 5 | `=` `!=` `<` `<=` `>` `>=` | also `==`, `≠`, `≤`, `≥`; one comparison per level |
 | 6 | `+` `-` | numbers; `−` works too |
 | 7 | `*` `/` `%` | numbers; `×` and `÷` work too; `%` is the remainder after dividing, with the divisor's sign |
 | 8 | `-x` | negation |
-| 8½ | `f x y` | application: a function and the values after it, as in OCaml |
-| 9 | `f(…)`, `xs[0]`, `xs[1:3]`, `{…}.output` | calls, positions, slices and references, with no space before the bracket |
+| 9 | `f(…)`, `xs[0]`, `xs[1:3]`, `{…}.output` | calls, positions, slices and references |
 
 ```expr
 1 + 2 * 3                    → 7
@@ -161,84 +160,59 @@ let x = 1 in let x = 5 in x                → 5
 
 ### Functions
 
-Functions are written and used the OCaml way, and they are values like any other.
-
-**Writing one.** `fun x -> body` is a function of `x`; `fun x y -> body` takes two values and
-`fun () -> body` none. `let f x y = body in …` names one: it is short for
-`let f = fun x y -> body in …`.
-
-**Applying one.** A function is applied by writing the values after it, separated by spaces:
-`f x y`. Application binds tighter than any operator, so `f x + 1` is `(f x) + 1`; put an
-argument that is itself worked out in brackets: `f (x + 1)`, `fact (n - 1)`. `f ()` gives a
-function no values.
+Functions are values, as in OCaml. `x => body` and `(a, b) => body` are functions, and so is
+every built-in's name. A function can be named with `let`, passed to another function, kept in
+a list, returned from `if` or from another function, and called with `f(…)` wherever it stands.
+`let f(x) = body` is short for `let f = x => body`.
 
 ```expr
-let double x = x * 2 in double 21                     → 42
-(fun x y -> x - y) 10 3                               → 7
-map [1; 2; 3] (fun x -> x * 10)                       → [10, 20, 30]
-let double x = x * 2 in map [1; 2; 3] double          → [2, 4, 6]
-map [1; -2] abs                                       → [1, 2]
-round 3.14159 2                                       → 3.14
-length "Week" + 1                                     → 5
-let k () = 7 in k ()                                  → 7
+map([1, 2, 3], x => x * 2)                           → [2, 4, 6]
+let k = 3 in map([1, 2], x => x * k)                 → [3, 6]
+let double = x => x * 2 in double(21)                → 42
+let double(x) = x * 2 in map([1, 2, 3], double)      → [2, 4, 6]
+map([1, -2], abs)                                    → [1, 2]
+(x => x + 1)(1)                                      → 2
+[x => x * 2, sqrt][1](81)                            → 9
+(if 2 > 1 then floor else ceil)(2.5)                 → 2
+let twice(f, x) = f(f(x)) in twice(x => x * 3, 2)    → 18
+let compose(f, g) = x => f(g(x)) in compose(sqrt, abs)(-16) → 4
 ```
 
-**Functions are values**: they can be named, passed to other functions, kept in a list, returned
-from `if` or from another function, and applied wherever they stand.
+**Partial application.** As in OCaml, every function takes its values one at a time: given
+fewer values than it takes, a function gives back a function that waits for the rest, and given
+more, it passes the extra ones on to what it returns. So `add(1, 2)`, `add(1)(2)` and a function
+written `a => b => a + b` all mean the same thing. Built-ins work the same way:
+`map([1, 2])` is a function waiting for the function to map with.
 
 ```expr
-let twice f x = f (f x) in twice (fun x -> x * 3) 2              → 18
-let compose f g = fun x -> f (g x) in compose sqrt abs (-16)     → 4
-[floor; ceil][1] 2.5                                             → 3
-(if 2 > 1 then floor else ceil) 2.5                              → 2
-```
-
-**Partial application.** As in OCaml, a function given fewer values than it takes gives back a
-function that waits for the rest: `add 1` is a function that adds 1. Built-ins work the same way:
-`map [1; 2]` waits for the function to map with.
-
-```expr
-let add a b = a + b in add 1 2                        → 3
-let add a b = a + b in map [1; 2] (add 10)            → [11, 12]
-let over = map [1; 2] in over (fun x -> x * 5)        → [5, 10]
-let f x = x in f 1 2                                  → error: wrongArgs
+let add(a, b) = a + b in add(1)(2)                   → 3
+let add = a => b => a + b in add(1, 2)               → 3
+let add(a, b) = a + b in map([1, 2], add(10))        → [11, 12]
+let over = map([1, 2]) in over(x => x * 5)           → [5, 10]
+filter([5, 12, 8], x => x > 7)                       → [12, 8]
+let f(x) = x in f(1, 2)                              → error: wrongArgs
 ```
 
 **Recursion.** `let rec` names functions that can call themselves, or each other when several are
-named together (separated by commas). Every value in a `let rec` must be a function.
+named together. Every value in a `let rec` must be a function.
 
 ```expr
-let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5                            → 120
-let rec fib n = if n < 2 then n else fib (n - 1) + fib (n - 2) in fib 15                      → 610
-let rec even n = if n = 0 then true else odd (n - 1), odd n = if n = 0 then false else even (n - 1) in even 7 → false
-let f n = if n = 0 then 0 else f (n - 1) in f 3                                              → error: unknownName
+let rec fact(n) = if n <= 1 then 1 else n * fact(n - 1) in fact(5)                           → 120
+let rec fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2) in fib(15)                      → 610
+let rec even(n) = if n = 0 then true else odd(n - 1), odd(n) = if n = 0 then false else even(n - 1) in even(7) → false
+let f(n) = if n = 0 then 0 else f(n - 1) in f(3)                                             → error: unknownName
 let rec x = 1 in x                                                                           → error: syntax
-let rec loop n = loop (n + 1) in loop 0                                                      → error: stepLimit
-```
-
-**Brackets and spaces.** A bracket written right after a value, with no space, is a call or a
-position: `f(x)`, `xs[0]`. After a space it starts an argument: `f (x)`, `sum [1; 2]`. So
-`xs [0]` gives `[0]` to `xs`, which is not a function.
-
-**The older forms** read the same and keep working: `x => body` and `(a, b) => body` for
-`fun`, `let f(a, b) = body` for `let f a b = body`, and `f(a, b)` for `f a b` (there are no
-tuples, so the comma just lists the values).
-
-```expr
-let add(a, b) = a + b in add(1, 2)                    → 3
-map([1, 2, 3], x => x * 2)                            → [2, 4, 6]
-(x => x + 1)(1)                                       → 2
-let xs = [1] in xs [0]                                → error: notCallable
+let rec loop(n) = loop(n + 1) in loop(0)                                                     → error: stepLimit
 ```
 
 A field shows a value, so an expression whose answer is a function (or a list holding one) is a
 type mismatch; so is writing a function out as text or comparing functions with `=`.
 
 ```expr
-fun x -> x                                → error: typeMismatch
-[abs; sqrt]                               → error: typeMismatch
-concat "f is " abs                        → error: typeMismatch
-5 1                                       → error: notCallable
+x => x                                    → error: typeMismatch
+[abs, sqrt]                               → error: typeMismatch
+concat("f is ", abs)                      → error: typeMismatch
+5(1)                                      → error: notCallable
 ```
 
 ## Types
@@ -296,20 +270,20 @@ can be called either way: `round(3.14159)` and `round(3.14159, 2)`.
 ### How types are worked out
 
 As in OCaml, nothing needs a type written on it: a name's type comes from how it is used.
-`fun x -> x + 1` must take a number, because `+` takes numbers, so its type is
-`number -> number`. A function that never looks at what it is given takes any type:
-`fun x -> x` is `'a -> 'a`, and a function named with `let` can be used at a different type each
-time. A widget's output has the type listed in the table below.
+`x => x + 1` must take a number, because `+` takes numbers, so its type is `number -> number`.
+A function that never looks at what it is given takes any type: `x => x` is `'a -> 'a`, and a
+function named with `let` can be used at a different type each time (`let id = x => x in
+[id(1), length(id("ab"))]` is fine). A widget's output has the type listed in the table below.
 
 ```expr
-let id x = x in [id 1; length (id "ab")]                    → [1, 2]
-let first xs = xs[0] in concat (first [1; 2]) (first "ab")  → "1a"
-fun x -> x x                                                → error: typeMismatch
-fun f -> f 1 + f "a"                                        → error: typeMismatch
+let id = x => x in [id(1), length(id("ab"))]                → [1, 2]
+let first(xs) = xs[0] in concat(first([1, 2]), first("ab"))  → "1a"
+x => x(x)                                                   → error: typeMismatch
+f => f(1) + f("a")                                          → error: typeMismatch
 ```
 
-`fun x -> x x` has no type (`x` would be a function that takes itself), and a function given as
-a value has one type inside the body that names it: only `let` names can be used at more than one
+`x => x(x)` has no type (`x` would be a function that takes itself), and a function given as a
+value has one type inside the body that names it: only `let` names can be used at more than one
 type. These are OCaml's rules too.
 
 ## What widgets offer (outputs)
@@ -907,7 +881,7 @@ round()                  → error: wrongArgs
 ## Limits
 
 - **Every expression finishes.** Without `let rec`, every expression that passes the type check
-  finishes by itself: a function can't be given to itself (`fun x -> x x` has no type), which is
+  finishes by itself: a function can't be given to itself (`x => x(x)` has no type), which is
   what endless recursion needs. With `let rec`, a function can call itself forever, and the limits
   stop it: at most 100,000 evaluation steps, calls at most 1,000 deep, and an expression written
   at most 100 levels deep. Past any of them the field shows "Too much to work out".
