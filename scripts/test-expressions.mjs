@@ -154,7 +154,7 @@ check('doc inputs table matches LINKABLE_INPUTS', JSON.stringify(inputsInDoc.sor
     `doc: ${inputsInDoc.join(' / ')}\n       code: ${inputsInCode.join(' / ')}`);
 
 Object.entries(BUILTINS).forEach(([name, spec]) => {
-    check(`doc documents ${name}`, doc.includes(`#### \`${name}\``) && doc.includes(`\`${spec.signature}\``), 'needs a "#### `name`" section with its signature');
+    check(`doc documents ${name}`, doc.includes(`#### \`${name}\``) && spec.signature.split('\n').every((form) => doc.includes(`\`${form}\``)), 'needs a "#### `name`" section with its signature');
     const { value, error } = evaluate(spec.example, { now: NOW });
     check(`${name}'s own example`, !error && formatValue(value) === spec.result, `${spec.example} gave ${error ? error.code : formatValue(value)}, says ${spec.result}`);
 });
@@ -202,7 +202,6 @@ is('let n = 10 in map([1, 2], x => x + n)', '[11, 12]');
 is('map([1, -2], x => abs(x))', '[1, 2]');
 is('map([[1, 2], [3]], xs => map(xs, y => y * 2))', '[[2, 4], [6]]');
 is('reduce([], (a, b) => a + b, 7)', '7');
-fails('map([1], (a, b) => a)', 'wrongArgs');
 fails('filter([1, 2], x => x)', 'typeMismatch');
 // if
 is('if true then 1 else 2', '1');
@@ -214,21 +213,40 @@ fails('1 + "a"', 'typeMismatch', '"a"');
 fails('"a" < "b"', 'typeMismatch');
 fails('sum([1, "x"])', 'typeMismatch');
 fails('length(5)', 'typeMismatch');
-// functions only as literal arguments of map, filter and reduce
-fails('x => x', 'functionPlacement', 'x => x');
-fails('let f = x => x + 1 in f(1)', 'functionPlacement', 'x => x + 1');
-fails('let f = x => x(x) in f(f)', 'functionPlacement', 'x => x(x)');
-fails('[x => x, 1]', 'functionPlacement', 'x => x');
-fails('if true then (x => x) else (y => y)', 'functionPlacement');
-fails('let g = 1 in (x => x)', 'functionPlacement');
-fails('(x => x)(1)', 'notCallable');
+// functions are values, as in OCaml
+fails('x => x', 'typeMismatch', 'x => x');
+is('let f = x => x + 1 in f(1)', '2');
+fails('let f = x => x(x) in f(f)', 'stepLimit');
+fails('[x => x, 1]', 'typeMismatch');
+is('(if true then (x => x) else (y => y))(3)', '3');
+is('(x => x)(1)', '1');
 fails('map([1], x => x(x))', 'notCallable', 'x');
-fails('map([1, -2], abs)', 'functionPlacement', 'abs');
-fails('let s = sum in s([1])', 'functionPlacement', 'sum');
+is('map([1, -2], abs)', '[1, 2]');
+is('let s = sum in s([1])', '1');
 fails('let sum = 3 in sum([1])', 'notCallable', 'sum');
-fails('map([1], 5)', 'functionPlacement', '5');
-fails('sum([1], x => x)', 'functionPlacement', 'x => x');
-fails('reduce([1], (a, b) => a, x => x)', 'functionPlacement', 'x => x');
+fails('map([1], 5)', 'typeMismatch');
+fails('sum([1], x => x)', 'wrongArgs');
+is('reduce([1, 2, 3], (a, b) => a + b, 0)', '6');
+is('fold([1, 2, 3], max, 0)', '3');
+fails('[abs] = [abs]', 'typeMismatch');
+fails('text(abs)', 'typeMismatch', 'text(abs)');
+fails('random(abs)', 'typeMismatch');
+// let f(x) = …, partial application and currying
+is('let f(a, b) = a - b in [f(5, 2), f(5)(2)]', '[3, 3]');
+is('let f = a => b => a - b in f(5, 2)', '3');
+is('let k() = 7 in k()', '7');
+is('let over = map([1, 2]) in over(x => x * 5)', '[5, 10]');
+is('let add(a, b) = a + b in reduce(map([1, 2, 3], add), (total, f) => f(total), 0)', '6');
+fails('let f(a) = a in f(1, 2)', 'wrongArgs');
+fails('map([1], (a, b) => a)', 'typeMismatch');
+fails('let f(a, b) = a in f(1)', 'typeMismatch');
+// let is not recursive; let rec is
+fails('let f(n) = f(n) in 1', 'unknownName', 'f');
+is('let rec f(n) = if n = 0 then 0 else 1 + f(n - 1) in f(200)', '200');
+is('let rec even(n) = if n = 0 then true else odd(n - 1), odd(n) = if n = 0 then false else even(n - 1) in odd(9)', 'true');
+fails('let rec x = 1 in x', 'syntax', '1');
+fails('let rec f(n) = f(n + 1) in f(0)', 'stepLimit');
+fails('let rec f(n) = if n = 0 then 0 else 1 + f(n - 1) in f(100000)', 'stepLimit');
 is('let sum = 3 in sum + 1', '4');
 fails('true and 1', 'typeMismatch', '1');
 // syntax, with the place
@@ -240,13 +258,13 @@ fails('3 # 4', 'syntax', '#');
 fails('nope(1)', 'unknownName', 'nope');
 // limits
 const big = `[${Array.from({ length: 1000 }, (_, i) => i).join(', ')}]`;
-fails(`map(map(map(map(${big}, x => x + 1), x => x + 1), x => x + 1), x => x + 1)`, 'stepLimit');
+fails(`map(range(1, 1000), x => sum(map(${big}, y => y + x)))`, 'stepLimit');
 fails(`${'('.repeat(150)}1${')'.repeat(150)}`, 'stepLimit');
 fails(`${'-'.repeat(150)}1`, 'stepLimit');
 is(`sum(${big})`, '499500');
 // newer built-ins
-fails('any([1], 5)', 'functionPlacement', '5');
-fails('let f = all in 1', 'functionPlacement', 'all');
+fails('any([1], 5)', 'typeMismatch');
+is('let f = all in f([1, 2], x => x > 0)', 'true');
 is('all([], x => x > 1)', 'true');
 fails('any([1, 2], x => x)', 'typeMismatch');
 fails('range(1, 2000)', 'stepLimit');
@@ -280,7 +298,7 @@ is('sort([date("2027-01-01"), date("2026-01-01")])', '[date("2026-01-01"), date(
 is('contains([date("2026-01-01")], date("2026-01-01"))', 'true');
 is('append([], [1])', '[[1]]');
 fails('append(5, 1)', 'typeMismatch');
-fails('let f = append in 1', 'functionPlacement', 'append');
+is('let f = append in f([1], 2, 3)', '[1, 2, 3]');
 // text built-ins
 is('split("")', '[]');
 is('split("ab", "")', '["a", "b"]');

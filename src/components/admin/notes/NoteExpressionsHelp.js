@@ -27,7 +27,8 @@ const SYNTAX = [
     ['list', '[1, 2, 3]'],
     ['text', '"Week 3"'],
     ['date', 'days_between(today(), {Exam}.date)'],
-    ['lambda', 'map([1, 2, 3], x => x * 10)'],
+    ['lambda', 'let double(x) = x * 2 in map([1, 2, 3], double)'],
+    ['rec', 'let rec fact(n) = if n <= 1 then 1 else n * fact(n - 1) in fact(5)'],
     ['index', '{Chapters}.left_items[0]'],
 ];
 
@@ -205,7 +206,12 @@ const NoteExpressionsHelp = ({ t, onClose }) => {
                             <dl>
                                 {group.items.map(({ name, spec, text }) => (
                                     <div className="admin-exh-row is-function" key={name}>
-                                        <dt><Code>{spec.signature}</Code></dt>
+                                        <dt>
+                                            {/* OCaml-style types, one line per form; written as types, not code, so not coloured. */}
+                                            {spec.signature.split('\n').map((form) => (
+                                                <code key={form} className="admin-exh-code">{form}</code>
+                                            ))}
+                                        </dt>
                                         <dd>
                                             <span>{text}</span>
                                             <span className="admin-exh-example">

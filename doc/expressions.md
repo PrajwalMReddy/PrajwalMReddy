@@ -69,7 +69,7 @@ quotes: `{Hours}."Hours spent"`.
 
 | Precedence | Operators | Notes |
 |---|---|---|
-| 1 | `x => …`, `(a, b) => …`, `if … then … else …`, `let … in …` | reach as far right as they can |
+| 1 | `x => …`, `(a, b) => …`, `if … then … else …`, `let … in …`, `let rec … in …` | reach as far right as they can |
 | 2 | `or` | both sides boolean |
 | 3 | `and` | both sides boolean |
 | 4 | `not` | boolean |
@@ -131,7 +131,8 @@ The condition must be a boolean. Both forms always need the else part.
 ### let
 
 `let name = value in body` gives a value a name. Several names can be given at once, separated
-by commas; each can use the ones before it. Names are only visible in the body.
+by commas; each can use the ones before it. Names are only visible in the body. As in OCaml, a
+plain `let` is not recursive: a name can't be used in its own value.
 
 ```expr
 let x = 4 in x * x                         → 16
@@ -139,30 +140,76 @@ let a = 2, b = a * 10 in a + b             → 22
 let x = 1 in let x = 5 in x                → 5
 ```
 
-### Lambdas
+### Functions
 
-`x => body` and `(a, b) => body` are functions. They can only be written directly as the
-function argument of `map`, `filter`, `reduce` (`fold`), `any` or `all`, and only built-ins can be called.
-Functions are not values: they can't be named with `let`, put in a list, returned from `if` or
-`let`, passed by name (`map(xs, abs)`), or called directly. See [Limits](#limits) for why.
+Functions are values, as in OCaml. `x => body` and `(a, b) => body` are functions, and so is
+every built-in's name. A function can be named with `let`, passed to another function, kept in
+a list, returned from `if` or from another function, and called with `f(…)` wherever it stands.
+`let f(x) = body` is short for `let f = x => body`.
 
 ```expr
-map([1, 2, 3], x => x * 2)                    → [2, 4, 6]
-let k = 3 in map([1, 2], x => x * k)          → [3, 6]
-map([[1, 2], [3]], xs => sum(xs))             → [3, 3]
-let double = x => x * 2 in double(21)         → error: functionPlacement
-map([1, -2], abs)                             → error: functionPlacement
-[x => x]                                      → error: functionPlacement
-if true then (x => x) else (y => y)           → error: functionPlacement
-(x => x)(1)                                   → error: notCallable
-let f = x => x(x) in f(f)                     → error: functionPlacement
-map([1], x => x(1))                           → error: notCallable
+map([1, 2, 3], x => x * 2)                           → [2, 4, 6]
+let k = 3 in map([1, 2], x => x * k)                 → [3, 6]
+let double = x => x * 2 in double(21)                → 42
+let double(x) = x * 2 in map([1, 2, 3], double)      → [2, 4, 6]
+map([1, -2], abs)                                    → [1, 2]
+(x => x + 1)(1)                                      → 2
+[x => x * 2, sqrt][1](81)                            → 9
+(if 2 > 1 then floor else ceil)(2.5)                 → 2
+let twice(f, x) = f(f(x)) in twice(x => x * 3, 2)    → 18
+let compose(f, g) = x => f(g(x)) in compose(sqrt, abs)(-16) → 4
 ```
+
+**Partial application.** As in OCaml, every function takes its values one at a time: given
+fewer values than it takes, a function gives back a function that waits for the rest, and given
+more, it passes the extra ones on to what it returns. So `add(1, 2)`, `add(1)(2)` and a function
+written `a => b => a + b` all mean the same thing. Built-ins work the same way:
+`map([1, 2])` is a function waiting for the function to map with.
+
+```expr
+let add(a, b) = a + b in add(1)(2)                   → 3
+let add = a => b => a + b in add(1, 2)               → 3
+let add(a, b) = a + b in map([1, 2], add(10))        → [11, 12]
+let over = map([1, 2]) in over(x => x * 5)           → [5, 10]
+filter([5, 12, 8], x => x > 7)                       → [12, 8]
+let f(x) = x in f(1, 2)                              → error: wrongArgs
+```
+
+**Recursion.** `let rec` names functions that can call themselves, or each other when several are
+named together. Every value in a `let rec` must be a function.
+
+```expr
+let rec fact(n) = if n <= 1 then 1 else n * fact(n - 1) in fact(5)                           → 120
+let rec fib(n) = if n < 2 then n else fib(n - 1) + fib(n - 2) in fib(15)                      → 610
+let rec even(n) = if n = 0 then true else odd(n - 1), odd(n) = if n = 0 then false else even(n - 1) in even(7) → false
+let f(n) = if n = 0 then 0 else f(n - 1) in f(3)                                             → error: unknownName
+let rec x = 1 in x                                                                           → error: syntax
+let rec loop(n) = loop(n + 1) in loop(0)                                                     → error: stepLimit
+```
+
+A field shows a value, so an expression whose answer is a function (or a list holding one) is a
+type mismatch; so is writing a function out as text or comparing functions with `=`.
+
+```expr
+x => x                                    → error: typeMismatch
+[abs, sqrt]                               → error: typeMismatch
+concat("f is ", abs)                      → error: typeMismatch
+5(1)                                      → error: notCallable
+```
+
+#### Function types
+
+The reference writes each built-in's type the OCaml way. `a -> b` is a function from `a` to `b`,
+and `a -> b -> c` takes an `a`, then a `b` (it can be given both at once). `number list` is a
+list of numbers; `'a` and `'b` stand for any type, the same one wherever the same letter appears,
+so `map : 'a list -> ('a -> 'b) -> 'b list` takes a list and a function from its items to
+something else, and gives a list of those. `?places:number` is a value that can be left out, and
+`unit -> date` (`today`) takes nothing. `…` means any number of values more.
 
 ## Types
 
-Every value is a **number**, **text**, **boolean**, **list** or **date**. Functions are not values: a
-lambda exists only as the function argument of `map`, `filter`, `reduce`, `any` or `all`.
+Every value is a **number**, **text**, **boolean**, **list**, **date** or **function**. A field
+can show any of them but a function.
 
 Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
 or `text` to build text from numbers, and `number` to read a number from text. Arithmetic and `<`, `<=`, `>`, `>=` take numbers; `and`, `or`, `not`
@@ -323,41 +370,41 @@ shows "Invalid value". Nothing falls back silently.
 <!-- builtins: every entry of BUILTINS in noteExpressions.js has a section here -->
 
 #### `sum`
-`sum(list) → number`: adds up a list of numbers. An empty list sums to 0.
+`sum : number list -> number`: adds up a list of numbers. An empty list sums to 0.
 ```expr
 sum([3, 4, 5])           → 12
 sum([])                  → 0
 ```
 
 #### `avg`
-`avg(list) → number`: the mean of a list of numbers. An empty list has no average.
+`avg : number list -> number`: the mean of a list of numbers. An empty list has no average.
 ```expr
 avg([2, 4, 9])           → 5
 avg([])                  → error: noValue
 ```
 
 #### `min`
-`min(list) or min(a, b, …) → number`: the smallest number.
+`min : number list -> number`: the smallest number. Also takes the numbers one by one: `min(7, 2, 5)`.
 ```expr
 min(7, 2, 5)             → 2
 min([7, 2, 5])           → 2
 ```
 
 #### `max`
-`max(list) or max(a, b, …) → number`: the largest number.
+`max : number list -> number`: the largest number. Also takes the numbers one by one: `max(7, 2, 5)`.
 ```expr
 max([7, 2, 5])           → 7
 max(1, 9)                → 9
 ```
 
 #### `count`
-`count(list) → number`: how many items a list has.
+`count : 'a list -> number`: how many items a list has.
 ```expr
 count([4, 8, 15])        → 3
 ```
 
 #### `numbers`
-`numbers(list) → list`: reads a list as numbers, in order: a number stays as it is, and text that
+`numbers : 'a list -> number list`: reads a list as numbers, in order: a number stays as it is, and text that
 reads as one becomes it (`"1,200"`, `"$40"`, `"75%"` and `"3.5 h"` all count; `"about 3"` does
 not). Anything else is left out. Use it on a table column, whose items are text.
 ```expr
@@ -366,7 +413,7 @@ sum(numbers({Hours}.Hours))       → 10.5
 ```
 
 #### `round`
-`round(number) or round(number, places) → number`: rounds to a whole number, or to that many
+`round : number -> ?places:number -> number`: rounds to a whole number, or to that many
 decimal places.
 ```expr
 round(3.14159, 2)        → 3.14
@@ -374,25 +421,25 @@ round(2.5)               → 3
 ```
 
 #### `abs`
-`abs(number) → number`: the number without its sign.
+`abs : number -> number`: the number without its sign.
 ```expr
 abs(-4)                  → 4
 ```
 
 #### `map`
-`map(list, item => value) → list`: applies the function to every item and returns the new list.
+`map : 'a list -> ('a -> 'b) -> 'b list`: applies the function to every item and returns the new list.
 ```expr
 map([1, 2, 3], x => x * 10)           → [10, 20, 30]
 ```
 
 #### `filter`
-`filter(list, item => boolean) → list`: keeps the items for which the function returns true.
+`filter : 'a list -> ('a -> boolean) -> 'a list`: keeps the items for which the function returns true.
 ```expr
 filter([5, 12, 8, 20], x => x > 7)    → [12, 8, 20]
 ```
 
 #### `reduce`
-`reduce(list, (total, item) => value, start) → value`: folds the list into one value, starting
+`reduce : 'a list -> ('b -> 'a -> 'b) -> 'b -> 'b`: folds the list into one value, starting
 from `start`. `fold` is another name for it.
 ```expr
 reduce([1, 2, 3, 4], (total, x) => total * x, 1)   → 24
@@ -400,14 +447,14 @@ fold([1, 2, 3], (total, x) => total + x, 10)       → 16
 ```
 
 #### `concat`
-`concat(a, b, …) → text`: joins values into one piece of text. Numbers and lists are written out.
+`concat : 'a -> 'b -> … -> text`: joins values into one piece of text. Numbers and lists are written out.
 ```expr
 concat("Week ", 3)       → "Week 3"
 concat([1, 2], "!")      → "1, 2!"
 ```
 
 #### `length`
-`length(text or list) → number`: how many characters a text has, or how many items a list has.
+`length : text -> number`, `length : 'a list -> number`: how many characters a text has, or how many items a list has.
 ```expr
 length("hello")          → 5
 length([1, 2])           → 2
@@ -416,20 +463,20 @@ length([1, 2])           → 2
 ### Numbers
 
 #### `floor`
-`floor(number) → number`: rounds down to a whole number.
+`floor : number -> number`: rounds down to a whole number.
 ```expr
 floor(3.7)               → 3
 floor(-3.2)              → -4
 ```
 
 #### `ceil`
-`ceil(number) → number`: rounds up to a whole number.
+`ceil : number -> number`: rounds up to a whole number.
 ```expr
 ceil(3.2)                → 4
 ```
 
 #### `clamp`
-`clamp(number, low, high) → number`: keeps the number between low and high.
+`clamp : number -> number -> number -> number`: keeps the number between low and high.
 ```expr
 clamp(140, 0, 100)       → 100
 clamp(-5, 0, 100)        → 0
@@ -437,21 +484,21 @@ clamp(5, 10, 0)          → error: invalidValue
 ```
 
 #### `pow`
-`pow(number, power) → number`: the number raised to the power.
+`pow : number -> number -> number`: the number raised to the power.
 ```expr
 pow(2, 10)               → 1024
 pow(9, 0.5)              → 3
 ```
 
 #### `sqrt`
-`sqrt(number) → number`: the square root. Negative numbers have none.
+`sqrt : number -> number`: the square root. Negative numbers have none.
 ```expr
 sqrt(81)                 → 9
 sqrt(-1)                 → error: invalidValue
 ```
 
 #### `median`
-`median(list) → number`: the middle number once the list is sorted (the mean of the two middle
+`median : number list -> number`: the middle number once the list is sorted (the mean of the two middle
 ones for an even count).
 ```expr
 median([7, 1, 4, 10])    → 5.5
@@ -461,7 +508,7 @@ median(numbers({Hours}.Hours))    → 2.75
 ### Lists
 
 #### `sort`
-`sort(list) → list`: the list in order, smallest, A or earliest first. All items must be numbers,
+`sort : 'a list -> 'a list`: the list in order, smallest, A or earliest first. All items must be numbers,
 all text or all dates.
 ```expr
 sort([3, 1, 2])                  → [1, 2, 3]
@@ -470,27 +517,27 @@ sort([1, "a"])                   → error: typeMismatch
 ```
 
 #### `reverse`
-`reverse(list) → list`: the list back to front.
+`reverse : 'a list -> 'a list`: the list back to front.
 ```expr
 reverse([1, 2, 3])               → [3, 2, 1]
 last(sort(numbers({Hours}.Pages)))        → 30
 ```
 
 #### `first`
-`first(list) → value`: the first item. An empty list has none.
+`first : 'a list -> 'a`: the first item. An empty list has none.
 ```expr
 first([4, 8, 15])        → 4
 first([])                → error: noValue
 ```
 
 #### `last`
-`last(list) → value`: the last item. An empty list has none.
+`last : 'a list -> 'a`: the last item. An empty list has none.
 ```expr
 last([4, 8, 15])         → 15
 ```
 
 #### `append`
-`append(list, value, …) → list`: the list with the values added at the end. The list itself is not
+`append : 'a list -> 'a -> … -> 'a list`: the list with the values added at the end. The list itself is not
 changed.
 ```expr
 append([1, 2], 3)                                    → [1, 2, 3]
@@ -498,7 +545,7 @@ reduce([1, 2, 3], (acc, x) => append(acc, x * x), [])   → [1, 4, 9]
 ```
 
 #### `range`
-`range(start, end) → list`: the whole numbers from start to end, both included (at most 1,000).
+`range : number -> number -> number list`: the whole numbers from start to end, both included (at most 1,000).
 ```expr
 range(1, 5)                          → [1, 2, 3, 4, 5]
 range(3, 1)                          → []
@@ -506,14 +553,14 @@ sum(map(range(1, 4), x => x * x))    → 30
 ```
 
 #### `any`
-`any(list, item => boolean) → boolean`: true when the function returns true for at least one item.
+`any : 'a list -> ('a -> boolean) -> boolean`: true when the function returns true for at least one item.
 ```expr
 any([3, 9, 4], x => x > 8)       → true
 any({Hours}.Pages, p => p = "0")   → true
 ```
 
 #### `all`
-`all(list, item => boolean) → boolean`: true when the function returns true for every item (and
+`all : 'a list -> ('a -> boolean) -> boolean`: true when the function returns true for every item (and
 for an empty list).
 ```expr
 all([3, 9, 4], x => x > 2)       → true
@@ -521,7 +568,7 @@ all(numbers({Hours}.Hours), h => h >= 2)  → false
 ```
 
 #### `contains`
-`contains(list or text, value) → boolean`: whether the list has the value, or the text has the
+`contains : 'a list -> 'a -> boolean`, `contains : text -> text -> boolean`: whether the list has the value, or the text has the
 other text in it. Text ignores case.
 ```expr
 contains([1, 2, 3], 2)               → true
@@ -532,7 +579,7 @@ contains({Lunch}.options, "soup")    → true
 ### Text
 
 #### `join`
-`join(list) or join(list, separator) → text`: writes the items out as one text, with ", " or
+`join : 'a list -> ?separator:text -> text`: writes the items out as one text, with ", " or
 the separator between them.
 ```expr
 join([1, 2, 3], " + ")   → "1 + 2 + 3"
@@ -540,26 +587,26 @@ join(["a", "b"])         → "a, b"
 ```
 
 #### `upper`
-`upper(text) → text`: the text in capitals.
+`upper : text -> text`: the text in capitals.
 ```expr
 upper("done")            → "DONE"
 ```
 
 #### `lower`
-`lower(text) → text`: the text in small letters.
+`lower : text -> text`: the text in small letters.
 ```expr
 lower("Green")           → "green"
 ```
 
 #### `text`
-`text(value) → text`: the value written out as text, the way `concat` writes it.
+`text : 'a -> text`: the value written out as text, the way `concat` writes it.
 ```expr
 text(3.5)                → "3.5"
 text([1, 2])             → "1, 2"
 ```
 
 #### `number`
-`number(text) → number`: reads a number from text; a number is returned as it is. Text that is
+`number : text -> number`: reads a number from text; a number is returned as it is. Text that is
 not a number is an invalid value.
 ```expr
 number("42")             → 42
@@ -568,20 +615,20 @@ number("abc")            → error: invalidValue
 ```
 
 #### `trim`
-`trim(text) → text`: the text without spaces at either end.
+`trim : text -> text`: the text without spaces at either end.
 ```expr
 trim("  done  ")         → "done"
 ```
 
 #### `capitalize`
-`capitalize(text) → text`: the text with its first letter in capitals.
+`capitalize : text -> text`: the text with its first letter in capitals.
 ```expr
 capitalize("in progress")        → "In progress"
 capitalize(lower("DONE"))        → "Done"
 ```
 
 #### `split`
-`split(text) or split(text, separator) → list`: cuts the text into a list of texts: at the
+`split : text -> ?separator:text -> text list`: cuts the text into a list of texts: at the
 separator, or into words if there is none.
 ```expr
 split("a, b, c", ", ")                   → ["a", "b", "c"]
@@ -590,7 +637,7 @@ count(split("one two three"))            → 3
 ```
 
 #### `replace`
-`replace(text, find, with) → text`: replaces every copy of find in the text with the other
+`replace : text -> text -> text -> text`: replaces every copy of find in the text with the other
 text. Case matters.
 ```expr
 replace("a-b-c", "-", " ")               → "a b c"
@@ -598,7 +645,7 @@ replace("Not started", "Not ", "")       → "started"
 ```
 
 #### `slice`
-`slice(text or list, start) or slice(text or list, start, end) → text or list`: the part from
+`slice : text -> number -> ?end:number -> text`, `slice : 'a list -> number -> ?end:number -> 'a list`: the part from
 position start up to (not including) end. Positions count from 0; negative ones count from the
 end.
 ```expr
@@ -608,21 +655,21 @@ slice({Hours}.Pages, 1, 3)               → ["25", "0"]
 ```
 
 #### `starts_with`
-`starts_with(text, start) → boolean`: whether the text begins with the other text. Case does
+`starts_with : text -> text -> boolean`: whether the text begins with the other text. Case does
 not matter.
 ```expr
 starts_with("Chapter 4", "chap")          → true
 ```
 
 #### `ends_with`
-`ends_with(text, end) → boolean`: whether the text ends with the other text. Case does not
+`ends_with : text -> text -> boolean`: whether the text ends with the other text. Case does not
 matter.
 ```expr
 ends_with("report.pdf", ".PDF")           → true
 ```
 
 #### `find`
-`find(text, part) → number`: where the part first appears in the text, counting from 0, or -1
+`find : text -> text -> number`: where the part first appears in the text, counting from 0, or -1
 if it does not. Case does not matter.
 ```expr
 find("In progress", "prog")              → 3
@@ -630,7 +677,7 @@ find("Done", "x")                        → -1
 ```
 
 #### `repeat`
-`repeat(text, times) → text`: the text that many times over (at most 1,000 characters in all).
+`repeat : text -> number -> text`: the text that many times over (at most 1,000 characters in all).
 ```expr
 repeat("★", 3)                           → "★★★"
 repeat("ab", 600)                        → error: stepLimit
@@ -640,13 +687,13 @@ repeat("ab", 600)                        → error: stepLimit
 ### Dates
 
 #### `today`
-`today() → date`: today's date.
+`today : unit -> date`: today's date.
 ```expr
 today()                  → date("2026-12-11")
 ```
 
 #### `date`
-`date(text) or date(year, month, day) → date`: a date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn't exist is an invalid value.
+`date : text -> date`, `date : number -> number -> number -> date`: a date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn't exist is an invalid value.
 ```expr
 date(2026, 12, 25)       → date("2026-12-25")
 date("2026-02-30")       → error: invalidValue
@@ -655,43 +702,43 @@ date("25/12/2026")       → error: invalidValue
 ```
 
 #### `year`
-`year(date) → number`: the year.
+`year : date -> number`: the year.
 ```expr
 year(date("2026-12-25"))         → 2026
 ```
 
 #### `month`
-`month(date) → number`: the month, 1 (January) to 12.
+`month : date -> number`: the month, 1 (January) to 12.
 ```expr
 month(date("2026-12-25"))        → 12
 ```
 
 #### `day`
-`day(date) → number`: the day of the month, 1 to 31.
+`day : date -> number`: the day of the month, 1 to 31.
 ```expr
 day(date("2026-12-25"))          → 25
 ```
 
 #### `weekday`
-`weekday(date) → number`: the day of the week, 1 (Monday) to 7 (Sunday).
+`weekday : date -> number`: the day of the week, 1 (Monday) to 7 (Sunday).
 ```expr
 weekday(date("2026-12-25"))      → 5
 ```
 
 #### `add_days`
-`add_days(date, days) → date`: the date that many days later (earlier for a negative number). Parts of a day are dropped.
+`add_days : date -> number -> date`: the date that many days later (earlier for a negative number). Parts of a day are dropped.
 ```expr
 add_days(date("2026-12-25"), 10)  → date("2027-01-04")
 ```
 
 #### `add_months`
-`add_months(date, months) → date`: the same day that many months later, or the month's last day when it is shorter.
+`add_months : date -> number -> date`: the same day that many months later, or the month's last day when it is shorter.
 ```expr
 add_months(date("2026-01-31"), 1) → date("2026-02-28")
 ```
 
 #### `days_between`
-`days_between(from, to) → number`: whole calendar days from the first date to the second; negative when the second is earlier.
+`days_between : date -> date -> number`: whole calendar days from the first date to the second; negative when the second is earlier.
 ```expr
 days_between(today(), {Exam}.date)   → 14
 days_between(today(), {Plan}.next)   → 9
@@ -705,14 +752,14 @@ seed: a counter called "Roll" makes a roll button (`random_int(1, 6, {Roll}.valu
 `today()` gives one value per day. The seed can be any value: a number, text, a date or a list.
 
 #### `random`
-`random(seed) → number`: a number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter's value or today().
+`random : 'a -> number`: a number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter's value or today().
 ```expr
 random(42)                     → 0.307730579
 random(42) = random(42)        → true
 ```
 
 #### `random_int`
-`random_int(min, max, seed) → number`: a whole number from min to max, both included, that the seed picks: the same seed always gives the same number. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value.
+`random_int : number -> number -> 'a -> number`: a whole number from min to max, both included, that the seed picks: the same seed always gives the same number. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value.
 ```expr
 random_int(1, 6, 42)                         → 2
 random_int(1, 6, {Pages}.value)              → 2
@@ -722,7 +769,7 @@ random_int(1.2, 1.8, 42)                     → error: invalidValue
 ```
 
 #### `pick`
-`pick(list, seed) → value`: one item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.
+`pick : 'a list -> 'b -> 'a`: one item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.
 ```expr
 pick(["Soup", "Salad", "Curry"], 42)   → "Soup"
 pick({Lunch}.options, today())         → "Salad"
@@ -730,7 +777,7 @@ pick([], 42)                           → error: noValue
 ```
 
 #### `shuffle`
-`shuffle(list, seed) → list`: the same items in an order the seed picks: the same seed always gives the same order.
+`shuffle : 'a list -> 'b -> 'a list`: the same items in an order the seed picks: the same seed always gives the same order.
 ```expr
 shuffle([1, 2, 3, 4, 5], 42)           → [5, 1, 2, 3, 4]
 shuffle({Shopping}.items, 7)           → ["Bread", "Eggs", "Milk"]
@@ -745,7 +792,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | Code | Message | Cause | Fix |
 |---|---|---|---|
 | `syntax` | Can't read this expression | A missing bracket, quote or operand, or an unknown symbol. | Look at the underlined place. |
-| `unknownName` | Unknown name: … | A name that is not a `let` name, a lambda's parameter or a built-in. | Check the spelling; built-ins are lower case. |
+| `unknownName` | Unknown name: … | A name that is not a `let` name, a function's parameter or a built-in. A plain `let` can't use its own name: write `let rec` for that. | Check the spelling; built-ins are lower case. |
 | `unknownOutput` | That widget has no value called … | The widget doesn't offer that output (see the outputs table), or a table has no such column. | Pick the output from the suggestions. |
 | `sourceMissing` | Source missing | No widget in this note has that title or id: it was deleted, or the title is shared by two widgets. | Pick the widget again, or give it a unique title. |
 | `circular` | Circular link | The link reads, directly or through other links, a value that depends on itself. Every widget in the loop shows it. | Remove one link in the loop. |
@@ -754,9 +801,8 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
 | `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total = 0 then 0 else …`. |
 | `wrongArgs` | Wrong number of values given | A function was called with too few or too many arguments. | Check the signature above. |
-| `stepLimit` | Too much to work out | The expression took more than 10,000 steps, or is nested more than 100 levels deep. | Simplify it. |
-| `functionPlacement` | Functions can only be used inside map, filter, reduce, any or all | A lambda anywhere else (named with `let`, in a list, returned from `if`), a built-in's name used as a value, or something other than a lambda where `map`, `filter`, `reduce`, `any` or `all` expects one. | Write the lambda directly in the call: `map(xs, x => abs(x))`. |
-| `notCallable` | Only built-in functions can be called | A call of something that isn't a built-in: a `let` name, a lambda's parameter, or a lambda itself. | Call a built-in, or work the value out directly. |
+| `stepLimit` | Too much to work out | The expression took more than 100,000 steps, called functions more than 1,000 deep (usually a `let rec` that never stops), or is written more than 100 levels deep. | Simplify it, or check that a recursive function reaches its stopping case. |
+| `notCallable` | Only a function can be called | A call of something that isn't a function: `5(1)`, or a name given a number or text. | Call a function, or drop the brackets after the value. |
 
 ```expr
 {Nowhere}.value          → error: sourceMissing
@@ -769,15 +815,10 @@ round()                  → error: wrongArgs
 
 ## Limits
 
-- **Every expression finishes, by design.** Functions are not values: a lambda can only be
-  written as the function argument of `map`, `filter`, `reduce`, `any` or `all`, and only built-ins can be
-  called. If lambdas could be named, stored or passed around, a function could be applied to
-  itself (`let f = x => x(x) in f(f)`), which brings back endless recursion (the Y combinator)
-  even without named functions, leaving only the step limit to stop it. With this rule, no
-  recursion, lists that are always finite and links that can't loop, nothing can run forever.
-  The check happens when the expression is read, before anything is worked out.
-- **Step limit, as a backstop:** 10,000 evaluation steps, and nesting at most 100 levels deep.
-  Past that the field shows "Too much to work out".
+- **Every expression finishes.** Functions can call themselves (`let rec`, or a function given
+  to itself), so it is the limits that stop an expression that would run forever: at most
+  100,000 evaluation steps, calls at most 1,000 deep, and an expression written at most 100
+  levels deep. Past any of them the field shows "Too much to work out".
 - **Same note only:** references never reach other notes.
 - **Allowlisted values only:** expressions read only the outputs listed above, and only the
   fields listed above can be linked.

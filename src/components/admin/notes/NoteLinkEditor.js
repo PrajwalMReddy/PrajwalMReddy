@@ -28,7 +28,6 @@ const ERROR_KEYS = {
     divideByZero: 'divideByZero',
     wrongArgs: 'wrongArgs',
     stepLimit: 'stepLimit',
-    functionPlacement: 'functionPlacement',
     notCallable: 'notCallable',
 };
 
@@ -82,7 +81,7 @@ const quoteOutput = (name) => (IDENT.test(name) ? name : JSON.stringify(name));
 
 /* ---------- autocomplete ---------- */
 
-const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'in', 'and', 'or', 'not', 'true', 'false'];
+const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'in', 'and', 'or', 'not', 'true', 'false'];
 
 const suggestionsAt = (text, caret, noteBlocks) => {
     const before = text.slice(0, caret);
@@ -112,7 +111,7 @@ const suggestionsAt = (text, caret, noteBlocks) => {
         const prefix = m[2];
         const names = [...Object.keys(BUILTINS), ...Object.keys(BUILTIN_ALIASES)]
             .filter((name) => name.startsWith(prefix) && name !== prefix)
-            .map((name) => ({ label: name, detail: BUILTINS[BUILTIN_ALIASES[name] || name].signature, insert: `${name}(` }));
+            .map((name) => ({ label: name, detail: BUILTINS[BUILTIN_ALIASES[name] || name].signature.split('\n')[0], insert: `${name}(` }));
         const keywords = KEYWORD_SUGGESTIONS.filter((word) => word.startsWith(prefix) && word !== prefix).map((word) => ({ label: word, detail: '', insert: `${word} ` }));
         const items = [...names, ...keywords];
         return items.length ? { from: caret - prefix.length, items } : null;

@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: functions are values, as in OCaml. Name one with let (let double(x) = x * 2), pass it to another function, keep it in a list, return it from if or from another function, or call it wherever it stands; built-ins such as abs can be passed by name too. let rec lets a function call itself, or several call each other. A function given fewer values than it takes waits for the rest, so add(1)(2) is add(1, 2) and map(xs, add(10)) works. The reference writes every built-in\'s type the OCaml way (map : \'a list -> (\'a -> \'b) -> \'b list), and the step limit is now 100,000 so recursion has room.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: OCaml ನಲ್ಲಿರುವಂತೆ ಕಾರ್ಯಗಳೂ ಬೆಲೆಗಳು. let ಇಂದ ಕಾರ್ಯಕ್ಕೆ ಹೆಸರಿಡಿ (let double(x) = x * 2), ಬೇರೆ ಕಾರ್ಯಕ್ಕೆ ಕೊಡಿ, ಪಟ್ಟಿಯಲ್ಲಿಡಿ, if ಅಥವಾ ಬೇರೆ ಕಾರ್ಯದಿಂದ ಉತ್ತರವಾಗಿ ಕೊಡಿ, ಅಥವಾ ಎಲ್ಲಿದ್ದರೂ ಕರೆಯಿರಿ; abs ನಂತಹ ಒಳಗೇ ಇರುವ ಕಾರ್ಯಗಳನ್ನೂ ಹೆಸರಿನಿಂದಲೇ ಕೊಡಬಹುದು. let rec ಇಂದ ಕಾರ್ಯವು ತನ್ನನ್ನೇ ಕರೆಯಬಹುದು, ಅಥವಾ ಹಲವು ಕಾರ್ಯಗಳು ಒಂದನ್ನೊಂದು ಕರೆಯಬಹುದು. ಬೇಕಾದುದಕ್ಕಿಂತ ಕಡಿಮೆ ಬೆಲೆಗಳನ್ನು ಕೊಟ್ಟರೆ ಕಾರ್ಯವು ಉಳಿದವಕ್ಕಾಗಿ ಕಾಯುತ್ತದೆ, ಹಾಗಾಗಿ add(1)(2) ಎಂದರೆ add(1, 2), ಮತ್ತು map(xs, add(10)) ನಡೆಯುತ್ತದೆ. ಕೈಪಿಡಿಯು ಪ್ರತಿಯೊಂದು ಕಾರ್ಯದ ಬಗೆಯನ್ನು OCaml ನಂತೆ ಬರೆಯುತ್ತದೆ (map : \'a list -> (\'a -> \'b) -> \'b list), ಮತ್ತು ತನ್ನನ್ನೇ ಕರೆಯುವ ಕಾರ್ಯಗಳಿಗೆ ಜಾಗವಿರಲೆಂದು ಹಂತಗಳ ಮಿತಿ ಈಗ ೧,೦೦,೦೦೦.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formula editor: fixed a crash ("Something went wrong", React error 185) that could happen while typing a formula. Making room for the box\'s scrollbars could make a scrollbar appear or disappear, which asked for more room, round and round. The sizes are now set on the box directly, at most once a frame.',
         kn: 'ಟಿಪ್ಪಣಿ ಸೂತ್ರ ಬರೆಯುವ ಪೆಟ್ಟಿಗೆ: ಸೂತ್ರ ಬರೆಯುವಾಗ ಆಗಬಹುದಾಗಿದ್ದ ಕುಸಿತವನ್ನು ("Something went wrong", React ತಪ್ಪು ೧೮೫) ಸರಿಪಡಿಸಲಾಗಿದೆ. ಪೆಟ್ಟಿಗೆಯ ಸರಿಸುಪಟ್ಟಿಗಳಿಗೆ ಜಾಗ ಮಾಡುವಾಗ ಸರಿಸುಪಟ್ಟಿ ಕಾಣಿಸುತ್ತಿತ್ತು ಅಥವಾ ಮರೆಯಾಗುತ್ತಿತ್ತು, ಅದು ಮತ್ತೆ ಜಾಗ ಕೇಳುತ್ತಿತ್ತು, ಹೀಗೆ ಸುತ್ತುತ್ತಲೇ ಇತ್ತು. ಈಗ ಅಳತೆಗಳನ್ನು ನೇರವಾಗಿ ಪೆಟ್ಟಿಗೆಯ ಮೇಲೆ, ಒಂದು ಚೌಕಟ್ಟಿಗೆ ಒಮ್ಮೆ ಮಾತ್ರ, ಹಾಕಲಾಗುತ್ತದೆ.',
     },
