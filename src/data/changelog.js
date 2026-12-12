@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes tables: the table tools moved out of the table into the editor\'s Options row, on a line under Undo, Redo and Paste. They show for the table you last typed in, so the table itself keeps all its room.',
+        kn: 'ಟಿಪ್ಪಣಿ ಕೋಶ್ಟಕಗಳು: ಕೋಶ್ಟಕದ ಸಾದನಗಳು ಕೋಶ್ಟಕದಿಂದ ಹೊರಬಂದು ತಿದ್ದುವ ಪುಟದ ಆಯ್ಕೆಗಳ ಸಾಲಿಗೆ, ರದ್ದುಗೊಳಿಸಿ, ಮತ್ತೆಮಾಡಿ ಮತ್ತು ಅಂಟಿಸಿ ಗುಂಡಿಗಳ ಕೆಳಗಿನ ಸಾಲಿಗೆ ಹೋಗಿವೆ. ನೀವು ಕೊನೆಯದಾಗಿ ಬರೆದ ಕೋಶ್ಟಕಕ್ಕೆ ಅವು ಕಾಣಿಸುತ್ತವೆ, ಹಾಗಾಗಿ ಕೋಶ್ಟಕಕ್ಕೆ ಅದರ ಎಲ್ಲಾ ಜಾಗ ಉಳಿಯುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes tables: a toolbar shows while you work in a table. Insert a row above or below, or a column to the left or right of the cell you\'re in; move rows and columns (also Alt+arrow keys); delete them. Line a column up left, centre or right; show its numbers as typed, as a number with thousands separators (1,200), as money ($, €, £, ₹ or ¥) or as a percent, with 0–4 decimal places or as typed. Colour a cell or a whole row, and style the first column as headers. Formats only change how cells look: formulas still read the text as typed. Moving a row or column carries its colours, formats and linked cells along, and formulas anywhere in the note that name its cells by address (B3) follow them. Markdown exports keep the alignment and number formats.',
         kn: 'ಟಿಪ್ಪಣಿ ಕೋಶ್ಟಕಗಳು: ಕೋಶ್ಟಕದಲ್ಲಿ ಕೆಲಸ ಮಾಡುವಾಗ ಸಾದನಗಳ ಪಟ್ಟಿ ಕಾಣಿಸುತ್ತದೆ. ನೀವಿರುವ ಚೌಕದ ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಅಡ್ಡಸಾಲು, ಎಡಕ್ಕೆ ಅಥವಾ ಬಲಕ್ಕೆ ಲಂಬಸಾಲು ಸೇರಿಸಿ; ಅಡ್ಡಸಾಲು ಮತ್ತು ಲಂಬಸಾಲುಗಳನ್ನು ಸರಿಸಿ (Alt ಮತ್ತು ಬಾಣದ ಗುಂಡಿಗಳಿಂದಲೂ); ಅವುಗಳನ್ನು ಅಳಿಸಿ. ಲಂಬಸಾಲನ್ನು ಎಡಕ್ಕೆ, ನಡುವೆ ಅಥವಾ ಬಲಕ್ಕೆ ಜೋಡಿಸಿ; ಅದರ ಸಂಕ್ಯೆಗಳನ್ನು ಬರೆದಂತೆಯೇ, ಸಾವಿರಗಳ ಅಲ್ಪವಿರಾಮದ ಸಂಕ್ಯೆಯಾಗಿ (1,200), ಹಣವಾಗಿ ($, €, £, ₹ ಅಥವಾ ¥) ಅಥವಾ ನೂರಕ್ಕೆ ಎಶ್ಟು ಎಂದು ತೋರಿಸಿ, ೦ರಿಂದ ೪ ದಶಮಾಂಶ ಸ್ತಾನಗಳೊಂದಿಗೆ ಅಥವಾ ಬರೆದಂತೆಯೇ. ಒಂದು ಚೌಕಕ್ಕೆ ಅಥವಾ ಇಡೀ ಅಡ್ಡಸಾಲಿಗೆ ಬಣ್ಣ ಹಚ್ಚಿ, ಮತ್ತು ಮೊದಲ ಲಂಬಸಾಲನ್ನು ತಲೆಬರಹಗಳಂತೆ ತೋರಿಸಿ. ಈ ರೂಪಗಳು ಚೌಕಗಳು ಕಾಣುವ ಬಗೆಯನ್ನು ಮಾತ್ರ ಬದಲಿಸುತ್ತವೆ: ಸೂತ್ರಗಳು ಬರೆದ ಬರಹವನ್ನೇ ಓದುತ್ತವೆ. ಅಡ್ಡಸಾಲು ಅಥವಾ ಲಂಬಸಾಲನ್ನು ಸರಿಸಿದಾಗ ಅದರ ಬಣ್ಣಗಳು, ರೂಪಗಳು ಮತ್ತು ಕೊಂಡಿ ಹಾಕಿದ ಚೌಕಗಳು ಜೊತೆಗೆ ಬರುತ್ತವೆ, ಮತ್ತು ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಎಲ್ಲಿಯಾದರೂ ಅದರ ಚೌಕಗಳನ್ನು ವಿಳಾಸದಿಂದ (B3) ಹೆಸರಿಸುವ ಸೂತ್ರಗಳು ಅವುಗಳನ್ನು ಹಿಂಬಾಲಿಸುತ್ತವೆ. ಹೊರತೆಗೆದ Markdown ಕಡತಗಳು ಜೋಡಣೆ ಮತ್ತು ಸಂಕ್ಯೆಯ ರೂಪಗಳನ್ನು ಉಳಿಸುತ್ತವೆ.',
     },

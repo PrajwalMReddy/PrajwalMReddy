@@ -67,6 +67,8 @@ const NotesAdmin = () => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [showMoreWidgets, setShowMoreWidgets] = useState(false);
+    // Where the table being edited draws its tools: a place in the Options row.
+    const [tableToolsSlot, setTableToolsSlot] = useState(null);
     const [isFullScreen, setIsFullScreen] = useState(false);
     const [isExportingPdf, setIsExportingPdf] = useState(false);
     // Download PDF is offered only when the note has something to print.
@@ -2047,6 +2049,7 @@ const NotesAdmin = () => {
     // Table cells, callouts and quotes take formatting too; their editor ids are "<block id>::<field>".
     const activeRichField = activeTextBlockId?.includes('::') ? activeTextBlockId.split('::')[1] : null;
     const activeRichKind = activeRichField ? (activeRichField.startsWith('cell-') ? 'inline' : 'block') : null;
+    const activeTableId = activeRichKind === 'inline' ? activeTextBlockId.split('::')[0] : null;
     const isTextActive = activeTextBlock?.type === 'text';
     const canStyleText = isTextActive || Boolean(activeRichKind);
     const canFormatBlocks = isTextActive || activeRichKind === 'block';
@@ -2763,6 +2766,7 @@ const NotesAdmin = () => {
                                                         </svg>
                                                     </button>
                                                     {expressionsHelpOpen && <NoteExpressionsHelp t={t} onClose={closeExpressionsHelp} />}
+                                                    <div className="admin-note-table-tools-slot" ref={setTableToolsSlot} />
                                                 </div>
                                             </>
                                         )}
@@ -2869,6 +2873,7 @@ const NotesAdmin = () => {
                                                 unlockCountdownAudio={unlockCountdownAudio}
                                                 setActiveTextBlockId={setActiveTextBlockId}
                                                 saveTextSelection={saveTextSelection}
+                                                tableToolsSlot={activeTableId === block.id ? tableToolsSlot : null}
                                             />
                                         ))}
                                         {draft.blocks.length === 0 && (

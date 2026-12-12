@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { useContent } from '../../../utils/ContentContext';
 import {
     BLOCK_TYPES,
@@ -375,6 +376,7 @@ export const NoteBlock = ({
     unlockCountdownAudio,
     setActiveTextBlockId,
     saveTextSelection,
+    tableToolsSlot = null,
     readOnly = false,
     // Linked fields: this widget's link results, and the note's (stored) widgets to pick from.
     linkResults = null,
@@ -2249,7 +2251,7 @@ export const NoteBlock = ({
         const toolButton = (labelKey, glyph, onClick, { disabled = false, pressed } = {}) => (
             <button
                 type="button"
-                className={`admin-nw-icon-btn admin-nw-table-tool${pressed ? ' is-on' : ''}`}
+                className={`admin-note-table-tool${pressed ? ' is-active' : ''}`}
                 onMouseDown={keepFocus}
                 onClick={onClick}
                 disabled={disabled || !current}
@@ -2282,36 +2284,45 @@ export const NoteBlock = ({
                 ...CELL_COLORS.map((color) => <option key={color} value={color}>{t(`admin.notesSection.widgetColors.${color}`)}</option>),
             ];
             const select = (labelKey, value, onChange, options) => (
-                <select className="admin-nw-select admin-nw-table-select" value={value} onChange={(event) => onChange(event.target.value)} disabled={!current} title={detail(labelKey)} aria-label={detail(labelKey)}>
+                <select className="admin-note-table-select" value={value} onChange={(event) => onChange(event.target.value)} disabled={!current} title={detail(labelKey)} aria-label={detail(labelKey)}>
                     {options}
                 </select>
             );
             return (
-                <div className="admin-nw-table-tools" role="toolbar" aria-label={detail('tableTools')}>
-                    <span className="admin-nw-table-group" role="group" aria-label={detail('row')}>
-                        <span className="admin-nw-table-group-label" aria-hidden="true">{detail('row')}</span>
+                // Drawn in the Options row, but React still passes its events up to this widget: keep
+                // presses there from starting a widget drag.
+                <div
+                    className="admin-note-table-tools"
+                    role="toolbar"
+                    aria-label={detail('tableTools')}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onPointerMove={(event) => event.stopPropagation()}
+                    onPointerUp={(event) => event.stopPropagation()}
+                >
+                    <span className="admin-note-table-group" role="group" aria-label={detail('row')}>
+                        <span className="admin-note-table-group-label" aria-hidden="true">{detail('row')}</span>
                         {toolButton('insertRowAbove', '+↑', () => reshape({ axis: 'row', kind: 'insert', at: row }, [row, col]), { disabled: row < 1 || rows.length >= MAX_TABLE_ROWS })}
                         {toolButton('insertRowBelow', '+↓', () => reshape({ axis: 'row', kind: 'insert', at: row + 1 }, [row + 1, col]), { disabled: rows.length >= MAX_TABLE_ROWS })}
                         {toolButton('moveRowUp', '↑', () => moveSelected('row', -1), { disabled: row < 2 })}
                         {toolButton('moveRowDown', '↓', () => moveSelected('row', 1), { disabled: row < 1 || row >= rows.length - 1 })}
                         {toolButton('deleteRow', '×', () => reshape({ axis: 'row', kind: 'delete', at: row }, [Math.min(row, rows.length - 2), col]), { disabled: row < 1 || rows.length <= MIN_TABLE_ROWS })}
                     </span>
-                    <span className="admin-nw-table-group" role="group" aria-label={detail('column')}>
-                        <span className="admin-nw-table-group-label" aria-hidden="true">{detail('column')}</span>
+                    <span className="admin-note-table-group" role="group" aria-label={detail('column')}>
+                        <span className="admin-note-table-group-label" aria-hidden="true">{detail('column')}</span>
                         {toolButton('insertColumnLeft', '+←', () => reshape({ axis: 'column', kind: 'insert', at: col }, [row, col]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
                         {toolButton('insertColumnRight', '+→', () => reshape({ axis: 'column', kind: 'insert', at: col + 1 }, [row, col + 1]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
                         {toolButton('moveColumnLeft', '←', () => moveSelected('column', -1), { disabled: col < 1 })}
                         {toolButton('moveColumnRight', '→', () => moveSelected('column', 1), { disabled: col >= columnCount - 1 })}
                         {toolButton('deleteColumn', '×', () => reshape({ axis: 'column', kind: 'delete', at: col }, [row, Math.min(col, columnCount - 2)]), { disabled: columnCount <= 1 })}
                     </span>
-                    <span className="admin-nw-table-group" role="group" aria-label={detail('align')}>
+                    <span className="admin-note-table-group" role="group" aria-label={detail('align')}>
                         {['left', 'center', 'right'].map((align) => (
                             <React.Fragment key={align}>
                                 {toolButton(`align${align[0].toUpperCase()}${align.slice(1)}`, alignGlyph(align), () => setFormat({ align }), { pressed: (format.align || 'left') === align })}
                             </React.Fragment>
                         ))}
                     </span>
-                    <span className="admin-nw-table-group">
+                    <span className="admin-note-table-group">
                         {select('numberFormat', format.number || '', (value) => setFormat({ number: value || null }), [
                             <option key="plain" value="">{detail('numberPlain')}</option>,
                             ...NUMBER_FORMATS.map((kind) => <option key={kind} value={kind}>{detail(`number${kind[0].toUpperCase()}${kind.slice(1)}`)}</option>),
@@ -2322,12 +2333,12 @@ export const NoteBlock = ({
                         ])}
                         {format.number === 'currency' && select('currencySymbol', format.currency || '$', (value) => setFormat({ currency: value === '$' ? null : value }), CURRENCY_SYMBOLS.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>))}
                     </span>
-                    <span className="admin-nw-table-group">
+                    <span className="admin-note-table-group">
                         {select('cellColor', cellColor(block, row, col) || '', (value) => set({ cellColors: withCellColors(storedBlock, [[row, col]], value || null) }), colorOptions)}
                         {select('rowColor', rowColor, (value) => set({ cellColors: withCellColors(storedBlock, rowCells, value || null) }), colorOptions)}
                         <button
                             type="button"
-                            className={`admin-nw-btn admin-nw-table-toggle${block.headerColumn ? ' is-on' : ''}`}
+                            className={`admin-note-table-toggle${block.headerColumn ? ' is-active' : ''}`}
                             onMouseDown={keepFocus}
                             onClick={() => set({ headerColumn: block.headerColumn ? undefined : true })}
                             aria-pressed={Boolean(block.headerColumn)}
@@ -2355,6 +2366,9 @@ export const NoteBlock = ({
                 </>
             ),
             body: (
+                <>
+                {/* The tools draw in the editor's Options row while this table is the one being edited. */}
+                {!readOnly && tableToolsSlot && createPortal(tableTools(), tableToolsSlot)}
                 <table className="admin-nw-table" onKeyDown={readOnly ? undefined : tableKeyDown}>
                     <tbody>
                         {rows.map((row, rowIndex) => (
@@ -2387,8 +2401,8 @@ export const NoteBlock = ({
                         ))}
                     </tbody>
                 </table>
+                </>
             ),
-            footer: readOnly ? null : tableTools(),
             bodyClassName: 'is-scroll',
         });
     };
