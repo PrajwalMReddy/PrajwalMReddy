@@ -30,6 +30,7 @@ const SYNTAX = [
     ['lambda', 'let double(x) = x * 2 in map([1, 2, 3], double)'],
     ['rec', 'let rec fact(n) = if n <= 1 then 1 else n * fact(n - 1) in fact(5)'],
     ['index', '{Chapters}.left_items[0]'],
+    ['slice', '{Chapters}.left_items[0:3]'],
 ];
 
 const Code = ({ children }) => (

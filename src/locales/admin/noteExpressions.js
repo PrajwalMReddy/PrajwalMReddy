@@ -34,6 +34,7 @@ export const adminNoteExpressions = {
                     lambda: 'A function is a value like any other: name it with let, pass it, keep it in a list, call it. Given fewer values than it takes, it waits for the rest.',
                     rec: 'let rec lets a function call itself, or several call each other.',
                     index: 'The item at a position, counting from 0; -1 is the last.',
+                    slice: 'The items from one position up to (not including) another: [1:3] is the second and third, [:3] the first three, [-2:] the last two, [::-1] all of them backwards.',
                     date: 'A date is a day, written 2026-12-25. Dates come from widgets, today() or date("2026-12-25"). Compare them with < and >; move them with add_days.',
                 },
                 builtins: {
@@ -179,6 +180,7 @@ export const adminNoteExpressions = {
                     lambda: 'ಕಾರ್ಯವೂ ಇತರ ಬೆಲೆಗಳಂತೆಯೇ: let ಇಂದ ಹೆಸರಿಡಿ, ಬೇರೆ ಕಾರ್ಯಕ್ಕೆ ಕೊಡಿ, ಪಟ್ಟಿಯಲ್ಲಿಡಿ, ಕರೆಯಿರಿ. ಅದಕ್ಕೆ ಬೇಕಾದುದಕ್ಕಿಂತ ಕಡಿಮೆ ಬೆಲೆಗಳನ್ನು ಕೊಟ್ಟರೆ, ಉಳಿದವಕ್ಕಾಗಿ ಕಾಯುತ್ತದೆ.',
                     rec: 'let rec ಇಂದ ಕಾರ್ಯವು ತನ್ನನ್ನೇ ಕರೆಯಬಹುದು, ಅಥವಾ ಹಲವು ಕಾರ್ಯಗಳು ಒಂದನ್ನೊಂದು ಕರೆಯಬಹುದು.',
                     index: 'ಆ ಸ್ತಾನದಲ್ಲಿರುವ ಅಂಶ, ೦ ಇಂದ ಎಣಿಸಿ; -1 ಎಂದರೆ ಕೊನೆಯದು.',
+                    slice: 'ಒಂದು ಸ್ತಾನದಿಂದ ಇನ್ನೊಂದರವರೆಗಿನ (ಅದನ್ನು ಬಿಟ್ಟು) ಅಂಶಗಳು: [1:3] ಎಂದರೆ ಎರಡನೆಯದು ಮತ್ತು ಮೂರನೆಯದು, [:3] ಮೊದಲ ಮೂರು, [-2:] ಕೊನೆಯ ಎರಡು, [::-1] ಎಲ್ಲವೂ ಹಿಂದಿನಿಂದ.',
                     date: 'ದಿನಾಂಕ ಎಂದರೆ ಒಂದು ದಿನ, 2026-12-25 ಎಂದು ಬರೆದದ್ದು. ದಿನಾಂಕಗಳು ತುಣುಕುಗಳಿಂದ, today() ಅಥವಾ date("2026-12-25") ಇಂದ ಬರುತ್ತವೆ. < ಮತ್ತು > ಇಂದ ಹೋಲಿಸಿ; add_days ಇಂದ ಮುಂದೆ ಅಥವಾ ಹಿಂದೆ ಸರಿಸಿ.',
                 },
                 builtins: {

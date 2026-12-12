@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: lists and text can be sliced. xs[1:3] is the items from position 1 up to (not including) 3, xs[:2] the first two, xs[-2:] the last two, and a third part steps: xs[::2] is every other item, xs[::-1] the list backwards. Positions out of range are cut to the ends, so a slice is never an error for that. "Chapter 4"[:7] is "Chapter".',
+        kn: 'ಟಿಪ್ಪಣಿ ಸೂತ್ರಗಳು: ಪಟ್ಟಿಗಳನ್ನು ಮತ್ತು ಬರಹವನ್ನು ತುಂಡು ಮಾಡಬಹುದು. xs[1:3] ಎಂದರೆ ೧ನೇ ಸ್ತಾನದಿಂದ ೩ರವರೆಗಿನ (೩ನ್ನು ಬಿಟ್ಟು) ಅಂಶಗಳು, xs[:2] ಮೊದಲ ಎರಡು, xs[-2:] ಕೊನೆಯ ಎರಡು, ಮತ್ತು ಮೂರನೇ ಬಾಗ ಹೆಜ್ಜೆ: xs[::2] ಒಂದು ಬಿಟ್ಟು ಒಂದು ಅಂಶ, xs[::-1] ಪಟ್ಟಿ ಹಿಂದಿನಿಂದ. ಮಿತಿ ಮೀರಿದ ಸ್ತಾನಗಳನ್ನು ಕೊನೆಗಳಿಗೆ ತರಲಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಅದಕ್ಕಾಗಿ ತುಂಡು ಎಂದಿಗೂ ತಪ್ಪಾಗುವುದಿಲ್ಲ. "Chapter 4"[:7] ಎಂದರೆ "Chapter".',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: functions are values, as in OCaml. Name one with let (let double(x) = x * 2), pass it to another function, keep it in a list, return it from if or from another function, or call it wherever it stands; built-ins such as abs can be passed by name too. let rec lets a function call itself, or several call each other. A function given fewer values than it takes waits for the rest, so add(1)(2) is add(1, 2) and map(xs, add(10)) works. The reference writes every built-in\'s type the OCaml way (map : \'a list -> (\'a -> \'b) -> \'b list), and the step limit is now 100,000 so recursion has room.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: OCaml ನಲ್ಲಿರುವಂತೆ ಕಾರ್ಯಗಳೂ ಬೆಲೆಗಳು. let ಇಂದ ಕಾರ್ಯಕ್ಕೆ ಹೆಸರಿಡಿ (let double(x) = x * 2), ಬೇರೆ ಕಾರ್ಯಕ್ಕೆ ಕೊಡಿ, ಪಟ್ಟಿಯಲ್ಲಿಡಿ, if ಅಥವಾ ಬೇರೆ ಕಾರ್ಯದಿಂದ ಉತ್ತರವಾಗಿ ಕೊಡಿ, ಅಥವಾ ಎಲ್ಲಿದ್ದರೂ ಕರೆಯಿರಿ; abs ನಂತಹ ಒಳಗೇ ಇರುವ ಕಾರ್ಯಗಳನ್ನೂ ಹೆಸರಿನಿಂದಲೇ ಕೊಡಬಹುದು. let rec ಇಂದ ಕಾರ್ಯವು ತನ್ನನ್ನೇ ಕರೆಯಬಹುದು, ಅಥವಾ ಹಲವು ಕಾರ್ಯಗಳು ಒಂದನ್ನೊಂದು ಕರೆಯಬಹುದು. ಬೇಕಾದುದಕ್ಕಿಂತ ಕಡಿಮೆ ಬೆಲೆಗಳನ್ನು ಕೊಟ್ಟರೆ ಕಾರ್ಯವು ಉಳಿದವಕ್ಕಾಗಿ ಕಾಯುತ್ತದೆ, ಹಾಗಾಗಿ add(1)(2) ಎಂದರೆ add(1, 2), ಮತ್ತು map(xs, add(10)) ನಡೆಯುತ್ತದೆ. ಕೈಪಿಡಿಯು ಪ್ರತಿಯೊಂದು ಕಾರ್ಯದ ಬಗೆಯನ್ನು OCaml ನಂತೆ ಬರೆಯುತ್ತದೆ (map : \'a list -> (\'a -> \'b) -> \'b list), ಮತ್ತು ತನ್ನನ್ನೇ ಕರೆಯುವ ಕಾರ್ಯಗಳಿಗೆ ಜಾಗವಿರಲೆಂದು ಹಂತಗಳ ಮಿತಿ ಈಗ ೧,೦೦,೦೦೦.',
     },

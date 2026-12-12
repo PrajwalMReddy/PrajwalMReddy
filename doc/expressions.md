@@ -77,7 +77,7 @@ quotes: `{Hours}."Hours spent"`.
 | 6 | `+` `-` | numbers; `−` works too |
 | 7 | `*` `/` `%` | numbers; `×` and `÷` work too; `%` is the remainder after dividing, with the divisor's sign |
 | 8 | `-x` | negation |
-| 9 | `f(…)`, `xs[0]`, `{…}.output` | calls, positions and references |
+| 9 | `f(…)`, `xs[0]`, `xs[1:3]`, `{…}.output` | calls, positions, slices and references |
 
 ```expr
 1 + 2 * 3                    → 7
@@ -114,6 +114,24 @@ sort(numbers({Hours}.Hours))[0]        → 1
 map([[1, 2], [3, 4]], row => row[1])   → [2, 4]
 [10, 20][2]                            → error: noValue
 5[0]                                   → error: typeMismatch
+```
+
+`list[from:to]` is a slice: the items from position `from` up to, not including, position `to`,
+as a new list (`text[from:to]` gives text). Leave out `from` to start at the beginning and `to`
+to go to the end. A third part, `list[from:to:step]`, takes every step-th item; a negative step
+walks backwards. Positions out of range are cut to the ends, so a slice never fails for that:
+it may just be empty.
+
+```expr
+[10, 20, 30, 40, 50][1:3]              → [20, 30]
+[10, 20, 30, 40, 50][:2]               → [10, 20]
+[10, 20, 30, 40, 50][-2:]              → [40, 50]
+[10, 20, 30, 40, 50][::2]              → [10, 30, 50]
+[10, 20, 30, 40, 50][::-1]             → [50, 40, 30, 20, 10]
+"Chapter 4"[:7]                        → "Chapter"
+{Hours}.Day[1:]                        → ["Tue", "Wed", "Thu"]
+[1, 2, 3][5:]                          → []
+[1, 2, 3][::0]                         → error: invalidValue
 ```
 
 ### if

@@ -148,6 +148,7 @@ const SYMBOLS = [
     [')', ')'],
     ['[', '['],
     [']', ']'],
+    [':', ':'],
     [',', ','],
     ['.', '.'],
 ];
@@ -408,9 +409,24 @@ export const parse = (source) => {
                 node = { type: 'call', callee: node, args, start: node.start, end };
             } else {
                 next();
-                const position = parseExpression();
-                const close = expect(']');
-                node = { type: 'index', target: node, position, start: node.start, end: close.end };
+                // xs[i] is a position; xs[from:to] and xs[from:to:step] are slices, any part left out.
+                const part = () => (peek().type === ':' || peek().type === ']' ? null : parseExpression());
+                const position = part();
+                if (peek().type === ':') {
+                    next();
+                    const until = part();
+                    let step = null;
+                    if (peek().type === ':') {
+                        next();
+                        step = part();
+                    }
+                    const close = expect(']');
+                    node = { type: 'slice', target: node, from: position, until, step, start: node.start, end: close.end };
+                } else {
+                    if (!position) fail('syntax', peek(), { detail: 'unexpected', found: peek().type });
+                    const close = expect(']');
+                    node = { type: 'index', target: node, position, start: node.start, end: close.end };
+                }
             }
         }
         return node;
@@ -537,6 +553,9 @@ const checkNames = (root) => {
             case 'index':
                 visit(node.target, scope);
                 visit(node.position, scope);
+                return;
+            case 'slice':
+                [node.target, node.from, node.until, node.step].forEach((part) => part && visit(part, scope));
                 return;
             case 'binary':
                 visit(node.left, scope);
@@ -1313,6 +1332,27 @@ export const evaluate = (source, { resolveRef = (s, o, node) => makeError('sourc
                 if (index < 0 || index >= target.length) fail('noValue', node);
                 return target[index];
             }
+            case 'slice': {
+                // As in Python: from up to (not including) until, every step-th item. Negative
+                // positions count from the end; a negative step walks backwards. Out of range is fine.
+                const target = run(node.target, scope);
+                if (typeof target !== 'string' && !Array.isArray(target)) fail('typeMismatch', node.target, { expected: 'list', found: typeOf(target) });
+                const n = target.length;
+                const num = (part) => (part ? Math.trunc(want(run(part, scope), 'number', part)) : null);
+                const step = num(node.step) ?? 1;
+                if (step === 0) fail('invalidValue', node.step, { value: 0 });
+                const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+                const place = (value, fallback, low, high) => (value === null ? fallback : clamp(value < 0 ? value + n : value, low, high));
+                const items = [];
+                if (step > 0) {
+                    const until = place(num(node.until), n, 0, n);
+                    for (let i = place(num(node.from), 0, 0, n); i < until; i += step) items.push(target[i]);
+                } else {
+                    const until = place(num(node.until), -1, -1, n - 1);
+                    for (let i = place(num(node.from), n - 1, -1, n - 1); i > until; i += step) items.push(target[i]);
+                }
+                return typeof target === 'string' ? items.join('') : items;
+            }
             case 'unary': {
                 const value = run(node.operand, scope);
                 if (node.op === 'not') return !want(value, 'boolean', node.operand);
@@ -1403,7 +1443,7 @@ export const highlightTokens = (source) => {
         else if (token.type === 'true' || token.type === 'false') kind = 'number';
         else if (KEYWORDS.has(token.type)) kind = 'keyword';
         else if (token.type === 'name') kind = BUILTINS[token.value] || BUILTIN_ALIASES[token.value] ? 'builtin' : 'name';
-        else if ('()[],.'.includes(token.type)) kind = 'punct';
+        else if ('()[],.:'.includes(token.type)) kind = 'punct';
         runs.push({ kind, text: text.slice(token.start, token.end) });
         at = token.end;
     });

@@ -534,6 +534,17 @@ check('a heading wants text, not a number', results([{ id: 'h', type: 'heading',
 const ev = (source) => evaluate(source, { now: NOW });
 check('a position past the end has no value', ev('[1][1]').error?.code === 'noValue' && ev('[1][-2]').error?.code === 'noValue');
 check('a position must be a number', ev('[1, 2]["0"]').error?.code === 'typeMismatch');
+const sl = (e) => JSON.stringify(ev(e).value);
+check('a slice takes from up to not including to', sl('[1, 2, 3, 4, 5][1:3]') === '[2,3]');
+check('a slice may leave out either end', sl('[1, 2, 3][:2]') === '[1,2]' && sl('[1, 2, 3][1:]') === '[2,3]' && sl('[1, 2, 3][:]') === '[1,2,3]');
+check('a slice counts negatives from the end', sl('[1, 2, 3, 4][-3:-1]') === '[2,3]');
+check('a slice steps, backwards too', sl('[1, 2, 3, 4, 5][::2]') === '[1,3,5]' && sl('[1, 2, 3, 4, 5][::-1]') === '[5,4,3,2,1]' && sl('[1, 2, 3, 4, 5][3:0:-1]') === '[4,3,2]' && sl('[1, 2, 3, 4, 5][-1::-2]') === '[5,3,1]');
+check('a slice out of range is cut to the ends', sl('[1, 2][5:]') === '[]' && sl('[1, 2][-9:9]') === '[1,2]' && sl('[1, 2][::-1][9:]') === '[]');
+check('a slice of text is text', ev('"Chapter 4"[-1:]').value === '4' && ev('"abc"[::-1]').value === 'cba');
+check('a slice refuses a step of 0', ev('[1, 2][::0]').error?.code === 'invalidValue');
+check('a slice needs numbers', ev('[1, 2]["a":]').error?.code === 'typeMismatch');
+check('empty brackets are a syntax error', ev('[1, 2][]').error?.code === 'syntax');
+check('a slice of a slice', ev('range(1, 10)[2:8][::3][1]').value === 6);
 check('positions bind tighter than minus', ev('-[1, 2][1]').value === -2);
 check('random is between 0 and 1 for any seed', ['random(1)', 'random("a")', 'random([1, 2])', 'random(date("2026-12-25"))'].every((source) => ev(source).value >= 0 && ev(source).value < 1));
 check('random gives the same number for the same seed', ev('random(today()) = random(date("2026-12-11"))').value === true);
