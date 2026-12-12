@@ -16,6 +16,8 @@
  * start, end, ... }) and travels up to the field that owns the expression.
  */
 
+import { inferType } from './noteTypes.js';
+
 export const STEP_LIMIT = 100000;
 // How deeply an expression may be written (nested brackets, ifs and so on).
 export const DEPTH_LIMIT = 100;
@@ -495,78 +497,11 @@ export const parse = (source) => {
 
     const root = parseExpression();
     if (peek().type !== 'eof') fail('syntax', peek(), { detail: 'unexpected', found: peek().type });
-    checkNames(root);
     return root;
 };
 
 // The built-ins that take a function, and which argument it is.
 export const FUNCTION_ARGUMENTS = { map: 1, filter: 1, reduce: 1, fold: 1, any: 1, all: 1 };
-
-/**
- * Finds calls of names that mean nothing where they stand (`sqroot(4)`), so a typo in a function's
- * name shows when the expression is read, even in a branch that is not taken. Everything else about
- * names and calls is checked as the expression is worked out.
- */
-const checkNames = (root) => {
-    const visit = (node, scope) => {
-        switch (node.type) {
-            case 'literal':
-            case 'ref':
-            case 'name':
-                return;
-            case 'lambda': {
-                const inner = new Set(scope);
-                node.params.forEach((param) => inner.add(param));
-                visit(node.body, inner);
-                return;
-            }
-            case 'call': {
-                const { callee } = node;
-                if (callee.type === 'name' && !scope.has(callee.name) && !(BUILTINS[callee.name] || BUILTIN_ALIASES[callee.name])) {
-                    fail('unknownName', callee, { name: callee.name });
-                }
-                visit(callee, scope);
-                node.args.forEach((arg) => visit(arg, scope));
-                return;
-            }
-            case 'let': {
-                const inner = new Set(scope);
-                if (node.rec) node.bindings.forEach((binding) => inner.add(binding.name));
-                node.bindings.forEach((binding) => {
-                    visit(binding.value, inner);
-                    inner.add(binding.name);
-                });
-                visit(node.body, inner);
-                return;
-            }
-            case 'if':
-                visit(node.test, scope);
-                visit(node.then, scope);
-                visit(node.otherwise, scope);
-                return;
-            case 'list':
-                node.items.forEach((item) => visit(item, scope));
-                return;
-            case 'unary':
-                visit(node.operand, scope);
-                return;
-            case 'index':
-                visit(node.target, scope);
-                visit(node.position, scope);
-                return;
-            case 'slice':
-                [node.target, node.from, node.until, node.step].forEach((part) => part && visit(part, scope));
-                return;
-            case 'binary':
-                visit(node.left, scope);
-                visit(node.right, scope);
-                return;
-            default:
-                fail('syntax', node);
-        }
-    };
-    visit(root, new Set());
-};
 
 /* ---------- built-ins ---------- */
 // The whole standard library. Each entry documents itself; doc/expressions.md lists the same
@@ -620,7 +555,7 @@ const seeded = (value) => {
 
 export const BUILTINS = {
     sum: {
-        signature: 'sum : number list -> number',
+        types: ['number list -> number'],
         description: 'Adds up a list of numbers. An empty list sums to 0.',
         example: 'sum([3, 4, 5])',
         result: '12',
@@ -628,7 +563,7 @@ export const BUILTINS = {
         run: ([list], { node }) => numbersOf(want(list, 'list', node), node).reduce((a, b) => a + b, 0),
     },
     avg: {
-        signature: 'avg : number list -> number',
+        types: ['number list -> number'],
         description: 'The mean of a list of numbers. An empty list has no average.',
         example: 'avg([2, 4, 9])',
         result: '5',
@@ -640,7 +575,7 @@ export const BUILTINS = {
         },
     },
     min: {
-        signature: 'min : number list -> number',
+        types: ['number list -> number', 'number -> number -> number* -> number'],
         description: 'The smallest number. Also takes the numbers one by one: min(7, 2, 5).',
         example: 'min(7, 2, 5)',
         result: '2',
@@ -652,7 +587,7 @@ export const BUILTINS = {
         },
     },
     max: {
-        signature: 'max : number list -> number',
+        types: ['number list -> number', 'number -> number -> number* -> number'],
         description: 'The largest number. Also takes the numbers one by one: max(7, 2, 5).',
         example: 'max([7, 2, 5])',
         result: '7',
@@ -664,7 +599,7 @@ export const BUILTINS = {
         },
     },
     count: {
-        signature: 'count : \'a list -> number',
+        types: ['\'a list -> number'],
         description: 'How many items a list has.',
         example: 'count([4, 8, 15])',
         result: '3',
@@ -672,10 +607,10 @@ export const BUILTINS = {
         run: ([list], { node }) => want(list, 'list', node).length,
     },
     numbers: {
-        signature: 'numbers : \'a list -> number list',
+        types: ['\'a list -> number list where \'a : number | text'],
         description: 'Reads a list as numbers, in order: a number stays as it is, and text that reads as one becomes it ("1,200", "$40", "75%" and "3.5 h" all count). Anything else is left out. Use it on a table column, whose items are text.',
-        example: 'numbers(["4", "n/a", "$2.5", 7])',
-        result: '[4, 2.5, 7]',
+        example: 'numbers(["4", "n/a", "$2.5"])',
+        result: '[4, 2.5]',
         arity: [1, 1],
         run: ([list], { node }) =>
             want(list, 'list', node)
@@ -683,7 +618,7 @@ export const BUILTINS = {
                 .filter((item) => item !== null),
     },
     round: {
-        signature: 'round : number -> ?places:number -> number',
+        types: ['number -> number', 'number -> number -> number'],
         description: 'Rounds to a whole number, or to that many decimal places.',
         example: 'round(3.14159, 2)',
         result: '3.14',
@@ -694,7 +629,7 @@ export const BUILTINS = {
         },
     },
     abs: {
-        signature: 'abs : number -> number',
+        types: ['number -> number'],
         description: 'The number without its sign.',
         example: 'abs(-4)',
         result: '4',
@@ -702,7 +637,7 @@ export const BUILTINS = {
         run: ([value], { node }) => Math.abs(want(value, 'number', node)),
     },
     map: {
-        signature: 'map : \'a list -> (\'a -> \'b) -> \'b list',
+        types: ['\'a list -> (\'a -> \'b) -> \'b list'],
         description: 'Applies the function to every item and returns the new list.',
         example: 'map([1, 2, 3], x => x * 10)',
         result: '[10, 20, 30]',
@@ -710,7 +645,7 @@ export const BUILTINS = {
         run: ([list, fn], { node, call }) => want(list, 'list', node).map((item) => call(want(fn, 'function', node), [item])),
     },
     filter: {
-        signature: 'filter : \'a list -> (\'a -> boolean) -> \'a list',
+        types: ['\'a list -> (\'a -> boolean) -> \'a list'],
         description: 'Keeps the items for which the function returns true.',
         example: 'filter([5, 12, 8, 20], x => x > 7)',
         result: '[12, 8, 20]',
@@ -719,7 +654,7 @@ export const BUILTINS = {
             want(list, 'list', node).filter((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
     reduce: {
-        signature: 'reduce : \'a list -> (\'b -> \'a -> \'b) -> \'b -> \'b',
+        types: ['\'a list -> (\'b -> \'a -> \'b) -> \'b -> \'b'],
         description: 'Folds the list into one value, starting from start. Also called fold.',
         example: 'reduce([1, 2, 3, 4], (total, x) => total * x, 1)',
         result: '24',
@@ -730,7 +665,7 @@ export const BUILTINS = {
         },
     },
     concat: {
-        signature: 'concat : \'a -> \'b -> … -> text',
+        types: ['\'a -> \'b* -> text'],
         description: 'Joins values into one piece of text. Numbers and lists are written out.',
         example: 'concat("Week ", 3)',
         result: '"Week 3"',
@@ -739,7 +674,7 @@ export const BUILTINS = {
             args.map((value) => toText(value, node)).join(''),
     },
     length: {
-        signature: 'length : text -> number\nlength : \'a list -> number',
+        types: ['\'a -> number where \'a : text | list'],
         description: 'How many characters a text has, or how many items a list has.',
         example: 'length("hello")',
         result: '5',
@@ -750,7 +685,7 @@ export const BUILTINS = {
         },
     },
     floor: {
-        signature: 'floor : number -> number',
+        types: ['number -> number'],
         description: 'Rounds down to a whole number.',
         example: 'floor(3.7)',
         result: '3',
@@ -758,7 +693,7 @@ export const BUILTINS = {
         run: ([value], { node }) => Math.floor(want(value, 'number', node)),
     },
     ceil: {
-        signature: 'ceil : number -> number',
+        types: ['number -> number'],
         description: 'Rounds up to a whole number.',
         example: 'ceil(3.2)',
         result: '4',
@@ -766,7 +701,7 @@ export const BUILTINS = {
         run: ([value], { node }) => Math.ceil(want(value, 'number', node)),
     },
     clamp: {
-        signature: 'clamp : number -> number -> number -> number',
+        types: ['number -> number -> number -> number'],
         description: 'Keeps the number between low and high.',
         example: 'clamp(140, 0, 100)',
         result: '100',
@@ -779,7 +714,7 @@ export const BUILTINS = {
         },
     },
     pow: {
-        signature: 'pow : number -> number -> number',
+        types: ['number -> number -> number'],
         description: 'The number raised to the power.',
         example: 'pow(2, 10)',
         result: '1024',
@@ -791,7 +726,7 @@ export const BUILTINS = {
         },
     },
     sqrt: {
-        signature: 'sqrt : number -> number',
+        types: ['number -> number'],
         description: 'The square root. Negative numbers have none.',
         example: 'sqrt(81)',
         result: '9',
@@ -803,7 +738,7 @@ export const BUILTINS = {
         },
     },
     median: {
-        signature: 'median : number list -> number',
+        types: ['number list -> number'],
         description: 'The middle number once the list is sorted (the mean of the two middle ones for an even count).',
         example: 'median([7, 1, 4, 10])',
         result: '5.5',
@@ -816,7 +751,7 @@ export const BUILTINS = {
         },
     },
     sort: {
-        signature: 'sort : \'a list -> \'a list',
+        types: ['\'a list -> \'a list where \'a : number | text | date'],
         description: 'The list in order, smallest, A or earliest first. All items must be numbers, all text or all dates.',
         example: 'sort([3, 1, 2])',
         result: '[1, 2, 3]',
@@ -832,7 +767,7 @@ export const BUILTINS = {
         },
     },
     reverse: {
-        signature: 'reverse : \'a list -> \'a list',
+        types: ['\'a list -> \'a list'],
         description: 'The list back to front.',
         example: 'reverse([1, 2, 3])',
         result: '[3, 2, 1]',
@@ -840,7 +775,7 @@ export const BUILTINS = {
         run: ([list], { node }) => [...want(list, 'list', node)].reverse(),
     },
     first: {
-        signature: 'first : \'a list -> \'a',
+        types: ['\'a list -> \'a'],
         description: 'The first item. An empty list has none.',
         example: 'first([4, 8, 15])',
         result: '4',
@@ -852,7 +787,7 @@ export const BUILTINS = {
         },
     },
     last: {
-        signature: 'last : \'a list -> \'a',
+        types: ['\'a list -> \'a'],
         description: 'The last item. An empty list has none.',
         example: 'last([4, 8, 15])',
         result: '15',
@@ -864,7 +799,7 @@ export const BUILTINS = {
         },
     },
     range: {
-        signature: 'range : number -> number -> number list',
+        types: ['number -> number -> number list'],
         description: 'The whole numbers from start to end, both included (at most 1,000).',
         example: 'range(1, 5)',
         result: '[1, 2, 3, 4, 5]',
@@ -877,7 +812,7 @@ export const BUILTINS = {
         },
     },
     any: {
-        signature: 'any : \'a list -> (\'a -> boolean) -> boolean',
+        types: ['\'a list -> (\'a -> boolean) -> boolean'],
         description: 'True when the function returns true for at least one item.',
         example: 'any([3, 9, 4], x => x > 8)',
         result: 'true',
@@ -886,7 +821,7 @@ export const BUILTINS = {
             want(list, 'list', node).some((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
     all: {
-        signature: 'all : \'a list -> (\'a -> boolean) -> boolean',
+        types: ['\'a list -> (\'a -> boolean) -> boolean'],
         description: 'True when the function returns true for every item (and for an empty list).',
         example: 'all([3, 9, 4], x => x > 2)',
         result: 'true',
@@ -895,7 +830,7 @@ export const BUILTINS = {
             want(list, 'list', node).every((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
     contains: {
-        signature: 'contains : \'a list -> \'a -> boolean\ncontains : text -> text -> boolean',
+        types: ['\'a -> \'a elem -> boolean where \'a : text | list'],
         description: 'Whether the list has the value, or the text has the other text in it. Text ignores case.',
         example: 'contains([1, 2, 3], 2)',
         result: 'true',
@@ -907,7 +842,7 @@ export const BUILTINS = {
         },
     },
     join: {
-        signature: 'join : \'a list -> ?separator:text -> text',
+        types: ['\'a list -> text', '\'a list -> text -> text'],
         description: 'Writes the items out as one text, with ", " or the separator between them.',
         example: 'join([1, 2, 3], " + ")',
         result: '"1 + 2 + 3"',
@@ -915,7 +850,7 @@ export const BUILTINS = {
         run: ([list, separator = ', '], { node }) => want(list, 'list', node).map((item) => toText(item, node)).join(want(separator, 'text', node)),
     },
     upper: {
-        signature: 'upper : text -> text',
+        types: ['text -> text'],
         description: 'The text in capitals.',
         example: 'upper("done")',
         result: '"DONE"',
@@ -923,7 +858,7 @@ export const BUILTINS = {
         run: ([value], { node }) => want(value, 'text', node).toUpperCase(),
     },
     lower: {
-        signature: 'lower : text -> text',
+        types: ['text -> text'],
         description: 'The text in small letters.',
         example: 'lower("Green")',
         result: '"green"',
@@ -931,7 +866,7 @@ export const BUILTINS = {
         run: ([value], { node }) => want(value, 'text', node).toLowerCase(),
     },
     text: {
-        signature: 'text : \'a -> text',
+        types: ['\'a -> text'],
         description: 'The value written out as text, the way concat writes it.',
         example: 'text(3.5)',
         result: '"3.5"',
@@ -939,7 +874,7 @@ export const BUILTINS = {
         run: ([value], { node }) => toText(value, node),
     },
     number: {
-        signature: 'number : text -> number',
+        types: ['\'a -> number where \'a : number | text'],
         description: 'Reads a number from text; a number is returned as it is. Text that is not a number is an invalid value.',
         example: 'number("42")',
         result: '42',
@@ -953,7 +888,7 @@ export const BUILTINS = {
         },
     },
     trim: {
-        signature: 'trim : text -> text',
+        types: ['text -> text'],
         description: 'The text without spaces at either end.',
         example: 'trim("  done  ")',
         result: '"done"',
@@ -961,7 +896,7 @@ export const BUILTINS = {
         run: ([value], { node }) => want(value, 'text', node).trim(),
     },
     capitalize: {
-        signature: 'capitalize : text -> text',
+        types: ['text -> text'],
         description: 'The text with its first letter in capitals.',
         example: 'capitalize("in progress")',
         result: '"In progress"',
@@ -972,7 +907,7 @@ export const BUILTINS = {
         },
     },
     split: {
-        signature: 'split : text -> ?separator:text -> text list',
+        types: ['text -> text list', 'text -> text -> text list'],
         description: 'Cuts the text into a list of texts: at the separator, or into words if there is none.',
         example: 'split("a, b, c", ", ")',
         result: '["a", "b", "c"]',
@@ -985,7 +920,7 @@ export const BUILTINS = {
         },
     },
     replace: {
-        signature: 'replace : text -> text -> text -> text',
+        types: ['text -> text -> text -> text'],
         description: 'Replaces every copy of find in the text with the other text. Case matters.',
         example: 'replace("a-b-c", "-", " ")',
         result: '"a b c"',
@@ -998,7 +933,7 @@ export const BUILTINS = {
         },
     },
     slice: {
-        signature: 'slice : text -> number -> ?end:number -> text\nslice : \'a list -> number -> ?end:number -> \'a list',
+        types: ['\'a -> number -> \'a where \'a : text | list', '\'a -> number -> number -> \'a where \'a : text | list'],
         description: 'The part from position start up to (not including) end. Positions count from 0; negative ones count from the end.',
         example: 'slice("Chapter 4", 0, 7)',
         result: '"Chapter"',
@@ -1010,7 +945,7 @@ export const BUILTINS = {
         },
     },
     starts_with: {
-        signature: 'starts_with : text -> text -> boolean',
+        types: ['text -> text -> boolean'],
         description: 'Whether the text begins with the other text. Case does not matter.',
         example: 'starts_with("Chapter 4", "chap")',
         result: 'true',
@@ -1018,7 +953,7 @@ export const BUILTINS = {
         run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().startsWith(want(part, 'text', node).toLowerCase()),
     },
     ends_with: {
-        signature: 'ends_with : text -> text -> boolean',
+        types: ['text -> text -> boolean'],
         description: 'Whether the text ends with the other text. Case does not matter.',
         example: 'ends_with("report.pdf", ".PDF")',
         result: 'true',
@@ -1026,7 +961,7 @@ export const BUILTINS = {
         run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().endsWith(want(part, 'text', node).toLowerCase()),
     },
     find: {
-        signature: 'find : text -> text -> number',
+        types: ['text -> text -> number'],
         description: 'Where the part first appears in the text, counting from 0, or -1 if it does not. Case does not matter.',
         example: 'find("In progress", "prog")',
         result: '3',
@@ -1034,7 +969,7 @@ export const BUILTINS = {
         run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().indexOf(want(part, 'text', node).toLowerCase()),
     },
     repeat: {
-        signature: 'repeat : text -> number -> text',
+        types: ['text -> number -> text'],
         description: 'The text that many times over (at most 1,000 characters in all).',
         example: 'repeat("★", 3)',
         result: '"★★★"',
@@ -1047,7 +982,7 @@ export const BUILTINS = {
         },
     },
     append: {
-        signature: 'append : \'a list -> \'a -> … -> \'a list',
+        types: ['\'a list -> \'a -> \'a* -> \'a list'],
         description: 'The list with the values added at the end. The list itself is not changed.',
         example: 'append([1, 2], 3)',
         result: '[1, 2, 3]',
@@ -1060,15 +995,15 @@ export const BUILTINS = {
         },
     },
     random: {
-        signature: 'random : \'a -> number',
-        description: 'A number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter\'s value or today().',
+        types: ['\'a -> number'],
+        description: 'A number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter\'a value or today().',
         example: 'random(42)',
         result: '0.307730579',
         arity: [1, 1],
         run: ([seed], { node }) => seeded(wantSeed(seed, node)),
     },
     random_int: {
-        signature: 'random_int : number -> number -> \'a -> number',
+        types: ['number -> number -> \'a -> number'],
         description: 'A whole number from min to max, both included, that the seed picks: the same seed always gives the same number. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value.',
         example: 'random_int(1, 6, 42)',
         result: '2',
@@ -1081,7 +1016,7 @@ export const BUILTINS = {
         },
     },
     pick: {
-        signature: 'pick : \'a list -> \'b -> \'a',
+        types: ['\'a list -> \'b -> \'a'],
         description: 'One item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.',
         example: 'pick(["Soup", "Salad", "Curry"], 42)',
         result: '"Soup"',
@@ -1093,7 +1028,7 @@ export const BUILTINS = {
         },
     },
     shuffle: {
-        signature: 'shuffle : \'a list -> \'b -> \'a list',
+        types: ['\'a list -> \'b -> \'a list'],
         description: 'The same items in an order the seed picks: the same seed always gives the same order.',
         example: 'shuffle([1, 2, 3, 4, 5], 42)',
         result: '[5, 1, 2, 3, 4]',
@@ -1110,8 +1045,8 @@ export const BUILTINS = {
         },
     },
     today: {
-        signature: 'today : unit -> date',
-        description: 'Today\'s date.',
+        types: ['unit -> date'],
+        description: 'Today\'a date.',
         example: 'today()',
         result: 'date("2026-12-11")',
         arity: [0, 0],
@@ -1121,7 +1056,7 @@ export const BUILTINS = {
         },
     },
     date: {
-        signature: 'date : text -> date\ndate : number -> number -> number -> date',
+        types: ['\'a -> date where \'a : text | date', 'number -> number -> number -> date'],
         description: 'A date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn\'t exist is an invalid value.',
         example: 'date(2026, 12, 25)',
         result: 'date("2026-12-25")',
@@ -1141,7 +1076,7 @@ export const BUILTINS = {
         },
     },
     year: {
-        signature: 'year : date -> number',
+        types: ['date -> number'],
         description: 'The year.',
         example: 'year(date("2026-12-25"))',
         result: '2026',
@@ -1149,7 +1084,7 @@ export const BUILTINS = {
         run: ([value], { node }) => dateParts(want(value, 'date', node)).year,
     },
     month: {
-        signature: 'month : date -> number',
+        types: ['date -> number'],
         description: 'The month, 1 (January) to 12.',
         example: 'month(date("2026-12-25"))',
         result: '12',
@@ -1157,7 +1092,7 @@ export const BUILTINS = {
         run: ([value], { node }) => dateParts(want(value, 'date', node)).month,
     },
     day: {
-        signature: 'day : date -> number',
+        types: ['date -> number'],
         description: 'The day of the month, 1 to 31.',
         example: 'day(date("2026-12-25"))',
         result: '25',
@@ -1165,7 +1100,7 @@ export const BUILTINS = {
         run: ([value], { node }) => dateParts(want(value, 'date', node)).day,
     },
     weekday: {
-        signature: 'weekday : date -> number',
+        types: ['date -> number'],
         description: 'The day of the week, 1 (Monday) to 7 (Sunday).',
         example: 'weekday(date("2026-12-25"))',
         result: '5',
@@ -1173,7 +1108,7 @@ export const BUILTINS = {
         run: ([value], { node }) => ((new Date(want(value, 'date', node).ms).getDay() + 6) % 7) + 1,
     },
     add_days: {
-        signature: 'add_days : date -> number -> date',
+        types: ['date -> number -> date'],
         description: 'The date that many days later (earlier for a negative number). Parts of a day are dropped.',
         example: 'add_days(date("2026-12-25"), 10)',
         result: 'date("2027-01-04")',
@@ -1181,15 +1116,15 @@ export const BUILTINS = {
         run: ([value, days], { node }) => shiftDate(want(value, 'date', node), { days: Math.trunc(want(days, 'number', node)) }),
     },
     add_months: {
-        signature: 'add_months : date -> number -> date',
-        description: 'The same day that many months later, or the month\'s last day when it is shorter.',
+        types: ['date -> number -> date'],
+        description: 'The same day that many months later, or the month\'a last day when it is shorter.',
         example: 'add_months(date("2026-01-31"), 1)',
         result: 'date("2026-02-28")',
         arity: [2, 2],
         run: ([value, months], { node }) => shiftDate(want(value, 'date', node), { months: Math.trunc(want(months, 'number', node)) }),
     },
     days_between: {
-        signature: 'days_between : date -> date -> number',
+        types: ['date -> date -> number'],
         description: 'Whole calendar days from the first date to the second; negative when the second is earlier.',
         example: 'days_between(date("2026-12-11"), date("2026-12-25"))',
         result: '14',
@@ -1199,6 +1134,10 @@ export const BUILTINS = {
 };
 // fold is another name for reduce.
 export const BUILTIN_ALIASES = { fold: 'reduce' };
+// Each built-in's signature, one line per typed form: "slice : 'a -> number -> 'a where 'a : text | list".
+Object.entries(BUILTINS).forEach(([name, spec]) => {
+    spec.signature = spec.types.map((form) => `${name} : ${form}`).join('\n');
+});
 
 /* ---------- interpreter ---------- */
 
@@ -1229,7 +1168,10 @@ const deepEqual = (a, b) => {
  * output (or an error value); it is the only way an expression sees the note.
  * Returns { value } or { error }.
  */
-export const evaluate = (source, { resolveRef = (s, o, node) => makeError('sourceMissing', node), now = Date.now() } = {}) => {
+export const evaluate = (
+    source,
+    { resolveRef = (s, o, node) => makeError('sourceMissing', node), typeOfRef = () => null, now = Date.now() } = {}
+) => {
     let steps = 0;
     let depth = 0;
     const tick = (node) => {
@@ -1385,10 +1327,28 @@ export const evaluate = (source, { resolveRef = (s, o, node) => makeError('sourc
 
     try {
         const tree = parse(source);
+        // Types first, as in OCaml: an expression that can't be typed is never worked out.
+        const typed = inferType(tree, { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef });
+        if (typed.error) return { error: typed.error };
         const value = run(tree, new Map());
         // A field shows a value, so a function (or a list holding one) can't be the answer.
         if (holdsFunction(value)) return { error: makeError('typeMismatch', tree, { expected: 'number', found: 'function' }) };
         return { value };
+    } catch (err) {
+        if (err instanceof ExprError) return { error: err.error };
+        if (err instanceof RangeError) return { error: makeError('stepLimit', { start: 0, end: String(source).length }) };
+        throw err;
+    }
+};
+
+/**
+ * The OCaml-style type of an expression, such as "number list" or "'a -> text": { type } or
+ * { error } (a syntax or type error). typeOfRef(source, output) gives a widget output's type.
+ */
+export const typeOfExpression = (source, { typeOfRef = () => null } = {}) => {
+    try {
+        const typed = inferType(parse(source), { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef, allowFunction: true });
+        return typed.error ? { error: typed.error } : { type: typed.text };
     } catch (err) {
         if (err instanceof ExprError) return { error: err.error };
         if (err instanceof RangeError) return { error: makeError('stepLimit', { start: 0, end: String(source).length }) };

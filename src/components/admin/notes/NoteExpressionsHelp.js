@@ -28,6 +28,7 @@ const SYNTAX = [
     ['text', '"Week 3"'],
     ['date', 'days_between(today(), {Exam}.date)'],
     ['lambda', 'let double(x) = x * 2 in map([1, 2, 3], double)'],
+    ['types', 'x => x + 1'],
     ['rec', 'let rec fact(n) = if n <= 1 then 1 else n * fact(n - 1) in fact(5)'],
     ['index', '{Chapters}.left_items[0]'],
     ['slice', '{Chapters}.left_items[0:3]'],

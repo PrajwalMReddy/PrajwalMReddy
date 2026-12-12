@@ -15,7 +15,7 @@ const load = (rel) => import(pathToFileURL(join(root, rel)).href);
 
 const expr = await load('src/components/admin/notes/noteExpressions.js');
 const links = await load('src/components/admin/notes/noteLinks.js');
-const { evaluate, formatValue, BUILTINS, BUILTIN_ALIASES, ERROR_CODES, STEP_LIMIT } = expr;
+const { evaluate, formatValue, typeOfExpression, BUILTINS, BUILTIN_ALIASES, ERROR_CODES, STEP_LIMIT } = expr;
 const { evaluateInNote, resolveNoteLinks, WIDGET_OUTPUTS, LINKABLE_INPUTS, COLOR_INPUT, TABLE_COLUMN_OUTPUT, TABLE_CELL_INPUT, TABLE_HEADER_INPUT, TABLE_CELL_OUTPUT, toStoredExpression, toDisplayExpression } = links;
 
 let passed = 0;
@@ -134,9 +134,9 @@ const WIDGET_NAMES = {
 const outputsInDoc = tableAfter('<!-- outputs-table').map(([widget, output, type, description]) => ({ widget: WIDGET_NAMES[widget], output, type, description }));
 const outputsInCode = [
     ...Object.entries(WIDGET_OUTPUTS).flatMap(([widget, outputs]) =>
-        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: spec.type, description: spec.description }))
+        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: spec.item ? `${spec.item} ${spec.type}` : spec.type, description: spec.description }))
     ),
-    { widget: 'table', output: '*column header*', type: TABLE_COLUMN_OUTPUT.type, description: TABLE_COLUMN_OUTPUT.description },
+    { widget: 'table', output: '*column header*', type: `${TABLE_COLUMN_OUTPUT.item} ${TABLE_COLUMN_OUTPUT.type}`, description: TABLE_COLUMN_OUTPUT.description },
     { widget: 'table', output: '*cell address*', type: TABLE_CELL_OUTPUT.type, description: TABLE_CELL_OUTPUT.description },
 ];
 const key = (row) => `${row.widget}.${row.output}:${row.type}:${row.description}`;
@@ -206,7 +206,7 @@ fails('filter([1, 2], x => x)', 'typeMismatch');
 // if
 is('if true then 1 else 2', '1');
 is('if(false, 1, if(true, 2, 3))', '2');
-is('if 1 = 1 then "a" else 1 / 0', '"a"');
+is('if 1 = 1 then 1 else 1 / 0', '1');
 fails('if 1 then 2 else 3', 'typeMismatch', '1');
 // types
 fails('1 + "a"', 'typeMismatch', '"a"');
@@ -216,18 +216,18 @@ fails('length(5)', 'typeMismatch');
 // functions are values, as in OCaml
 fails('x => x', 'typeMismatch', 'x => x');
 is('let f = x => x + 1 in f(1)', '2');
-fails('let f = x => x(x) in f(f)', 'stepLimit');
+fails('let f = x => x(x) in f(f)', 'typeMismatch');
 fails('[x => x, 1]', 'typeMismatch');
 is('(if true then (x => x) else (y => y))(3)', '3');
 is('(x => x)(1)', '1');
-fails('map([1], x => x(x))', 'notCallable', 'x');
+fails('map([1], x => x(x))', 'typeMismatch');
 is('map([1, -2], abs)', '[1, 2]');
 is('let s = sum in s([1])', '1');
 fails('let sum = 3 in sum([1])', 'notCallable', 'sum');
 fails('map([1], 5)', 'typeMismatch');
 fails('sum([1], x => x)', 'wrongArgs');
 is('reduce([1, 2, 3], (a, b) => a + b, 0)', '6');
-is('fold([1, 2, 3], max, 0)', '3');
+is('fold([1, 2, 3], (a, b) => max(a, b), 0)', '3');
 fails('[abs] = [abs]', 'typeMismatch');
 fails('text(abs)', 'typeMismatch', 'text(abs)');
 fails('random(abs)', 'typeMismatch');
@@ -240,6 +240,40 @@ is('let add(a, b) = a + b in reduce(map([1, 2, 3], add), (total, f) => f(total),
 fails('let f(a) = a in f(1, 2)', 'wrongArgs');
 fails('map([1], (a, b) => a)', 'typeMismatch');
 fails('let f(a, b) = a in f(1)', 'typeMismatch');
+// static types, as in OCaml: checked before anything runs, at the place they disagree
+const typeIs = (source, expected) => {
+    const { type, error } = typeOfExpression(source);
+    check(`type of ${source}`, type === expected, `expected ${expected}, got ${error ? `error ${error.code}` : type}`);
+};
+typeIs('1 + 2', 'number');
+typeIs('map', "'a list -> ('a -> 'b) -> 'b list");
+typeIs('x => x', "'a -> 'a");
+typeIs('(f, g) => x => f(g(x))', "('a -> 'b) -> ('c -> 'a) -> 'c -> 'b");
+typeIs('slice', "'a -> number -> 'a where 'a : text | list");
+typeIs('(xs, i) => xs[i]', "'a -> number -> 'a elem where 'a : text | list");
+typeIs('map([1, 2])', "(number -> 'a) -> 'a list");
+typeIs('today', 'unit -> date');
+typeIs('let rec len(xs) = if count(xs) = 0 then 0 else 1 + len(slice(xs, 1)) in len', "'a list -> number");
+typeIs('x => x < x', "'a -> boolean where 'a : number | date");
+typeIs('let id = x => x in [id(1), length(id("ab"))]', 'number list');
+fails('if false then 1 + "x" else 2', 'typeMismatch', '"x"');
+fails('f => f(1) + f("a")', 'typeMismatch', '"a"');
+fails('[1, 2, "three"]', 'typeMismatch', '"three"');
+fails('if true then 1 else "one"', 'typeMismatch', '"one"');
+fails('length(5)', 'typeMismatch', '5');
+fails('x => x(x)', 'typeMismatch');
+fails('date(2026, 12)', 'wrongArgs');
+fails('round(1, 2, 3)', 'wrongArgs');
+fails('5(1)', 'notCallable', '5');
+const lengthError = evaluate('length(5)').error;
+check('a static type error names both types', lengthError.static && lengthError.expected === 'text | list' && lengthError.found === 'number');
+const sumError = evaluate('sum(["a"])').error;
+check('a static error names the whole types', sumError.expected === 'number list' && sumError.found === 'text list');
+// a reference has its output's type, so a mismatch is found before anything is read
+let refRead = false;
+const refTyped = evaluate('{A}.items + 1', { resolveRef: () => { refRead = true; return ['x']; }, typeOfRef: () => ({ type: 'list', item: 'text' }) });
+check('a typed reference is checked before it is read', refTyped.error?.code === 'typeMismatch' && !refRead);
+check('an untyped reference takes the type it is used at', evaluate('{A}.v + 1', { resolveRef: () => 2 }).value === 3);
 // let is not recursive; let rec is
 fails('let f(n) = f(n) in 1', 'unknownName', 'f');
 is('let rec f(n) = if n = 0 then 0 else 1 + f(n - 1) in f(200)', '200');
@@ -298,7 +332,7 @@ is('sort([date("2027-01-01"), date("2026-01-01")])', '[date("2026-01-01"), date(
 is('contains([date("2026-01-01")], date("2026-01-01"))', 'true');
 is('append([], [1])', '[[1]]');
 fails('append(5, 1)', 'typeMismatch');
-is('let f = append in f([1], 2, 3)', '[1, 2, 3]');
+is('let f = append in f([1], 2)', '[1, 2]');
 // text built-ins
 is('split("")', '[]');
 is('split("ab", "")', '["a", "b"]');
@@ -420,14 +454,14 @@ check('a text value is written into the cell escaped', one.blocks[0].rows[3][2] 
 check('stored rows are not changed', grid({}).every((b) => b.rows[2][2] === ''));
 const col = resolveNoteLinks([...grid({ C3: '5' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum(numbers({T}.Rate))' } }], { now: NOW });
 check('a column includes its linked cells', col.results.k.value.value === 15);
-const loopCell = cells({ C3: 'sum({T}.Rate)' });
+const loopCell = cells({ C3: 'count({T}.Rate)' });
 check('a cell reading its own column is a loop', loopCell.results.t.C3.error?.code === 'circular');
 const otherCol = cells({ C3: 'sum(numbers({T}.Hours))' });
 check('a cell may read another column', otherCol.results.t.C3.value === 5);
 check('a column is a list of text, numbers too', JSON.stringify(evaluateInNote(grid({}), '{T}.Hours', { now: NOW }).value) === '["2","3","x"]');
 check('a cell is text, numbers too', evaluateInNote(grid({}), '{T}.B2', { now: NOW }).value === '2');
 check('numbers reads a column, leaving out text', JSON.stringify(evaluateInNote(grid({}), 'numbers({T}.Hours)', { now: NOW }).value) === '[2,3]');
-check('numbers reads units and symbols', JSON.stringify(evaluateInNote([], 'numbers(["1,200", "$40", "75%", "3.5 h", "about 3", true])', { now: NOW }).value) === '[1200,40,75,3.5]');
+check('numbers reads units and symbols', JSON.stringify(evaluateInNote([], 'numbers(["1,200", "$40", "75%", "3.5 h", "about 3", "yes"])', { now: NOW }).value) === '[1200,40,75,3.5]');
 check('a text column is a list of text', JSON.stringify(evaluateInNote(grid({}), '{T}.Item', { now: NOW }).value) === '["A","B","C"]');
 check('a column skips empty cells', JSON.stringify(evaluateInNote(grid({}), '{T}.Rate', { now: NOW }).value) === '["10"]');
 check('number functions refuse a mixed column', evaluateInNote(grid({}), 'sum({T}.Hours)', { now: NOW }).error?.code === 'typeMismatch');
@@ -437,7 +471,7 @@ const numHeader = cells({ B1: '2026' });
 check('a header takes a number for its heading', numHeader.blocks[0].rows[0][1] === '2026');
 const renamedCol = resolveNoteLinks([...grid({ C1: '"Price"' }), { id: 'k', type: 'counter', label: 'K', links: { value: 'sum(numbers({T}.Price))' } }], { now: NOW });
 check('a column is read by its linked heading', renamedCol.results.k.value.value === 10);
-const filled = cells({ C1: '[7, "y"]' });
+const filled = cells({ C1: '["7", "y"]' });
 check('a header list fills the column under it', JSON.stringify(filled.blocks[0].rows.map((r) => r[2])) === '["Rate","7","y",""]');
 const keepOwn = cells({ C1: '[7, 8, 9]', C3: '100' });
 check('a body cell with its own link keeps it', JSON.stringify(keepOwn.blocks[0].rows.map((r) => r[2])) === '["Rate","7","100","9"]');
@@ -463,8 +497,8 @@ check('chart labels go with the values drawn', JSON.stringify(inChart('{C}.label
 check('chart total sums the values drawn', inChart('{C}.total').value === 60);
 check('chart target has no value until set', inChart('{C}.target').error?.code === 'noValue');
 check('chart target reads the stored target', inChart('{C}.target', { chartTarget: '25' }).value === 25);
-const linkedChart = resolveNoteLinks(chartNote({ labels: '["A, B", 2, "C"]', target: '{C}.total / 3' }), { now: NOW });
-check('chart labels take text and numbers, commas become spaces', linkedChart.blocks[0].chartLabels === 'A  B, 2, C');
+const linkedChart = resolveNoteLinks(chartNote({ labels: '["A, B", text(2), "C"]', target: '{C}.total / 3' }), { now: NOW });
+check('chart labels take text, commas become spaces', linkedChart.blocks[0].chartLabels === 'A  B, 2, C');
 check('a chart target can follow its own values', linkedChart.blocks[0].chartTarget === '20');
 check('chart labels refuse a list of lists', resolveNoteLinks(chartNote({ labels: '[[1]]' }), { now: NOW }).results.c.labels.error?.code === 'typeMismatch');
 
@@ -509,7 +543,7 @@ const words = resolveNoteLinks(
         { id: 'h', type: 'heading', label: 'H', links: { text: 'concat("Left: ", join({Src}.left_items))' } },
         { id: 'q', type: 'quote', label: 'Q', links: { text: '"a < b\nnext"' } },
         { id: 'k', type: 'code', label: 'K', links: { text: '"x <b>"' } },
-        { id: 'li', type: 'list', label: 'Li', links: { items: 'append({Src}.items, 3, "two\nlines", "")' } },
+        { id: 'li', type: 'list', label: 'Li', links: { items: 'append({Src}.items, text(3), "two\nlines", "")' } },
         { id: 'to', type: 'todo', label: 'To', todos: [{ id: 'x', text: 'beta', checked: true }, { id: 'y', text: 'Gamma', checked: true }], links: { items: '["Alpha", "Beta"]' } },
         { id: 'pk', type: 'picker', label: 'Pk', pickerChoice: 'Beta', links: { options: '{Src}.items' } },
     ],
@@ -522,9 +556,9 @@ check('a linked text widget gives its text back', evaluateInNote(words.blocks, '
 check('a heading takes text', wb.h.text === 'Left: Beta');
 check('a quote\'s linked text is escaped, line breaks kept', wb.q.text === '<p>a &lt; b<br>next</p>');
 check('a code block\'s linked text is kept as written', wb.k.text === 'x <b>');
-check('a list takes text and numbers, one per line', wb.li.text === 'Alpha\nBeta\n3\ntwo lines');
+check('a list takes text, one item per line', wb.li.text === 'Alpha\nBeta\n3\ntwo lines');
 check('a linked checklist keeps ticks by text', JSON.stringify(wb.to.todos.map((t) => [t.text, t.checked])) === '[["Alpha",false],["Beta",true]]');
-check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, '[{To}.done, {To}.total, {To}.left_items]', { now: NOW }).value) === '[1,2,["Alpha"]]');
+check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, '[[text({To}.done), text({To}.total)], {To}.left_items]', { now: NOW }).value) === '[["1","2"],["Alpha"]]');
 check('a picker takes its options; the choice stays', wb.pk.pickerOptions === 'Alpha\nBeta' && wb.pk.pickerChoice === 'Beta');
 check('list items must be text or numbers', results([{ id: 'l', type: 'list', label: 'L', links: { items: '[[1]]' } }]).l.items.error?.code === 'typeMismatch');
 check('a heading wants text, not a number', results([{ id: 'h', type: 'heading', label: 'H', links: { text: '5' } }]).h.text.error?.code === 'typeMismatch');

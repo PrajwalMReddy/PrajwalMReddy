@@ -9,6 +9,7 @@ import {
     getInputSpec,
     listOutputs,
     resolveNoteLinks,
+    typeInNote,
     toDisplayExpression,
     toStoredExpression,
     linkFieldLabel,
@@ -36,6 +37,10 @@ export const linkErrorText = (t, error) => {
     if (!error) return '';
     const key = ERROR_KEYS[error.code] || 'syntax';
     const params = {};
+    // A type error found before working it out names both types, the OCaml way.
+    if (error.code === 'typeMismatch' && error.static) {
+        return t('admin.notesSection.links.errors.typeMismatchStatic', { expected: error.expected, found: error.found });
+    }
     if (error.code === 'typeMismatch') params.type = t(`admin.notesSection.links.types.${error.expected || 'number'}`);
     if (error.code === 'unknownName') params.name = error.name || '';
     if (error.code === 'unknownOutput') params.name = error.output || '';
@@ -151,6 +156,11 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
         const trial = noteBlocks.map((b) => (b.id === block.id ? { ...b, links: { ...(b.links || {}), [input]: expression } } : b));
         return resolveNoteLinks(trial, { now: currentTime || Date.now() }).results[block.id]?.[input] || null;
     }, [expression, noteBlocks, block.id, input, currentTime]);
+    // The expression's OCaml-style type ("number list"), shown beside its value.
+    const inferredType = React.useMemo(() => {
+        if (!expression.trim()) return null;
+        return typeInNote(noteBlocks, toStoredExpression(noteBlocks, expression)).type || null;
+    }, [expression, noteBlocks]);
 
     const optionLabel = (option) =>
         input === 'color'
@@ -536,7 +546,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                         <>
                             <span className="admin-nle-sr">{t('admin.notesSection.links.result')}</span>
                             <code className="admin-nle-out">{previewValue(preview.value)}</code>
-                            <code className="admin-nle-type">{typeOf(preview.value)}</code>
+                            <code className="admin-nle-type">{inferredType || typeOf(preview.value)}</code>
                         </>
                     )}
                 </div>

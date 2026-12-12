@@ -215,28 +215,19 @@ concat("f is ", abs)                      → error: typeMismatch
 5(1)                                      → error: notCallable
 ```
 
-#### Function types
-
-The reference writes each built-in's type the OCaml way. `a -> b` is a function from `a` to `b`,
-and `a -> b -> c` takes an `a`, then a `b` (it can be given both at once). `number list` is a
-list of numbers; `'a` and `'b` stand for any type, the same one wherever the same letter appears,
-so `map : 'a list -> ('a -> 'b) -> 'b list` takes a list and a function from its items to
-something else, and gives a list of those. `?places:number` is a value that can be left out, and
-`unit -> date` (`today`) takes nothing. `…` means any number of values more.
-
 ## Types
 
-Every value is a **number**, **text**, **boolean**, **list**, **date** or **function**. A field
-can show any of them but a function.
+Every value is a **number**, **text**, **boolean**, **date**, **list** or **function**, and, as in
+OCaml, every expression has one type that is worked out from the expression itself **before**
+anything runs. An expression whose types don't fit together is rejected at the place they
+disagree, even in a branch that would never run, and nothing is worked out. The link editor shows
+the type beside the value (`number`, `text list`, `number -> number`).
 
 Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
-or `text` to build text from numbers, and `number` to read a number from text. Arithmetic and `<`, `<=`, `>`, `>=` take numbers; `and`, `or`, `not`
-and `if` conditions take booleans; `=` and `!=` compare any two values.
-
-A **date** is a calendar day in local time: a year, month and day, always written `YYYY-MM-DD`,
-with no time of day. Dates compare with
-`<`, `<=`, `>`, `>=` (earlier is smaller) but don't do arithmetic: use `add_days`, `add_months` and
-`days_between`. Results show as `date("2026-12-25")`, which is also how to write one.
+or `text` to build text from numbers, and `number` to read a number from text. Arithmetic takes
+numbers; `<`, `<=`, `>`, `>=` take two numbers or two dates; `and`, `or`, `not` and `if`
+conditions take booleans; `=` and `!=` compare two values of the same type. Both branches of an
+`if` have the same type, and every item of a list has the same type.
 
 ```expr
 concat("Chapter ", 3, " of ", 12)     → "Chapter 3 of 12"
@@ -244,7 +235,56 @@ concat("Chapter ", 3, " of ", 12)     → "Chapter 3 of 12"
 today() + 1                           → error: typeMismatch
 {Exam}.date > today()                 → true
 if 1 then 2 else 3                    → error: typeMismatch
+if true then 1 else "one"             → error: typeMismatch
+[1, "two"]                            → error: typeMismatch
+[1, text(2)][1]                       → error: typeMismatch
+1 = "1"                               → error: typeMismatch
+if false then 1 + "x" else 2          → error: typeMismatch
 ```
+
+A **date** is a calendar day in local time: a year, month and day, always written `YYYY-MM-DD`,
+with no time of day. Dates compare with `<`, `<=`, `>`, `>=` (earlier is smaller) but don't do
+arithmetic: use `add_days`, `add_months` and `days_between`. Results show as
+`date("2026-12-25")`, which is also how to write one.
+
+### Writing types
+
+Types are written the OCaml way:
+
+| Written | Means |
+|---|---|
+| `number`, `text`, `boolean`, `date` | one value of that type |
+| `number list` | a list of numbers; `number list list` is a list of lists |
+| `number -> text` | a function from a number to text |
+| `number -> number -> number` | a function that takes two numbers, one at a time: `number -> (number -> number)`, so it can be given both at once or one and then the other |
+| `'a`, `'b` | any type, the same one wherever the same letter appears: `'a -> 'a` gives back the type it is given |
+| `'a where 'a : text \| list` | any of those types only (for `length`, which takes text or a list) |
+| `'a elem` | an item of `'a`: text for text, `number` for a `number list` |
+| `unit -> date` | takes no values (`today()`) |
+| `number*` | in a built-in's signature, any number of values more (`min(1, 2, 3, 4)`) |
+
+So `map : 'a list -> ('a -> 'b) -> 'b list` takes a list and a function from its items to
+something, and gives a list of what the function gives. A built-in with more than one signature
+can be called either way: `round(3.14159)` and `round(3.14159, 2)`.
+
+### How types are worked out
+
+As in OCaml, nothing needs a type written on it: a name's type comes from how it is used.
+`x => x + 1` must take a number, because `+` takes numbers, so its type is `number -> number`.
+A function that never looks at what it is given takes any type: `x => x` is `'a -> 'a`, and a
+function named with `let` can be used at a different type each time (`let id = x => x in
+[id(1), length(id("ab"))]` is fine). A widget's output has the type listed in the table below.
+
+```expr
+let id = x => x in [id(1), length(id("ab"))]                → [1, 2]
+let first(xs) = xs[0] in concat(first([1, 2]), first("ab"))  → "1a"
+x => x(x)                                                   → error: typeMismatch
+f => f(1) + f("a")                                          → error: typeMismatch
+```
+
+`x => x(x)` has no type (`x` would be a function that takes itself), and a function given as a
+value has one type inside the body that names it: only `let` names can be used at more than one
+type. These are OCaml's rules too.
 
 ## What widgets offer (outputs)
 
@@ -261,15 +301,15 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Habit tracker | `days` | number | Days ticked in the month the widget shows. |
 | Habit tracker | `streak` | number | Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet). |
 | Habit tracker | `total` | number | Days ticked in every month. |
-| Habit tracker | `dates` | list | Every day ticked, as a list of dates, earliest first. |
+| Habit tracker | `dates` | date list | Every day ticked, as a list of dates, earliest first. |
 | Habit tracker | `last` | date | The last day ticked. No value until a day is ticked. |
 | Countdown | `date` | date | The day counted down to. No value until a date is set. |
 | Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `minutes` | number | Whole minutes left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `seconds` | number | Whole seconds left until the date and time; negative once it has passed. No value until a date is set. |
-| World clock | `hours` | list | The hour now (0–23) on each clock, in the order shown. |
-| World clock | `minutes` | list | The minute now (0–59) on each clock, in the order shown. |
+| World clock | `hours` | number list | The hour now (0–23) on each clock, in the order shown. |
+| World clock | `minutes` | number list | The minute now (0–59) on each clock, in the order shown. |
 | Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
 | Voice memo | `minutes` | number | The recording's length in minutes (1.5 is a minute and a half). No value until something is recorded. |
 | Link | `text` | text | The link's text. No value when it has none. |
@@ -280,29 +320,29 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Progress bar | `percent` | number | The bar's percentage, 0–100. |
 | Rating | `stars` | number | Stars given, 0–5. |
 | Status | `state` | text | The status: "Not started", "In progress", "Blocked" or "Done". |
-| Chart | `values` | list | The values drawn, as a list of numbers (at most 24). |
-| Chart | `labels` | list | The label of each value drawn, as a list of text (an unlabelled value gives ""). |
+| Chart | `values` | number list | The values drawn, as a list of numbers (at most 24). |
+| Chart | `labels` | text list | The label of each value drawn, as a list of text (an unlabelled value gives ""). |
 | Chart | `total` | number | The sum of the values drawn. |
 | Chart | `target` | number | The target line's value. No value until a target is set. |
 | Picker | `choice` | text | The option last picked. No value until one is picked. |
-| Picker | `options` | list | The options, as a list of text. |
+| Picker | `options` | text list | The options, as a list of text. |
 | Flashcards | `cards` | number | Cards in the deck. |
 | Date | `date` | date | The date shown. No value until a date is set. |
 | Timeline | `total` | number | Milestones in the timeline. |
 | Timeline | `done` | number | Milestones marked done. |
-| Timeline | `dates` | list | The milestones' dates, in the order shown (milestones without a date are skipped). |
+| Timeline | `dates` | date list | The milestones' dates, in the order shown (milestones without a date are skipped). |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
 | Text | `text` | text | The text, without its formatting (line breaks are kept). No value when it is empty. |
 | Heading | `text` | text | The heading. No value when it is empty. |
 | Quote | `text` | text | The quote, without its formatting (line breaks are kept). No value when it is empty. |
 | Callout | `text` | text | The callout's text, without its formatting (line breaks are kept). No value when it is empty. |
 | Code block | `text` | text | The code, as typed. No value when it is empty. |
-| List | `items` | list | The items, as a list of text from top to bottom (empty lines are skipped). |
-| Checklist | `items` | list | Every item's text, as a list from top to bottom (empty lines are skipped). |
-| Checklist | `done_items` | list | The text of the items ticked off, from top to bottom. |
-| Checklist | `left_items` | list | The text of the items not ticked off yet, from top to bottom. |
+| List | `items` | text list | The items, as a list of text from top to bottom (empty lines are skipped). |
+| Checklist | `items` | text list | Every item's text, as a list from top to bottom (empty lines are skipped). |
+| Checklist | `done_items` | text list | The text of the items ticked off, from top to bottom. |
+| Checklist | `left_items` | text list | The text of the items not ticked off yet, from top to bottom. |
 | Table | *cell address* | text | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use number() to work with it as a number. |
-| Table | *column header* | list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers. |
+| Table | *column header* | text list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers. |
 
 **Everything a table gives is text**, numbers included, so its values are always of one type: a
 column is always a list of text, never a mix of numbers and text that changes with what someone
@@ -402,14 +442,14 @@ avg([])                  → error: noValue
 ```
 
 #### `min`
-`min : number list -> number`: the smallest number. Also takes the numbers one by one: `min(7, 2, 5)`.
+`min : number list -> number`, `min : number -> number -> number* -> number`: the smallest number. Also takes the numbers one by one: `min(7, 2, 5)`.
 ```expr
 min(7, 2, 5)             → 2
 min([7, 2, 5])           → 2
 ```
 
 #### `max`
-`max : number list -> number`: the largest number. Also takes the numbers one by one: `max(7, 2, 5)`.
+`max : number list -> number`, `max : number -> number -> number* -> number`: the largest number. Also takes the numbers one by one: `max(7, 2, 5)`.
 ```expr
 max([7, 2, 5])           → 7
 max(1, 9)                → 9
@@ -422,16 +462,16 @@ count([4, 8, 15])        → 3
 ```
 
 #### `numbers`
-`numbers : 'a list -> number list`: reads a list as numbers, in order: a number stays as it is, and text that
+`numbers : 'a list -> number list where 'a : number | text`: reads a list as numbers, in order: a number stays as it is, and text that
 reads as one becomes it (`"1,200"`, `"$40"`, `"75%"` and `"3.5 h"` all count; `"about 3"` does
 not). Anything else is left out. Use it on a table column, whose items are text.
 ```expr
-numbers(["4", "n/a", "$2.5", 7])  → [4, 2.5, 7]
+numbers(["4", "n/a", "$2.5"])     → [4, 2.5]
 sum(numbers({Hours}.Hours))       → 10.5
 ```
 
 #### `round`
-`round : number -> ?places:number -> number`: rounds to a whole number, or to that many
+`round : number -> number`, `round : number -> number -> number`: rounds to a whole number, or to that many
 decimal places.
 ```expr
 round(3.14159, 2)        → 3.14
@@ -465,14 +505,14 @@ fold([1, 2, 3], (total, x) => total + x, 10)       → 16
 ```
 
 #### `concat`
-`concat : 'a -> 'b -> … -> text`: joins values into one piece of text. Numbers and lists are written out.
+`concat : 'a -> 'b* -> text`: joins values into one piece of text. Numbers and lists are written out.
 ```expr
 concat("Week ", 3)       → "Week 3"
 concat([1, 2], "!")      → "1, 2!"
 ```
 
 #### `length`
-`length : text -> number`, `length : 'a list -> number`: how many characters a text has, or how many items a list has.
+`length : 'a -> number where 'a : text | list`: how many characters a text has, or how many items a list has.
 ```expr
 length("hello")          → 5
 length([1, 2])           → 2
@@ -526,7 +566,7 @@ median(numbers({Hours}.Hours))    → 2.75
 ### Lists
 
 #### `sort`
-`sort : 'a list -> 'a list`: the list in order, smallest, A or earliest first. All items must be numbers,
+`sort : 'a list -> 'a list where 'a : number | text | date`: the list in order, smallest, A or earliest first. All items must be numbers,
 all text or all dates.
 ```expr
 sort([3, 1, 2])                  → [1, 2, 3]
@@ -555,7 +595,7 @@ last([4, 8, 15])         → 15
 ```
 
 #### `append`
-`append : 'a list -> 'a -> … -> 'a list`: the list with the values added at the end. The list itself is not
+`append : 'a list -> 'a -> 'a* -> 'a list`: the list with the values added at the end. The list itself is not
 changed.
 ```expr
 append([1, 2], 3)                                    → [1, 2, 3]
@@ -586,7 +626,7 @@ all(numbers({Hours}.Hours), h => h >= 2)  → false
 ```
 
 #### `contains`
-`contains : 'a list -> 'a -> boolean`, `contains : text -> text -> boolean`: whether the list has the value, or the text has the
+`contains : 'a -> 'a elem -> boolean where 'a : text | list`: whether the list has the value, or the text has the
 other text in it. Text ignores case.
 ```expr
 contains([1, 2, 3], 2)               → true
@@ -597,7 +637,7 @@ contains({Lunch}.options, "soup")    → true
 ### Text
 
 #### `join`
-`join : 'a list -> ?separator:text -> text`: writes the items out as one text, with ", " or
+`join : 'a list -> text`, `join : 'a list -> text -> text`: writes the items out as one text, with ", " or
 the separator between them.
 ```expr
 join([1, 2, 3], " + ")   → "1 + 2 + 3"
@@ -624,7 +664,7 @@ text([1, 2])             → "1, 2"
 ```
 
 #### `number`
-`number : text -> number`: reads a number from text; a number is returned as it is. Text that is
+`number : 'a -> number where 'a : number | text`: reads a number from text; a number is returned as it is. Text that is
 not a number is an invalid value.
 ```expr
 number("42")             → 42
@@ -646,7 +686,7 @@ capitalize(lower("DONE"))        → "Done"
 ```
 
 #### `split`
-`split : text -> ?separator:text -> text list`: cuts the text into a list of texts: at the
+`split : text -> text list`, `split : text -> text -> text list`: cuts the text into a list of texts: at the
 separator, or into words if there is none.
 ```expr
 split("a, b, c", ", ")                   → ["a", "b", "c"]
@@ -663,7 +703,7 @@ replace("Not started", "Not ", "")       → "started"
 ```
 
 #### `slice`
-`slice : text -> number -> ?end:number -> text`, `slice : 'a list -> number -> ?end:number -> 'a list`: the part from
+`slice : 'a -> number -> 'a where 'a : text | list`, `slice : 'a -> number -> number -> 'a where 'a : text | list`: the part from
 position start up to (not including) end. Positions count from 0; negative ones count from the
 end.
 ```expr
@@ -711,7 +751,7 @@ today()                  → date("2026-12-11")
 ```
 
 #### `date`
-`date : text -> date`, `date : number -> number -> number -> date`: a date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn't exist is an invalid value.
+`date : 'a -> date where 'a : text | date`, `date : number -> number -> number -> date`: a date from "2026-12-25" (YYYY-MM-DD and nothing else), or from its year, month and day. A day that doesn't exist is an invalid value.
 ```expr
 date(2026, 12, 25)       → date("2026-12-25")
 date("2026-02-30")       → error: invalidValue
@@ -814,7 +854,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `unknownOutput` | That widget has no value called … | The widget doesn't offer that output (see the outputs table), or a table has no such column. | Pick the output from the suggestions. |
 | `sourceMissing` | Source missing | No widget in this note has that title or id: it was deleted, or the title is shared by two widgets. | Pick the widget again, or give it a unique title. |
 | `circular` | Circular link | The link reads, directly or through other links, a value that depends on itself. Every widget in the loop shows it. | Remove one link in the loop. |
-| `typeMismatch` | Type mismatch: expected … | A value of the wrong type: text in arithmetic, a number as an `if` condition, a list for a number field. | Convert or pick a value of the right type. |
+| `typeMismatch` | Type mismatch: expected …, found … | Types that don't fit together, found before anything is worked out: text in arithmetic, a number as an `if` condition, branches or list items of different types. Shown as "Type mismatch: expected …" when the value only turns out wrong once worked out, such as a list for a number field. | Convert or pick a value of the right type: `text(3)`, `number("3")`. |
 | `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options, or a function was given a value it can't use (`number("abc")`, `sqrt(-1)`). | Use one of the options listed above. |
 | `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
 | `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total = 0 then 0 else …`. |
@@ -833,10 +873,11 @@ round()                  → error: wrongArgs
 
 ## Limits
 
-- **Every expression finishes.** Functions can call themselves (`let rec`, or a function given
-  to itself), so it is the limits that stop an expression that would run forever: at most
-  100,000 evaluation steps, calls at most 1,000 deep, and an expression written at most 100
-  levels deep. Past any of them the field shows "Too much to work out".
+- **Every expression finishes.** Without `let rec`, every expression that passes the type check
+  finishes by itself: a function can't be given to itself (`x => x(x)` has no type), which is
+  what endless recursion needs. With `let rec`, a function can call itself forever, and the limits
+  stop it: at most 100,000 evaluation steps, calls at most 1,000 deep, and an expression written
+  at most 100 levels deep. Past any of them the field shows "Too much to work out".
 - **Same note only:** references never reach other notes.
 - **Allowlisted values only:** expressions read only the outputs listed above, and only the
   fields listed above can be linked.

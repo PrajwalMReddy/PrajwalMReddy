@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isError, makeError, parseDateText, typeOf } from './noteExpressions.js';
+import { dateText, evaluate, isError, makeError, parseDateText, typeOf, typeOfExpression } from './noteExpressions.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 
 const SECOND_MS = 1000;
@@ -155,7 +155,7 @@ export const WIDGET_OUTPUTS = {
         text: { type: 'text', description: 'The code, as typed. No value when it is empty.', input: 'text', get: (block) => (String(block.text ?? '').trim() ? String(block.text) : null) },
     },
     list: {
-        items: { type: 'list', description: 'The items, as a list of text from top to bottom (empty lines are skipped).', input: 'items', get: (block) => listItems(block) },
+        items: { type: 'list', item: 'text', description: 'The items, as a list of text from top to bottom (empty lines are skipped).', input: 'items', get: (block) => listItems(block) },
     },
     todo: {
         done: { type: 'number', description: 'Items ticked off.', input: 'items', get: (block) => todoItems(block).filter((item) => item.checked).length },
@@ -170,9 +170,9 @@ export const WIDGET_OUTPUTS = {
                 return items.length ? (items.filter((item) => item.checked).length / items.length) * 100 : 0;
             },
         },
-        items: { type: 'list', description: 'Every item\'s text, as a list from top to bottom (empty lines are skipped).', input: 'items', get: (block) => todoTexts(block) },
-        done_items: { type: 'list', description: 'The text of the items ticked off, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => item.checked) },
-        left_items: { type: 'list', description: 'The text of the items not ticked off yet, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => !item.checked) },
+        items: { type: 'list', item: 'text', description: 'Every item\'s text, as a list from top to bottom (empty lines are skipped).', input: 'items', get: (block) => todoTexts(block) },
+        done_items: { type: 'list', item: 'text', description: 'The text of the items ticked off, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => item.checked) },
+        left_items: { type: 'list', item: 'text', description: 'The text of the items not ticked off yet, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => !item.checked) },
     },
     habit: {
         days: {
@@ -203,7 +203,7 @@ export const WIDGET_OUTPUTS = {
             description: 'Days ticked in every month.',
             get: (block) => Object.values(block.habitCompletions || {}).filter(Boolean).length,
         },
-        dates: { type: 'list', description: 'Every day ticked, as a list of dates, earliest first.', get: (block) => habitDates(block) },
+        dates: { type: 'list', item: 'date', description: 'Every day ticked, as a list of dates, earliest first.', get: (block) => habitDates(block) },
         last: {
             type: 'date',
             description: 'The last day ticked. No value until a day is ticked.',
@@ -241,8 +241,8 @@ export const WIDGET_OUTPUTS = {
         },
     },
     world_clock: {
-        hours: { type: 'list', description: 'The hour now (0–23) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.hour) },
-        minutes: { type: 'list', description: 'The minute now (0–59) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.minute) },
+        hours: { type: 'list', item: 'number', description: 'The hour now (0–23) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.hour) },
+        minutes: { type: 'list', item: 'number', description: 'The minute now (0–59) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.minute) },
     },
     voice: {
         seconds: { type: 'number', description: 'The recording\'s length in whole seconds. No value until something is recorded.', get: (block) => (voiceSeconds(block) === null ? null : Math.round(voiceSeconds(block))) },
@@ -269,14 +269,14 @@ export const WIDGET_OUTPUTS = {
         state: { type: 'text', description: 'The status: "Not started", "In progress", "Blocked" or "Done".', input: 'state', get: (block) => statusOf(block) },
     },
     chart: {
-        values: { type: 'list', description: `The values drawn, as a list of numbers (at most ${CHART_MAX_POINTS}).`, input: 'values', get: (block) => chartValues(block) },
-        labels: { type: 'list', description: 'The label of each value drawn, as a list of text (an unlabelled value gives "").', input: 'labels', get: (block) => chartLabels(block) },
+        values: { type: 'list', item: 'number', description: `The values drawn, as a list of numbers (at most ${CHART_MAX_POINTS}).`, input: 'values', get: (block) => chartValues(block) },
+        labels: { type: 'list', item: 'text', description: 'The label of each value drawn, as a list of text (an unlabelled value gives "").', input: 'labels', get: (block) => chartLabels(block) },
         total: { type: 'number', description: 'The sum of the values drawn.', input: 'values', get: (block) => chartValues(block).reduce((sum, n) => sum + n, 0) },
         target: { type: 'number', description: 'The target line\'s value. No value until a target is set.', input: 'target', get: (block) => chartTarget(block) },
     },
     picker: {
         choice: { type: 'text', description: 'The option last picked. No value until one is picked.', get: (block) => String(block.pickerChoice ?? '').trim() || null },
-        options: { type: 'list', description: 'The options, as a list of text.', input: 'options', get: (block) => pickerOptions(block) },
+        options: { type: 'list', item: 'text', description: 'The options, as a list of text.', input: 'options', get: (block) => pickerOptions(block) },
     },
     flashcards: {
         cards: { type: 'number', description: 'Cards in the deck.', get: (block) => (Array.isArray(block.cards) ? block.cards.length : 0) },
@@ -287,7 +287,7 @@ export const WIDGET_OUTPUTS = {
     timeline: {
         total: { type: 'number', description: 'Milestones in the timeline.', get: (block) => timelineEvents(block).length },
         done: { type: 'number', description: 'Milestones marked done.', get: (block) => timelineEvents(block).filter((ev) => ev.status === 'completed').length },
-        dates: { type: 'list', description: 'The milestones\' dates, in the order shown (milestones without a date are skipped).', get: (block) => timelineEvents(block).map((ev) => storedDate(ev.date)).filter(Boolean) },
+        dates: { type: 'list', item: 'date', description: 'The milestones\' dates, in the order shown (milestones without a date are skipped).', get: (block) => timelineEvents(block).map((ev) => storedDate(ev.date)).filter(Boolean) },
         next: {
             type: 'date',
             description: 'The earliest date of a milestone not done yet. No value when every dated milestone is done.',
@@ -308,6 +308,7 @@ export const WIDGET_OUTPUTS = {
 // reads them as numbers.
 export const TABLE_COLUMN_OUTPUT = {
     type: 'list',
+    item: 'text',
     description: 'One output per column, named by its header: its cells\' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers.',
 };
 
@@ -735,6 +736,29 @@ export const toStoredExpression = (blocks, expression) => rewriteRefs(blocks, ex
 /** Editing form: references by title where the title is unambiguous. */
 export const toDisplayExpression = (blocks, expression) => rewriteRefs(blocks, expression, (block) => displayRef(blocks, block));
 
+/* ---------- types of references ---------- */
+
+/**
+ * The type a reference gives, for the type checker: { type, item } (item for a list's items), or
+ * null when it can't be known (no such widget or output: working it out reports that).
+ */
+export const outputTypeIn = (blocks) => (source, output) => {
+    const block = findSourceBlock(blocks, source);
+    if (!block) return null;
+    if (block.type === 'table') {
+        // A cell address gives one cell's text; any other name is a column, a list of text.
+        return cellIn(block, output) && !tableColumns(block).some((col) => col.name.toLowerCase() === String(output).trim().toLowerCase())
+            ? { type: TABLE_CELL_OUTPUT.type }
+            : { type: TABLE_COLUMN_OUTPUT.type, item: TABLE_COLUMN_OUTPUT.item };
+    }
+    const spec = WIDGET_OUTPUTS[block.type]?.[output];
+    return spec ? { type: spec.type, item: spec.item } : null;
+};
+
+/** An expression's OCaml-style type in a note ("number list"), or { error }. */
+export const typeInNote = (sourceBlocks, expression) =>
+    typeOfExpression(expression, { typeOfRef: outputTypeIn(Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : []) });
+
 /* ---------- resolving a note ---------- */
 
 /**
@@ -745,6 +769,7 @@ export const toDisplayExpression = (blocks, expression) => rewriteRefs(blocks, e
  */
 const createNoteResolver = (blocks, now) => {
     const results = {};
+    const typeOfRef = outputTypeIn(blocks);
     const state = new Map(); // "<id>:<input>" → 'visiting' | result
 
     const inputResult = (block, input) => {
@@ -759,6 +784,7 @@ const createNoteResolver = (blocks, now) => {
         state.set(key, 'visiting');
         const { value, error } = evaluate(expression, {
             resolveRef: (source, output, node) => outputValue(source, output, node),
+            typeOfRef,
             now,
         });
         let result;
@@ -844,14 +870,14 @@ const createNoteResolver = (blocks, now) => {
         return value === null || value === undefined ? makeError('noValue', node) : value;
     };
 
-    return { results, inputResult, outputValue };
+    return { results, inputResult, outputValue, typeOfRef };
 };
 
 /** Works out any expression against a note, as a link would: { value } or { error }. */
 export const evaluateInNote = (sourceBlocks, expression, { now = Date.now() } = {}) => {
     const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
-    const { outputValue } = createNoteResolver(blocks, now);
-    return evaluate(expression, { resolveRef: outputValue, now });
+    const { outputValue, typeOfRef } = createNoteResolver(blocks, now);
+    return evaluate(expression, { resolveRef: outputValue, typeOfRef, now });
 };
 
 export const resolveNoteLinks = (sourceBlocks, { now = Date.now() } = {}) => {

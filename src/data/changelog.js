@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: types are checked before anything runs, as in OCaml. Every formula has one type, worked out from the formula itself (x => x + 1 is number -> number, map is \'a list -> (\'a -> \'b) -> \'b list), and the link editor shows it beside the value. Types that don\'t fit together are an error at once, at the place they disagree, even in a branch that would never run: "Type mismatch: expected number, found text list". Both branches of an if, and every item of a list, now have the same type, and = compares values of one type. Each widget output has its type (a checklist\'s items are a text list), and every built-in\'s signature is the type the checker uses.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: OCaml ನಲ್ಲಿರುವಂತೆ, ಏನನ್ನೂ ನಡೆಸುವ ಮೊದಲೇ ಬಗೆಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ. ಪ್ರತಿಯೊಂದು ಸೂತ್ರಕ್ಕೂ ಒಂದು ಬಗೆ ಇರುತ್ತದೆ, ಅದನ್ನು ಸೂತ್ರದಿಂದಲೇ ಕಂಡುಹಿಡಿಯಲಾಗುತ್ತದೆ (x => x + 1 ಎಂಬುದು number -> number, map ಎಂಬುದು \'a list -> (\'a -> \'b) -> \'b list), ಮತ್ತು ಕೊಂಡಿ ಸಂಪಾದಕವು ಅದನ್ನು ಬೆಲೆಯ ಪಕ್ಕದಲ್ಲಿ ತೋರಿಸುತ್ತದೆ. ಹೊಂದದ ಬಗೆಗಳು, ಎಂದೂ ನಡೆಯದ ಕವಲಿನಲ್ಲಿದ್ದರೂ, ಅವು ಹೊಂದದ ಜಾಗದಲ್ಲೇ ಕೂಡಲೇ ತಪ್ಪಾಗುತ್ತವೆ. if ನ ಎರಡೂ ಕವಲುಗಳಿಗೆ, ಮತ್ತು ಪಟ್ಟಿಯ ಎಲ್ಲಾ ಅಂಶಗಳಿಗೆ, ಈಗ ಒಂದೇ ಬಗೆ ಇರಬೇಕು, ಮತ್ತು = ಒಂದೇ ಬಗೆಯ ಬೆಲೆಗಳನ್ನು ಹೋಲಿಸುತ್ತದೆ. ಪ್ರತಿಯೊಂದು ತುಣುಕಿನ ಬೆಲೆಗೂ ಅದರ ಬಗೆ ಇದೆ (ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯ ಅಂಶಗಳು text list), ಮತ್ತು ಪ್ರತಿಯೊಂದು ಕಾರ್ಯದ ಸಹಿಯೂ ಪರಿಶೀಲಕವು ಬಳಸುವ ಬಗೆಯೇ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: lists and text can be sliced. xs[1:3] is the items from position 1 up to (not including) 3, xs[:2] the first two, xs[-2:] the last two, and a third part steps: xs[::2] is every other item, xs[::-1] the list backwards. Positions out of range are cut to the ends, so a slice is never an error for that. "Chapter 4"[:7] is "Chapter".',
         kn: 'ಟಿಪ್ಪಣಿ ಸೂತ್ರಗಳು: ಪಟ್ಟಿಗಳನ್ನು ಮತ್ತು ಬರಹವನ್ನು ತುಂಡು ಮಾಡಬಹುದು. xs[1:3] ಎಂದರೆ ೧ನೇ ಸ್ತಾನದಿಂದ ೩ರವರೆಗಿನ (೩ನ್ನು ಬಿಟ್ಟು) ಅಂಶಗಳು, xs[:2] ಮೊದಲ ಎರಡು, xs[-2:] ಕೊನೆಯ ಎರಡು, ಮತ್ತು ಮೂರನೇ ಬಾಗ ಹೆಜ್ಜೆ: xs[::2] ಒಂದು ಬಿಟ್ಟು ಒಂದು ಅಂಶ, xs[::-1] ಪಟ್ಟಿ ಹಿಂದಿನಿಂದ. ಮಿತಿ ಮೀರಿದ ಸ್ತಾನಗಳನ್ನು ಕೊನೆಗಳಿಗೆ ತರಲಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಅದಕ್ಕಾಗಿ ತುಂಡು ಎಂದಿಗೂ ತಪ್ಪಾಗುವುದಿಲ್ಲ. "Chapter 4"[:7] ಎಂದರೆ "Chapter".',
     },
