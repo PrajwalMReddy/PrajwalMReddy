@@ -535,6 +535,12 @@ const numbersOf = (list, node) => list.map((item) => want(item, 'number', node))
 // min(list) or min(a, b, ...)
 const spread = (args, node) => (args.length === 1 && Array.isArray(args[0]) ? numbersOf(args[0], node) : args.map((a) => want(a, 'number', node)));
 
+// Text as a number, as numbers() reads it: "1,200", "$40", "75%" and "3.5 h" all count; else null.
+const looseNumber = (text) => {
+    const match = text.trim().replace(/,/g, '').match(/^[^\d\sA-Za-z.-]*\s*(-?\d+(?:\.\d+)?)\s*[%a-zA-Z]*$/);
+    return match ? Number(match[1]) : null;
+};
+
 const toText = (value) => {
     if (Array.isArray(value)) return value.map(toText).join(', ');
     if (isDate(value)) return dateText(value);
@@ -597,11 +603,14 @@ export const BUILTINS = {
     },
     numbers: {
         signature: 'numbers(list) → list',
-        description: 'The numbers in a list, in order; text and other items are left out. Handy for a table column that has some text in it.',
-        example: 'numbers([4, "n/a", 2.5])',
-        result: '[4, 2.5]',
+        description: 'Reads a list as numbers, in order: a number stays as it is, and text that reads as one becomes it ("1,200", "$40", "75%" and "3.5 h" all count). Anything else is left out. Use it on a table column, whose items are text.',
+        example: 'numbers(["4", "n/a", "$2.5", 7])',
+        result: '[4, 2.5, 7]',
         arity: [1, 1],
-        run: ([list], { node }) => want(list, 'list', node).filter((item) => typeof item === 'number'),
+        run: ([list], { node }) =>
+            want(list, 'list', node)
+                .map((item) => (typeof item === 'number' ? item : typeof item === 'string' ? looseNumber(item) : null))
+                .filter((item) => item !== null),
     },
     round: {
         signature: 'round(number) or round(number, places) → number',

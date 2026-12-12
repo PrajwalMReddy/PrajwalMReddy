@@ -209,20 +209,21 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Timeline | `done` | number | Milestones marked done. |
 | Timeline | `dates` | list | The milestones' dates, in the order shown (milestones without a date are skipped). |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
-| Table | *cell address* | number or text | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): a number when it reads as one, otherwise its text. An empty cell has no value. |
-| Table | *column header* | list | One output per column, named by its header: what its cells hold, as a list from top to bottom: a number for a cell that reads as one, otherwise its text. Empty cells are skipped. |
+| Table | *cell address* | text | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use number() to work with it as a number. |
+| Table | *column header* | list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers. |
 
-A table cell counts as a number when it is one, with an optional unit or symbol around it:
-`1,200`, `$40`, `75%` and `3.5 h` all count; `about 3` does not.
-
-A column gives every cell that isn't empty, so a column of text is a list of text and a column
-with some text in it is a mixed list. Number functions such as `sum` and `avg` need numbers only:
-pick them out with `numbers`.
+**Everything a table gives is text**, numbers included, so its values are always of one type: a
+column is always a list of text, never a mix of numbers and text that changes with what someone
+typed. To calculate with them, say so: `number` reads one cell, `numbers` reads a column (and
+leaves out cells that aren't numbers, such as "n/a"). Both read `1,200`, and `numbers` also reads
+`$40`, `75%` and `3.5 h`.
 
 ```expr
-{Hours}.Day                   → ["Mon", "Tue", "Wed", "Thu"]
-join({Hours}.Day, " · ")      → "Mon · Tue · Wed · Thu"
-sum(numbers([2, "n/a", 3]))   → 5
+{Hours}.Day                        → ["Mon", "Tue", "Wed", "Thu"]
+{Hours}.Hours                      → ["2", "3.5", "1", "4"]
+join({Hours}.Day, " · ")           → "Mon · Tue · Wed · Thu"
+sum(numbers({Hours}.Hours))        → 10.5
+sum({Hours}.Hours)                 → error: typeMismatch
 ```
 
 A table's cells are named like a spreadsheet's: column letter, then row number, with row 1 the
@@ -230,10 +231,10 @@ header row. A column whose header is itself an address (a column called "B2") is
 column. A linked cell's value is what the cell gives, and a column includes its linked cells.
 
 ```expr
-{Hours}.B3                    → 3.5
-{Hours}.A2                    → "Mon"
-{Hours}.A1                    → "Day"
-{Hours}.C2 + {Hours}.C3       → 35
+{Hours}.B3                              → "3.5"
+{Hours}.A2                              → "Mon"
+{Hours}.A1                              → "Day"
+number({Hours}.C2) + number({Hours}.C3) → 35
 {Hours}.D9                    → error: unknownOutput
 ```
 
@@ -264,8 +265,8 @@ then read by its new name. A list leaves the heading as typed (it can still be e
 the cells under it, so a column can follow another table's column or a list worked out from it:
 
 ```expr
-map({Hours}.Hours, h => h * 60)          → [120, 210, 60, 240]
-concat("Total: ", sum({Hours}.Hours))    → "Total: 10.5"
+map(numbers({Hours}.Hours), h => h * 60)          → [120, 210, 60, 240]
+concat("Total: ", sum(numbers({Hours}.Hours)))    → "Total: 10.5"
 ```
 
 An expression for an *option* field must give text that is one of the options; anything else
@@ -310,11 +311,12 @@ count([4, 8, 15])        → 3
 ```
 
 #### `numbers`
-`numbers(list) → list`: the numbers in a list, in order; text and other items are left out. Handy
-for a table column that has some text in it.
+`numbers(list) → list`: reads a list as numbers, in order: a number stays as it is, and text that
+reads as one becomes it (`"1,200"`, `"$40"`, `"75%"` and `"3.5 h"` all count; `"about 3"` does
+not). Anything else is left out. Use it on a table column, whose items are text.
 ```expr
-numbers([4, "n/a", 2.5])          → [4, 2.5]
-sum(numbers([1, "x", 2]))         → 3
+numbers(["4", "n/a", "$2.5", 7])  → [4, 2.5, 7]
+sum(numbers({Hours}.Hours))       → 10.5
 ```
 
 #### `round`
@@ -407,7 +409,7 @@ sqrt(-1)                 → error: invalidValue
 ones for an even count).
 ```expr
 median([7, 1, 4, 10])    → 5.5
-median({Hours}.Hours)    → 2.75
+median(numbers({Hours}.Hours))    → 2.75
 ```
 
 ### Lists
@@ -425,7 +427,7 @@ sort([1, "a"])                   → error: typeMismatch
 `reverse(list) → list`: the list back to front.
 ```expr
 reverse([1, 2, 3])               → [3, 2, 1]
-last(sort({Hours}.Pages))        → 30
+last(sort(numbers({Hours}.Pages)))        → 30
 ```
 
 #### `first`
@@ -461,7 +463,7 @@ sum(map(range(1, 4), x => x * x))    → 30
 `any(list, item => boolean) → boolean`: true when the function returns true for at least one item.
 ```expr
 any([3, 9, 4], x => x > 8)       → true
-any({Hours}.Pages, p => p = 0)   → true
+any({Hours}.Pages, p => p = "0")   → true
 ```
 
 #### `all`
@@ -469,7 +471,7 @@ any({Hours}.Pages, p => p = 0)   → true
 for an empty list).
 ```expr
 all([3, 9, 4], x => x > 2)       → true
-all({Hours}.Hours, h => h >= 2)  → false
+all(numbers({Hours}.Hours), h => h >= 2)  → false
 ```
 
 #### `contains`
@@ -556,7 +558,7 @@ end.
 ```expr
 slice("Chapter 4", 0, 7)                 → "Chapter"
 slice("report.pdf", -3)                  → "pdf"
-slice({Hours}.Pages, 1, 3)               → [25, 0]
+slice({Hours}.Pages, 1, 3)               → ["25", "0"]
 ```
 
 #### `starts_with`
@@ -706,7 +708,7 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 | Exam | Countdown | 25 December 2026, 9:00 | `date` date("2026-12-25"), `days` 13, `hours` 333 |
 | Pages | Counter | 120 | `value` 120 |
 | Essay | Progress bar | 40% | `percent` 40 |
-| Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` ["Mon", "Tue", "Wed", "Thu"], `Hours` [2, 3.5, 1, 4], `Pages` [10, 25, 0, 30] |
+| Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` ["Mon", "Tue", "Wed", "Thu"], `Hours` ["2", "3.5", "1", "4"], `Pages` ["10", "25", "0", "30"] |
 | Focus | Rating | 4 stars | `stars` 4 |
 | Stage | Status | Blocked | `state` "Blocked" |
 | Lunch | Picker | Soup, Salad, Curry; Curry picked | `choice` "Curry", `options` ["Soup", "Salad", "Curry"] |
@@ -740,8 +742,8 @@ if {Exam}.days < 3 then "red" else if {Exam}.days < 14 then "amber" else "defaul
 **A chart from a table column** (chart `values`).
 
 ```expr
-{Hours}.Hours                          → [2, 3.5, 1, 4]
-map({Hours}.Pages, p => p / 10)        → [1, 2.5, 0, 3]
+numbers({Hours}.Hours)                          → [2, 3.5, 1, 4]
+map(numbers({Hours}.Pages), p => p / 10)        → [1, 2.5, 0, 3]
 ```
 
 **A streak bonus with let and if** (counter `value`).
@@ -753,11 +755,11 @@ let streak = {Study}.streak in if streak >= 7 then 100 else streak * 10     → 
 **Totals and averages over a column** (counter `value`).
 
 ```expr
-sum({Hours}.Hours)                                       → 10.5
-round(avg({Hours}.Hours), 1)                             → 2.6
-count(filter({Hours}.Pages, p => p > 0))                 → 3
-reduce({Hours}.Pages, (total, p) => total + p, 0)        → 65
-sum(map({Hours}.Hours, h => h * 60))                     → 630
+sum(numbers({Hours}.Hours))                                       → 10.5
+round(avg(numbers({Hours}.Hours)), 1)                             → 2.6
+count(filter(numbers({Hours}.Pages), p => p > 0))                 → 3
+reduce(numbers({Hours}.Pages), (total, p) => total + p, 0)        → 65
+sum(map(numbers({Hours}.Hours), h => h * 60))                     → 630
 ```
 
 **Weeks left, to one decimal place** (counter `value`).
@@ -808,5 +810,5 @@ count(filter({Study}.dates, d => weekday(d) <= 5))       → 7
 **A cell worked out from its row** (a table cell, say D2 in a "Pages per hour" column).
 
 ```expr
-round({Hours}.C2 / {Hours}.B2, 1)                        → 5
+round(number({Hours}.C2) / number({Hours}.B2), 1)       → 5
 ```

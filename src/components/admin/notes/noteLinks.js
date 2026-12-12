@@ -31,13 +31,6 @@ const stripTags = (value) =>
         .replace(/\s+/g, ' ')
         .trim();
 
-// A table cell as a number: "1,200", "$40", "75%" and "3.5 h" all count; anything else is skipped.
-const cellNumber = (cell) => {
-    const text = stripTags(cell).replace(/,/g, '');
-    const match = text.match(/^[^\d-]*(-?\d+(?:\.\d+)?)\s*[%a-zA-Z]*$/);
-    return match ? Number(match[1]) : null;
-};
-
 const todoItems = (block) => {
     if (Array.isArray(block.todos)) return block.todos.filter((item) => String(item?.text ?? '').trim());
     return String(block.text || '')
@@ -252,10 +245,12 @@ export const WIDGET_OUTPUTS = {
     },
 };
 
-// A table offers each column, named by its header, as a list of what its cells hold.
+// A table offers each column, named by its header, as a list of its cells' text. Everything a
+// table gives is text, numbers included, so a column's items are always of one type; numbers()
+// reads them as numbers.
 export const TABLE_COLUMN_OUTPUT = {
     type: 'list',
-    description: 'One output per column, named by its header: what its cells hold, as a list from top to bottom: a number for a cell that reads as one, otherwise its text. Empty cells are skipped.',
+    description: 'One output per column, named by its header: its cells\' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers.',
 };
 
 export const tableColumns = (block) => {
@@ -454,10 +449,8 @@ export const isColumnFilled = (block, rowIndex, colIndex, results) => {
 
 const escapeHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-// What a cell holds as a value: a number when it reads as one, otherwise its text.
+// What a cell holds as a value: always its text, or null when it is empty.
 const cellValue = (cell) => {
-    const number = cellNumber(cell);
-    if (number !== null) return number;
     const text = stripTags(cell);
     return text === '' ? null : text;
 };
@@ -474,8 +467,8 @@ export const TABLE_HEADER_INPUT = {
 };
 
 export const TABLE_CELL_OUTPUT = {
-    type: 'number or text',
-    description: 'Any cell, by its address (B2 is column B, row 2; row 1 is the header row): a number when it reads as one, otherwise its text. An empty cell has no value.',
+    type: 'text',
+    description: 'Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use number() to work with it as a number.',
 };
 
 const cellText = (value) => escapeHtml(typeof value === 'number' ? String(Math.round(value * 1e6) / 1e6) : value);
