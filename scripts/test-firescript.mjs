@@ -1,6 +1,6 @@
 /**
- * Tests for the linked-field expression language (src/components/admin/notes/noteExpressions.js,
- * noteLinks.js), and for its reference, doc/expressions.md:
+ * Tests for FireScript, the linked-field language (src/components/admin/notes/fireScript.js,
+ * noteLinks.js), and for its reference, doc/firescript.md:
  *  - every ```expr example in the doc runs and gives the result written next to it;
  *  - the doc's output, input, built-in and error tables match the code;
  *  - the parser, interpreter and note-wide resolution behave (precedence, scoping, lambdas,
@@ -13,8 +13,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const load = (rel) => import(pathToFileURL(join(root, rel)).href);
 
-const expr = await load('src/components/admin/notes/noteExpressions.js');
+const expr = await load('src/components/admin/notes/fireScript.js');
 const links = await load('src/components/admin/notes/noteLinks.js');
+const { habitDays, withHabitDay } = await load('src/components/admin/notes/noteHabits.js');
 const { evaluate, formatValue, typeOfExpression, BUILTINS, BUILTIN_ALIASES, ERROR_CODES, STEP_LIMIT } = expr;
 const { evaluateInNote, resolveNoteLinks, WIDGET_OUTPUTS, LINKABLE_INPUTS, COLOR_INPUT, TABLE_COLUMN_OUTPUT, TABLE_CELL_INPUT, TABLE_HEADER_INPUT, TABLE_CELL_OUTPUT, toStoredExpression, toDisplayExpression } = links;
 
@@ -39,7 +40,10 @@ const sample = [
         type: 'habit',
         label: 'Study',
         habitMonth: '2026-12',
-        habitCompletions: Object.fromEntries(['01', '02', '03', '08', '09', '10', '11'].map((d) => [`2026-12-${d}`, true])),
+        habitDays: {
+            ...Object.fromEntries(['01', '02', '03', '08', '09', '10', '11'].map((d) => [`2026-12-${d}`, { done: true }])),
+            '2026-12-05': { note: 'ill' },
+        },
     },
     { id: 'exam', type: 'countdown', label: 'Exam', dateTime: '2026-12-25T09:00' },
     { id: 'pages', type: 'counter', label: 'Pages', counterValue: 120 },
@@ -69,7 +73,7 @@ const run = (source) => evaluateInNote(sample, source, { now: NOW });
 
 /* ---------- 1. every example in the doc ---------- */
 
-const doc = readFileSync(join(root, 'doc/expressions.md'), 'utf8');
+const doc = readFileSync(join(root, 'doc/firescript.md'), 'utf8');
 const exampleBlocks = [...doc.matchAll(/```expr\r?\n([\s\S]*?)```/g)].map((m) => m[1]);
 let exampleCount = 0;
 exampleBlocks.forEach((block) =>
@@ -132,15 +136,15 @@ const WIDGET_NAMES = {
 };
 
 const outputsInDoc = tableAfter('<!-- outputs-table').map(([widget, output, type, description]) => ({ widget: WIDGET_NAMES[widget], output, type, description }));
-// Widgets name their types text and boolean; the doc writes them as OCaml does, string and bool.
-const ocamlType = (type) => type.replace(/\btext\b/g, 'string').replace(/\bboolean\b/g, 'bool');
-const itemType = (item) => (Array.isArray(item) ? `(${item.map(ocamlType).join(' * ')})` : ocamlType(item));
+// Widgets name their types text and boolean; FireScript writes them string and bool.
+const scriptType = (type) => type.replace(/\btext\b/g, 'string').replace(/\bboolean\b/g, 'bool');
+const itemType = (item) => (Array.isArray(item) ? `(${item.map(scriptType).join(' * ')})` : scriptType(item));
 const outputsInCode = [
     ...Object.entries(WIDGET_OUTPUTS).flatMap(([widget, outputs]) =>
-        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: ocamlType(spec.item ? `${itemType(spec.item)} ${spec.type}` : spec.type), description: spec.description }))
+        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: scriptType(spec.item ? `${itemType(spec.item)} ${spec.type}` : spec.type), description: spec.description }))
     ),
-    { widget: 'table', output: '*column header*', type: ocamlType(`${TABLE_COLUMN_OUTPUT.item} ${TABLE_COLUMN_OUTPUT.type}`), description: TABLE_COLUMN_OUTPUT.description },
-    { widget: 'table', output: '*cell address*', type: ocamlType(TABLE_CELL_OUTPUT.type), description: TABLE_CELL_OUTPUT.description },
+    { widget: 'table', output: '*column header*', type: scriptType(`${TABLE_COLUMN_OUTPUT.item} ${TABLE_COLUMN_OUTPUT.type}`), description: TABLE_COLUMN_OUTPUT.description },
+    { widget: 'table', output: '*cell address*', type: scriptType(TABLE_CELL_OUTPUT.type), description: TABLE_CELL_OUTPUT.description },
 ];
 const key = (row) => `${row.widget}.${row.output}:${row.type}:${row.description}`;
 check('doc outputs table matches WIDGET_OUTPUTS', JSON.stringify(outputsInDoc.map(key).sort()) === JSON.stringify(outputsInCode.map(key).sort()),
@@ -195,9 +199,9 @@ is('20 % 7 % 4', '2');
 is('5.5 % 2', '1.5');
 fails('3 % 0', 'divideByZero', '3 % 0');
 is('fold_left (%) 100 [7; 4]', '2');
-fails('17 mod 5', 'syntax', 'mod');
+fails('17 mod 5', 'unknownName', 'mod');
 is('1 + 2 < 4 && 3 > 2 || false', 'true');
-is('not true && false', 'false');
+is('!true && false', 'false');
 is('-(2 + 3)', '-5');
 // let scoping
 is('let x = 1 in let y = x + 1 in x + y', '3');
@@ -222,7 +226,7 @@ fails('1 + "a"', 'typeMismatch', '"a"');
 is('"a" < "b"', 'true');
 fails('sum [1; "x"]', 'typeMismatch');
 fails('length 5', 'typeMismatch');
-// functions are values, as in OCaml
+// functions are values
 fails('fun x -> x', 'typeMismatch', 'fun x -> x');
 is('let f x = x + 1 in f 1', '2');
 fails('let f x = x x in f f', 'typeMismatch');
@@ -249,7 +253,7 @@ is('let add a b = a + b in fold_left (fun total f -> f total) 0 (map add [1; 2; 
 fails('let f a = a in f 1 2', 'wrongArgs');
 fails('map (fun a b -> a) [1]', 'typeMismatch');
 fails('let f a b = a in f 1', 'typeMismatch');
-// OCaml-like syntax: fun, let f x =, application by juxtaposition, [a; b]
+// syntax: fun, let f x =, application by juxtaposition, [a; b]
 is('let double x = x * 2 in double 21', '42');
 is('(fun x y -> x - y) 10 3', '7');
 is('map (fun x -> x * 10) [1; 2; 3]', '[10; 20; 30]');
@@ -267,7 +271,7 @@ is('1 != 2', 'true');
 is('sum [1; 2] * 2', '6');
 is('[[1; 2]; [3]][1][0]', '3');
 is('let a = 2 in let b = 3 in a * b', '6');
-is('true && not false || false', 'true');
+is('true && !false || false', 'true');
 is('7 % 3', '1');
 is('-1 % 7', '6');
 is('"Week " + text 3', '"Week 3"');
@@ -306,6 +310,23 @@ fails('[1] @ [2]', 'syntax', '@');
 fails('2 +. 3', 'syntax');
 fails('-. 2', 'syntax');
 is('"a" + "b"', '"ab"');
+// ! is not
+is('!true', 'false');
+is('!(2 > 3)', 'true');
+is('!false && false', 'false');
+is('!!true', 'true');
+fails('!1', 'typeMismatch');
+fails('not true', 'unknownName', 'not');
+// names are snake_case
+is('let days_left = 3 in days_left * 2', '6');
+is('let _tmp = 1 in _tmp', '1');
+fails('let Total = 1 in Total', 'syntax', 'Total');
+fails('let daysLeft = 1 in daysLeft', 'syntax', 'daysLeft');
+fails('fun X -> X', 'syntax', 'X');
+fails('Abs 1', 'syntax', 'Abs');
+fails("let x' = 1 in x'", 'syntax');
+check('every built-in name is snake_case', Object.keys(expr.BUILTINS).every((name) => /^[a-z_][a-z0-9_]*$/.test(name)));
+check('a widget output keeps its own spelling', evaluate('{Hours}.B3', { resolveRef: () => 4, typeOfRef: () => ({ type: 'number' }) }).value === 4);
 is('[1] + [2; 3]', '[1; 2; 3]');
 fails('1 :: [2]', 'syntax');
 is('append [1; 2] 3', '[1; 2; 3]');
@@ -324,7 +345,7 @@ fails('k () 1', 'unknownName', 'k');
 // a [ touching a value is a position; after a space it starts a list given as an argument
 is('let first xs = xs[0] in first [5; 6]', '5');
 fails('let xs = [1] in xs [0]', 'notCallable', 'xs');
-// static types, as in OCaml: checked before anything runs, at the place they disagree
+// static types: checked before anything runs, at the place they disagree
 const typeIs = (source, expected) => {
     const { type, error } = typeOfExpression(source);
     check(`type of ${source}`, type === expected, `expected ${expected}, got ${error ? `error ${error.code}` : type}`);
@@ -722,8 +743,32 @@ check('tuples in different seeds produce distinct randoms', ev('random (today ()
 check('flashcards pairs gives (front, back) tuple list', formatValue(run('{Words}.pairs').value) === '[("a", "b"); ("c", "d"); ("e", "f")]');
 check('flashcards pairs has type (string * string) list', links.typeInNote(sample, '{Words}.pairs').type === '(string * string) list');
 check('flashcards pairs skips blank cards', formatValue(evaluateInNote([{ id: 'w', type: 'flashcards', label: 'W', cards: [{ front: 'q', back: '' }, { front: '  ', back: '' }] }], '{W}.pairs').value) === '[("q", "")]');
-check('habit notes returns sorted (date, text) pairs and skips blanks', formatValue(evaluateInNote([{ id: 'h', type: 'habit', label: 'Study', habitNotes: { '2026-12-12': ' 45 min ', '2026-12-02': '30 min', '2026-12-05': '   ' } }], '{Study}.notes').value) === '[(date "2026-12-02", "30 min"); (date "2026-12-12", "45 min")]');
-check('habit notes has type (date * string) list', links.typeInNote([{ id: 'h', type: 'habit', label: 'Study', habitNotes: {} }], '{Study}.notes').type === '(date * string) list');
 
-console.log(`expressions: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
+// habits: one map of days, the old two maps still read, and the whole habit linkable
+const habitOf = (fields) => [{ id: 'h', type: 'habit', label: 'H', habitMonth: '2026-12', ...fields }];
+check('habit history gives (date, ticked, note) triples, earliest first, notes trimmed',
+    formatValue(evaluateInNote(habitOf({ habitDays: { '2026-12-12': { note: ' 45 min ' }, '2026-12-02': { done: true, note: '30 min' }, '2026-12-05': { note: '   ' }, '2026-12-03': { done: true } } }), '{H}.history').value)
+        === '[(date "2026-12-02", true, "30 min"); (date "2026-12-03", true, ""); (date "2026-12-12", false, "45 min")]');
+check('habit history has type (date * bool * string) list', links.typeInNote(habitOf({}), '{H}.history').type === '(date * bool * string) list');
+check('a habit saved in the old shape still reads', formatValue(evaluateInNote(habitOf({ habitCompletions: { '2026-12-01': true, '2026-12-02': false }, habitNotes: { '2026-12-02': 'rest' } }), '{H}.history').value)
+    === '[(date "2026-12-01", true, ""); (date "2026-12-02", false, "rest")]');
+check('the old shape counts days', evaluateInNote(habitOf({ habitCompletions: { '2026-12-01': true, '2026-12-02': true } }), '{H}.days').value === 2);
+check('habitDays wins over the old maps', habitDays({ habitCompletions: { '2026-12-01': true }, habitDays: { '2026-12-01': { note: 'x' } } })['2026-12-01'].done === undefined);
+const ticked = withHabitDay({ habitCompletions: { '2026-12-01': true }, habitNotes: { '2026-12-01': 'a' } }, '2026-12-02', { done: true });
+check('changing a day writes the new shape', JSON.stringify(ticked.habitDays) === '{"2026-12-01":{"done":true,"note":"a"},"2026-12-02":{"done":true}}' && ticked.habitCompletions === undefined && ticked.habitNotes === undefined);
+check('a day unticked with no note is dropped', Object.keys(withHabitDay({ habitDays: { '2026-12-01': { done: true } } }, '2026-12-01', { done: false }).habitDays).length === 0);
+const linkedHabit = resolveNoteLinks([
+    ...sample,
+    { id: 'lh', type: 'habit', label: 'LH', habitMonth: '2026-12', habitDays: { '2026-12-01': { done: true, note: 'old' } }, links: { history: 'map (fun d -> (d, true, "")) {Study}.dates + [(date "2026-12-04", false, "rest")]' } },
+    { id: 'lc', type: 'counter', label: 'LC', links: { value: '{LH}.days' } },
+    { id: 'bad', type: 'habit', label: 'Bad', links: { history: '[(date "2026-12-04", 1, "x")]' } },
+    { id: 'bad2', type: 'habit', label: 'Bad2', links: { history: '{Study}.dates' } },
+], { now: NOW });
+const lh = linkedHabit.blocks.find((b) => b.id === 'lh');
+check('a linked habit takes its whole set of days', Object.keys(lh.habitDays).length === 8 && lh.habitDays['2026-12-04'].note === 'rest' && !lh.habitDays['2026-12-04'].done && !lh.habitDays['2026-12-01'].note);
+check('a linked habit keeps its month', lh.habitMonth === '2026-12');
+check('a linked habit\'s outputs give its linked days', linkedHabit.results.lc.value.value === 7);
+check('a habit link must be (date, bool, string) triples', linkedHabit.results.bad.history.error?.code === 'typeMismatch' && linkedHabit.results.bad2.history.error?.code === 'typeMismatch');
+
+console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

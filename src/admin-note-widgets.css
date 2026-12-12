@@ -808,6 +808,7 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
 }
 
 .admin-note-block .admin-nw .admin-nw-habit-day {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -841,8 +842,126 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
     box-shadow: inset 0 0 0 1.5px var(--nw-accent);
 }
 
+.admin-note-block .admin-nw .admin-nw-habit-day.is-selected {
+    outline: 1.5px solid var(--nw-text);
+    outline-offset: -1px;
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-day.has-note::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--nw-accent);
+}
+
 .admin-note-block .admin-nw .admin-nw-habit-day:disabled {
     cursor: default;
+}
+
+.admin-note-block .admin-nw-habit-note-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex: 1 1 9rem;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw-habit-day-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    flex: 0 0 auto;
+    padding: 0 0.25rem;
+    height: 22px;
+    border: 1px solid var(--nw-line);
+    border-radius: var(--ui-radius-sm);
+    background: var(--nw-surface);
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-step {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--nw-muted);
+    font: inherit;
+    font-size: 0.78rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-step:hover:not(:disabled) {
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-step:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.admin-note-block .admin-nw-habit-day-label {
+    color: var(--nw-muted);
+    font-size: 0.7rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw input.admin-nw-habit-note {
+    flex: 1 1 6rem;
+    min-width: 0;
+    width: auto;
+    height: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    font-size: 0.78rem;
+    line-height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.admin-note-block .admin-nw input.admin-nw-habit-note:hover {
+    border-bottom-color: var(--nw-line);
+}
+
+.admin-note-block .admin-nw input.admin-nw-habit-note:focus {
+    outline: none;
+    border-bottom-color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw input.admin-nw-habit-note::placeholder {
+    color: var(--nw-faint);
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-note-text {
+    flex: 1 1 6rem;
+    min-width: 0;
+    color: var(--nw-muted);
+    font-size: 0.78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.admin-note-block .admin-nw .admin-nw-habit-count {
+    flex: 0 0 auto;
+    margin-left: auto;
+    white-space: nowrap;
 }
 
 /* ---------- Status ---------- */
@@ -1811,13 +1930,13 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-part {
     margin-left: auto;
 }
 
-.admin-note-widget-palette .admin-note-text-tools button.is-active:not(:disabled) {
+.admin-note-widget-palette .admin-note-text-tools button.is-active:not(:disabled):not(.admin-note-table-swatch-btn) {
     border-color: rgba(var(--g-ink-rgb), 0.55);
     background: rgba(var(--g-ink-rgb), 0.12);
     color: var(--ui-text);
 }
 
-body.dark-mode .admin-note-widget-palette .admin-note-text-tools button.is-active:not(:disabled) {
+body.dark-mode .admin-note-widget-palette .admin-note-text-tools button.is-active:not(:disabled):not(.admin-note-table-swatch-btn) {
     background: rgba(var(--g-ink-rgb), 0.18);
     color: var(--ui-accent-text);
 }
@@ -2498,7 +2617,7 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
 }
 
 /* ==========================================================================
-   Linked fields: a value taken from another widget (see doc/expressions.md)
+   Linked fields: a value taken from another widget (see doc/firescript.md)
    ========================================================================== */
 
 /* An unlinked field looks as it always did; its link icon shows on hover or focus. */
@@ -3260,53 +3379,83 @@ code.admin-nle-out,
     }
 }
 
-/* The table being edited shows its tools on a line of their own in the Options row, under the
-   other options. */
-.admin-note-widget-palette .admin-note-table-tools-slot:empty {
+/* Table structure draws inline in Options; table formatting draws under Text Styling. */
+.admin-note-widget-palette .admin-note-table-tools-slot:empty,
+.admin-note-widget-palette .admin-note-table-style-slot:empty {
     display: none;
 }
 
 .admin-note-widget-palette .admin-note-table-tools-slot {
+    display: inline-flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    margin-left: 0.35rem;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--ui-border);
+}
+
+.admin-note-widget-palette .admin-note-table-style-slot {
     box-sizing: border-box;
     flex: 1 0 100%;
     min-width: 0;
-    padding-left: calc(var(--note-toolbar-label) + 0.3rem);
+    padding-left: calc(var(--note-toolbar-label) + 0.65rem);
 }
 
 .admin-note-widget-palette .admin-note-table-tools {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+    margin-top: 0.2rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--ui-border);
 }
 
-/* Groups sit side by side, each opened by its label and parted from the one before by a rule. */
+.admin-note-widget-palette .admin-note-table-tools.is-inline {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.admin-note-widget-palette .admin-note-table-tools-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+}
+
+/* Proximity separates groups cleanly with no nested borders or dangling wrap dividers. */
 .admin-note-widget-palette .admin-note-table-group {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem;
-    padding: 0 0.75rem;
-    border-left: 1px solid var(--ui-border);
-}
-
-.admin-note-widget-palette .admin-note-table-group:first-child {
-    padding-left: 0;
-    border-left: 0;
+    gap: 0.22rem;
 }
 
 .admin-note-widget-palette .admin-note-table-group-label,
+.admin-note-widget-palette .admin-note-table-group.is-disabled .admin-note-table-group-label,
+.admin-note-widget-palette .admin-note-table-group.is-disabled .admin-note-table-field-label {
+    opacity: 0.45;
+}
+
 .admin-note-widget-palette .admin-note-table-field-label {
-    margin-right: 0.15rem;
+    margin-right: 0.2rem;
     color: var(--ui-text-muted);
-    font-size: 0.66rem;
+    font-size: 0.65rem;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
 }
 
+.admin-note-widget-palette .admin-note-table-group.is-disabled .admin-note-table-group-label,
+.admin-note-widget-palette .admin-note-table-group.is-disabled .admin-note-table-field-label {
+    opacity: 0.45;
+}
+
 .admin-note-widget-palette .admin-note-table-field-label {
-    margin-left: 0.25rem;
+    margin-right: 0.15rem;
     font-weight: 600;
     letter-spacing: 0.03em;
 }
@@ -3325,58 +3474,56 @@ code.admin-nle-out,
     color: var(--ui-danger);
 }
 
-/* Left, centre and right read as one control. */
-.admin-note-widget-palette .admin-note-table-segmented {
-    display: inline-flex;
-    margin: 0 0.25rem;
-}
-
-.admin-note-widget-palette .admin-note-text-tools .admin-note-table-segmented button.admin-note-table-tool {
-    border-radius: 0;
-}
-
-.admin-note-widget-palette .admin-note-text-tools .admin-note-table-segmented button.admin-note-table-tool + button.admin-note-table-tool {
-    margin-left: -1px;
-}
-
-.admin-note-widget-palette .admin-note-text-tools .admin-note-table-segmented button.admin-note-table-tool:first-child {
-    border-radius: var(--ui-radius-sm) 0 0 var(--ui-radius-sm);
-}
-
-.admin-note-widget-palette .admin-note-text-tools .admin-note-table-segmented button.admin-note-table-tool:last-child {
-    border-radius: 0 var(--ui-radius-sm) var(--ui-radius-sm) 0;
-}
-
-.admin-note-widget-palette .admin-note-text-tools .admin-note-table-segmented button.is-active {
-    position: relative;
-    z-index: 1;
-}
-
 .admin-note-widget-palette .admin-note-table-field {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
 }
 
-.admin-note-widget-palette .admin-note-table-swatch {
-    width: 12px;
-    height: 12px;
-    flex: 0 0 auto;
-    border: 1px solid var(--ui-border);
+.admin-note-widget-palette .admin-note-table-field + .admin-note-table-field {
+    margin-left: 0.45rem;
+}
+
+.admin-note-widget-palette .admin-note-table-swatches {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.admin-note-widget-palette .admin-note-text-tools button.admin-note-table-swatch-btn {
+    width: 20px;
+    min-width: 20px;
+    height: 20px;
+    min-height: 20px;
+    padding: 0;
+    border: 2px solid var(--ui-surface);
     border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--ui-border);
     background: transparent;
+}
+
+.admin-note-widget-palette .admin-note-text-tools button.admin-note-table-swatch-btn.is-none {
     background-image: linear-gradient(135deg, transparent 45%, var(--ui-text-muted) 45%, var(--ui-text-muted) 55%, transparent 55%);
 }
 
-.admin-note-widget-palette .admin-note-table-swatch.is-color-red { background: var(--ui-danger); }
-.admin-note-widget-palette .admin-note-table-swatch.is-color-amber { background: var(--ui-warning); }
-.admin-note-widget-palette .admin-note-table-swatch.is-color-green { background: var(--ui-success); }
-.admin-note-widget-palette .admin-note-table-swatch.is-color-blue { background: var(--ui-info); }
-.admin-note-widget-palette .admin-note-table-swatch.is-color-violet { background: var(--ui-violet); }
+.admin-note-widget-palette .admin-note-text-tools button.admin-note-table-swatch-btn.is-color-red { background: var(--ui-danger); }
+.admin-note-widget-palette .admin-note-text-tools button.admin-note-table-swatch-btn.is-color-amber { background: var(--ui-warning); }
+.admin-note-widget-palette .admin-note-text-tools button.admin-note-table-swatch-btn.is-color-green { background: var(--ui-success); }
+.admin-note-widget-palette .admin-note-text-tools button.admin-note-table-swatch-btn.is-color-blue { background: var(--ui-info); }
+.admin-note-widget-palette .admin-note-text-tools button.admin-note-table-swatch-btn.is-color-violet { background: var(--ui-violet); }
+
+.admin-note-widget-palette .admin-note-text-tools button.admin-note-table-swatch-btn.is-active:not(:disabled) {
+    box-shadow: 0 0 0 2px var(--ui-text);
+}
+
+.admin-note-widget-palette .admin-note-text-tools button.admin-note-table-swatch-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--ui-text), 0 0 0 4px rgba(var(--g-ink-rgb), 0.28);
+}
 
 .admin-note-widget-palette .admin-note-table-select {
     height: 28px;
-    max-width: 11rem;
+    max-width: 9.5rem;
     padding: 0 0.4rem;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
@@ -3395,13 +3542,21 @@ code.admin-nle-out,
 
 @media (max-width: 768px) {
     .admin-note-widget-palette .admin-note-table-tools-slot {
+        order: 2;
+        flex: 1 0 100%;
+        margin-left: 0;
+        margin-top: 0.2rem;
+        padding-left: 0;
+        padding-top: 0.45rem;
+        border-left: 0;
+        border-top: 1px solid var(--ui-border);
+    }
+
+    .admin-note-widget-palette .admin-note-table-style-slot {
         padding-left: 0;
     }
 
-    /* On a phone each group takes its own line, so the rules between them go. */
     .admin-note-widget-palette .admin-note-table-group {
-        padding: 0;
-        border-left: 0;
-        flex: 1 0 100%;
+        flex: 1 1 100%;
     }
 }

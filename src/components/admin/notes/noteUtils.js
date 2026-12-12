@@ -10,6 +10,7 @@ import 'highlight.js/styles/atom-one-dark.min.css';
 import { renderMarkdownWithFootnotes } from '../../../utils/markdownUtils';
 import { tStatic } from '../../../locales';
 import { cityFromZone, getLocalTimeZone, osmLink } from './NoteMediaWidgets';
+import { habitDays, habitDoneKeys } from './noteHabits';
 import { resolveNoteLinks } from './noteLinks';
 import { columnFormat, formatCellNumber } from './noteTables';
 
@@ -174,7 +175,7 @@ export const createBlock = (type = 'text') => {
         chartYAxis: type === 'chart' ? '' : undefined,
         chartStyle: type === 'chart' ? 'bar' : undefined,
         habitMonth: type === 'habit' ? getCurrentMonthValue() : undefined,
-        habitCompletions: type === 'habit' ? {} : undefined,
+        habitDays: type === 'habit' ? {} : undefined,
         linkedNote: type === 'note_link' ? '' : undefined,
         calloutType: type === 'callout' ? 'info' : undefined,
         timelineEvents: type === 'timeline' ? [
@@ -473,10 +474,15 @@ export const convertBlockToMarkdown = (block) => {
         case 'habit': {
             const habitLabel = (block.label || block.text || '').trim() || tStatic('admin.notesSection.blockTypes.habit');
             const month = block.habitMonth || getCurrentMonthValue();
-            const completedCount = block.habitCompletions
-                ? Object.entries(block.habitCompletions).filter(([dateKey, isDone]) => dateKey.startsWith(`${month}-`) && Boolean(isDone)).length
-                : 0;
-            return `**${habitLabel}:** ${tStatic('admin.notesSection.export.habitDaysThisMonth', { count: completedCount })}`;
+            const days = habitDays(block);
+            const inMonth = (dateKey) => dateKey.startsWith(`${month}-`);
+            const completedCount = habitDoneKeys(days).filter(inMonth).length;
+            const summary = tStatic('admin.notesSection.export.habitDaysThisMonth', { count: completedCount });
+            const monthNotes = Object.keys(days)
+                .filter((dateKey) => inMonth(dateKey) && String(days[dateKey].note || '').trim())
+                .sort()
+                .map((dateKey) => `- ${dateKey}: ${days[dateKey].note.trim()}`);
+            return monthNotes.length ? `**${habitLabel}:** ${summary}\n${monthNotes.join('\n')}` : `**${habitLabel}:** ${summary}`;
         }
         case 'chart':
             return renderChartHtml(block);

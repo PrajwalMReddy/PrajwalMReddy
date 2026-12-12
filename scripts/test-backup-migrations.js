@@ -108,7 +108,7 @@ test('v1 renames the old budgetPlans collection', () => {
 test('v2 backups lose the removed assistant collections', () => {
     const v2 = { manifest: { version: 2, format: 'ejson' }, collections: { todos: [todo], assistant_digests: [{}], assistant_alerts: [{}], assistant_confirmations: [{}] } };
     const { backup, steps } = migrateBackup(v2);
-    assert.deepStrictEqual(steps, ['2→3', '3→4', '4→5']);
+    assert.deepStrictEqual(steps, ['2→3', '3→4', '4→5', '5→6']);
     assert.deepStrictEqual(Object.keys(backup.collections), ['todos']);
     assert.strictEqual(v2.collections.assistant_digests.length, 1, 'input must not be changed');
 });
@@ -121,7 +121,7 @@ test('v3 Collections items get the page date', () => {
     };
     const v3 = { manifest: { version: 3, format: 'ejson' }, collections: { cms_now: [doc] } };
     const { backup, steps } = migrateBackup(v3);
-    assert.deepStrictEqual(steps, ['3→4', '4→5']);
+    assert.deepStrictEqual(steps, ['3→4', '4→5', '5→6']);
     const items = backup.collections.cms_now[0].sections[0].items;
     assert.strictEqual(items[0].date, '2026-12-01');
     assert.strictEqual(items[1].date, '2026-11-02');
@@ -135,11 +135,38 @@ test('v4 Collections items become current picks (past: false)', () => {
     };
     const v4 = { manifest: { version: 4, format: 'ejson' }, collections: { cms_now: [doc] } };
     const { backup, steps } = migrateBackup(v4);
-    assert.deepStrictEqual(steps, ['4→5']);
+    assert.deepStrictEqual(steps, ['4→5', '5→6']);
     const items = backup.collections.cms_now[0].data.sections[0].items;
     assert.strictEqual(items[0].past, false);
     assert.strictEqual(items[1].past, true, 'an existing flag is kept');
     assert.strictEqual(doc.data.sections[0].items[0].past, undefined, 'input must not be changed');
+});
+
+test('v5 habit widgets keep their days in one map', () => {
+    const habit = {
+        id: 'h',
+        type: 'habit',
+        label: 'Run',
+        habitMonth: '2026-12',
+        habitCompletions: { '2026-12-01': true, '2026-12-02': false, '2026-12-03': true },
+        habitNotes: { '2026-12-02': 'rest', '2026-12-03': '5 km', '2026-12-04': '  ' },
+    };
+    const note = { _id: 'n1', title: 'Habits', blocks: [habit, { id: 't', type: 'text', text: 'x' }] };
+    const v5 = { manifest: { version: 5, format: 'ejson' }, collections: { notes: [note, { _id: 'n2', title: 'Plain', blocks: null }] } };
+    const { backup, steps } = migrateBackup(v5);
+    assert.deepStrictEqual(steps, ['5→6']);
+    const [migrated, text] = backup.collections.notes[0].blocks;
+    assert.deepStrictEqual(migrated.habitDays, {
+        '2026-12-01': { done: true },
+        '2026-12-02': { note: 'rest' },
+        '2026-12-03': { done: true, note: '5 km' },
+    });
+    assert.strictEqual('habitCompletions' in migrated, false);
+    assert.strictEqual('habitNotes' in migrated, false);
+    assert.strictEqual(migrated.habitMonth, '2026-12', 'other fields are kept');
+    assert.strictEqual(text, note.blocks[1], 'other widgets are untouched');
+    assert.strictEqual(backup.collections.notes[1].blocks, null);
+    assert.ok(habit.habitCompletions && !habit.habitDays, 'input must not be changed');
 });
 
 test('current-version backup passes through unchanged', () => {

@@ -26,6 +26,24 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas are now a language of their own called FireScript, and the help, the reference and the code use that name. ! is not (the not function is gone), and every name is snake_case: small letters, digits and _ (days_left, not daysLeft).',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳ ಬಾಶೆಗೆ ಈಗ FireScript ಎಂದು ಹೆಸರು; ಕೈಪಿಡಿ ಮತ್ತು ಸಂಕೇತ ಎರಡೂ ಇದೇ ಹೆಸರನ್ನು ಬಳಸುತ್ತವೆ. ! ಎಂದರೆ ಅಲ್ಲ (not ಕಾರ್ಯ ಇಲ್ಲ), ಮತ್ತು ಎಲ್ಲಾ ಹೆಸರುಗಳನ್ನು ಸಣ್ಣ ಅಕ್ಶರಗಳು, ಅಂಕಿಗಳು ಮತ್ತು _ ಇಂದ ಬರೆಯಬೇಕು (daysLeft ಅಲ್ಲ, days_left).',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
+        en: 'Habit trackers keep each day in one place: whether it is ticked and its note. The new history output lists every day as (date, ticked, note), and the whole habit can be linked: its history field takes such a list and sets every day at once. Older habits read as before and take the new shape the next time they change; backups move to format version 6.',
+        kn: 'ಅಬ್ಯಾಸದ ತುಣುಕು ಪ್ರತಿ ದಿನದ ಗುರುತು ಮತ್ತು ಟಿಪ್ಪಣಿಯನ್ನು ಒಂದೇ ಕಡೆ ಇಡುತ್ತದೆ. ಹೊಸ history ಬೆಲೆ ಪ್ರತಿ ದಿನವನ್ನು (ದಿನಾಂಕ, ಗುರುತು, ಟಿಪ್ಪಣಿ) ಆಗಿ ಕೊಡುತ್ತದೆ, ಮತ್ತು ಇಡೀ ಅಬ್ಯಾಸಕ್ಕೆ ಕೊಂಡಿ ಹಾಕಬಹುದು: ಅದರ history ಬಾಗ ಅಂತಹ ಪಟ್ಟಿಯನ್ನು ತೆಗೆದುಕೊಂಡು ಎಲ್ಲಾ ದಿನಗಳನ್ನು ಒಮ್ಮೆಗೇ ಹೊಂದಿಸುತ್ತದೆ. ಹಳೆಯ ಅಬ್ಯಾಸಗಳು ಮೊದಲಿನಂತೆಯೇ ಓದುತ್ತವೆ ಮತ್ತು ಮುಂದಿನ ಬದಲಾವಣೆಯಲ್ಲಿ ಹೊಸ ರೂಪ ಪಡೆಯುತ್ತವೆ; ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಗಳು ಆವೃತ್ತಿ ೬ ಕ್ಕೆ ಹೋಗುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
+        en: 'Notes: each habit day can carry a short note. Click a day (Shift- or Alt-click picks it without ticking it), step with ‹ ›, and type; days with a note show a dot, and Markdown exports list the month\'s notes. Table formatting (header column, number format, decimals, currency, cell and row colours) now sits in the text toolbar, and the align buttons line up the table column you are in.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಅಬ್ಯಾಸದ ಪ್ರತಿ ದಿನಕ್ಕೂ ಚಿಕ್ಕ ಟಿಪ್ಪಣಿ ಬರೆಯಬಹುದು. ದಿನವನ್ನು ಒತ್ತಿ (Shift ಅಥವಾ Alt ಜೊತೆ ಒತ್ತಿದರೆ ಗುರುತು ಹಾಕದೆ ಆಯ್ಕೆಯಾಗುತ್ತದೆ), ‹ › ಇಂದ ದಿನ ಬದಲಿಸಿ, ಬರೆಯಿರಿ; ಟಿಪ್ಪಣಿ ಇರುವ ದಿನಗಳಲ್ಲಿ ಚುಕ್ಕೆ ಕಾಣುತ್ತದೆ, ಮತ್ತು Markdown ಕಡತಗಳು ತಿಂಗಳ ಟಿಪ್ಪಣಿಗಳನ್ನು ಪಟ್ಟಿ ಮಾಡುತ್ತವೆ. ಕೋಶ್ಟಕದ ರೂಪದ ಉಪಕರಣಗಳು (ತಲೆಬರಹ ಲಂಬಸಾಲು, ಸಂಕ್ಯೆಯ ರೂಪ, ದಶಮಾಂಶಗಳು, ಹಣದ ಗುರುತು, ಚೌಕ ಮತ್ತು ಅಡ್ಡಸಾಲಿನ ಬಣ್ಣಗಳು) ಈಗ ಬರಹದ ಉಪಕರಣ ಪಟ್ಟಿಯಲ್ಲಿವೆ, ಮತ್ತು ಜೋಡಿಸುವ ಗುಂಡಿಗಳು ನೀವು ಇರುವ ಲಂಬಸಾಲನ್ನು ಜೋಡಿಸುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: :: is gone. + joins two lists (or two strings), and the append function adds items to a list: append [1; 2] 3 is [1; 2; 3].',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: :: ಇಲ್ಲ. + ಎರಡು ಪಟ್ಟಿಗಳನ್ನು (ಅಥವಾ ಎರಡು ಬರಹಗಳನ್ನು) ಜೋಡಿಸುತ್ತದೆ, ಮತ್ತು append ಕಾರ್ಯವು ಪಟ್ಟಿಗೆ ಅಂಶಗಳನ್ನು ಸೇರಿಸುತ್ತದೆ: append [1; 2] 3 ಎಂದರೆ [1; 2; 3].',
     },

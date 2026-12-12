@@ -1,5 +1,5 @@
 /**
- * Static types for the expression language, the way OCaml does it: Hindley–Milner type inference
+ * FireScript's static types: Hindley–Milner type inference
  * with let-polymorphism, run after parsing and before anything is worked out. An expression
  * that can't be typed is rejected with a type mismatch at the place the types disagree, even in
  * a branch that would never run.
@@ -7,10 +7,11 @@
  * Types:
  *   number, string, bool, date, unit          { k: 'con', name }
  *   t list                                    { k: 'list', of }
+ *   a * b                                     { k: 'tuple', items }
  *   a -> b                                    { k: 'fn', from, to }   (curried: a -> b -> c)
  *   'a                                        { k: 'var', id, ref, cls }
  *
- * Unlike OCaml, a few built-ins take more than one type (length takes a string or a list). They
+ * A few built-ins (and the + operator) take more than one type (length takes a string or a list). They
  * are typed with a class on a type variable: 'a can only become one of the types listed
  * (string | list). contains also relates a sequence to its items: the item of a string is a
  * string, the item of a 'a list is 'a. That is an `elem` constraint, solved once the sequence's
@@ -51,9 +52,9 @@ const prune = (t) => {
 const headOf = (t) => (t.k === 'con' ? t.name : t.k);
 
 /**
- * Writes a type the OCaml way: 'a list -> ('a -> 'b) -> 'b list. A limited variable is named and
- * its types follow in a where clause ('a -> number -> 'a where 'a : text | list); on its own it is
- * just its types (text | list). elems maps a variable to the sequence it is the item of, written
+ * Writes a type: ('a -> 'b) -> 'a list -> 'b list. A limited variable is named and
+ * its types follow in a where clause ('a -> number -> 'a where 'a : string | list); on its own it is
+ * just its types (string | list). elems maps a variable to the sequence it is the item of, written
  * 'a elem.
  */
 export const formatType = (type, names = new Map(), elems = new Map()) => {
@@ -452,9 +453,11 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 unify(NUMBER, infer(node.position, env), node.position);
                 return item;
             }
-            case 'unary':
-                unify(NUMBER, infer(node.operand, env), node.operand);
-                return NUMBER;
+            case 'unary': {
+                const type = node.op === '!' ? BOOLEAN : NUMBER;
+                unify(type, infer(node.operand, env), node.operand);
+                return type;
+            }
             case 'binary': {
                 const side = (want, child) => unify(want, infer(child, env), child);
                 if (node.op === '&&' || node.op === '||') {
@@ -500,7 +503,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 };
 
 /* ---------- typed forms of built-ins ---------- */
-// A built-in lists its forms as OCaml types, one per way of calling it:
+// A built-in lists its forms as FireScript types, one per way of calling it:
 //   'number -> ?' forms are fixed: 'number -> number -> number' takes exactly two values.
 //   A parameter written `t*` may be given any number of times (at least zero): 'number -> number*'.
 //     A variable used only in that parameter is new each time ('a -> 'b* -> text: every 'b differs).

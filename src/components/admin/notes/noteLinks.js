@@ -3,15 +3,16 @@
  * can take a computed value (inputs), and how a whole note's links are worked out.
  *
  * These two lists are the allowlist. They are deliberately small: add an output or an input
- * here and it shows in the link editor and must be added to doc/expressions.md, which
- * scripts/test-expressions.mjs checks against this file.
+ * here and it shows in the link editor and must be added to doc/firescript.md, which
+ * scripts/test-firescript.mjs checks against this file.
  *
  * Links live on the block as `links: { <input>: "<expression>" }`. They are computed whenever
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isError, makeError, makeTuple, parseDateText, typeOf, typeOfExpression } from './noteExpressions.js';
+import { dateText, evaluate, isError, makeError, makeTuple, parseDateText, typeOf, typeOfExpression } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
+import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
@@ -118,19 +119,21 @@ const chartLabelText = (item) => (typeof item === 'number' ? chartNumber(item) :
 // or unreadable. Expressions see only the day.
 const storedDate = (text) => parseDateText(String(text ?? '').trim().slice(0, 10)) || null;
 
-const habitDates = (block) =>
-    Object.entries(block.habitCompletions || {})
-        .filter(([, done]) => done)
-        .map(([key]) => storedDate(key))
-        .filter(Boolean)
-        .sort((a, b) => a.ms - b.ms);
+const habitDates = (block) => habitDoneKeys(habitDays(block)).map(storedDate).filter(Boolean);
 
-const habitNotes = (block) =>
-    Object.entries(block.habitNotes || {})
-        .map(([key, note]) => [storedDate(key), String(note ?? '').trim()])
-        .filter(([date, text]) => date && text)
-        .sort(([a], [b]) => a.ms - b.ms)
-        .map(([date, text]) => makeTuple([date, text]));
+// Every kept day of a habit as a (date, ticked, note) triple, earliest first.
+const habitHistory = (block) => {
+    const days = habitDays(block);
+    return Object.keys(days)
+        .sort()
+        .map((key) => [storedDate(key), days[key]])
+        .filter(([date]) => date)
+        .map(([date, day]) => makeTuple([date, Boolean(day.done), String(day.note ?? '').trim()]));
+};
+
+// A list of (date, bool, string) triples, as a habit's history takes it.
+const isHabitHistory = (value) =>
+    value.every((item) => item?.kind === 'tuple' && item.items.length === 3 && typeOf(item.items[0]) === 'date' && typeof item.items[1] === 'boolean' && typeof item.items[2] === 'string');
 
 const timelineEvents = (block) => (Array.isArray(block.timelineEvents) ? block.timelineEvents : []).filter((ev) => ev && (String(ev.title || '').trim() || ev.date || String(ev.desc || '').trim()));
 
@@ -191,20 +194,22 @@ export const WIDGET_OUTPUTS = {
         days: {
             type: 'number',
             description: 'Days ticked in the month the widget shows.',
+            input: 'history',
             get: (block, { now }) => {
                 const month = block.habitMonth || currentMonth(now);
-                return Object.entries(block.habitCompletions || {}).filter(([date, done]) => done && date.startsWith(`${month}-`)).length;
+                return habitDoneKeys(habitDays(block)).filter((key) => key.startsWith(`${month}-`)).length;
             },
         },
         streak: {
             type: 'number',
             description: 'Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet).',
+            input: 'history',
             get: (block, { now }) => {
-                const done = block.habitCompletions || {};
+                const done = new Set(habitDoneKeys(habitDays(block)));
                 const day = new Date(now);
-                if (!done[dayKey(day)]) day.setDate(day.getDate() - 1);
+                if (!done.has(dayKey(day))) day.setDate(day.getDate() - 1);
                 let streak = 0;
-                while (done[dayKey(day)] && streak < 3660) {
+                while (done.has(dayKey(day)) && streak < 3660) {
                     streak += 1;
                     day.setDate(day.getDate() - 1);
                 }
@@ -214,22 +219,25 @@ export const WIDGET_OUTPUTS = {
         total: {
             type: 'number',
             description: 'Days ticked in every month.',
-            get: (block) => Object.values(block.habitCompletions || {}).filter(Boolean).length,
+            input: 'history',
+            get: (block) => habitDoneKeys(habitDays(block)).length,
         },
-        dates: { type: 'list', item: 'date', description: 'Every day ticked, as a list of dates, earliest first.', get: (block) => habitDates(block) },
+        dates: { type: 'list', item: 'date', description: 'Every day ticked, as a list of dates, earliest first.', input: 'history', get: (block) => habitDates(block) },
         last: {
             type: 'date',
             description: 'The last day ticked. No value until a day is ticked.',
+            input: 'history',
             get: (block) => {
                 const dates = habitDates(block);
                 return dates.length ? dates[dates.length - 1] : null;
             },
         },
-        notes: {
+        history: {
             type: 'list',
-            item: ['date', 'text'],
-            description: 'Each day\'s note as a (date, text) pair, earliest first (days with no note are skipped).',
-            get: (block) => habitNotes(block),
+            item: ['date', 'boolean', 'text'],
+            description: 'Every day that is ticked or has a note, as a (date, ticked, note) triple, earliest first; a day without a note has "".',
+            input: 'history',
+            get: (block) => habitHistory(block),
         },
     },
     countdown: {
@@ -440,6 +448,22 @@ export const LINKABLE_INPUTS = {
                 return { todos };
             },
             check: isTextItems,
+        },
+    },
+    habit: {
+        history: {
+            accepts: 'list',
+            itemType: ['date', 'boolean', 'text'],
+            description: 'The whole habit: a list of (date, ticked, note) triples, one per day, such as [(date "2026-12-11", true, "5 km")]. Days not in the list are not ticked and have no note; a later triple for the same day wins. While linked, days can\'t be ticked or noted by hand.',
+            read: (block) => habitHistory(block),
+            apply: (value, block) => {
+                const days = {};
+                value.forEach(({ items: [date, done, note] }) => {
+                    days[dateText(date)] = { done, note };
+                });
+                return { ...habitDaysChanges(days), habitMonth: block.habitMonth };
+            },
+            check: isHabitHistory,
         },
     },
     picker: {
@@ -780,7 +804,7 @@ export const outputTypeIn = (blocks) => (source, output) => {
     return spec ? { type: spec.type, item: spec.item } : null;
 };
 
-/** An expression's OCaml-style type in a note ("number list"), or { error }. */
+/** An expression's FireScript type in a note ("number list"), or { error }. */
 export const typeInNote = (sourceBlocks, expression) =>
     typeOfExpression(expression, { typeOfRef: outputTypeIn(Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : []) });
 

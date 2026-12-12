@@ -1,20 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { BUILTINS, highlightTokens } from './noteExpressions';
+import { BUILTINS, highlightTokens } from './fireScript';
 import { COLOR_INPUT, LINKABLE_INPUTS, WIDGET_OUTPUTS } from './noteLinks';
 
 /**
- * The expressions reference: what can be written in a linked field, what each widget offers and
+ * The FireScript reference: what can be written in a linked field, what each widget offers and
  * every built-in, laid out like the keyboard shortcuts dialog. Built from the same lists the
  * language runs on (BUILTINS, WIDGET_OUTPUTS, LINKABLE_INPUTS), so it can't fall behind them.
  */
 
-// Which section each built-in sits in. scripts/test-expressions.mjs checks every built-in has one.
+// Which section each built-in sits in. scripts/test-firescript.mjs checks every built-in has one.
 export const BUILTIN_GROUPS = {
     numbers: ['sum', 'avg', 'min', 'max', 'count', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'pow', 'sqrt', 'median', 'random', 'random_int'],
     lists: ['map', 'filter', 'fold_left', 'exists', 'for_all', 'sort', 'reverse', 'first', 'last', 'fst', 'snd', 'append', 'range', 'contains', 'length', 'pick', 'shuffle'],
     dates: ['today', 'date', 'year', 'month', 'day', 'weekday', 'add_days', 'add_months', 'days_between'],
-    logic: ['not'],
     text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'text', 'number'],
 };
 
@@ -24,7 +23,7 @@ const SYNTAX = [
     ['compare', '{Exam}.days < 7'],
     ['cons', 'append ([1; 2] + [3]) 4'],
     ['floor', '{Pages}.value // 7'],
-    ['logic', 'not ({A}.value > 1 && {B}.value > 1)'],
+    ['logic', '!({A}.value > 1 && {B}.value > 1)'],
     ['ifThen', 'if {Chapters}.left == 0 then "Done" else "In progress"'],
     ['let', 'let left = {Chapters}.left in left * 2'],
     ['list', '[1; 2; 3]'],
@@ -60,7 +59,7 @@ const Code = ({ children }) => (
     </code>
 );
 
-const NoteExpressionsHelp = ({ t, onClose }) => {
+const FireScriptHelp = ({ t, onClose }) => {
     const closeRef = useRef(null);
     const dialogRef = useRef(null);
     const [query, setQuery] = useState('');
@@ -96,7 +95,7 @@ const NoteExpressionsHelp = ({ t, onClose }) => {
         };
     }, [onClose]);
 
-    const h = (key, params) => t(`admin.notesSection.expressionsHelp.${key}`, params);
+    const h = (key, params) => t(`admin.notesSection.fireScriptHelp.${key}`, params);
     const widgetName = (type) => t(`admin.notesSection.blockTypes.${type}`);
     const typeName = (type) => TYPE_LABELS[type] || type;
 
@@ -225,7 +224,7 @@ const NoteExpressionsHelp = ({ t, onClose }) => {
                                 {group.items.map(({ name, spec, text }) => (
                                     <div className="admin-exh-row is-function" key={name}>
                                         <dt>
-                                            {/* OCaml-style types, one line per form; written as types, not code, so not coloured. */}
+                                            {/* FireScript types, one line per form; written as types, not code, so not coloured. */}
                                             {spec.signature.split('\n').map((form) => (
                                                 <code key={form} className="admin-exh-code">{form}</code>
                                             ))}
@@ -250,4 +249,4 @@ const NoteExpressionsHelp = ({ t, onClose }) => {
     );
 };
 
-export default NoteExpressionsHelp;
+export default FireScriptHelp;

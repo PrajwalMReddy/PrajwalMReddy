@@ -1,23 +1,22 @@
-// The expressions reference dialog (the ⓘ button in the notes Options bar). Every built-in in
-// noteExpressions.js and every output in noteLinks.js needs an entry here in both languages;
-// scripts/test-expressions.mjs checks that. Examples and signatures are code and stay as written.
-export const adminNoteExpressions = {
+// The FireScript reference dialog (the ⓘ button in the notes Options bar). Every built-in in
+// fireScript.js and every output in noteLinks.js needs an entry here in both languages;
+// scripts/test-firescript.mjs checks that. Examples and signatures are code and stay as written.
+export const adminFireScript = {
     en: {
         notesSection: {
-            expressionsHelp: {
-                open: 'Expressions reference',
-                title: 'Expressions reference',
+            fireScriptHelp: {
+                open: 'FireScript reference',
+                title: 'FireScript reference',
                 close: 'Close',
-                intro: 'An expression gives a widget field its value from other widgets in the same note. Open a widget\'s link button to write one.',
+                intro: 'A FireScript expression gives a widget field its value from other widgets in the same note. Open a widget\'s link button to write one.',
                 filter: 'Search functions and values',
                 noMatches: 'Nothing matches.',
                 sections: {
-                    syntax: 'Writing expressions',
+                    syntax: 'Writing FireScript',
                     outputs: 'Values widgets give',
                     inputs: 'Fields that can be linked',
                     numbers: 'Number functions',
                     lists: 'List functions',
-                    logic: 'True and false',
                     text: 'Text functions',
                     dates: 'Date functions',
                 },
@@ -29,7 +28,7 @@ export const adminNoteExpressions = {
                     compare: 'Compare two values of one type: == is equal, != not equal; gives true or false.',
                     floor: '// divides and rounds down: 17 // 7 is 2.',
                     cons: '+ joins two lists; the append function adds items at the end.',
-                    logic: 'Combine true and false: && is and, || is or, and not is a function, so it takes brackets.',
+                    logic: 'Combine true and false: && is and, || is or, ! is not.',
                     ifThen: 'Pick a value by a condition.',
                     let: 'Name a value to use it again.',
                     list: 'A list; its items are separated by ;.',
@@ -53,7 +52,6 @@ export const adminNoteExpressions = {
                     count: 'How many items a list has.',
                     numbers: 'Reads a list as numbers, in order: text that reads as a number ("1,200", "$40", "75%") becomes one; anything else is left out.',
                     round: 'Rounds to a whole number, or to that many decimal places.',
-                    not: 'The other boolean: not true is false. A function, so not (a > b) needs its brackets.',
                     abs: 'The number without its sign.',
                     floor: 'Rounds down to a whole number.',
                     ceil: 'Rounds up to a whole number.',
@@ -139,7 +137,7 @@ export const adminNoteExpressions = {
                     flashcards_pairs: 'Each card as a (front, back) pair.',
                     habit_dates: 'Every day ticked, earliest first.',
                     habit_last: 'The last day ticked.',
-                    habit_notes: 'Each day\'s note as a (date, text) pair, earliest first.',
+                    habit_history: 'Every day ticked or noted, as (date, ticked, note), earliest first.',
                     countdown_date: 'The day counted down to.',
                     date_date: 'The date shown.',
                     timeline_total: 'Milestones in the timeline.',
@@ -163,20 +161,19 @@ export const adminNoteExpressions = {
     },
     kn: {
         notesSection: {
-            expressionsHelp: {
-                open: 'ಸೂತ್ರಗಳ ಕೈಪಿಡಿ',
-                title: 'ಸೂತ್ರಗಳ ಕೈಪಿಡಿ',
+            fireScriptHelp: {
+                open: 'FireScript ಕೈಪಿಡಿ',
+                title: 'FireScript ಕೈಪಿಡಿ',
                 close: 'ಮುಚ್ಚಿ',
-                intro: 'ಸೂತ್ರವು ತುಣುಕಿನ ಬಾಗಕ್ಕೆ ಅದೇ ಟಿಪ್ಪಣಿಯ ಬೇರೆ ತುಣುಕುಗಳಿಂದ ಬೆಲೆಯನ್ನು ಕೊಡುತ್ತದೆ. ಸೂತ್ರ ಬರೆಯಲು ತುಣುಕಿನ ಕೊಂಡಿ ಗುಂಡಿಯನ್ನು ತೆರೆಯಿರಿ.',
+                intro: 'FireScript ಸೂತ್ರವು ತುಣುಕಿನ ಬಾಗಕ್ಕೆ ಅದೇ ಟಿಪ್ಪಣಿಯ ಬೇರೆ ತುಣುಕುಗಳಿಂದ ಬೆಲೆಯನ್ನು ಕೊಡುತ್ತದೆ. ಸೂತ್ರ ಬರೆಯಲು ತುಣುಕಿನ ಕೊಂಡಿ ಗುಂಡಿಯನ್ನು ತೆರೆಯಿರಿ.',
                 filter: 'ಕಾರ್ಯಗಳು ಮತ್ತು ಬೆಲೆಗಳನ್ನು ಹುಡುಕಿ',
                 noMatches: 'ಏನೂ ಹೊಂದುತ್ತಿಲ್ಲ.',
                 sections: {
-                    syntax: 'ಸೂತ್ರ ಬರೆಯುವುದು',
+                    syntax: 'FireScript ಬರೆಯುವುದು',
                     outputs: 'ತುಣುಕುಗಳು ಕೊಡುವ ಬೆಲೆಗಳು',
                     inputs: 'ಕೊಂಡಿ ಹಾಕಬಹುದಾದ ಬಾಗಗಳು',
                     numbers: 'ಸಂಕ್ಯೆಯ ಕಾರ್ಯಗಳು',
                     lists: 'ಪಟ್ಟಿಯ ಕಾರ್ಯಗಳು',
-                    logic: 'ಹೌದು ಮತ್ತು ಇಲ್ಲ',
                     text: 'ಬರಹದ ಕಾರ್ಯಗಳು',
                     dates: 'ದಿನಾಂಕದ ಕಾರ್ಯಗಳು',
                 },
@@ -188,7 +185,7 @@ export const adminNoteExpressions = {
                     compare: 'ಒಂದೇ ಬಗೆಯ ಎರಡು ಬೆಲೆಗಳ ಹೋಲಿಕೆ: == ಎಂದರೆ ಸಮ, != ಎಂದರೆ ಸಮವಲ್ಲ; ಉತ್ತರ ಹೌದು ಅಥವಾ ಇಲ್ಲ.',
                     floor: '// ಬಾಗಿಸಿ ಕೆಳಗಿನ ಪೂರ್ಣ ಸಂಕ್ಯೆಗೆ ಇಳಿಸುತ್ತದೆ: 17 // 7 ಎಂದರೆ 2.',
                     cons: '+ ಎರಡು ಪಟ್ಟಿಗಳನ್ನು ಜೋಡಿಸುತ್ತದೆ; append ಕಾರ್ಯವು ಕೊನೆಗೆ ಅಂಶಗಳನ್ನು ಸೇರಿಸುತ್ತದೆ.',
-                    logic: 'ಹೌದು ಮತ್ತು ಇಲ್ಲಗಳನ್ನು ಸೇರಿಸುತ್ತವೆ: && ಎಂದರೆ ಮತ್ತು, || ಎಂದರೆ ಅಥವಾ; not ಒಂದು ಕಾರ್ಯ, ಹಾಗಾಗಿ ಅದಕ್ಕೆ ಆವರಣಗಳು ಬೇಕು.',
+                    logic: 'ಹೌದು ಮತ್ತು ಇಲ್ಲಗಳನ್ನು ಸೇರಿಸುತ್ತವೆ: && ಎಂದರೆ ಮತ್ತು, || ಎಂದರೆ ಅಥವಾ, ! ಎಂದರೆ ಅಲ್ಲ.',
                     ifThen: 'ಶರತ್ತಿನಂತೆ ಬೆಲೆಯನ್ನು ಆರಿಸುತ್ತದೆ.',
                     let: 'ಬೆಲೆಗೆ ಹೆಸರಿಟ್ಟು ಮತ್ತೆ ಬಳಸಿ.',
                     list: 'ಪಟ್ಟಿ; ಅದರ ಅಂಶಗಳ ನಡುವೆ ; ಬರುತ್ತದೆ.',
@@ -212,7 +209,6 @@ export const adminNoteExpressions = {
                     count: 'ಪಟ್ಟಿಯಲ್ಲಿ ಎಶ್ಟು ಅಂಶಗಳಿವೆ.',
                     numbers: 'ಪಟ್ಟಿಯನ್ನು ಅದೇ ಕ್ರಮದಲ್ಲಿ ಸಂಕ್ಯೆಗಳಾಗಿ ಓದುತ್ತದೆ: ಸಂಕ್ಯೆಯಂತೆ ಓದಬಹುದಾದ ಬರಹ ("1,200", "$40", "75%") ಸಂಕ್ಯೆಯಾಗುತ್ತದೆ; ಉಳಿದವು ಬಿಟ್ಟುಹೋಗುತ್ತವೆ.',
                     round: 'ಹತ್ತಿರದ ಪೂರ್ಣ ಸಂಕ್ಯೆಗೆ, ಅಥವಾ ಅಶ್ಟು ದಶಮಾಂಶ ಸ್ತಾನಗಳಿಗೆ ತರುತ್ತದೆ.',
-                    not: 'ಇನ್ನೊಂದು ಉತ್ತರ: not true ಎಂದರೆ false. ಇದು ಕಾರ್ಯ, ಹಾಗಾಗಿ not (a > b) ಗೆ ಆವರಣಗಳು ಬೇಕು.',
                     abs: 'ಕೂಡು ಅಥವಾ ಕಳೆ ಗುರುತಿಲ್ಲದ ಸಂಕ್ಯೆ.',
                     floor: 'ಕೆಳಗಿನ ಪೂರ್ಣ ಸಂಕ್ಯೆಗೆ ಇಳಿಸುತ್ತದೆ.',
                     ceil: 'ಮೇಲಿನ ಪೂರ್ಣ ಸಂಕ್ಯೆಗೆ ಏರಿಸುತ್ತದೆ.',
@@ -298,7 +294,7 @@ export const adminNoteExpressions = {
                     flashcards_pairs: 'ಪ್ರತಿ ಚೀಟಿಯನ್ನು (ಮುಂಬಾಗ, ಹಿಂಬಾಗ) ಜೋಡಿಗಳ ಪಟ್ಟಿಯಾಗಿ ಕೊಡುತ್ತದೆ.',
                     habit_dates: 'ಗುರುತು ಹಾಕಿದ ಎಲ್ಲಾ ದಿನಗಳು, ಮೊದಲಿನದು ಮೊದಲು.',
                     habit_last: 'ಕೊನೆಯದಾಗಿ ಗುರುತು ಹಾಕಿದ ದಿನ.',
-                    habit_notes: 'ಪ್ರತಿ ದಿನದ ಟಿಪ್ಪಣಿಯನ್ನು (ದಿನಾಂಕ, ಬರಹ) ಜೋಡಿಗಳ ಪಟ್ಟಿಯಾಗಿ, ಮೊದಲಿನದು ಮೊದಲು.',
+                    habit_history: 'ಗುರುತು ಅಥವಾ ಟಿಪ್ಪಣಿ ಇರುವ ಪ್ರತಿ ದಿನವನ್ನು (ದಿನಾಂಕ, ಗುರುತು, ಟಿಪ್ಪಣಿ) ಜೋಡಿಗಳ ಪಟ್ಟಿಯಾಗಿ, ಮೊದಲಿನದು ಮೊದಲು.',
                     countdown_date: 'ಹಿನ್ನೆಣಿಕೆಯ ಗುರಿಯ ದಿನ.',
                     date_date: 'ಕಾಣುವ ದಿನಾಂಕ.',
                     timeline_total: 'ಕಾಲರೇಕೆಯಲ್ಲಿರುವ ಮೈಲಿಗಲ್ಲುಗಳು.',

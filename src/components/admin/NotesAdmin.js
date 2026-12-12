@@ -23,10 +23,20 @@ import {
     normalizeFolder,
 } from './notes/noteUtils';
 import { NoteBlock, isWidgetEmpty } from './notes/NoteWidgets';
+import {
+    CELL_COLORS,
+    CURRENCY_SYMBOLS,
+    DECIMAL_PLACES,
+    NUMBER_FORMATS,
+    cellColor,
+    columnFormat,
+    withCellColors,
+    withColumnFormat,
+} from './notes/noteTables';
 import { resolveNoteLinks } from './notes/noteLinks';
 import NoteSidebar from './notes/NoteSidebar';
 import NotePdfExport from './notes/NotePdfExport';
-import NoteExpressionsHelp from './notes/NoteExpressionsHelp';
+import FireScriptHelp from './notes/FireScriptHelp';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import { confirmAction, notify } from '../../utils/adminDialog';
 
@@ -46,8 +56,8 @@ const NotesAdmin = () => {
     const { t, formatNumber } = useContent();
     const [notes, setNotes] = useState([]);
     const [selectedId, setSelectedId] = useState(null);
-    const [expressionsHelpOpen, setExpressionsHelpOpen] = useState(false);
-    const closeExpressionsHelp = useCallback(() => setExpressionsHelpOpen(false), []);
+    const [fireScriptHelpOpen, setFireScriptHelpOpen] = useState(false);
+    const closeFireScriptHelp = useCallback(() => setFireScriptHelpOpen(false), []);
 
     useEffect(() => {
         document.title = t('pageTitles.adminNotes');
@@ -67,7 +77,7 @@ const NotesAdmin = () => {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [showMoreWidgets, setShowMoreWidgets] = useState(false);
-    // Where the table being edited draws its tools: a place in the Options row.
+    // Where the table being edited draws its structure tools (Options row).
     const [tableToolsSlot, setTableToolsSlot] = useState(null);
     const [isFullScreen, setIsFullScreen] = useState(false);
     const [isExportingPdf, setIsExportingPdf] = useState(false);
@@ -1282,6 +1292,17 @@ const NotesAdmin = () => {
     };
 
     const applyTextAlign = (option) => {
+        if (activeTextBlockId?.includes('::')) {
+            const [blockId, field] = activeTextBlockId.split('::');
+            if (field?.startsWith('cell-')) {
+                const col = Number(field.split('-')[2]);
+                const tableBlock = draftRef.current.blocks.find((b) => b.id === blockId);
+                if (tableBlock && Number.isInteger(col)) {
+                    updateBlock(tableBlock.id, { columnFormats: withColumnFormat(tableBlock, col, { align: option.value }) });
+                }
+                return;
+            }
+        }
         const activeBlock = draftRef.current.blocks.find((b) => b.id === activeTextBlockId);
         if (activeBlock?.type === 'heading') {
             updateBlock(activeBlock.id, { align: option.value });
@@ -1355,22 +1376,6 @@ const NotesAdmin = () => {
             return prev;
         });
     };
-
-    const placeBlock = (blockId, col, row) =>
-        setDraft((current) => {
-            const block = (current.blocks || []).find((b) => b.id === blockId);
-            const height = block?.height || BLOCK_TYPES[block?.type]?.height || 4;
-            const targetBottom = row + height - 1;
-            const currentRows = current.canvasRows || MIN_GRID_ROWS;
-            const nextRows = targetBottom > currentRows ? Math.min(MAX_GRID_ROWS, targetBottom) : currentRows;
-            return {
-                ...current,
-                canvasRows: nextRows,
-                blocks: (current.blocks || []).map((b) =>
-                    b.id === blockId ? { ...b, position: { col, row } } : b
-                ),
-            };
-        });
 
     const getBoardMetrics = () => {
         if (!boardRef.current) return null;
@@ -2055,16 +2060,22 @@ const NotesAdmin = () => {
         ? draft.blocks.find((b) => b.id === activeTextBlockId)
         : null;
     // Table cells, callouts and quotes take formatting too; their editor ids are "<block id>::<field>".
-    const activeRichField = activeTextBlockId?.includes('::') ? activeTextBlockId.split('::')[1] : null;
+    const activeRichParts = activeTextBlockId?.includes('::') ? activeTextBlockId.split('::') : null;
+    const activeRichField = activeRichParts?.[1] || null;
     const activeRichKind = activeRichField ? (activeRichField.startsWith('cell-') ? 'inline' : 'block') : null;
-    const activeTableId = activeRichKind === 'inline' ? activeTextBlockId.split('::')[0] : null;
+    const activeTableId = activeRichKind === 'inline' ? activeRichParts[0] : null;
+    const activeTableRow = activeRichKind === 'inline' ? Number(activeRichField.split('-')[1]) : null;
+    const activeTableCol = activeRichKind === 'inline' ? Number(activeRichField.split('-')[2]) : null;
+    const activeTableBlock = activeTableId ? draft.blocks.find((b) => b.id === activeTableId) : null;
     const isTextActive = activeTextBlock?.type === 'text';
     const canStyleText = isTextActive || Boolean(activeRichKind);
     const canFormatBlocks = isTextActive || activeRichKind === 'block';
-    const isAlignActive = canFormatBlocks || activeTextBlock?.type === 'heading';
-    const activeHeadingAlign = activeTextBlock?.type === 'heading'
+    const isAlignActive = canFormatBlocks || activeTextBlock?.type === 'heading' || Boolean(activeTableBlock);
+    const activeAlign = activeTextBlock?.type === 'heading'
         ? activeTextBlock.align || 'left'
-        : null;
+        : activeTableBlock && Number.isInteger(activeTableCol)
+            ? columnFormat(activeTableBlock, activeTableCol).align || 'left'
+            : null;
 
     return (
         <AdminLayout title={t('admin.notesSection.title')}>
@@ -2644,8 +2655,8 @@ const NotesAdmin = () => {
                                                     <button
                                                         type="button"
                                                         key={option.value}
-                                                        className={activeHeadingAlign === option.value ? 'is-active' : undefined}
-                                                        aria-pressed={activeHeadingAlign ? activeHeadingAlign === option.value : undefined}
+                                                        className={activeAlign === option.value ? 'is-active' : undefined}
+                                                        aria-pressed={activeAlign ? activeAlign === option.value : undefined}
                                                         onMouseDown={(event) => {
                                                             event.preventDefault();
                                                             if (canFormatBlocks) saveTextSelection();
@@ -2714,6 +2725,105 @@ const NotesAdmin = () => {
                                                         +
                                                     </button>
                                                 </div>
+                                                {(() => {
+                                                    const detail = (key) => t(`admin.notesSection.widgetsDetail.${key}`);
+                                                    const hasTable = Boolean(activeTableBlock && Number.isInteger(activeTableRow) && Number.isInteger(activeTableCol));
+                                                    const row = hasTable ? activeTableRow : 0;
+                                                    const col = hasTable ? activeTableCol : 0;
+                                                    const columnCount = hasTable ? (activeTableBlock.rows?.[0]?.length || 0) : 0;
+                                                    const format = hasTable ? columnFormat(activeTableBlock, col) : {};
+                                                    const setFormat = (changes) => hasTable && updateBlock(activeTableBlock.id, { columnFormats: withColumnFormat(activeTableBlock, col, changes) });
+                                                    const rowCells = hasTable ? Array.from({ length: columnCount }, (_, c) => [row, c]) : [];
+                                                    const rowColors = rowCells.map(([r, c]) => cellColor(activeTableBlock, r, c));
+                                                    const rowColor = rowColors.length && rowColors.every((color) => color === rowColors[0]) ? rowColors[0] || '' : '';
+                                                    const rowAllEmpty = hasTable && rowColors.every((color) => !color);
+                                                    const activeCellColor = hasTable ? (cellColor(activeTableBlock, row, col) || '') : '';
+                                                    const keepFocus = (event) => event.preventDefault();
+                                                    const select = (labelKey, value, onChange, options) => (
+                                                        <select className="admin-note-table-select" value={value} onChange={(event) => onChange(event.target.value)} disabled={!hasTable} title={detail(labelKey)} aria-label={detail(labelKey)}>
+                                                            {options}
+                                                        </select>
+                                                    );
+                                                    const colorSwatches = (labelKey, captionKey, activeColor, isEmpty, onSelect) => (
+                                                        <span className="admin-note-table-field" role="group" aria-label={detail(labelKey)}>
+                                                            <span className="admin-note-table-field-label" aria-hidden="true">{detail(captionKey)}</span>
+                                                            <span className="admin-note-table-swatches">
+                                                                <button
+                                                                    type="button"
+                                                                    className={`admin-note-table-swatch-btn is-none${hasTable && isEmpty ? ' is-active' : ''}`}
+                                                                    onMouseDown={keepFocus}
+                                                                    onClick={() => hasTable && onSelect(null)}
+                                                                    disabled={!hasTable}
+                                                                    aria-pressed={hasTable ? isEmpty : undefined}
+                                                                    aria-label={`${detail(labelKey)}: ${detail('colorNone')}`}
+                                                                    title={detail('colorNone')}
+                                                                />
+                                                                {CELL_COLORS.map((color) => {
+                                                                    const colorName = t(`admin.notesSection.widgetColors.${color}`);
+                                                                    const pressed = hasTable && activeColor === color;
+                                                                    return (
+                                                                        <button
+                                                                            key={color}
+                                                                            type="button"
+                                                                            className={`admin-note-table-swatch-btn is-color-${color}${pressed ? ' is-active' : ''}`}
+                                                                            onMouseDown={keepFocus}
+                                                                            onClick={() => hasTable && onSelect(pressed ? null : color)}
+                                                                            disabled={!hasTable}
+                                                                            aria-pressed={hasTable ? pressed : undefined}
+                                                                            aria-label={`${detail(labelKey)}: ${colorName}`}
+                                                                            title={colorName}
+                                                                        />
+                                                                    );
+                                                                })}
+                                                            </span>
+                                                        </span>
+                                                    );
+                                                    const group = (labelKey, children) => (
+                                                        <span className={`admin-note-table-group${hasTable ? '' : ' is-disabled'}`} role="group" aria-label={detail(labelKey)}>
+                                                            <span className="admin-note-table-group-label" aria-hidden="true">{detail(labelKey)}</span>
+                                                            {children}
+                                                        </span>
+                                                    );
+                                                    return (
+                                                        <div className="admin-note-table-style-slot">
+                                                            <div className="admin-note-table-tools" role="toolbar" aria-label={detail('tableTools')}>
+                                                                <div className="admin-note-table-tools-row">
+                                                                    <button
+                                                                        type="button"
+                                                                        className={hasTable && activeTableBlock.headerColumn ? 'is-active' : undefined}
+                                                                        onMouseDown={keepFocus}
+                                                                        onClick={() => hasTable && updateBlock(activeTableBlock.id, { headerColumn: activeTableBlock.headerColumn ? undefined : true })}
+                                                                        disabled={!hasTable}
+                                                                        aria-pressed={hasTable ? Boolean(activeTableBlock.headerColumn) : undefined}
+                                                                        title={detail('headerColumn')}
+                                                                    >
+                                                                        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                                            <rect x="2" y="2" width="12" height="12" rx="1.5" />
+                                                                            <path d="M6.5 2v12" />
+                                                                            <path d="M2.5 4.5h3.5M2.5 7.5h3.5M2.5 10.5h3.5" strokeWidth="2.2" />
+                                                                        </svg>
+                                                                        <span>{detail('headerColumnShort')}</span>
+                                                                    </button>
+                                                                    {group('numbersLabel', <>
+                                                                        {select('numberFormat', format.number || '', (value) => setFormat({ number: value || null }), [
+                                                                            <option key="plain" value="">{detail('numberPlain')}</option>,
+                                                                            ...NUMBER_FORMATS.map((kind) => <option key={kind} value={kind}>{detail(`number${kind[0].toUpperCase()}${kind.slice(1)}`)}</option>),
+                                                                        ])}
+                                                                        {format.number && select('decimals', format.decimals === undefined ? '' : String(format.decimals), (value) => setFormat({ decimals: value === '' ? null : Number(value) }), [
+                                                                            <option key="auto" value="">{detail('decimalsAuto')}</option>,
+                                                                            ...DECIMAL_PLACES.map((places) => <option key={places} value={String(places)}>{t('admin.notesSection.widgetsDetail.decimalPlaces', { count: formatNumber(places) })}</option>),
+                                                                        ])}
+                                                                        {format.number === 'currency' && select('currencySymbol', format.currency || '$', (value) => setFormat({ currency: value === '$' ? null : value }), CURRENCY_SYMBOLS.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>))}
+                                                                    </>)}
+                                                                    {group('colorLabel', <>
+                                                                        {colorSwatches('cellColor', 'cell', activeCellColor, !activeCellColor, (color) => updateBlock(activeTableBlock.id, { cellColors: withCellColors(activeTableBlock, [[row, col]], color) }))}
+                                                                        {colorSwatches('rowColor', 'row', rowColor, rowAllEmpty, (color) => updateBlock(activeTableBlock.id, { cellColors: withCellColors(activeTableBlock, rowCells, color) }))}
+                                                                    </>)}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })()}
                                                 </div>
                                                 <div className="admin-note-text-tools admin-note-options-tools" aria-label={t('admin.ui.notesAdmin.options')}>
                                                     <span>{t('admin.notesSection.options')}</span>
@@ -2759,12 +2869,13 @@ const NotesAdmin = () => {
                                                         </svg>
                                                         <span>{t('admin.notesSection.paste')}</span>
                                                     </button>
+                                                    <div className="admin-note-table-tools-slot" ref={setTableToolsSlot} />
                                                     <button
                                                         type="button"
-                                                        className="admin-note-history-btn admin-note-expressions-help-btn"
-                                                        onClick={() => setExpressionsHelpOpen(true)}
-                                                        title={t('admin.notesSection.expressionsHelp.open')}
-                                                        aria-label={t('admin.notesSection.expressionsHelp.open')}
+                                                        className="admin-note-history-btn admin-note-firescript-help-btn"
+                                                        onClick={() => setFireScriptHelpOpen(true)}
+                                                        title={t('admin.notesSection.fireScriptHelp.open')}
+                                                        aria-label={t('admin.notesSection.fireScriptHelp.open')}
                                                         aria-haspopup="dialog"
                                                     >
                                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -2773,8 +2884,7 @@ const NotesAdmin = () => {
                                                             <line x1="12" y1="7.5" x2="12.01" y2="7.5" />
                                                         </svg>
                                                     </button>
-                                                    {expressionsHelpOpen && <NoteExpressionsHelp t={t} onClose={closeExpressionsHelp} />}
-                                                    <div className="admin-note-table-tools-slot" ref={setTableToolsSlot} />
+                                                    {fireScriptHelpOpen && <FireScriptHelp t={t} onClose={closeFireScriptHelp} />}
                                                 </div>
                                             </>
                                         )}

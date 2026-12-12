@@ -1,16 +1,17 @@
-# Linked widget fields and the expression language
+# Linked widget fields and FireScript
 
 A few widget fields in a note can take their value from other widgets in the same note instead
 of being typed in: a progress bar that follows a checklist, a status that turns to Done when the
 work is finished, a widget that goes red when a deadline is close, a chart drawn from a table.
 
-The value is written as a small **expression**. This page describes the whole language, what
-each widget offers and accepts, and the errors you can see.
+The value is written as a small **expression** in **FireScript**, the notes' own language. This
+page describes the whole language, what each widget offers and accepts, and the errors you can
+see.
 
-Code: `src/components/admin/notes/noteExpressions.js` (the language),
+Code: `src/components/admin/notes/fireScript.js` (the language),
 `src/components/admin/notes/noteLinks.js` (what widgets offer and accept),
 `src/components/admin/notes/NoteLinkEditor.js` (the editor).
-`npm test` runs `scripts/test-expressions.mjs`, which runs every example on this page and checks
+`npm test` runs `scripts/test-firescript.mjs`, which runs every example on this page and checks
 the tables below against the code.
 
 ## Overview
@@ -45,12 +46,10 @@ Opening the editor briefly outlines the widgets the link reads.
 
 ## Syntax
 
-Formulas are written in a small language of their own. It borrows much of its look from OCaml
-(functions are values, `let` names things, every expression has a type worked out before it
-runs, and the operators bind in OCaml's order), but it diverges from OCaml in many ways: one
-number type, widget references, dates, `xs[i]`, overloaded built-ins, errors in place of
-exceptions, and no `match`, records or modules, among others. Don't expect OCaml code to work
-here as written. [Compared with OCaml](#compared-with-ocaml) lists every difference, and why.
+A FireScript formula is one expression that gives one value. Functions are values, `let` names
+things, every expression has a type worked out before it runs, and nothing changes anything:
+working a formula out only reads. [Design choices](#design-choices) explains why the language
+is the way it is.
 
 ### Literals
 
@@ -64,15 +63,19 @@ here as written. [Compared with OCaml](#compared-with-ocaml) lists every differe
 | tuple | `(1, "a")`, `(1, 2, 3)` (two or more values of any types, separated by `,` in `(...)`) |
 | date | `today ()`, `date "2026-12-25"`, `date 2026 12 25` |
 
-Comments are written `(* … *)`, and they nest. Names are letters, digits, `_` and `'` (`x'`,
-`total_2`); `_` alone binds nothing. Keywords can't be names, and nor can a set of reserved
-words kept for later (`match`, `type`, `or` and the rest are syntax errors).
+Comments are written `(* … *)`, and they nest. Names are snake_case: small letters, digits and
+`_`, not starting with a digit (`total`, `total_2`, `days_left`); `_` alone binds nothing. A
+name with a capital letter (`Total`, `daysLeft`) is a syntax error. The keywords `if`, `then`,
+`else`, `let`, `rec`, `in`, `fun`, `true` and `false` can't be names. Every built-in is
+snake_case too (`days_between`, `random_int`). An output after a widget reference is not a
+name and keeps the widget's own spelling (`{Hours}.B3`).
 
 ```expr
 1_000 + 1e3                  → 2000
 0x10 + 2.                    → 18
 (* hours *) 2 + 3            → 5
-let x' = 3 in x' * 2         → 6
+let days_left = 3 in days_left * 2   → 6
+let Total = 3 in Total      → error: syntax
 ```
 
 ### Widget references
@@ -96,7 +99,7 @@ function (`append [1; 2] 3` is `[1; 2; 3]`). Operators higher in the table bind 
 | `xs[i]`, `s.[i]`, `{…}.output` | – | positions and references |
 | `f x y` | left | application: a function and the values after it |
 | `**` | right | power; binds tighter than a minus on its left (`-2 ** 2` is -4) and takes one on its right (`2 ** -1`) |
-| `-x` | – | negation |
+| `-x`, `!x` | – | negation of a number, not of a bool |
 | `*` `/` `//` `%` | left | `/` divides exactly, `//` divides and rounds down, `%` is the remainder (with the sign of the divisor, as in Python) |
 | `+` `-` | left | `+` adds numbers, and joins two strings or two lists |
 | `==` `!=` `<` `<=` `>` `>=` | left | compare two values of one type |
@@ -104,8 +107,8 @@ function (`append [1; 2] 3` is `[1; 2; 3]`). Operators higher in the table bind 
 | `\|\|` | right | or |
 | `if`, `let … in`, `fun … ->` | – | reach as far right as they can |
 
-`=` only names things (`let x = 1 in …`); equality is `==`. `not` is a function, so it binds like one: `not a && b` is
-`(not a) && b`, and `not (a > b)` needs its brackets. An `if`, `let` or `fun` can be the last
+`=` only names things (`let x = 1 in …`); equality is `==`. `!` is not: `!a && b` is `(!a) && b`,
+and `!(a > b)` needs its brackets. An `if`, `let` or `fun` can be the last
 operand of an operator: `1 + if c then 2 else 3`.
 
 ```expr
@@ -130,8 +133,8 @@ append [1; 2] 3              → [1; 2; 3]
 "Week " + text 3             → "Week 3"
 "a" + 1                      → error: typeMismatch
 1 < 2 && 2 < 3               → true
-not (1 > 2) || false         → true
-not 1 > 2                    → error: typeMismatch
+!(1 > 2) || false            → true
+!1 > 2                       → error: typeMismatch
 1 + if true then 2 else 3    → 3
 ```
 
@@ -318,7 +321,7 @@ shows the type beside the value (`number`, `string list`, `number -> number`).
 
 Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
 or `text` to build a string from numbers, and `number` to read a number from a string.
-Arithmetic takes numbers; `&&`, `||`, `not` and `if` conditions take bools; comparisons take two
+Arithmetic takes numbers; `&&`, `||`, `!` and `if` conditions take bools; comparisons take two
 values of the same type. Both branches of an `if` have the same type, and every item of a list
 has the same type.
 
@@ -380,39 +383,37 @@ fun f -> f 1 + f "a"                                        → error: typeMisma
 value has one type inside the body that names it: only `let` names can be used at more than one
 type.
 
-## Compared with OCaml
+## Design choices
 
-This language borrows from OCaml but is not OCaml, and it differs in many ways. For readers who
-know OCaml, here is every difference worth knowing, and why:
+Why FireScript is the way it is:
 
-| This language | OCaml | Why |
-|---|---|---|
-| One `number` type, for whole numbers and decimals alike | `int` and `float`, kept apart | Widgets hold decimals (39.2%, 2.5 hours) and whole numbers side by side, and either goes wherever a number goes. So `/` divides exactly (`7 / 2` is 3.5, not 3), there are no float operators (`+.` and the rest), and `//`, `%` and `**` take any numbers. |
-| Dividing by 0 is a `divideByZero` error | an exception for `int`, `infinity` for `float` | A field shows a value or an error; there is nothing to catch an exception, and infinity is never what a note means. |
-| `{Title}.output` reads a widget | no such thing (`{ }` is a record) | It is the only way a formula sees the note. |
-| A `date` type, from `date "2026-12-25"`, `today ()` and widgets | no date type in the core language | Countdowns, habits and timelines are about days. |
-| A small library with flat names: `map`, `sum`, `concat`, `days_between`, … | modules: `List.map`, `String.concat`, … | Formulas are one line. Where OCaml's `List` has the function, the name, argument order and meaning are the same (`map`, `filter`, `fold_left`, `exists`, `for_all`, `length`). |
-| A few built-ins take more than one type (`length` of a string or a list) or any number of values (`min 7 2 5`, `concat`) | no overloading, a fixed number of arguments | Convenience in a one-line formula. Their types say so: `'a where 'a : string \| list`, `number*`. User functions are never overloaded. |
-| `xs[i]` reads a list's item; the `[` touches the list (`f [0]`, with a space, is a call) | `a.(i)` for arrays; lists use `List.nth` | The lists here are what widgets give (a column, a checklist's items), and reading one item is common, so it gets the shortest form. OCaml reads `xs[0]` as `xs` applied to `[0]`; here the space tells the two apart. |
-| No `char` type: `s.[i]` is a one-character string | `s.[i]` is a `char` | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
-| `if` always has an `else` | `if c then e` is allowed when `e` is `unit` | Nothing has side effects, so an `if` without `else` could only give `()`. |
-| `==` and `!=` are equality on every type, functions included: data by what it holds, a built-in by its name and the values already given to it, any other function only with itself | `==` is physical equality (the same value in memory) | Equality should work on all types, functions too. Physical equality means nothing to a formula, since values have no place in memory here. |
-| Names may start with a capital letter (`Total`) | capitalised names are constructors and modules | There are no constructors or modules here, and widget words are often capitalised. |
-| A tuple always needs its brackets: `(1, 2)` | `1, 2` is a tuple too | Keeps `,` from being mistaken for something else in a one-line formula. |
-| Each `let` names one thing: there is no `let … and … in`, so functions can't call each other, and `and` is an ordinary name | `let a = … and b = … in`, and `let rec f … and g …` for functions that call each other | A formula is one line; nesting `let`s says the same thing, one name at a time. |
-| `let rec` names only functions | `let rec` also allows some values (`let rec xs = 1 :: xs`, a list that goes round forever) | There are no cyclic values here; every list is finite. |
-| Ordering two functions with `<` is a type error before anything runs | a runtime exception (`compare: functional value`) | Errors are found as early as they can be; `==` compares functions instead. |
-| `sort` puts numbers, strings or dates in their natural order | `List.sort` takes a comparison function | The lists widgets give only need ordering one way; `reverse` gives the other. |
-| `round x 1` rounds to a number of decimal places; `text` and `number` convert any value | `Float.round` rounds to a whole number; `string_of_int`, `float_of_string` and the rest, one per type | One number type, and a field usually wants a tidy figure or a piece of text. |
-| `find`, `first`, `last` and positions out of range give `-1` or a `noValue` error | `String.index`, `List.hd`, `List.nth` raise `Not_found` or `Failure` | There are no exceptions to catch. |
-| `random seed` gives the same number for the same seed | `Random` keeps hidden state that changes on every call | A formula must give the same answer each time the note is drawn, so a seed (often `today ()`) picks the value. |
-| A built-in with an optional last value (`round`, `split`, `join`, `slice`) runs as soon as it has the values it needs | every function has one fixed number of arguments | So `round 2.5` is a number, not a function waiting for more. Write `fun x -> round x 1` to keep the second value. |
-| The operators are Python's: `==` and `!=` for equality, `+` also joins strings and lists (single items go in with the `append` function; there is no `::`), `//` divides rounding down, `%` is the remainder with the divisor's sign (`-1 % 7` is 6), and `**` binds tighter than a minus on its left (`-2 ** 2` is -4). `=` only names things, and `mod` is a reserved word | `=` and `<>` for equality, `^` and `@` to join, `x :: xs` to put an item in front of a list, `mod` with the sign of the number divided, float operators `+.` `-.` `*.` `/.`, and `-2 ** 2` is 4 | Python's operators are the ones most people already know, and with one number type there is nothing for separate float operators to do. `&&`, `\|\|` and `::` stay, since Python's `and` and `in` would clash with `let … in`. |
-| Numbers have no `l`, `L` or `n` suffixes and no hex floats (`0x1p3`) | they exist, for the other number types | There is one number type. |
-| An answer that is a function is a type mismatch | the toplevel prints `<fun>` | A field shows a value. |
-| Text is written in `"…"` or curly quotes `“…”` | `"…"` (and `{|…|}`) | Phone keyboards type curly quotes. `{|…|}` would clash with widget references. |
-| Not there: `match` and patterns, records, variants, exceptions, `ref` and mutation, loops, `;` sequences, modules, type annotations, labelled arguments | all of these | Formulas are short, pure and give one value; the language stays small. Most of their keywords are reserved, so they can't be used as names. |
-| Errors are values shown in the field; work stops after 100,000 steps | exceptions; no limit | A formula must never hang or crash the note. |
+| Rule | Why |
+|---|---|
+| One `number` type, for whole numbers and decimals alike | Widgets hold decimals (39.2%, 2.5 hours) and whole numbers side by side, and either goes wherever a number goes. So `/` divides exactly (`7 / 2` is 3.5, not 3), there are no float operators (`+.` and the rest), and `//`, `%` and `**` take any numbers. |
+| Dividing by 0 is a `divideByZero` error | A field shows a value or an error; there is nothing to catch an exception, and infinity is never what a note means. |
+| `{Title}.output` reads a widget | It is the only way a formula sees the note. |
+| A `date` type, from `date "2026-12-25"`, `today ()` and widgets | Countdowns, habits and timelines are about days. |
+| A small library with flat names: `map`, `sum`, `concat`, `days_between`, … | Formulas are one line, so every function is one word away, with no modules to name. |
+| A few built-ins take more than one type (`length` of a string or a list) or any number of values (`min 7 2 5`, `concat`) | Convenience in a one-line formula. Their types say so: `'a where 'a : string \| list`, `number*`. User functions are never overloaded. |
+| `xs[i]` reads a list's item; the `[` touches the list (`f [0]`, with a space, is a call) | The lists here are what widgets give (a column, a checklist's items), and reading one item is common, so it gets the shortest form; the space tells a position from a list given to a function. |
+| No `char` type: `s.[i]` is a one-character string | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
+| `if` always has an `else` | Nothing has side effects, so an `if` without `else` could only give `()`. |
+| `==` and `!=` are equality on every type, functions included: data by what it holds, a built-in or an operator in brackets by its name and the values already given to it, any other function only with itself | Equality should work on every type, functions too. Values have no place in memory here, so data is compared by what it holds. |
+| A tuple always needs its brackets: `(1, 2)` | Keeps `,` from being mistaken for something else in a one-line formula. |
+| Each `let` names one thing: there is no `let … and … in`, so functions can't call each other, and `and` is an ordinary name | A formula is one line; nesting `let`s says the same thing, one name at a time. |
+| `let rec` names only functions | There are no cyclic values here; every list is finite. |
+| Ordering two functions with `<` is a type error before anything runs | Errors are found as early as they can be; `==` compares functions instead. |
+| `sort` puts numbers, strings or dates in their natural order | The lists widgets give only need ordering one way; `reverse` gives the other. |
+| `round x 1` rounds to a number of decimal places; `text` and `number` convert any value | One number type, and a field usually wants a tidy figure or a piece of text. |
+| `find`, `first`, `last` and positions out of range give `-1` or a `noValue` error | There are no exceptions to catch. |
+| `random seed` gives the same number for the same seed | A formula must give the same answer each time the note is drawn, so a seed (often `today ()`) picks the value. |
+| A built-in with an optional last value (`round`, `split`, `join`, `slice`) runs as soon as it has the values it needs | So `round 2.5` is a number, not a function waiting for more. Write `fun x -> round x 1` to keep the second value. |
+| The operators are Python's: `==` and `!=` for equality, `+` adds numbers and joins strings or lists (single items go in with the `append` function), `//` divides rounding down, `%` is the remainder with the divisor's sign (`-1 % 7` is 6), `**` binds tighter than a minus on its left (`-2 ** 2` is -4), and `!` is not. `&&` and `\|\|` are and and or. `=` only names things | Python's operators are the ones most people already know. Words like `and` and `in` would clash with `let … in`, so and/or are written `&&` and `\|\|`. |
+| An answer that is a function is a type mismatch | A field shows a value. |
+| Text is written in `"…"` or curly quotes `“…”` | Phone keyboards type curly quotes. |
+| Not in FireScript: pattern matching, records, variants, exceptions, mutation, loops, statements, modules, type annotations | Formulas are short, pure and give one value; the language stays small. |
+| Errors are values shown in the field; work stops after 100,000 steps | A formula must never hang or crash the note. |
+| Names, built-ins included, are snake_case | One spelling for every name keeps formulas easy to read and to type on a phone. |
 
 ## What widgets offer (outputs)
 
@@ -431,7 +432,7 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Habit tracker | `total` | number | Days ticked in every month. |
 | Habit tracker | `dates` | date list | Every day ticked, as a list of dates, earliest first. |
 | Habit tracker | `last` | date | The last day ticked. No value until a day is ticked. |
-| Habit tracker | `notes` | (date * string) list | Each day's note as a (date, text) pair, earliest first (days with no note are skipped). |
+| Habit tracker | `history` | (date * bool * string) list | Every day that is ticked or has a note, as a (date, ticked, note) triple, earliest first; a day without a note has "". |
 | Countdown | `date` | date | The day counted down to. No value until a date is set. |
 | Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
@@ -534,6 +535,7 @@ need no rewriting.
 | Code block | `text` | text | The code: any text, shown as written. While linked, it can't be typed in. |
 | List | `items` | list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
 | Checklist | `items` | list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
+| Habit tracker | `history` | list | The whole habit: a list of (date, ticked, note) triples, one per day, such as [(date "2026-12-11", true, "5 km")]. Days not in the list are not ticked and have no note; a later triple for the same day wins. While linked, days can't be ticked or noted by hand. |
 | Picker | `options` | list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
 | Every widget with a colour | `color` | option | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
 
@@ -562,7 +564,7 @@ shows "Invalid value". Nothing falls back silently.
 
 ## Built-in functions
 
-<!-- builtins: every entry of BUILTINS in noteExpressions.js has a section here -->
+<!-- builtins: every entry of BUILTINS in fireScript.js has a section here -->
 
 #### `sum`
 `sum : number list -> number`: adds up a list of numbers. An empty list sums to 0.
@@ -653,15 +655,6 @@ concat [1; 2] "!"        → "1, 2!"
 ```expr
 length "hello"           → 5
 length [1; 2]            → 2
-```
-
-#### `not`
-`not : bool -> bool`: the other bool. A function, so `not (a > b)` needs its
-brackets.
-```expr
-not true                 → false
-not (2 > 3)              → true
-not (2 > 3) && true      → true
 ```
 
 ### Numbers
@@ -1007,7 +1000,7 @@ shuffle {Shopping}.items 7             → ["Bread"; "Eggs"; "Milk"]
 An error shows in the linked field as a warning sign and a short message, with the expression in
 the tooltip. In the editor, the part of the expression where it happened is underlined.
 
-<!-- errors-table: one row per ERROR_CODES entry in noteExpressions.js -->
+<!-- errors-table: one row per ERROR_CODES entry in fireScript.js -->
 | Code | Message | Cause | Fix |
 |---|---|---|---|
 | `syntax` | Can't read this expression | A missing bracket, quote or operand, or an unknown symbol. | Look at the underlined place. |
@@ -1052,7 +1045,7 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 | Chapters | Checklist | Chapter 1 to Chapter 5, the first 3 ticked | `done` 3, `total` 5, `left` 2, `percent` 60, `left_items` ["Chapter 4"; "Chapter 5"] |
 | Shopping | List | Milk, Eggs, Bread | `items` ["Milk"; "Eggs"; "Bread"] |
 | Week | Heading | Week 50 | `text` "Week 50" |
-| Study | Habit tracker | December 2026: 1–3 and 8–11 ticked | `days` 7, `streak` 4, `total` 7, `last` date "2026-12-11" |
+| Study | Habit tracker | December 2026: 1–3 and 8–11 ticked, a note "ill" on the 5th | `days` 7, `streak` 4, `total` 7, `last` date "2026-12-11" |
 | Exam | Countdown | 25 December 2026, 9:00 | `date` date "2026-12-25", `days` 13, `hours` 333 |
 | Pages | Counter | 120 | `value` 120 |
 | Essay | Progress bar | 40% | `percent` 40 |
@@ -1120,6 +1113,19 @@ round ({Exam}.days / 7) 1              → 1.9
 
 ```expr
 let left = 300 - {Pages}.value in round (left / max {Exam}.days 1) 1       → 13.8
+```
+
+**Days noted but not ticked** (any number field).
+
+```expr
+length (filter (fun (d, done, note) -> !done && note != "") {Study}.history)   → 1
+```
+
+**A habit that follows another** (habit `history`). The whole habit is set at once: every day
+ticked in Study is ticked here in its first two days, and a rest day is added with a note.
+
+```expr
+let first_days = filter (fun d -> d < date "2026-12-03") {Study}.dates in map (fun d -> (d, true, "")) first_days + [(date "2026-12-05", false, "rest")]   → [(date "2026-12-01", true, ""); (date "2026-12-02", true, ""); (date "2026-12-05", false, "rest")]
 ```
 
 **Rating from a habit** (rating `stars`).

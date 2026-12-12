@@ -9,7 +9,7 @@ import { adminMessages } from './messages.js';
 import { adminChangelog } from './changelog.js';
 import { adminNotFound } from './notFound.js';
 import { adminShortcuts } from './shortcuts.js';
-import { adminNoteExpressions } from './noteExpressions.js';
+import { adminFireScript } from './fireScript.js';
 
 const adminModules = [
     adminCommon,
@@ -23,7 +23,7 @@ const adminModules = [
     adminChangelog,
     adminNotFound,
     adminShortcuts,
-    adminNoteExpressions,
+    adminFireScript,
 ];
 
 const isPlainObject = (v) => v && typeof v === 'object' && !Array.isArray(v);

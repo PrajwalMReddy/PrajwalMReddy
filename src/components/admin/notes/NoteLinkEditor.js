@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { BUILTINS, BUILTIN_ALIASES, formatValue, highlightTokens, typeOf } from './noteExpressions';
+import { BUILTINS, BUILTIN_ALIASES, formatValue, highlightTokens, typeOf } from './fireScript';
 import { 
     COLOR_OPTIONS,
     STATUS_OPTIONS,
@@ -37,7 +37,7 @@ export const linkErrorText = (t, error) => {
     if (!error) return '';
     const key = ERROR_KEYS[error.code] || 'syntax';
     const params = {};
-    // A type error found before working it out names both types, the OCaml way.
+    // A type error found before working it out names both types.
     if (error.code === 'typeMismatch' && error.static) {
         return t('admin.notesSection.links.errors.typeMismatchStatic', { expected: error.expected, found: error.found });
     }
@@ -156,7 +156,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
         const trial = noteBlocks.map((b) => (b.id === block.id ? { ...b, links: { ...(b.links || {}), [input]: expression } } : b));
         return resolveNoteLinks(trial, { now: currentTime || Date.now() }).results[block.id]?.[input] || null;
     }, [expression, noteBlocks, block.id, input, currentTime]);
-    // The expression's OCaml-style type ("number list"), shown beside its value.
+    // The expression's FireScript type ("number list"), shown beside its value.
     const inferredType = React.useMemo(() => {
         if (!expression.trim()) return null;
         return typeInNote(noteBlocks, toStoredExpression(noteBlocks, expression)).type || null;

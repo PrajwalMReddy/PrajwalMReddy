@@ -19,7 +19,7 @@
 
 const { isLegacyPhotographyData, unifyLegacyPhotographyData } = require('../lib/photographyFormat');
 
-const BACKUP_FORMAT_VERSION = 5;
+const BACKUP_FORMAT_VERSION = 6;
 
 // Collections that no longer exist. Restoring them would bring back dead data.
 const RETIRED_COLLECTIONS = [
@@ -192,12 +192,46 @@ function migrateV4ToV5(backup) {
     return { ...backup, manifest: { ...(backup.manifest || {}), version: 5 }, collections };
 }
 
+// Version 6 keeps a habit widget's days in one map, habitDays: { 'YYYY-MM-DD': { done?, note? } },
+// in place of habitCompletions ({ day: true }) and habitNotes ({ day: text }). A day is kept only
+// while it is ticked or has a note.
+function migrateV5ToV6(backup) {
+    const DAY = /^\d{4}-\d{2}-\d{2}$/;
+    const unifyHabit = (block) => {
+        if (!block || block.type !== 'habit' || (!('habitCompletions' in block) && !('habitNotes' in block))) return block;
+        const days = {};
+        Object.entries(block.habitCompletions || {}).forEach(([key, done]) => {
+            if (done && DAY.test(key)) days[key] = { done: true };
+        });
+        Object.entries(block.habitNotes || {}).forEach(([key, note]) => {
+            if (DAY.test(key) && String(note ?? '').trim()) days[key] = { ...days[key], note: String(note) };
+        });
+        Object.entries(block.habitDays || {}).forEach(([key, day]) => {
+            if (DAY.test(key) && day && (day.done || String(day.note ?? '').trim())) days[key] = day;
+        });
+        const { habitCompletions, habitNotes, ...rest } = block;
+        const sorted = {};
+        Object.keys(days).sort().forEach((key) => {
+            sorted[key] = days[key];
+        });
+        return { ...rest, habitDays: sorted };
+    };
+    const collections = { ...(backup.collections || {}) };
+    if (Array.isArray(collections.notes)) {
+        collections.notes = collections.notes.map((note) => (note && Array.isArray(note.blocks)
+            ? { ...note, blocks: note.blocks.map(unifyHabit) }
+            : note));
+    }
+    return { ...backup, manifest: { ...(backup.manifest || {}), version: 6 }, collections };
+}
+
 // MIGRATIONS[n] upgrades a backup from version n to version n + 1
 const MIGRATIONS = {
     1: migrateV1ToV2,
     2: migrateV2ToV3,
     3: migrateV3ToV4,
     4: migrateV4ToV5,
+    5: migrateV5ToV6,
 };
 
 /**

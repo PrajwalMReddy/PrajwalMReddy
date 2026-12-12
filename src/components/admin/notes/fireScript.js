@@ -1,10 +1,10 @@
 /**
- * The small expression language behind linked widget fields. Reference: doc/expressions.md.
+ * FireScript, the small language behind linked widget fields. Reference: doc/firescript.md.
  *
  * Pure and self-contained: a hand-written tokenizer, parser and interpreter. Nothing here uses
  * eval or new Function and nothing writes anywhere.
  *
- * Functions are values, as in OCaml: a lambda is an expression like any other, so it can be named
+ * Functions are values: a lambda is an expression like any other, so it can be named
  * with let, put in a list, returned from if or from another function, passed by name and called
  * directly. `let` is not recursive; `let rec` is: its function sees its own name. Because a
  * function can now call itself, the step limit and the call-depth limit are what make every
@@ -16,7 +16,7 @@
  * start, end, ... }) and travels up to the field that owns the expression.
  */
 
-import { inferType } from './noteTypes.js';
+import { inferType } from './fireScriptTypes.js';
 
 export const STEP_LIMIT = 100000;
 // How deeply an expression may be written (nested brackets, ifs and so on).
@@ -133,22 +133,14 @@ const fail = (code, node, extra) => {
 /* ---------- tokenizer ---------- */
 
 const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false']);
-// OCaml's other reserved words. None of them means anything here, so, as in OCaml, none can be a
-// name: writing one is a syntax error.
-const RESERVED = new Set([
-    'as', 'assert', 'asr', 'begin', 'class', 'constraint', 'do', 'done', 'downto', 'end', 'exception', 'external',
-    'for', 'function', 'functor', 'include', 'inherit', 'initializer', 'land', 'lazy', 'lor', 'lsl', 'lsr', 'lxor',
-    'match', 'method', 'mod', 'module', 'mutable', 'new', 'nonrec', 'object', 'of', 'open', 'or', 'private', 'sig', 'struct',
-    'to', 'try', 'type', 'val', 'virtual', 'when', 'while', 'with',
-]);
-// OCaml's operators that mean something here, longest first. The float forms (+. -. *. /.) are
-// the same as the plain ones, since there is one number type.
+// FireScript's operators and punctuation, longest first.
 const SYMBOLS = [
     ['->', '->'],
     ['**', '**'],
     ['//', '//'],
     ['==', '=='],
     ['!=', '!='],
+    ['!', '!'],
     ['>=', '>='],
     ['<=', '<='],
     ['&&', '&&'],
@@ -172,7 +164,7 @@ const SYMBOLS = [
     ['.', '.'],
 ];
 
-// OCaml's number literals: 1_000, 2.5, 2., 1e3, 2.5e-3, 0x1F, 0o17, 0b101.
+// Number literals: 1_000, 2.5, 2., 1e3, 2.5e-3, 0x1F, 0o17, 0b101.
 const NUMBER_RE = /^(?:0[xX][0-9a-fA-F][0-9a-fA-F_]*|0[oO][0-7][0-7_]*|0[bB][01][01_]*|[0-9][0-9_]*(?:\.[0-9_]*)?(?:[eE][+-]?[0-9][0-9_]*)?)/;
 const readNumber = (written) => {
     const plain = written.replace(/_/g, '');
@@ -181,9 +173,9 @@ const readNumber = (written) => {
     return Number(plain);
 };
 
-// OCaml's escapes in text: \\ \" \' \n \t \b \r, \ followed by a space, \ddd (decimal), \xhh,
+// Escapes in text: \\ \" \' \n \t \b \r, \ followed by a space, \ddd (decimal), \xhh,
 // \o ooo, \u{hex}, and a \ at the end of a line, which skips the line break and the next line's
-// leading blanks. Any other \ stays as it is, as OCaml does.
+// leading blanks. Any other \ stays as it is.
 const ESCAPES = { '\\': '\\', '"': '"', "'": "'", n: '\n', t: '\t', b: '\b', r: '\r', ' ': ' ' };
 const readEscape = (text, j) => {
     const c = text[j + 1];
@@ -215,7 +207,7 @@ export const tokenize = (source, { comments = false } = {}) => {
             continue;
         }
         const start = i;
-        // (* comments *), which nest, as in OCaml; text inside them is skipped whole.
+        // (* comments *), which nest; text inside them is skipped whole.
         if (text.startsWith('(*', i)) {
             let depth = 0;
             let j = i;
@@ -273,14 +265,14 @@ export const tokenize = (source, { comments = false } = {}) => {
             i = close + 1;
             continue;
         }
-        // Names, as in OCaml: letters, digits, _ and ' (x', total_2). A lone _ binds nothing.
+        // Words: letters, digits and _. A name must be snake_case (checked where it is used as a
+        // name, since a widget's output after the dot may be any word, such as B3). A lone _ binds nothing.
         if (/[A-Za-z_]/.test(ch)) {
             let j = i;
-            while (j < text.length && /[A-Za-z0-9_']/.test(text[j])) j += 1;
+            while (j < text.length && /[A-Za-z0-9_]/.test(text[j])) j += 1;
             const word = text.slice(i, j);
             let type = 'name';
             if (KEYWORDS.has(word)) type = word;
-            else if (RESERVED.has(word)) type = 'reserved';
             else if (word === '_') type = '_';
             tokens.push({ type, value: word, start, end: j });
             i = j;
@@ -299,21 +291,21 @@ export const tokenize = (source, { comments = false } = {}) => {
 };
 
 /* ---------- parser ---------- */
-// Precedence and grouping, tightest first (the operators are Python's, the rest OCaml-like).
+// Precedence and grouping, tightest first.
 // + joins two strings or two lists; single items go into a list with the append function:
 //   xs[i]  s.[i]  {Widget}.output           positions and references
 //   f x y                                   application (left)
 //   **                                      power (right; -2 ** 2 is -(2 ** 2), and 2 ** -1 works)
-//   -x                                      negation
+//   -x  !x                                  negation, not
 //   *  /  //  %                             (left)
 //   +  -                                    (left; + also joins two strings or two lists)
 //   ==  !=  <  <=  >  >=                    (left)
 //   &&                                      (right)
 //   ||                                      (right)
 //   if   let … in   fun … ->                reach as far right as they can
-// `not` is a function: `not a && b` is `(not a) && b`. An if, let or fun can also be the last
-// operand of an operator: `1 + if c then 2 else 3`.
+// `!a && b` is `(!a) && b`. An if, let or fun can also be the last operand of an operator: `1 + if c then 2 else 3`.
 
+const SNAKE_CASE = /^[a-z_][a-z0-9_]*$/;
 const BINARY_NAMES = { '**': 'pow' };
 const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', '//', 'mod', '**', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
 
@@ -323,7 +315,7 @@ export const parse = (source) => {
     let depth = 0;
     const peek = (offset = 0) => tokens[Math.min(pos + offset, tokens.length - 1)];
     const next = () => tokens[pos++];
-    const found = (token) => (token.type === 'reserved' ? token.value : token.type);
+    const found = (token) => token.type;
     const expect = (type) => {
         const token = peek();
         if (token.type !== type) fail('syntax', token, { detail: 'expected', expected: type, found: found(token) });
@@ -354,6 +346,7 @@ export const parse = (source) => {
     const parsePattern = (seen, allowBare = true) => {
         const token = peek();
         if (token.type === 'name' && allowBare) {
+            snake(token);
             if (seen.has(token.value)) fail('syntax', token, { detail: 'boundTwice', name: token.value });
             seen.add(token.value);
             return { kind: 'name', name: next().value, start: token.start, end: token.end };
@@ -410,9 +403,9 @@ export const parse = (source) => {
         return { type: 'lambda', params, body, start, end: body.end };
     };
 
-    // let x = 1 and f x = x + 1 in …, where `let f x = body` is short for `let f = fun x -> body`.
-    // As in OCaml, `let` is not recursive and its names are set together; `let rec` makes the
-    // names visible inside their own values. Every value of a let rec must be a function.
+    // let x = 1 in …, or let f x = x + 1 in …, where `let f x = body` is short for
+    // `let f = fun x -> body`. `let` is not recursive; `let rec` makes the name visible inside its
+    // own value, which must be a function.
     const parseLet = () => {
         const start = next().start;
         const rec = peek().type === 'rec';
@@ -427,7 +420,7 @@ export const parse = (source) => {
                 const value = parseExpression();
                 bindings.push({ pattern, value, start: pattern.start, end: pattern.end });
             } else {
-                const nameToken = peek().type === '_' && !rec ? next() : expect('name');
+                const nameToken = peek().type === '_' && !rec ? next() : snake(expect('name'));
                 if (nameToken.type === 'name') {
                     if (seen.has(nameToken.value)) fail('syntax', nameToken, { detail: 'boundTwice', name: nameToken.value });
                     seen.add(nameToken.value);
@@ -523,12 +516,13 @@ export const parse = (source) => {
     };
 
     const parseUnary = () => {
-        if (peek().type === '-') {
+        // -x negates a number, !x a bool.
+        if (peek().type === '-' || peek().type === '!') {
             const op = next();
             guard(op);
             const operandNode = operand(parseUnary);
             depth -= 1;
-            return { type: 'unary', op: '-', operand: operandNode, start: op.start, end: operandNode.end };
+            return { type: 'unary', op: op.type, operand: operandNode, start: op.start, end: operandNode.end };
         }
         return parsePower();
     };
@@ -550,6 +544,12 @@ export const parse = (source) => {
     const parseAnd = rightAssoc(parseComparison, ['&&']);
     const parseOr = rightAssoc(parseAnd, ['||']);
 
+    // Names are snake_case: small letters, digits and _, not starting with a digit.
+    const snake = (token) => {
+        if (!SNAKE_CASE.test(token.value)) fail('syntax', token, { detail: 'notSnakeCase', name: token.value });
+        return token;
+    };
+
     const parsePrimary = () => {
         const token = peek();
         switch (token.type) {
@@ -562,13 +562,13 @@ export const parse = (source) => {
                 next();
                 return { type: 'literal', value: token.type === 'true', start: token.start, end: token.end };
             case 'name':
-                next();
+                snake(next());
                 return { type: 'name', name: token.value, start: token.start, end: token.end };
             case 'ref': {
                 next();
                 expect('.');
                 const output = peek();
-                if (output.type !== 'name' && output.type !== 'string' && !KEYWORDS.has(output.type) && output.type !== 'reserved') {
+                if (output.type !== 'name' && output.type !== 'string' && !KEYWORDS.has(output.type)) {
                     fail('syntax', output, { detail: 'expected', expected: 'output', found: found(output) });
                 }
                 next();
@@ -606,7 +606,7 @@ export const parse = (source) => {
                 const items = [];
                 while (peek().type !== ']') {
                     items.push(parseExpression());
-                    // [1; 2; 3], as in OCaml (a last ; is allowed).
+                    // [1; 2; 3] (a last ; is allowed).
                     if (peek().type === ';') next();
                     else if (peek().type !== ']') fail('syntax', peek(), { detail: 'expected', expected: ']', found: found(peek()) });
                 }
@@ -625,8 +625,8 @@ export const parse = (source) => {
 
 
 /* ---------- built-ins ---------- */
-// The whole standard library. Each entry documents itself; doc/expressions.md lists the same
-// signatures and examples, and scripts/test-expressions.mjs checks them against each other.
+// The whole standard library. Each entry documents itself; doc/firescript.md lists the same
+// signatures and examples, and scripts/test-firescript.mjs checks them against each other.
 
 const want = (value, type, node) => {
     if (isError(value)) throw new ExprError(value);
@@ -757,14 +757,6 @@ export const BUILTINS = {
             const factor = 10 ** Math.max(0, Math.min(10, Math.trunc(want(places, 'number', node))));
             return Math.round(want(value, 'number', node) * factor) / factor;
         },
-    },
-    not: {
-        types: ['bool -> bool'],
-        description: 'The other boolean: not true is false. A function, so not (a > b) needs its brackets.',
-        example: 'not (2 > 3)',
-        result: 'true',
-        arity: [1, 1],
-        run: ([value], { node }) => !want(value, 'boolean', node),
     },
     abs: {
         types: ['number -> number'],
@@ -1319,9 +1311,9 @@ const COMPARE = {
     '>=': (c) => c >= 0,
 };
 
-// OCaml's structural comparison: -1, 0 or 1. Both sides have the same type (the checker sees to
+// Structural comparison: -1, 0 or 1. Both sides have the same type (the checker sees to
 // that). Numbers and dates by size, text by its characters, false before true, lists item by item
-// and then by length. Functions can't be compared, as in OCaml.
+// and then by length. Functions can't be ordered.
 const compareValues = (a, b, node) => {
     if (isFn(a) || isFn(b)) fail('typeMismatch', node, { expected: 'number', found: 'function' });
     if (isDate(a) && isDate(b)) return Math.sign(a.ms - b.ms);
@@ -1344,9 +1336,8 @@ const compareValues = (a, b, node) => {
 };
 
 // == and != : equality on every type, functions included. A built-in is the same as itself
-// given the same values so far; any other function is the same only as itself. (OCaml's == asks
-// whether two values are one value in memory; values here have no place in memory, so data is
-// compared by what it holds.)
+// given the same values so far, and an operator in brackets is the same as itself; any other
+// function is the same only as itself. Data is compared by what it holds.
 const sameValue = (a, b) => {
     if (isFn(a) || isFn(b)) {
         if (isFn(a) && isFn(b) && a.builtin && a.builtin === b.builtin) return sameValue(a.bound || [], b.bound || []);
@@ -1405,8 +1396,8 @@ export const evaluate = (
             return spec.run(args, { node, now, call: (f, a) => callFn(f, a, node) });
         }
         const args = given;
-        // As in OCaml, a function given fewer values than it takes waits for the rest, and one
-        // given more passes the extra ones on to what it returns: add(1, 2) is add(1)(2).
+        // A function given fewer values than it takes waits for the rest, and one
+        // given more passes the extra ones on to what it returns: add 1 2 is (add 1) 2.
         const scope = new Map(fn.scope);
         fn.params.slice(0, args.length).forEach((param, i) => bindPattern(param, args[i], scope, node));
         if (args.length < fn.params.length) {
@@ -1485,7 +1476,7 @@ export const evaluate = (
                 return callFn(callee, node.args.map((arg) => run(arg, scope)), node);
             }
             case 'index': {
-                // xs.(i) and s.[i]: the item or character at i, counting from 0, as in OCaml. A
+                // xs[i] and s.[i]: the item or character at i, counting from 0. A
                 // position outside the list or text has no value, and it must be a whole number.
                 const target = run(node.target, scope);
                 const at = want(run(node.position, scope), 'number', node.position);
@@ -1494,6 +1485,7 @@ export const evaluate = (
                 return target[at];
             }
             case 'unary':
+                if (node.op === '!') return !want(run(node.operand, scope), 'boolean', node.operand);
                 return -want(run(node.operand, scope), 'number', node.operand);
             case 'binary': {
                 if (node.op === '&&' || node.op === '||') {
@@ -1521,7 +1513,7 @@ export const evaluate = (
 
     try {
         const tree = parse(source);
-        // Types first, as in OCaml: an expression that can't be typed is never worked out.
+        // Types first: an expression that can't be typed is never worked out.
         const typed = inferType(tree, { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef });
         if (typed.error) return { error: typed.error };
         const value = run(tree, new Map());
@@ -1536,7 +1528,7 @@ export const evaluate = (
 };
 
 /**
- * The OCaml-style type of an expression, such as "number list" or "'a -> text": { type } or
+ * The FireScript type of an expression, such as "number list" or "'a -> text": { type } or
  * { error } (a syntax or type error). typeOfRef(source, output) gives a widget output's type.
  */
 export const typeOfExpression = (source, { typeOfRef = () => null } = {}) => {

@@ -26,7 +26,8 @@ import {
 import { MapWidget, SketchWidget, VoiceMemoWidget, WorldClockWidget } from './NoteMediaWidgets';
 import NoteLinkEditor, { LinkGlyph, WarnGlyph, flashSources, linkErrorText } from './NoteLinkEditor';
 import { CHART_MAX_POINTS, chartHtml, chartPoints, chartStyle, chartSummary, splitChartList } from './noteChart';
-import { CELL_COLORS, CURRENCY_SYMBOLS, DECIMAL_PLACES, MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, MIN_TABLE_ROWS, NUMBER_FORMATS, cellColor, changeTableShape, columnFormat, formatCellNumber, withCellColors, withColumnFormat } from './noteTables';
+import { habitDays, habitDoneKeys, habitNote, isHabitDone, withHabitDay } from './noteHabits';
+import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, MIN_TABLE_ROWS, cellColor, changeTableShape, columnFormat, formatCellNumber } from './noteTables';
 import { cellAddress, getInputSpec, isColumnFilled, linkFieldLabel, listInputs, parseCellAddress, resolveNoteLinks, tableCellInput, tableRows, toDisplayExpression } from './noteLinks';
 
 export const CalloutIcon = ({ type = 'info', size = 15, className = '' }) => {
@@ -188,7 +189,7 @@ export const isWidgetEmpty = (block) => {
         case 'timeline':
             return !(block.timelineEvents || []).some((ev) => ev && (hasText(ev.title) || hasText(ev.date) || hasText(ev.desc)));
         case 'habit':
-            return !hasText(block.label) && !Object.values(block.habitCompletions || {}).some(Boolean);
+            return !hasText(block.label) && !Object.keys(habitDays(block)).length;
         case 'progress':
             return !hasText(block.label) && !Number(block.value);
         case 'counter':
@@ -391,6 +392,9 @@ export const NoteBlock = ({
     // resting view as soon as the user clicks anywhere outside the widget, focused or not.
     // A chart's data form is open in this widget only, so its state lives here.
     const [editingChart, setEditingChart] = React.useState(false);
+    // The day a habit widget shows the note of (clicking a day selects it; Shift- or Alt-click
+    // selects it without ticking it).
+    const [selectedHabitDay, setSelectedHabitDay] = React.useState('');
     // A chart is drawn at the size of its box, in pixels, so its text keeps one size however big
     // the widget is. (clientWidth ignores the canvas zoom, which scales the drawing as a whole.)
     const [chartSize, setChartSize] = React.useState(null);
@@ -1198,9 +1202,22 @@ export const NoteBlock = ({
         const month = block.habitMonth || getCurrentMonthValue();
         const today = new Date();
         const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-        const completedCount = Object.entries(block.habitCompletions || {}).filter(
-            ([date, completed]) => date.startsWith(`${month}-`) && completed
-        ).length;
+        const defaultDay = todayKey.startsWith(`${month}-`) ? todayKey : `${month}-01`;
+        const activeDay = selectedHabitDay && selectedHabitDay.startsWith(`${month}-`) ? selectedHabitDay : defaultDay;
+        const [yearNum, monthNum] = month.split('-').map(Number);
+        const daysInMonth = yearNum && monthNum ? new Date(yearNum, monthNum, 0).getDate() : 31;
+        const activeDayNum = Math.max(1, Math.min(daysInMonth, Number(activeDay.slice(8, 10)) || 1));
+        const activeKey = `${month}-${String(activeDayNum).padStart(2, '0')}`;
+        const stepDay = (delta) => {
+            const next = Math.max(1, Math.min(daysInMonth, activeDayNum + delta));
+            setSelectedHabitDay(`${month}-${String(next).padStart(2, '0')}`);
+        };
+        // A linked habit shows the days its link gives and can't be ticked or noted by hand.
+        const fixed = readOnly || isLinked('history');
+        const days = habitDays(block);
+        const activeNote = habitNote(days, activeKey);
+        const activeNoteTrimmed = activeNote.trim();
+        const completedCount = habitDoneKeys(days).filter((key) => key.startsWith(`${month}-`)).length;
         return renderShell({
             title: renderTitle(blockPlaceholder),
             actions: readOnly ? (
@@ -1214,8 +1231,8 @@ export const NoteBlock = ({
                     onChange={(event) => set({ habitMonth: event.target.value })}
                 />
             ),
-            body: (
-                <div className="admin-nw-habit">
+            body: linkError('history') || (
+                <div className="admin-nw-habit" title={lockedTitle('history')}>
                     <div className="admin-nw-habit-weekdays" aria-hidden="true">
                         {['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((dayKey) => (
                             <span key={dayKey}>{t(`admin.todoSection.modal.weekdays.${dayKey}`)}</span>
@@ -1225,26 +1242,24 @@ export const NoteBlock = ({
                         {getHabitCalendarDays(block.habitMonth).map((day, dayIndex) => {
                             if (!day) return <span className="admin-nw-habit-blank" key={`blank-${dayIndex}`} />;
                             const completionKey = `${month}-${String(day).padStart(2, '0')}`;
-                            const completed = Boolean(block.habitCompletions?.[completionKey]);
+                            const completed = isHabitDone(days, completionKey);
+                            const dayNote = habitNote(days, completionKey).trim();
+                            const dateLabel = formatDate(completionKey, { month: 'long' });
+                            const statusLabel = t(completed ? 'admin.notesSection.widgetsDetail.done' : 'admin.notesSection.widgetsDetail.notStarted');
                             return (
                                 <button
                                     type="button"
                                     key={completionKey}
-                                    className={`admin-nw-habit-day${completed ? ' is-done' : ''}${completionKey === todayKey ? ' is-today' : ''}`}
+                                    className={`admin-nw-habit-day${completed ? ' is-done' : ''}${completionKey === todayKey ? ' is-today' : ''}${!readOnly && completionKey === activeKey ? ' is-selected' : ''}${dayNote ? ' has-note' : ''}`}
                                     disabled={readOnly}
-                                    title={formatDate(completionKey, { month: 'long' })}
+                                    title={dayNote ? `${dateLabel} · ${dayNote}` : dateLabel}
                                     aria-pressed={completed}
-                                    aria-label={`${formatDate(completionKey, { month: 'long' })}: ${t(
-                                        completed ? 'admin.notesSection.widgetsDetail.done' : 'admin.notesSection.widgetsDetail.notStarted'
-                                    )}`}
-                                    onClick={() =>
-                                        set({
-                                            habitCompletions: {
-                                                ...(block.habitCompletions || {}),
-                                                [completionKey]: !completed,
-                                            },
-                                        })
-                                    }
+                                    aria-label={dayNote ? `${dateLabel}: ${statusLabel}, ${dayNote}` : `${dateLabel}: ${statusLabel}`}
+                                    onClick={(event) => {
+                                        setSelectedHabitDay(completionKey);
+                                        if (fixed || event.shiftKey || event.altKey) return;
+                                        set(withHabitDay(block, completionKey, { done: !completed }));
+                                    }}
                                 >
                                     {formatNumber(day)}
                                 </button>
@@ -1254,9 +1269,59 @@ export const NoteBlock = ({
                 </div>
             ),
             footer: (
-                <span className="admin-nw-meta">
-                    {formatNumber(completedCount)} {t('admin.notesSection.widgetsDetail.daysComplete')}
-                </span>
+                <>
+                    {readOnly ? (
+                        activeNoteTrimmed ? (
+                            <span className="admin-nw-habit-note-text" title={activeNoteTrimmed}>
+                                {formatDate(activeKey, { year: false, month: 'short' })}: {activeNoteTrimmed}
+                            </span>
+                        ) : (
+                            <span className="admin-nw-foot-spacer" />
+                        )
+                    ) : (
+                        <div className="admin-nw-habit-note-bar">
+                            <span className="admin-nw-habit-day-nav">
+                                <button
+                                    type="button"
+                                    className="admin-nw-habit-step"
+                                    disabled={activeDayNum <= 1}
+                                    aria-label={t('admin.notesSection.widgetsDetail.previousDay')}
+                                    title={t('admin.notesSection.widgetsDetail.previousDay')}
+                                    onClick={() => stepDay(-1)}
+                                >
+                                    ‹
+                                </button>
+                                <span className="admin-nw-habit-day-label">
+                                    {formatDate(activeKey, { year: false, month: 'short' })}
+                                </span>
+                                <button
+                                    type="button"
+                                    className="admin-nw-habit-step"
+                                    disabled={activeDayNum >= daysInMonth}
+                                    aria-label={t('admin.notesSection.widgetsDetail.nextDay')}
+                                    title={t('admin.notesSection.widgetsDetail.nextDay')}
+                                    onClick={() => stepDay(1)}
+                                >
+                                    ›
+                                </button>
+                            </span>
+                            <input
+                                type="text"
+                                className="admin-nw-habit-note"
+                                value={activeNote}
+                                readOnly={fixed}
+                                title={lockedTitle('history')}
+                                maxLength={120}
+                                placeholder={t('admin.notesSection.widgetsDetail.habitDayNotePlaceholder')}
+                                aria-label={`${formatDate(activeKey, { month: 'long' })}: ${t('admin.notesSection.widgetsDetail.habitDayNotePlaceholder')}`}
+                                onChange={(event) => set(withHabitDay(block, activeKey, { note: event.target.value }))}
+                            />
+                        </div>
+                    )}
+                    <span className="admin-nw-meta admin-nw-habit-count">
+                        {formatNumber(completedCount)} {t('admin.notesSection.widgetsDetail.daysComplete')}
+                    </span>
+                </>
             ),
         });
     };
@@ -2279,109 +2344,44 @@ export const NoteBlock = ({
             moveLeft: toolIcon(<path d="M13 8H3M7 4L3 8l4 4" />),
             moveRight: toolIcon(<path d="M3 8h10M9 4l4 4-4 4" />),
             remove: toolIcon(<path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 8.6c.1.8.6 1.4 1.4 1.4h3.8c.8 0 1.3-.6 1.4-1.4l.7-8.6M6.8 7.3v4.4M9.2 7.3v4.4" />),
-            headerColumn: toolIcon(<><rect x="2" y="2" width="12" height="12" rx="1.5" /><path d="M6.5 2v12" /><path d="M2.5 4.5h3.5M2.5 7.5h3.5M2.5 10.5h3.5" strokeWidth="2.2" /></>),
         };
-        const alignGlyph = (align) => (
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-                {[3, 7, 11].map((y, i) => {
-                    const width = i === 1 ? 8 : 12;
-                    const x = align === 'left' ? 2 : align === 'right' ? 14 - width : 8 - width / 2;
-                    return <rect key={y} x={x} y={y} width={width} height="1.6" rx="0.8" fill="currentColor" />;
-                })}
-            </svg>
+        const stopDrag = {
+            onPointerDown: (event) => event.stopPropagation(),
+            onPointerMove: (event) => event.stopPropagation(),
+            onPointerUp: (event) => event.stopPropagation(),
+        };
+        const toolGroup = (labelKey, children) => (
+            <span className="admin-note-table-group" role="group" aria-label={detail(labelKey)}>
+                <span className="admin-note-table-group-label" aria-hidden="true">{detail(labelKey)}</span>
+                {children}
+            </span>
         );
         const tableTools = () => {
             const row = current?.row ?? 0;
             const col = current?.col ?? 0;
-            const format = current ? formatOf(col) : {};
-            const setFormat = (changes) => set({ columnFormats: withColumnFormat(storedBlock, col, changes) });
-            const rowCells = Array.from({ length: columnCount }, (_, c) => [row, c]);
-            const rowColors = rowCells.map(([r, c]) => cellColor(block, r, c));
-            const rowColor = rowColors.every((color) => color === rowColors[0]) ? rowColors[0] || '' : '';
-            const colorOptions = [
-                <option key="none" value="">{detail('colorNone')}</option>,
-                ...CELL_COLORS.map((color) => <option key={color} value={color}>{t(`admin.notesSection.widgetColors.${color}`)}</option>),
-            ];
-            const select = (labelKey, value, onChange, options) => (
-                <select className="admin-note-table-select" value={value} onChange={(event) => onChange(event.target.value)} disabled={!current} title={detail(labelKey)} aria-label={detail(labelKey)}>
-                    {options}
-                </select>
-            );
-            // A colour menu with a swatch of the colour it holds.
-            const colorSelect = (labelKey, captionKey, value, onChange) => (
-                <span className="admin-note-table-field">
-                    <span className="admin-note-table-field-label" aria-hidden="true">{detail(captionKey)}</span>
-                    <span className={`admin-note-table-swatch${value ? ` is-color-${value}` : ''}`} aria-hidden="true" />
-                    {select(labelKey, value, onChange, colorOptions)}
-                </span>
-            );
-            const group = (labelKey, children) => (
-                <span className="admin-note-table-group" role="group" aria-label={detail(labelKey)}>
-                    <span className="admin-note-table-group-label" aria-hidden="true">{detail(labelKey)}</span>
-                    {children}
-                </span>
-            );
             const deleteButton = (labelKey, onClick, options) => (
                 <span className="admin-note-table-danger">{toolButton(labelKey, TOOL_ICONS.remove, onClick, options)}</span>
             );
             return (
                 // Drawn in the Options row, but React still passes its events up to this widget: keep
                 // presses there from starting a widget drag.
-                <div
-                    className="admin-note-table-tools"
-                    role="toolbar"
-                    aria-label={detail('tableTools')}
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onPointerMove={(event) => event.stopPropagation()}
-                    onPointerUp={(event) => event.stopPropagation()}
-                >
-                    {group('row', <>
-                        {toolButton('insertRowAbove', TOOL_ICONS.insertRowAbove, () => reshape({ axis: 'row', kind: 'insert', at: row }, [row, col]), { disabled: row < 1 || rows.length >= MAX_TABLE_ROWS })}
-                        {toolButton('insertRowBelow', TOOL_ICONS.insertRowBelow, () => reshape({ axis: 'row', kind: 'insert', at: row + 1 }, [row + 1, col]), { disabled: rows.length >= MAX_TABLE_ROWS })}
-                        {toolButton('moveRowUp', TOOL_ICONS.moveUp, () => moveSelected('row', -1), { disabled: row < 2 })}
-                        {toolButton('moveRowDown', TOOL_ICONS.moveDown, () => moveSelected('row', 1), { disabled: row < 1 || row >= rows.length - 1 })}
-                        {deleteButton('deleteRow', () => reshape({ axis: 'row', kind: 'delete', at: row }, [Math.min(row, rows.length - 2), col]), { disabled: row < 1 || rows.length <= MIN_TABLE_ROWS })}
-                    </>)}
-                    {group('column', <>
-                        {toolButton('insertColumnLeft', TOOL_ICONS.insertColumnLeft, () => reshape({ axis: 'column', kind: 'insert', at: col }, [row, col]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
-                        {toolButton('insertColumnRight', TOOL_ICONS.insertColumnRight, () => reshape({ axis: 'column', kind: 'insert', at: col + 1 }, [row, col + 1]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
-                        {toolButton('moveColumnLeft', TOOL_ICONS.moveLeft, () => moveSelected('column', -1), { disabled: col < 1 })}
-                        {toolButton('moveColumnRight', TOOL_ICONS.moveRight, () => moveSelected('column', 1), { disabled: col >= columnCount - 1 })}
-                        {deleteButton('deleteColumn', () => reshape({ axis: 'column', kind: 'delete', at: col }, [row, Math.min(col, columnCount - 2)]), { disabled: columnCount <= 1 })}
-                        <span className="admin-note-table-segmented" role="group" aria-label={detail('align')}>
-                            {['left', 'center', 'right'].map((align) => (
-                                <React.Fragment key={align}>
-                                    {toolButton(`align${align[0].toUpperCase()}${align.slice(1)}`, alignGlyph(align), () => setFormat({ align }), { pressed: (format.align || 'left') === align })}
-                                </React.Fragment>
-                            ))}
-                        </span>
-                        <button
-                            type="button"
-                            className={`admin-note-table-tool${block.headerColumn ? ' is-active' : ''}`}
-                            onMouseDown={keepFocus}
-                            onClick={() => set({ headerColumn: block.headerColumn ? undefined : true })}
-                            aria-pressed={Boolean(block.headerColumn)}
-                            aria-label={detail('headerColumn')}
-                            title={detail('headerColumn')}
-                        >
-                            {TOOL_ICONS.headerColumn}
-                        </button>
-                    </>)}
-                    {group('numbersLabel', <>
-                        {select('numberFormat', format.number || '', (value) => setFormat({ number: value || null }), [
-                            <option key="plain" value="">{detail('numberPlain')}</option>,
-                            ...NUMBER_FORMATS.map((kind) => <option key={kind} value={kind}>{detail(`number${kind[0].toUpperCase()}${kind.slice(1)}`)}</option>),
-                        ])}
-                        {format.number && select('decimals', format.decimals === undefined ? '' : String(format.decimals), (value) => setFormat({ decimals: value === '' ? null : Number(value) }), [
-                            <option key="auto" value="">{detail('decimalsAuto')}</option>,
-                            ...DECIMAL_PLACES.map((places) => <option key={places} value={String(places)}>{t('admin.notesSection.widgetsDetail.decimalPlaces', { count: formatNumber(places) })}</option>),
-                        ])}
-                        {format.number === 'currency' && select('currencySymbol', format.currency || '$', (value) => setFormat({ currency: value === '$' ? null : value }), CURRENCY_SYMBOLS.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>))}
-                    </>)}
-                    {group('colorLabel', <>
-                        {colorSelect('cellColor', 'cell', cellColor(block, row, col) || '', (value) => set({ cellColors: withCellColors(storedBlock, [[row, col]], value || null) }))}
-                        {colorSelect('rowColor', 'row', rowColor, (value) => set({ cellColors: withCellColors(storedBlock, rowCells, value || null) }))}
-                    </>)}
+                <div className="admin-note-table-tools is-inline" role="toolbar" aria-label={detail('tableTools')} {...stopDrag}>
+                    <div className="admin-note-table-tools-row">
+                        {toolGroup('row', <>
+                            {toolButton('insertRowAbove', TOOL_ICONS.insertRowAbove, () => reshape({ axis: 'row', kind: 'insert', at: row }, [row, col]), { disabled: row < 1 || rows.length >= MAX_TABLE_ROWS })}
+                            {toolButton('insertRowBelow', TOOL_ICONS.insertRowBelow, () => reshape({ axis: 'row', kind: 'insert', at: row + 1 }, [row + 1, col]), { disabled: rows.length >= MAX_TABLE_ROWS })}
+                            {toolButton('moveRowUp', TOOL_ICONS.moveUp, () => moveSelected('row', -1), { disabled: row < 2 })}
+                            {toolButton('moveRowDown', TOOL_ICONS.moveDown, () => moveSelected('row', 1), { disabled: row < 1 || row >= rows.length - 1 })}
+                            {deleteButton('deleteRow', () => reshape({ axis: 'row', kind: 'delete', at: row }, [Math.min(row, rows.length - 2), col]), { disabled: row < 1 || rows.length <= MIN_TABLE_ROWS })}
+                        </>)}
+                        {toolGroup('column', <>
+                            {toolButton('insertColumnLeft', TOOL_ICONS.insertColumnLeft, () => reshape({ axis: 'column', kind: 'insert', at: col }, [row, col]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
+                            {toolButton('insertColumnRight', TOOL_ICONS.insertColumnRight, () => reshape({ axis: 'column', kind: 'insert', at: col + 1 }, [row, col + 1]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
+                            {toolButton('moveColumnLeft', TOOL_ICONS.moveLeft, () => moveSelected('column', -1), { disabled: col < 1 })}
+                            {toolButton('moveColumnRight', TOOL_ICONS.moveRight, () => moveSelected('column', 1), { disabled: col >= columnCount - 1 })}
+                            {deleteButton('deleteColumn', () => reshape({ axis: 'column', kind: 'delete', at: col }, [row, Math.min(col, columnCount - 2)]), { disabled: columnCount <= 1 })}
+                        </>)}
+                    </div>
                 </div>
             );
         };
@@ -2403,7 +2403,7 @@ export const NoteBlock = ({
             ),
             body: (
                 <>
-                {/* The tools draw in the editor's Options row while this table is the one being edited. */}
+                {/* Structure tools draw inline in Options. */}
                 {!readOnly && tableToolsSlot && createPortal(tableTools(), tableToolsSlot)}
                 <table className="admin-nw-table" onKeyDown={readOnly ? undefined : tableKeyDown}>
                     <tbody>
