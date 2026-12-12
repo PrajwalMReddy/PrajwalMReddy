@@ -586,7 +586,7 @@ export const parse = (source) => {
                     const at = { start: token.start, end: close.end };
                     const side = (name) => ({ type: 'name', name, ...at });
                     const param = (name) => ({ kind: 'name', name, ...at });
-                    return { type: 'lambda', params: [param('%a'), param('%b')], body: binaryNode(op, side('%a'), side('%b')), name: `(${op.value})`, ...at };
+                    return { type: 'lambda', params: [param('%a'), param('%b')], body: binaryNode(op, side('%a'), side('%b')), name: `(${op.value.replace(/\.$/, '')})`, operator: op.type, ...at };
                 }
                 const inner = parseExpression();
                 if (peek().type === ',') {
@@ -1350,6 +1350,8 @@ const compareValues = (a, b, node) => {
 const sameValue = (a, b) => {
     if (isFn(a) || isFn(b)) {
         if (isFn(a) && isFn(b) && a.builtin && a.builtin === b.builtin) return sameValue(a.bound || [], b.bound || []);
+        // An operator in brackets is the same as the same operator ((+) and (+.) alike), given the same values so far.
+        if (isFn(a) && isFn(b) && a.operator && a.operator === b.operator) return sameValue(a.opArgs, b.opArgs);
         return a === b;
     }
     if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, i) => sameValue(item, b[i]));
@@ -1408,7 +1410,7 @@ export const evaluate = (
         const scope = new Map(fn.scope);
         fn.params.slice(0, args.length).forEach((param, i) => bindPattern(param, args[i], scope, node));
         if (args.length < fn.params.length) {
-            return { ...fn, params: fn.params.slice(args.length), scope };
+            return { ...fn, params: fn.params.slice(args.length), scope, ...(fn.operator ? { opArgs: [...fn.opArgs, ...args] } : {}) };
         }
         const result = run(fn.body, scope);
         if (args.length === fn.params.length) return result;
@@ -1452,7 +1454,7 @@ export const evaluate = (
                 return value;
             }
             case 'lambda':
-                return { kind: 'fn', params: node.params, body: node.body, scope: new Map(scope), ...(node.name ? { name: node.name } : {}) };
+                return { kind: 'fn', params: node.params, body: node.body, scope: new Map(scope), ...(node.name ? { name: node.name } : {}), ...(node.operator ? { operator: node.operator, opArgs: [] } : {}) };
             case 'let': {
                 const inner = new Map(scope);
                 // A function named by let carries its name, for error messages.

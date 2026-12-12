@@ -105,7 +105,8 @@ Operators higher in the table bind tighter:
 | `if`, `let … in`, `fun … ->` | – | reach as far right as they can |
 
 The float operators `+.` `-.` `*.` `/.` are the same as `+` `-` `*` `/`, since there is one
-number type. `not` is a function, so it binds like one: `not a && b` is
+number type: other spellings of one operator, with nothing to tell them apart. `-.x` is `-x`,
+and `(+.)` is `(+)`, even to `==`. `not` is a function, so it binds like one: `not a && b` is
 `(not a) && b`, and `not (a > b)` needs its brackets. An `if`, `let` or `fun` can be the last
 operand of an operator: `1 + if c then 2 else 3`.
 

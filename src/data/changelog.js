@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: +. and -. (and *. and /.) are now the same as + and - in every way, including as functions: (+.) == (+) is true. An operator in brackets also equals itself now, so (+) == (+) is true.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: +. ಮತ್ತು -. (ಹಾಗೆಯೇ *. ಮತ್ತು /.) ಈಗ ಕಾರ್ಯಗಳಾಗಿಯೂ ಸೇರಿ ಎಲ್ಲ ರೀತಿಯಲ್ಲೂ + ಮತ್ತು - ನಂತೆಯೇ: (+.) == (+) ಎಂದರೆ true. ಆವರಣದಲ್ಲಿರುವ ಗುರುತು ಈಗ ತನಗೆ ತಾನೇ ಸಮ, ಹಾಗಾಗಿ (+) == (+) ಎಂದರೆ true.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: the remainder is now written % (17 % 5 is 2), and (%) is its function. mod is no longer read: a formula using it shows a syntax error until it is rewritten.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಶೇಶವನ್ನು ಈಗ % ಎಂದು ಬರೆಯಲಾಗುತ್ತದೆ (17 % 5 ಎಂದರೆ 2), ಮತ್ತು (%) ಅದರ ಕಾರ್ಯ. mod ಅನ್ನು ಇನ್ನು ಓದುವುದಿಲ್ಲ: ಅದನ್ನು ಬಳಸಿದ ಸೂತ್ರವು ಮತ್ತೆ ಬರೆಯುವವರೆಗೆ ತಪ್ಪನ್ನು ತೋರಿಸುತ್ತದೆ.',
     },

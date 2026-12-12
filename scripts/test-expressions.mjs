@@ -279,6 +279,12 @@ is('abs != sqrt', 'true');
 is('round 2 == round 2', 'true');
 is('let f x = x in f == f', 'true');
 is('(fun x -> x) == (fun x -> x)', 'false');
+is('(+) == (+)', 'true');
+is('(+) == (+.) && (-) == (-.) && ( * ) == ( *. ) && (/) == (/.)', 'true');
+is('(+) 1 == (+.) 1', 'true');
+is('(+) 1 == (+) 2', 'false');
+is('(+) == (-)', 'false');
+is('2 +. 3 = 2 + 3 && 5 -. 1.5 = 5 - 1.5 && -.2 = -2', 'true');
 fails('1 == "a"', 'typeMismatch', '"a"');
 fails('abs = abs', 'typeMismatch');
 // no other syntax: the forms of other languages are syntax errors
