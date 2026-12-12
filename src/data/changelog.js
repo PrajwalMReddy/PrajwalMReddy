@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes tables: the table tools are tidier. Row and column actions have drawn icons instead of arrows and signs, with a bin for delete; alignment is one joined control and the header-column switch an icon beside it, both under Column; the number format sits under Numbers, and the two colour menus under Colour, labelled Cell and Row, each with a dot of its colour. The tools no longer run past the right edge of the Options row.',
+        kn: 'ಟಿಪ್ಪಣಿ ಕೋಶ್ಟಕಗಳು: ಕೋಶ್ಟಕದ ಸಾದನಗಳು ಈಗ ಹೆಚ್ಚು ಅಚ್ಚುಕಟ್ಟು. ಅಡ್ಡಸಾಲು ಮತ್ತು ಲಂಬಸಾಲಿನ ಕೆಲಸಗಳಿಗೆ ಬಾಣ ಮತ್ತು ಗುರುತುಗಳ ಬದಲು ಚಿತ್ರಗಳಿವೆ, ಅಳಿಸಲು ಕಸದ ಬುಟ್ಟಿ; ಜೋಡಣೆ ಒಂದೇ ಜೋಡಿಸಿದ ಸಾದನ, ಅದರ ಪಕ್ಕ ತಲೆಬರಹದ ಲಂಬಸಾಲಿನ ಚಿತ್ರ, ಎರಡೂ ಲಂಬಸಾಲು ಎಂಬುದರ ಕೆಳಗೆ; ಸಂಕ್ಯೆಗಳ ರೂಪ ಸಂಕ್ಯೆಗಳು ಎಂಬುದರ ಕೆಳಗೆ, ಮತ್ತು ಎರಡು ಬಣ್ಣದ ಪಟ್ಟಿಗಳು ಬಣ್ಣ ಎಂಬುದರ ಕೆಳಗೆ, ಚೌಕ ಮತ್ತು ಅಡ್ಡಸಾಲು ಎಂಬ ಹೆಸರುಗಳೊಂದಿಗೆ, ಪ್ರತಿಯೊಂದಕ್ಕೂ ಅದರ ಬಣ್ಣದ ಚುಕ್ಕೆ. ಸಾದನಗಳು ಇನ್ನು ಆಯ್ಕೆಗಳ ಸಾಲಿನ ಬಲ ಅಂಚನ್ನು ದಾಟುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes board: the box you drag to select widgets stays on the board. Dragging past its edge, over the notes list for example, stops the box at the edge.',
         kn: 'ಟಿಪ್ಪಣಿ ಹಲಗೆ: ತುಣುಕುಗಳನ್ನು ಆರಿಸಲು ಎಳೆಯುವ ಚೌಕಟ್ಟು ಹಲಗೆಯ ಒಳಗೇ ಉಳಿಯುತ್ತದೆ. ಅದರ ಅಂಚನ್ನು ದಾಟಿ, ಉದಾಹರಣೆಗೆ ಟಿಪ್ಪಣಿಗಳ ಪಟ್ಟಿಯ ಮೇಲೆ, ಎಳೆದರೆ ಚೌಕಟ್ಟು ಅಂಚಿನಲ್ಲೇ ನಿಲ್ಲುತ್ತದೆ.',
     },

@@ -2262,6 +2262,25 @@ export const NoteBlock = ({
                 {glyph}
             </button>
         );
+        // 16px line icons, drawn in the text colour, for the table tools.
+        const toolIcon = (children) => (
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {children}
+            </svg>
+        );
+        const plusAt = (x, y) => <path d={`M${x - 2.5} ${y}h5M${x} ${y - 2.5}v5`} />;
+        const TOOL_ICONS = {
+            insertRowAbove: toolIcon(<>{plusAt(8, 3.5)}<rect x="2" y="8.5" width="12" height="5.5" rx="1.2" /></>),
+            insertRowBelow: toolIcon(<><rect x="2" y="2" width="12" height="5.5" rx="1.2" />{plusAt(8, 12.5)}</>),
+            insertColumnLeft: toolIcon(<>{plusAt(3.5, 8)}<rect x="8.5" y="2" width="5.5" height="12" rx="1.2" /></>),
+            insertColumnRight: toolIcon(<><rect x="2" y="2" width="5.5" height="12" rx="1.2" />{plusAt(12.5, 8)}</>),
+            moveUp: toolIcon(<path d="M8 13V3M4 7l4-4 4 4" />),
+            moveDown: toolIcon(<path d="M8 3v10M4 9l4 4 4-4" />),
+            moveLeft: toolIcon(<path d="M13 8H3M7 4L3 8l4 4" />),
+            moveRight: toolIcon(<path d="M3 8h10M9 4l4 4-4 4" />),
+            remove: toolIcon(<path d="M2.5 4.5h11M6.5 4.5V3h3v1.5M4 4.5l.7 8.6c.1.8.6 1.4 1.4 1.4h3.8c.8 0 1.3-.6 1.4-1.4l.7-8.6M6.8 7.3v4.4M9.2 7.3v4.4" />),
+            headerColumn: toolIcon(<><rect x="2" y="2" width="12" height="12" rx="1.5" /><path d="M6.5 2v12" /><path d="M2.5 4.5h3.5M2.5 7.5h3.5M2.5 10.5h3.5" strokeWidth="2.2" /></>),
+        };
         const alignGlyph = (align) => (
             <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                 {[3, 7, 11].map((y, i) => {
@@ -2288,6 +2307,23 @@ export const NoteBlock = ({
                     {options}
                 </select>
             );
+            // A colour menu with a swatch of the colour it holds.
+            const colorSelect = (labelKey, captionKey, value, onChange) => (
+                <span className="admin-note-table-field">
+                    <span className="admin-note-table-field-label" aria-hidden="true">{detail(captionKey)}</span>
+                    <span className={`admin-note-table-swatch${value ? ` is-color-${value}` : ''}`} aria-hidden="true" />
+                    {select(labelKey, value, onChange, colorOptions)}
+                </span>
+            );
+            const group = (labelKey, children) => (
+                <span className="admin-note-table-group" role="group" aria-label={detail(labelKey)}>
+                    <span className="admin-note-table-group-label" aria-hidden="true">{detail(labelKey)}</span>
+                    {children}
+                </span>
+            );
+            const deleteButton = (labelKey, onClick, options) => (
+                <span className="admin-note-table-danger">{toolButton(labelKey, TOOL_ICONS.remove, onClick, options)}</span>
+            );
             return (
                 // Drawn in the Options row, but React still passes its events up to this widget: keep
                 // presses there from starting a widget drag.
@@ -2299,30 +2335,39 @@ export const NoteBlock = ({
                     onPointerMove={(event) => event.stopPropagation()}
                     onPointerUp={(event) => event.stopPropagation()}
                 >
-                    <span className="admin-note-table-group" role="group" aria-label={detail('row')}>
-                        <span className="admin-note-table-group-label" aria-hidden="true">{detail('row')}</span>
-                        {toolButton('insertRowAbove', '+↑', () => reshape({ axis: 'row', kind: 'insert', at: row }, [row, col]), { disabled: row < 1 || rows.length >= MAX_TABLE_ROWS })}
-                        {toolButton('insertRowBelow', '+↓', () => reshape({ axis: 'row', kind: 'insert', at: row + 1 }, [row + 1, col]), { disabled: rows.length >= MAX_TABLE_ROWS })}
-                        {toolButton('moveRowUp', '↑', () => moveSelected('row', -1), { disabled: row < 2 })}
-                        {toolButton('moveRowDown', '↓', () => moveSelected('row', 1), { disabled: row < 1 || row >= rows.length - 1 })}
-                        {toolButton('deleteRow', '×', () => reshape({ axis: 'row', kind: 'delete', at: row }, [Math.min(row, rows.length - 2), col]), { disabled: row < 1 || rows.length <= MIN_TABLE_ROWS })}
-                    </span>
-                    <span className="admin-note-table-group" role="group" aria-label={detail('column')}>
-                        <span className="admin-note-table-group-label" aria-hidden="true">{detail('column')}</span>
-                        {toolButton('insertColumnLeft', '+←', () => reshape({ axis: 'column', kind: 'insert', at: col }, [row, col]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
-                        {toolButton('insertColumnRight', '+→', () => reshape({ axis: 'column', kind: 'insert', at: col + 1 }, [row, col + 1]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
-                        {toolButton('moveColumnLeft', '←', () => moveSelected('column', -1), { disabled: col < 1 })}
-                        {toolButton('moveColumnRight', '→', () => moveSelected('column', 1), { disabled: col >= columnCount - 1 })}
-                        {toolButton('deleteColumn', '×', () => reshape({ axis: 'column', kind: 'delete', at: col }, [row, Math.min(col, columnCount - 2)]), { disabled: columnCount <= 1 })}
-                    </span>
-                    <span className="admin-note-table-group" role="group" aria-label={detail('align')}>
-                        {['left', 'center', 'right'].map((align) => (
-                            <React.Fragment key={align}>
-                                {toolButton(`align${align[0].toUpperCase()}${align.slice(1)}`, alignGlyph(align), () => setFormat({ align }), { pressed: (format.align || 'left') === align })}
-                            </React.Fragment>
-                        ))}
-                    </span>
-                    <span className="admin-note-table-group">
+                    {group('row', <>
+                        {toolButton('insertRowAbove', TOOL_ICONS.insertRowAbove, () => reshape({ axis: 'row', kind: 'insert', at: row }, [row, col]), { disabled: row < 1 || rows.length >= MAX_TABLE_ROWS })}
+                        {toolButton('insertRowBelow', TOOL_ICONS.insertRowBelow, () => reshape({ axis: 'row', kind: 'insert', at: row + 1 }, [row + 1, col]), { disabled: rows.length >= MAX_TABLE_ROWS })}
+                        {toolButton('moveRowUp', TOOL_ICONS.moveUp, () => moveSelected('row', -1), { disabled: row < 2 })}
+                        {toolButton('moveRowDown', TOOL_ICONS.moveDown, () => moveSelected('row', 1), { disabled: row < 1 || row >= rows.length - 1 })}
+                        {deleteButton('deleteRow', () => reshape({ axis: 'row', kind: 'delete', at: row }, [Math.min(row, rows.length - 2), col]), { disabled: row < 1 || rows.length <= MIN_TABLE_ROWS })}
+                    </>)}
+                    {group('column', <>
+                        {toolButton('insertColumnLeft', TOOL_ICONS.insertColumnLeft, () => reshape({ axis: 'column', kind: 'insert', at: col }, [row, col]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
+                        {toolButton('insertColumnRight', TOOL_ICONS.insertColumnRight, () => reshape({ axis: 'column', kind: 'insert', at: col + 1 }, [row, col + 1]), { disabled: columnCount >= MAX_TABLE_COLUMNS })}
+                        {toolButton('moveColumnLeft', TOOL_ICONS.moveLeft, () => moveSelected('column', -1), { disabled: col < 1 })}
+                        {toolButton('moveColumnRight', TOOL_ICONS.moveRight, () => moveSelected('column', 1), { disabled: col >= columnCount - 1 })}
+                        {deleteButton('deleteColumn', () => reshape({ axis: 'column', kind: 'delete', at: col }, [row, Math.min(col, columnCount - 2)]), { disabled: columnCount <= 1 })}
+                        <span className="admin-note-table-segmented" role="group" aria-label={detail('align')}>
+                            {['left', 'center', 'right'].map((align) => (
+                                <React.Fragment key={align}>
+                                    {toolButton(`align${align[0].toUpperCase()}${align.slice(1)}`, alignGlyph(align), () => setFormat({ align }), { pressed: (format.align || 'left') === align })}
+                                </React.Fragment>
+                            ))}
+                        </span>
+                        <button
+                            type="button"
+                            className={`admin-note-table-tool${block.headerColumn ? ' is-active' : ''}`}
+                            onMouseDown={keepFocus}
+                            onClick={() => set({ headerColumn: block.headerColumn ? undefined : true })}
+                            aria-pressed={Boolean(block.headerColumn)}
+                            aria-label={detail('headerColumn')}
+                            title={detail('headerColumn')}
+                        >
+                            {TOOL_ICONS.headerColumn}
+                        </button>
+                    </>)}
+                    {group('numbersLabel', <>
                         {select('numberFormat', format.number || '', (value) => setFormat({ number: value || null }), [
                             <option key="plain" value="">{detail('numberPlain')}</option>,
                             ...NUMBER_FORMATS.map((kind) => <option key={kind} value={kind}>{detail(`number${kind[0].toUpperCase()}${kind.slice(1)}`)}</option>),
@@ -2332,20 +2377,11 @@ export const NoteBlock = ({
                             ...DECIMAL_PLACES.map((places) => <option key={places} value={String(places)}>{t('admin.notesSection.widgetsDetail.decimalPlaces', { count: formatNumber(places) })}</option>),
                         ])}
                         {format.number === 'currency' && select('currencySymbol', format.currency || '$', (value) => setFormat({ currency: value === '$' ? null : value }), CURRENCY_SYMBOLS.map((symbol) => <option key={symbol} value={symbol}>{symbol}</option>))}
-                    </span>
-                    <span className="admin-note-table-group">
-                        {select('cellColor', cellColor(block, row, col) || '', (value) => set({ cellColors: withCellColors(storedBlock, [[row, col]], value || null) }), colorOptions)}
-                        {select('rowColor', rowColor, (value) => set({ cellColors: withCellColors(storedBlock, rowCells, value || null) }), colorOptions)}
-                        <button
-                            type="button"
-                            className={`admin-note-table-toggle${block.headerColumn ? ' is-active' : ''}`}
-                            onMouseDown={keepFocus}
-                            onClick={() => set({ headerColumn: block.headerColumn ? undefined : true })}
-                            aria-pressed={Boolean(block.headerColumn)}
-                        >
-                            {detail('headerColumn')}
-                        </button>
-                    </span>
+                    </>)}
+                    {group('colorLabel', <>
+                        {colorSelect('cellColor', 'cell', cellColor(block, row, col) || '', (value) => set({ cellColors: withCellColors(storedBlock, [[row, col]], value || null) }))}
+                        {colorSelect('rowColor', 'row', rowColor, (value) => set({ cellColors: withCellColors(storedBlock, rowCells, value || null) }))}
+                    </>)}
                 </div>
             );
         };
