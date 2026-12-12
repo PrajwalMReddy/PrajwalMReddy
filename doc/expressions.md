@@ -87,26 +87,24 @@ quotes: `{Hours}."Hours spent"`.
 
 ### Operators, tightest first
 
-Operators higher in the table bind tighter:
+The operators are Python's, with Python's precedence, plus `::` for lists and `&&` `||` for
+and/or. Operators higher in the table bind tighter:
 
 | Operators | Associativity | Notes |
 |---|---|---|
 | `xs[i]`, `s.[i]`, `{…}.output` | – | positions and references |
 | `f x y` | left | application: a function and the values after it |
-| `-x`, `-.x` | – | negation |
-| `**` | right | power |
-| `*` `/` `%` `*.` `/.` | left | `%` is the remainder, with the sign of the number divided |
-| `+` `-` `+.` `-.` | left | |
+| `**` | right | power; binds tighter than a minus on its left (`-2 ** 2` is -4) and takes one on its right (`2 ** -1`) |
+| `-x` | – | negation |
+| `*` `/` `//` `%` | left | `/` divides exactly, `//` divides and rounds down, `%` is the remainder (with the sign of the divisor, as in Python) |
+| `+` `-` | left | `+` adds numbers, and joins two strings or two lists |
 | `::` | right | `x :: xs` puts `x` in front of the list `xs` |
-| `@` `^` | right | `@` joins two lists, `^` joins two strings |
-| `=` `<>` `==` `!=` `<` `<=` `>` `>=` | left | compare two values of one type |
+| `==` `!=` `<` `<=` `>` `>=` | left | compare two values of one type |
 | `&&` | right | and |
 | `\|\|` | right | or |
 | `if`, `let … in`, `fun … ->` | – | reach as far right as they can |
 
-The float operators `+.` `-.` `*.` `/.` are the same as `+` `-` `*` `/`, since there is one
-number type: other spellings of one operator, with nothing to tell them apart. `-.x` is `-x`,
-and `(+.)` is `(+)`, even to `==`. `not` is a function, so it binds like one: `not a && b` is
+`=` only names things (`let x = 1 in …`); equality is `==`. `not` is a function, so it binds like one: `not a && b` is
 `(not a) && b`, and `not (a > b)` needs its brackets. An `if`, `let` or `fun` can be the last
 operand of an operator: `1 + if c then 2 else 3`.
 
@@ -116,15 +114,20 @@ operand of an operator: `1 + if c then 2 else 3`.
 10 - 4 - 3                   → 3
 2 * 3 / 4                    → 1.5
 2 ** 3 ** 2                  → 512
--2 ** 2                      → 4
+-2 ** 2                      → -4
+(-2) ** 2                    → 4
+2 ** -1                      → 0.5
+7 // 2                       → 3
+-7 // 2                      → -4
 17 % 5                       → 2
--1 % 7                       → -1
+-1 % 7                       → 6
 2 + 10 % 4                   → 4
 -2 * -3                      → 6
-2.5 *. 2.                    → 5
+2.5 * 2.                     → 5
 1 :: [2; 3]                  → [1; 2; 3]
-[1; 2] @ [3]                 → [1; 2; 3]
-"Week " ^ text 3             → "Week 3"
+[1; 2] + [3]                 → [1; 2; 3]
+"Week " + text 3             → "Week 3"
+"a" + 1                      → error: typeMismatch
 1 < 2 && 2 < 3               → true
 not (1 > 2) || false         → true
 not 1 > 2                    → error: typeMismatch
@@ -133,7 +136,7 @@ not 1 > 2                    → error: typeMismatch
 
 `&&` and `||` stop early: the right side is not worked out when the left side decides.
 
-An operator in brackets is a function of two values: `(+)`, `(^)`, `(=)`. Write
+An operator in brackets is a function of two values: `(+)`, `(//)`, `(==)`. Write
 `( * )` with spaces, since `(*` starts a comment.
 
 ```expr
@@ -144,28 +147,29 @@ map ((-) 10) [1; 2]                  → [9; 8]
 
 ### Comparisons
 
-`=`, `<>`, `<`, `<=`, `>` and `>=` compare two values of the same type, any type but functions,
-by structure: numbers and dates by size (earlier is smaller), text
+`==` and `!=` ask whether two values of the same type are equal; they work on every type, functions
+included (see below). `<`, `<=`, `>` and `>=` order two values of the same type, any type but
+functions, by structure: numbers and dates by size (earlier is smaller), text
 Character by character (so `"Done"` and `"done"` differ, and capitals come before small
 letters), `false` before `true`, tuples item by item from left to right, and lists item by item, a shorter list first when one is the
 start of the other.
 
 ```expr
 3 >= 3                       → true
-"Done" = "done"              → false
+"Done" == "done"             → false
 "apple" < "banana"           → true
 (1, "b") < (2, "a")          → true
-(1, "a") = (1, "a")          → true
-[1; 2] = [1; 2]              → true
+(1, "a") == (1, "a")         → true
+[1; 2] == [1; 2]             → true
 [1; 2] < [1; 3]              → true
 [1] < [1; 0]                 → true
 false < true                 → true
-1 < 2 = true                 → true
+1 < 2 == true                → true
 ```
 
-`==` and `!=` are like `=` and `<>`, but they also work on functions: a built-in is the same as
-itself (given the same values so far), and any other function is the same only as itself, so two
-functions written the same way are still different.
+For functions, `==` is true for the same built-in or the same operator in brackets (given the same
+values so far), and otherwise only for the very same function, so two functions written the same
+way are still different.
 
 ```expr
 [1; 2] == [1; 2]                       → true
@@ -218,20 +222,18 @@ needed.
 
 ### let
 
-`let name = value in body` gives a value a name, visible only in the body. Several names can be
-given at once with `and`; their values are worked out before any of the names exist,
-so one can't use another (nest the lets for that), and a name can't be given twice. A plain
-`let` is not recursive either: a name can't be used in its own value. `let _ = …` works the
+`let name = value in body` gives a value a name, visible only in the body. Each `let` names one
+thing; nest them for more (`let a = 1 in let b = a + 1 in …`), and a later one can use an earlier
+one. A plain `let` is not recursive: a name can't be used in its own value. `let _ = …` works the
 value out and names nothing. Tuples can be unpacked directly: `let (a, b) = p in …`.
 
 ```expr
 let x = 4 in x * x                         → 16
-let a = 2 and b = 10 in a + b              → 12
+let a = 2 in let b = 10 in a + b           → 12
 let (a, b) = (2, "ok") in concat b ": " a  → "ok: 2"
 let (x, (y, _)) = (1, (2, 3)) in x + y     → 3
 let a = 2 in let b = a * 10 in a + b       → 22
-let a = 2 and b = a * 10 in b              → error: unknownName
-let a = 1 and a = 2 in a                   → error: syntax
+let a = 1 and b = 2 in a                   → error: syntax
 let x = 1 in let x = 5 in x                → 5
 ```
 
@@ -283,27 +285,25 @@ let tens = map (fun x -> x * 10) in tens [1; 2]       → [10; 20]
 let f x = x in f 1 2                                  → error: wrongArgs
 ```
 
-**Recursion.** `let rec` names functions that can call themselves, or each other when several are
-named together with `and`. Every value in a `let rec` must be a function.
+**Recursion.** `let rec` names a function that can call itself. Its value must be a function.
 
 ```expr
 let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5                            → 120
 let rec fib n = if n < 2 then n else fib (n - 1) + fib (n - 2) in fib 15                      → 610
-let rec even n = if n = 0 then true else odd (n - 1) and odd n = if n = 0 then false else even (n - 1) in even 7 → false
-let rec sum_to n = if n = 0 then 0 else n + sum_to (n - 1) in sum_to 10                       → 55
-let f n = if n = 0 then 0 else f (n - 1) in f 3                                              → error: unknownName
+let rec sum_to n = if n == 0 then 0 else n + sum_to (n - 1) in sum_to 10                      → 55
+let f n = if n == 0 then 0 else f (n - 1) in f 3                                             → error: unknownName
 let rec x = 1 in x                                                                           → error: syntax
 let rec loop n = loop (n + 1) in loop 0                                                      → error: stepLimit
 ```
 
 A field shows a value, so an expression whose answer is a function (or a list holding one) is a
-type mismatch; so is writing a function out as text or comparing functions with `=`.
+type mismatch; so is writing a function out as text or ordering functions with `<`.
 
 ```expr
 fun x -> x                                → error: typeMismatch
 [abs; sqrt]                               → error: typeMismatch
 concat "f is " abs                        → error: typeMismatch
-abs = abs                                 → error: typeMismatch
+abs < abs                                 → error: typeMismatch
 5 1                                       → error: notCallable
 ```
 
@@ -330,7 +330,7 @@ if 1 then 2 else 3                    → error: typeMismatch
 if true then 1 else "one"             → error: typeMismatch
 [1; "two"]                            → error: typeMismatch
 [1; text 2][1]                       → error: typeMismatch
-1 = "1"                               → error: typeMismatch
+1 == "1"                              → error: typeMismatch
 if false then 1 + "x" else 2          → error: typeMismatch
 ```
 
@@ -386,7 +386,7 @@ know OCaml, here is every difference worth knowing, and why:
 
 | This language | OCaml | Why |
 |---|---|---|
-| One `number` type, for whole numbers and decimals alike | `int` and `float`, kept apart | Widgets hold decimals (39.2%, 2.5 hours) and whole numbers side by side, and either goes wherever a number goes. So `/` divides exactly (`7 / 2` is 3.5, not 3), `+.` `-.` `*.` `/.` are the same as `+` `-` `*` `/`, and `%` and `**` take any numbers. |
+| One `number` type, for whole numbers and decimals alike | `int` and `float`, kept apart | Widgets hold decimals (39.2%, 2.5 hours) and whole numbers side by side, and either goes wherever a number goes. So `/` divides exactly (`7 / 2` is 3.5, not 3), there are no float operators (`+.` and the rest), and `//`, `%` and `**` take any numbers. |
 | Dividing by 0 is a `divideByZero` error | an exception for `int`, `infinity` for `float` | A field shows a value or an error; there is nothing to catch an exception, and infinity is never what a note means. |
 | `{Title}.output` reads a widget | no such thing (`{ }` is a record) | It is the only way a formula sees the note. |
 | A `date` type, from `date "2026-12-25"`, `today ()` and widgets | no date type in the core language | Countdowns, habits and timelines are about days. |
@@ -395,21 +395,22 @@ know OCaml, here is every difference worth knowing, and why:
 | `xs[i]` reads a list's item; the `[` touches the list (`f [0]`, with a space, is a call) | `a.(i)` for arrays; lists use `List.nth` | The lists here are what widgets give (a column, a checklist's items), and reading one item is common, so it gets the shortest form. OCaml reads `xs[0]` as `xs` applied to `[0]`; here the space tells the two apart. |
 | No `char` type: `s.[i]` is a one-character string | `s.[i]` is a `char` | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
 | `if` always has an `else` | `if c then e` is allowed when `e` is `unit` | Nothing has side effects, so an `if` without `else` could only give `()`. |
-| `==` and `!=` are equality on every type, functions included: data by what it holds, a built-in by its name and the values already given to it, any other function only with itself | `==` is physical equality (the same value in memory) | Equality should work on all types, functions too, which `=` refuses as in OCaml. Physical equality means nothing to a formula, since values have no place in memory here. |
+| `==` and `!=` are equality on every type, functions included: data by what it holds, a built-in by its name and the values already given to it, any other function only with itself | `==` is physical equality (the same value in memory) | Equality should work on all types, functions too. Physical equality means nothing to a formula, since values have no place in memory here. |
 | Names may start with a capital letter (`Total`) | capitalised names are constructors and modules | There are no constructors or modules here, and widget words are often capitalised. |
 | A tuple always needs its brackets: `(1, 2)` | `1, 2` is a tuple too | Keeps `,` from being mistaken for something else in a one-line formula. |
+| Each `let` names one thing: there is no `let … and … in`, so functions can't call each other, and `and` is an ordinary name | `let a = … and b = … in`, and `let rec f … and g …` for functions that call each other | A formula is one line; nesting `let`s says the same thing, one name at a time. |
 | `let rec` names only functions | `let rec` also allows some values (`let rec xs = 1 :: xs`) | There are no cyclic values here; every list is finite. |
-| Comparing two functions with `=` or `<` is a type error before anything runs | a runtime exception (`compare: functional value`) | Errors are found as early as they can be; `==` compares functions instead. |
+| Ordering two functions with `<` is a type error before anything runs | a runtime exception (`compare: functional value`) | Errors are found as early as they can be; `==` compares functions instead. |
 | `sort` puts numbers, strings or dates in their natural order | `List.sort` takes a comparison function | The lists widgets give only need ordering one way; `reverse` gives the other. |
 | `round x 1` rounds to a number of decimal places; `text` and `number` convert any value | `Float.round` rounds to a whole number; `string_of_int`, `float_of_string` and the rest, one per type | One number type, and a field usually wants a tidy figure or a piece of text. |
 | `find`, `first`, `last` and positions out of range give `-1` or a `noValue` error | `String.index`, `List.hd`, `List.nth` raise `Not_found` or `Failure` | There are no exceptions to catch. |
 | `random seed` gives the same number for the same seed | `Random` keeps hidden state that changes on every call | A formula must give the same answer each time the note is drawn, so a seed (often `today ()`) picks the value. |
 | A built-in with an optional last value (`round`, `split`, `join`, `slice`) runs as soon as it has the values it needs | every function has one fixed number of arguments | So `round 2.5` is a number, not a function waiting for more. Write `fun x -> round x 1` to keep the second value. |
-| The remainder is `%` (`17 % 5`), and `mod` is a reserved word | `mod` (`17 mod 5`) | `%` is how most people and most languages write it. |
+| The operators are Python's: `==` and `!=` for equality, `+` also joins strings and lists, `//` divides rounding down, `%` is the remainder with the divisor's sign (`-1 % 7` is 6), and `**` binds tighter than a minus on its left (`-2 ** 2` is -4). `=` only names things, and `mod` is a reserved word | `=` and `<>` for equality, `^` and `@` to join, `mod` with the sign of the number divided, float operators `+.` `-.` `*.` `/.`, and `-2 ** 2` is 4 | Python's operators are the ones most people already know, and with one number type there is nothing for separate float operators to do. `&&`, `\|\|` and `::` stay, since Python's `and` and `in` would clash with `let … in`. |
 | Numbers have no `l`, `L` or `n` suffixes and no hex floats (`0x1p3`) | they exist, for the other number types | There is one number type. |
 | An answer that is a function is a type mismatch | the toplevel prints `<fun>` | A field shows a value. |
 | Text is written in `"…"` or curly quotes `“…”` | `"…"` (and `{|…|}`) | Phone keyboards type curly quotes. `{|…|}` would clash with widget references. |
-| Not there: `match` and patterns, records, variants, exceptions, `ref` and mutation, loops, `;` sequences, modules, type annotations, labelled arguments | all of these | Formulas are short, pure and give one value; the language stays small. Their keywords are reserved, so a formula never means something other than it would in OCaml. |
+| Not there: `match` and patterns, records, variants, exceptions, `ref` and mutation, loops, `;` sequences, modules, type annotations, labelled arguments | all of these | Formulas are short, pure and give one value; the language stays small. Most of their keywords are reserved, so they can't be used as names. |
 | Errors are values shown in the field; work stops after 100,000 steps | exceptions; no limit | A formula must never hang or crash the note. |
 
 ## What widgets offer (outputs)
@@ -772,7 +773,7 @@ sum (map (fun x -> x * x) (range 1 4))  → 30
 `exists : ('a -> bool) -> 'a list -> bool`: true when the function returns true for at least one item.
 ```expr
 exists (fun x -> x > 8) [3; 9; 4]  → true
-exists (fun p -> p = "0") {Hours}.Pages  → true
+exists (fun p -> p == "0") {Hours}.Pages  → true
 ```
 
 #### `for_all`
@@ -972,7 +973,7 @@ seed: a counter called "Roll" makes a roll button (`random_int 1 6 {Roll}.value`
 `random : 'a -> number`: a number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter's value or today ().
 ```expr
 random 42                      → 0.307730579
-random 42 = random 42          → true
+random 42 == random 42         → true
 ```
 
 #### `random_int`
@@ -1016,7 +1017,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `typeMismatch` | Type mismatch: expected …, found … | Types that don't fit together, found before anything is worked out: text in arithmetic, a number as an `if` condition, branches or list items of different types. Shown as "Type mismatch: expected …" when the value only turns out wrong once worked out, such as a list for a number field. | Convert or pick a value of the right type: `text(3)`, `number("3")`. |
 | `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options, or a function was given a value it can't use (`number "abc"`, `sqrt (-1)`). | Use one of the options listed above. |
 | `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
-| `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total = 0 then 0 else …`. |
+| `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total == 0 then 0 else …`. |
 | `wrongArgs` | Wrong number of values given | A function was called with too few or too many arguments. | Check the signature above. |
 | `stepLimit` | Too much to work out | The expression took more than 100,000 steps, called functions more than 1,000 deep (usually a `let rec` that never stops), or is written more than 100 levels deep. | Simplify it, or check that a recursive function reaches its stopping case. |
 | `notCallable` | Only a function can be called | A call of something that isn't a function: `5(1)`, or a name given a number or text. | Call a function, or drop the brackets after the value. |
@@ -1075,8 +1076,8 @@ out.
 **Status Done when the checklist is complete** (status `state`).
 
 ```expr
-if {Chapters}.percent = 100 then "Done" else "In progress"     → "In progress"
-if {Chapters}.done = 0 then "Not started" else if {Chapters}.percent = 100 then "Done" else "In progress"     → "In progress"
+if {Chapters}.percent == 100 then "Done" else "In progress"    → "In progress"
+if {Chapters}.done == 0 then "Not started" else if {Chapters}.percent == 100 then "Done" else "In progress"   → "In progress"
 ```
 
 **Colour red when a deadline is near** (any widget's `color`).
@@ -1129,7 +1130,7 @@ clamp (ceil ({Study}.days / 2)) 0 5                      → 4
 **Colour from another widget's status** (any widget's `color`).
 
 ```expr
-if {Stage}.state = "Blocked" then "red" else "default"   → "red"
+if {Stage}.state == "Blocked" then "red" else "default"  → "red"
 ```
 
 **Hours left, and items left per day** (counter `value`).

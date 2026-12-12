@@ -184,8 +184,12 @@ is('2 + 3 * 4 - 1', '13');
 is('2 * 3 + 4 * 5', '26');
 is('20 / 2 / 5', '2');
 is('17 % 5', '2');
-is('-1 % 7', '-1');
-is('7 % -3', '1');
+is('-1 % 7', '6');
+is('7 % -3', '-2');
+is('-7 // 2', '-4');
+is('7 // 2', '3');
+is('7.5 // 2', '3');
+fails('7 // 0', 'divideByZero');
 is('2 + 10 % 4 * 3', '8');
 is('20 % 7 % 4', '2');
 is('5.5 % 2', '1.5');
@@ -211,7 +215,7 @@ fails('filter (fun x -> x) [1; 2]', 'typeMismatch');
 // if
 is('if true then 1 else 2', '1');
 is('if false then 1 else if true then 2 else 3', '2');
-is('if 1 = 1 then 1 else 1 / 0', '1');
+is('if 1 == 1 then 1 else 1 / 0', '1');
 fails('if 1 then 2 else 3', 'typeMismatch', '1');
 // types
 fails('1 + "a"', 'typeMismatch', '"a"');
@@ -233,7 +237,7 @@ fails('map 5 [1]', 'typeMismatch');
 fails('sum [1] (fun x -> x)', 'wrongArgs');
 is('fold_left (fun a b -> a + b) 0 [1; 2; 3]', '6');
 is('fold_left (fun a b -> max a b) 0 [1; 2; 3]', '3');
-fails('[abs] = [abs]', 'typeMismatch');
+fails('[abs] < [abs]', 'typeMismatch');
 fails('text abs', 'typeMismatch', 'text abs');
 fails('random abs', 'typeMismatch');
 // let f(x) = …, partial application and currying
@@ -258,17 +262,16 @@ is('let compose f g = fun x -> f (g x) in compose sqrt abs (-16)', '4');
 is('round 3.14159 2', '3.14');
 is('length "abc" + 1', '4');
 is('-abs (-3)', '-3');
-is('upper "a" = "A"', 'true');
-is('1 <> 2', 'true');
+is('upper "a" == "A"', 'true');
+is('1 != 2', 'true');
 is('sum [1; 2] * 2', '6');
 is('[[1; 2]; [3]][1][0]', '3');
-is('let a = 2 and b = 3 in a * b', '6');
-is('let rec even n = if n = 0 then true else odd (n - 1) and odd n = if n = 0 then false else even (n - 1) in odd 9', 'true');
+is('let a = 2 in let b = 3 in a * b', '6');
 is('true && not false || false', 'true');
 is('7 % 3', '1');
-is('-1 % 7', '-1');
-is('"Week " ^ text 3', '"Week 3"');
-fails('"a" ^ 1', 'typeMismatch', '1');
+is('-1 % 7', '6');
+is('"Week " + text 3', '"Week 3"');
+fails('"a" + 1', 'typeMismatch', '1');
 is('[1; 2]', '[1; 2]');
 is('abs (-2)', '2');
 // == and != compare any two values of one type, functions included
@@ -280,13 +283,13 @@ is('round 2 == round 2', 'true');
 is('let f x = x in f == f', 'true');
 is('(fun x -> x) == (fun x -> x)', 'false');
 is('(+) == (+)', 'true');
-is('(+) == (+.) && (-) == (-.) && ( * ) == ( *. ) && (/) == (/.)', 'true');
-is('(+) 1 == (+.) 1', 'true');
+is('(+) == (+) && (-) == (-) && ( * ) == ( * ) && (/) == (/)', 'true');
+is('(+) 1 == (+) 1', 'true');
 is('(+) 1 == (+) 2', 'false');
 is('(+) == (-)', 'false');
-is('2 +. 3 = 2 + 3 && 5 -. 1.5 = 5 - 1.5 && -.2 = -2', 'true');
+is('2 + 3 == 2 + 3 && 5 - 1.5 == 5 - 1.5 && -2 == -2', 'true');
 fails('1 == "a"', 'typeMismatch', '"a"');
-fails('abs = abs', 'typeMismatch');
+fails('abs < abs', 'typeMismatch');
 // no other syntax: the forms of other languages are syntax errors
 fails('x => x', 'syntax');
 fails('map([1], abs)', 'typeMismatch');
@@ -294,7 +297,24 @@ fails('[1, 2]', 'syntax', ',');
 fails('if(true, 1, 2)', 'syntax');
 fails('let a = 1, b = 2 in a', 'syntax', ',');
 fails('let f(a, b) = a in f 1 2', 'typeMismatch');
-fails('true and false', 'syntax', 'and');
+is('let and = 3 in and + 1', '4');
+fails('let a = 1 and b = 2 in a', 'syntax');
+fails('1 = 1', 'syntax', '=');
+fails('1 <> 2', 'syntax');
+fails('"a" ^ "b"', 'syntax', '^');
+fails('[1] @ [2]', 'syntax', '@');
+fails('2 +. 3', 'syntax');
+fails('-. 2', 'syntax');
+is('"a" + "b"', '"ab"');
+is('[1] + [2; 3]', '[1; 2; 3]');
+fails('1 + "a"', 'typeMismatch');
+fails('[1] + "a"', 'typeMismatch');
+is('-2 ** 2', '-4');
+is('(-2) ** 2', '4');
+is('2 ** -1', '0.5');
+is('2 ** 3 ** 2', '512');
+is('(//) 7 2', '3');
+is('(+) "a" "b"', '"ab"');
 fails('2 × 3', 'syntax', '×');
 is('let k () x = x + 1 in k () 1', '2');
 is('()', '()');
@@ -316,7 +336,7 @@ typeIs('fun xs i -> xs[i]', "'a list -> number -> 'a");
 typeIs('fun s i -> s.[i]', 'string -> number -> string');
 typeIs('(fun f -> map f [1; 2])', "(number -> 'a) -> 'a list");
 typeIs('today', 'unit -> date');
-typeIs('let rec len xs = if count xs = 0 then 0 else 1 + len (slice xs 1) in len', "'a list -> number");
+typeIs('let rec len xs = if count xs == 0 then 0 else 1 + len (slice xs 1) in len', "'a list -> number");
 typeIs('fun x -> x < x', "'a -> bool");
 typeIs('let id x = x in [id 1; length (id "ab")]', 'number list');
 fails('if false then 1 + "x" else 2', 'typeMismatch', '"x"');
@@ -339,11 +359,10 @@ check('a typed reference is checked before it is read', refTyped.error?.code ===
 check('an untyped reference takes the type it is used at', evaluate('{A}.v + 1', { resolveRef: () => 2 }).value === 3);
 // let is not recursive; let rec is
 fails('let f n = f n in 1', 'unknownName', 'f');
-is('let rec f n = if n = 0 then 0 else 1 + f (n - 1) in f 200', '200');
-is('let rec even n = if n = 0 then true else odd (n - 1) and odd n = if n = 0 then false else even (n - 1) in odd 9', 'true');
+is('let rec f n = if n == 0 then 0 else 1 + f (n - 1) in f 200', '200');
 fails('let rec x = 1 in x', 'syntax', '1');
 fails('let rec f n = f (n + 1) in f 0', 'stepLimit');
-fails('let rec f n = if n = 0 then 0 else 1 + f (n - 1) in f 100000', 'stepLimit');
+fails('let rec f n = if n == 0 then 0 else 1 + f (n - 1) in f 100000', 'stepLimit');
 is('let sum = 3 in sum + 1', '4');
 fails('true && 1', 'typeMismatch', '1');
 // syntax, with the place
@@ -467,8 +486,8 @@ const more = resolveNoteLinks(
         { id: 'r1', type: 'rating', label: 'R1', rating: 1, links: { stars: '{Chapters}.done + 0.6' } },
         { id: 'r2', type: 'rating', label: 'R2', links: { stars: '9' } },
         { id: 'c2', type: 'counter', label: 'C2', links: { value: '{R1}.stars * 10' } },
-        { id: 's3', type: 'status', label: 'S3', links: { state: 'if {Chapters}.left = 0 then "Done" else "In progress"' } },
-        { id: 'k2', type: 'counter', label: 'K2', links: { color: 'if {S3}.state = "In progress" then "amber" else "green"' } },
+        { id: 's3', type: 'status', label: 'S3', links: { state: 'if {Chapters}.left == 0 then "Done" else "In progress"' } },
+        { id: 'k2', type: 'counter', label: 'K2', links: { color: 'if {S3}.state == "In progress" then "amber" else "green"' } },
         { id: 'p2', type: 'picker', label: 'P2', pickerOptions: 'x' },
         { id: 'c3', type: 'counter', label: 'C3', links: { value: 'length {P2}.choice' } },
     ],
@@ -651,13 +670,13 @@ check('xs.(i) is not a position', ev('[1; 2].(0)').error?.code === 'syntax');
 check('empty position brackets are a syntax error', ev('let xs = [1] in xs[]').error?.code === 'syntax');
 check('positions bind tighter than minus', ev('-[1; 2][1]').value === -2);
 check('random is between 0 and 1 for any seed', ['random 1', 'random "a"', 'random [1; 2]', 'random (date "2026-12-25")'].every((source) => ev(source).value >= 0 && ev(source).value < 1));
-check('random gives the same number for the same seed', ev('random (today ()) = random (date "2026-12-11")').value === true);
-check('a date seed differs from its text', ev('random (today ()) <> random "2026-12-11"').value === true);
+check('random gives the same number for the same seed', ev('random (today ()) == random (date "2026-12-11")').value === true);
+check('a date seed differs from its text', ev('random (today ()) != random "2026-12-11"').value === true);
 const rolls = ev('map (fun i -> random_int 1 6 i) (range 1 600)').value;
 check('random_int stays in range and reaches both ends', rolls.every((n) => Number.isInteger(n) && n >= 1 && n <= 6) && rolls.includes(1) && rolls.includes(6));
 check('random_int takes decimal bounds, brought in', ev('random_int 1.5 2.5 1').value === 2 && ev('map (fun i -> random_int 0.5 3.9 i) (range 1 200)').value.every((n) => n >= 1 && n <= 3));
 check('random_int with no whole number in range is invalid', ev('random_int 3 1 1').error?.code === 'invalidValue' && ev('random_int 1.2 1.8 1').error?.code === 'invalidValue');
-check('date() drops decimals', ev('date 2026 12 25.7 = date 2026 12 25').value === true);
+check('date() drops decimals', ev('date 2026 12 25.7 == date 2026 12 25').value === true);
 check('a progress bar keeps one decimal place', resolveNoteLinks([{ id: 'p', type: 'progress', label: 'P', links: { percent: '39.24' } }], { now: NOW }).blocks[0].value === 39.2);
 check('a rating keeps one decimal place', resolveNoteLinks([{ id: 'r', type: 'rating', label: 'R', links: { stars: '3.46' } }], { now: NOW }).blocks[0].rating === 3.5);
 check('a counter keeps two decimal places', resolveNoteLinks([{ id: 'c', type: 'counter', label: 'C', links: { value: '10 / 3' } }], { now: NOW }).blocks[0].counterValue === 3.33);
@@ -678,7 +697,7 @@ is('let (id, n) = (fun x -> x, 5) in concat (id "n=") (id n)', '"n=5"');
 is('let add_pair (a, b) = a + b in add_pair (3, 4)', '7');
 is('map (fun (k, v) -> k * v) [(2, 3); (4, 5)]', '[6; 20]');
 is('(1, "b") < (2, "a")', 'true');
-is('(1, "a") = (1, "a")', 'true');
+is('(1, "a") == (1, "a")', 'true');
 is('(1, abs) == (1, abs)', 'true');
 is('(1, fun x -> x) == (1, fun x -> x)', 'false');
 is('text (1, "a")', '"(1, a)"');
@@ -687,8 +706,10 @@ typeIs('[(1, "a")]', '(number * string) list');
 typeIs('((1, 2), "a")', '(number * number) * string');
 typeIs('fst', "'a * 'b -> 'a");
 typeIs('snd', "'a * 'b -> 'b");
-typeIs('fun (a, b) -> a + b', 'number * number -> number');
-fails('(1, 2) = (1, 2, 3)', 'typeMismatch');
+typeIs('fun (a, b) -> a - b', 'number * number -> number');
+typeIs('fun a b -> a + b', "'a -> 'a -> 'a where 'a : number | string | list");
+typeIs('fun s -> s + "!"', 'string -> string');
+fails('(1, 2) == (1, 2, 3)', 'typeMismatch');
 fails('fst (1, 2, 3)', 'typeMismatch');
 fails('(1, abs)', 'typeMismatch');
 fails('let (x, x) = (1, 2) in x', 'syntax', 'x');

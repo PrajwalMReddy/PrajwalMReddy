@@ -6,7 +6,7 @@
  *
  * Functions are values, as in OCaml: a lambda is an expression like any other, so it can be named
  * with let, put in a list, returned from if or from another function, passed by name and called
- * directly. `let` is not recursive; `let rec` is, and its names see each other. Because a
+ * directly. `let` is not recursive; `let rec` is: its function sees its own name. Because a
  * function can now call itself, the step limit and the call-depth limit are what make every
  * expression finish: past either, the field shows "Too much to work out".
  *
@@ -132,7 +132,7 @@ const fail = (code, node, extra) => {
 
 /* ---------- tokenizer ---------- */
 
-const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'and', 'in', 'fun', 'true', 'false']);
+const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false']);
 // OCaml's other reserved words. None of them means anything here, so, as in OCaml, none can be a
 // name: writing one is a syntax error.
 const RESERVED = new Set([
@@ -147,11 +147,7 @@ const SYMBOLS = [
     ['->', '->'],
     ['::', '::'],
     ['**', '**'],
-    ['+.', '+'],
-    ['-.', '-'],
-    ['*.', '*'],
-    ['/.', '/'],
-    ['<>', '<>'],
+    ['//', '//'],
     ['==', '=='],
     ['!=', '!='],
     ['>=', '>='],
@@ -165,8 +161,6 @@ const SYMBOLS = [
     ['/', '/'],
     // % is the remainder (the op is called mod inside).
     ['%', 'mod'],
-    ['^', '^'],
-    ['@', '@'],
     ['=', '='],
     ['<', '<'],
     ['>', '>'],
@@ -306,24 +300,23 @@ export const tokenize = (source, { comments = false } = {}) => {
 };
 
 /* ---------- parser ---------- */
-// The syntax is close to OCaml's, with the same precedence and associativity. Tightest first:
+// Precedence and grouping, tightest first (the operators are Python's, the rest OCaml-like):
 //   xs[i]  s.[i]  {Widget}.output           positions and references
 //   f x y                                   application (left)
-//   -x  -.x                                 negation
-//   **                                      power (right)
-//   *  /  %  *.  /.                         (left)
-//   +  -  +.  -.                            (left)
+//   **                                      power (right; -2 ** 2 is -(2 ** 2), and 2 ** -1 works)
+//   -x                                      negation
+//   *  /  //  %                             (left)
+//   +  -                                    (left; + also joins two strings or two lists)
 //   ::                                      add to the front of a list (right)
-//   @  ^                                    join lists, join texts (right)
-//   =  <>  ==  !=  <  <=  >  >=             (left)
+//   ==  !=  <  <=  >  >=                    (left)
 //   &&                                      (right)
 //   ||                                      (right)
 //   if   let … in   fun … ->                reach as far right as they can
-// `not` is a function, as in OCaml: `not a && b` is `(not a) && b`. An if, let or fun can also be
-// the last operand of an operator: `1 + if c then 2 else 3`.
+// `not` is a function: `not a && b` is `(not a) && b`. An if, let or fun can also be the last
+// operand of an operator: `1 + if c then 2 else 3`.
 
-const BINARY_NAMES = { '**': 'pow', '::': 'cons', '@': 'append' };
-const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', 'mod', '**', '^', '@', '=', '<>', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
+const BINARY_NAMES = { '**': 'pow', '::': 'cons' };
+const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', '//', 'mod', '**', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
 
 export const parse = (source) => {
     const tokens = tokenize(source);
@@ -425,10 +418,10 @@ export const parse = (source) => {
         const start = next().start;
         const rec = peek().type === 'rec';
         if (rec) next();
+        // One name (or pattern) per let; the bindings list always has one entry.
         const bindings = [];
         const seen = new Set();
-        do {
-            if (bindings.length) next();
+        {
             if (!rec && peek().type === '(') {
                 const pattern = parsePattern(seen, false);
                 expect('=');
@@ -450,7 +443,7 @@ export const parse = (source) => {
                     : { kind: 'name', name: nameToken.value, start: nameToken.start, end: nameToken.end };
                 bindings.push({ pattern, value, start: nameToken.start, end: nameToken.end });
             }
-        } while (peek().type === 'and');
+        }
         expect('in');
         const body = parseExpression();
         return { type: 'let', rec, bindings, body, start, end: body.end };
@@ -538,15 +531,24 @@ export const parse = (source) => {
             depth -= 1;
             return { type: 'unary', op: '-', operand: operandNode, start: op.start, end: operandNode.end };
         }
-        return parseApplication();
+        return parsePower();
+    };
+    // As in Python, ** binds tighter than a minus on its left and takes one on its right:
+    // -2 ** 2 is -(2 ** 2), and 2 ** -1 is 0.5.
+    const parsePower = () => {
+        const left = parseApplication();
+        if (peek().type !== '**') return left;
+        const op = next();
+        guard(op);
+        const right = operand(parseUnary);
+        depth -= 1;
+        return binaryNode(op, left, right);
     };
 
-    const parsePower = rightAssoc(parseUnary, ['**']);
-    const parseMultiplicative = leftAssoc(parsePower, ['*', '/', 'mod']);
+    const parseMultiplicative = leftAssoc(parseUnary, ['*', '/', '//', 'mod']);
     const parseAdditive = leftAssoc(parseMultiplicative, ['+', '-']);
     const parseCons = rightAssoc(parseAdditive, ['::']);
-    const parseConcat = rightAssoc(parseCons, ['@', '^']);
-    const parseComparison = leftAssoc(parseConcat, ['=', '<>', '==', '!=', '<', '<=', '>', '>=']);
+    const parseComparison = leftAssoc(parseCons, ['==', '!=', '<', '<=', '>', '>=']);
     const parseAnd = rightAssoc(parseComparison, ['&&']);
     const parseOr = rightAssoc(parseAnd, ['||']);
 
@@ -578,7 +580,7 @@ export const parse = (source) => {
                 next();
                 // () is unit, the one value of type unit: `k ()`.
                 if (peek().type === ')') return { type: 'unit', start: token.start, end: next().end };
-                // (+), (^), (=), …: an operator as a function of two values, as in OCaml. Write
+                // (+), (//), (==), …: an operator as a function of two values. Write
                 // ( * ) with spaces, since (* starts a comment.
                 if (OPERATOR_FUNCTIONS.has(peek().type) && peek(1).type === ')') {
                     const op = next();
@@ -586,7 +588,7 @@ export const parse = (source) => {
                     const at = { start: token.start, end: close.end };
                     const side = (name) => ({ type: 'name', name, ...at });
                     const param = (name) => ({ kind: 'name', name, ...at });
-                    return { type: 'lambda', params: [param('%a'), param('%b')], body: binaryNode(op, side('%a'), side('%b')), name: `(${op.value.replace(/\.$/, '')})`, operator: op.type, ...at };
+                    return { type: 'lambda', params: [param('%a'), param('%b')], body: binaryNode(op, side('%a'), side('%b')), name: `(${op.value})`, operator: op.type, ...at };
                 }
                 const inner = parseExpression();
                 if (peek().type === ',') {
@@ -1306,13 +1308,13 @@ const ARITH = {
     '-': (a, b) => a - b,
     '*': (a, b) => a * b,
     '/': (a, b) => a / b,
-    // The remainder takes the sign of the number divided: -1 % 7 is -1.
-    mod: (a, b) => a % b,
+    // As in Python, // rounds down and the remainder takes the sign of the divisor:
+    // -7 // 2 is -4, -1 % 7 is 6, and a == (a // b) * b + a % b.
+    '//': (a, b) => Math.floor(a / b),
+    mod: (a, b) => a - b * Math.floor(a / b),
     pow: (a, b) => a ** b,
 };
 const COMPARE = {
-    '=': (c) => c === 0,
-    '<>': (c) => c !== 0,
     '<': (c) => c < 0,
     '<=': (c) => c <= 0,
     '>': (c) => c > 0,
@@ -1343,7 +1345,7 @@ const compareValues = (a, b, node) => {
     return a < b ? -1 : 1;
 };
 
-// == and != : like = and <>, but functions can be compared too. A built-in is the same as itself
+// == and != : equality on every type, functions included. A built-in is the same as itself
 // given the same values so far; any other function is the same only as itself. (OCaml's == asks
 // whether two values are one value in memory; values here have no place in memory, so data is
 // compared by what it holds.)
@@ -1466,7 +1468,7 @@ export const evaluate = (
                         inner.set(binding.pattern.name, { kind: 'fn', name: binding.pattern.name, params: binding.value.params, body: binding.value.body, scope: inner });
                     });
                 } else {
-                    // As in OCaml, let … and … works out every value first, outside the new names.
+                    // The value is worked out outside the new name.
                     const values = node.bindings.map((binding) => {
                         const val = run(binding.value, scope);
                         return binding.pattern.kind === 'name' ? named(val, binding.pattern.name) : val;
@@ -1503,15 +1505,16 @@ export const evaluate = (
                 }
                 const left = run(node.left, scope);
                 const right = run(node.right, scope);
-                if (node.op === '^') return want(left, 'text', node.left) + want(right, 'text', node.right);
+                // + adds numbers, and joins two strings or two lists.
+                if (node.op === '+' && typeof left === 'string') return left + want(right, 'text', node.right);
+                if (node.op === '+' && Array.isArray(left)) return [...left, ...want(right, 'list', node.right)];
                 if (node.op === 'cons') return [left, ...want(right, 'list', node.right)];
-                if (node.op === 'append') return [...want(left, 'list', node.left), ...want(right, 'list', node.right)];
                 if (node.op === '==') return sameValue(left, right);
                 if (node.op === '!=') return !sameValue(left, right);
                 if (COMPARE[node.op]) return COMPARE[node.op](compareValues(left, right, node));
                 const a = want(left, 'number', node.left);
                 const b = want(right, 'number', node.right);
-                if ((node.op === '/' || node.op === 'mod') && b === 0) fail('divideByZero', node);
+                if ((node.op === '/' || node.op === '//' || node.op === 'mod') && b === 0) fail('divideByZero', node);
                 return ARITH[node.op](a, b);
             }
             default:

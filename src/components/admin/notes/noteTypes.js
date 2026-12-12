@@ -418,7 +418,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                     const outer = new Map(env);
                     node.bindings.forEach((binding, i) => inner.set(binding.pattern.name, generalize(outer, own[i])));
                 } else {
-                    // let … and …: every value is typed outside the new names, as in OCaml.
+                    // The value is typed outside the new name.
                     const patEnv = new Map();
                     node.bindings.forEach((binding) => {
                         const valType = infer(binding.value, env);
@@ -462,26 +462,22 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                     side(BOOLEAN, node.right);
                     return BOOLEAN;
                 }
-                if (node.op === '^') {
-                    side(TEXT, node.left);
-                    side(TEXT, node.right);
-                    return TEXT;
+                // + adds two numbers, or joins two strings or two lists of one type.
+                if (node.op === '+') {
+                    const t = fresh(new Set(['number', 'string', 'list']));
+                    side(t, node.left);
+                    side(t, node.right);
+                    return t;
                 }
-                // x :: xs puts x in front of a list of its type; xs @ ys joins two lists of one type.
+                // x :: xs puts x in front of a list of its type.
                 if (node.op === 'cons') {
                     const item = infer(node.left, env);
                     const list = listOf(item);
                     side(list, node.right);
                     return list;
                 }
-                if (node.op === 'append') {
-                    const list = listOf(fresh());
-                    side(list, node.left);
-                    side(list, node.right);
-                    return list;
-                }
-                // Comparisons take two values of any one type, as in OCaml: 'a -> 'a -> bool.
-                if (['=', '<>', '==', '!=', '<', '<=', '>', '>='].includes(node.op)) {
+                // Comparisons take two values of any one type: 'a -> 'a -> bool.
+                if (['==', '!=', '<', '<=', '>', '>='].includes(node.op)) {
                     const left = infer(node.left, env);
                     side(left, node.right);
                     return BOOLEAN;
