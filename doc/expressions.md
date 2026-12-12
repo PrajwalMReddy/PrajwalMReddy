@@ -272,9 +272,9 @@ number({Hours}.C2) + number({Hours}.C3) → 35
 |---|---|---|---|
 | Date | `date` | date | The date shown. |
 | Countdown | `date` | date | The day counted down to, from its midnight. |
-| Progress bar | `percent` | number | The bar's percentage, rounded to a whole number and kept between 0 and 100. |
+| Progress bar | `percent` | number | The bar's percentage, rounded to 1 decimal place (39.2) and kept between 0 and 100. |
 | Counter | `value` | number | The count shown, rounded to 2 decimal places. While linked, the + and − buttons are hidden. |
-| Rating | `stars` | number | Stars given, rounded to a whole number and kept between 0 and 5. |
+| Rating | `stars` | number | Stars given, rounded to 1 decimal place and kept between 0 and 5; a part of a star shows as a part-filled star (3.5 is three and a half). |
 | Chart | `values` | list | The chart's values: a list of numbers, value N going with label N (the first 24 are drawn). |
 | Chart | `labels` | list | The chart's labels: a list of text or numbers, label N going with value N. Commas in a label become spaces. |
 | Chart | `target` | number | A target drawn as a dashed line across a bar, line or area chart. |
@@ -712,12 +712,13 @@ random(42) = random(42)        → true
 ```
 
 #### `random_int`
-`random_int(min, max, seed) → number`: a whole number from min to max, both included, that the seed picks: the same seed always gives the same number. min and max must be whole numbers, with max not below min.
+`random_int(min, max, seed) → number`: a whole number from min to max, both included, that the seed picks: the same seed always gives the same number. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value.
 ```expr
 random_int(1, 6, 42)                         → 2
 random_int(1, 6, {Pages}.value)              → 2
 map(range(1, 5), i => random_int(1, 6, i))   → [5, 5, 6, 1, 2]
-random_int(1.5, 6, 42)                       → error: typeMismatch
+random_int(0.5, 6.5, 42)                     → 2
+random_int(1.2, 1.8, 42)                     → error: invalidValue
 ```
 
 #### `pick`

@@ -696,25 +696,32 @@ export const NoteBlock = ({
 
     /* ---------- widgets ---------- */
 
+    // A number as a widget shows it: at most that many decimal places, without trailing zeros,
+    // so 39.2 stays 39.2, 40 stays 40 and 0.1 + 0.2 shows 0.3.
+    const shownNumber = (value, places) => formatNumber(String(Math.round((Number(value) || 0) * 10 ** places) / 10 ** places));
+    const decimalsOf = (value) => (String(value).split('.')[1] || '').length;
+    // A counter shows 2 decimal places, or as many as its step has (up to 6).
+    const counterPlaces = Math.min(6, Math.max(2, decimalsOf(block.counterStep ?? 1)));
+    const stepCounter = (direction) =>
+        set({ counterValue: Math.round(((Number(block.counterValue) || 0) + direction * (Number(block.counterStep) || 1)) * 1e6) / 1e6 });
+
     const renderCounter = () =>
         renderShell({
             title: renderTitle(blockPlaceholder),
             body: (
                 <div className="admin-nw-counter" aria-label={t('admin.ui.noteWidgets.counterControls')}>
                     {!readOnly && !isLinked('value') &&
-                        iconButton(t('admin.ui.noteWidgets.decreaseCounter'), '−', () =>
-                            set({ counterValue: (block.counterValue || 0) - (block.counterStep || 1) }),
+                        iconButton(t('admin.ui.noteWidgets.decreaseCounter'), '−', () => stepCounter(-1),
                             { className: 'is-round' }
                         )}
                     {renderLinkable(
                         'value',
                         <div className="admin-nw-counter-value" aria-live="polite">
-                            {formatNumber(block.counterValue ?? 0)}
+                            {shownNumber(block.counterValue ?? 0, counterPlaces)}
                         </div>
                     )}
                     {!readOnly && !isLinked('value') &&
-                        iconButton(t('admin.ui.noteWidgets.increaseCounter'), '+', () =>
-                            set({ counterValue: (block.counterValue || 0) + (block.counterStep || 1) }),
+                        iconButton(t('admin.ui.noteWidgets.increaseCounter'), '+', () => stepCounter(1),
                             { className: 'is-round' }
                         )}
                 </div>
@@ -726,11 +733,15 @@ export const NoteBlock = ({
                         <span>{t('admin.notesSection.widgetsDetail.stepSize')}</span>
                         <input
                             type="number"
-                            min="1"
+                            min="0"
+                            step="any"
                             className="admin-nw-input is-number"
                             value={block.counterStep || 1}
                             aria-label={t('admin.ui.noteWidgets.counterStepSize')}
-                            onChange={(event) => set({ counterStep: Math.max(1, Number(event.target.value) || 1) })}
+                            onChange={(event) => {
+                                const step = Number(event.target.value);
+                                set({ counterStep: step > 0 ? step : 1 });
+                            }}
                         />
                     </label>
                     <button
@@ -836,12 +847,14 @@ export const NoteBlock = ({
 
     const renderProgress = () => {
         const value = Math.max(0, Math.min(100, Number(block.value) || 0));
+        // One decimal place: 39.2%, and 40% for a whole number.
+        const shown = shownNumber(value, 1);
         return renderShell({
             title: renderTitle(blockPlaceholder),
             actions: renderLinkable(
                 'percent',
                 readOnly ? (
-                    <span className="admin-nw-meta is-strong">{formatNumber(value)}%</span>
+                    <span className="admin-nw-meta is-strong">{shown}%</span>
                 ) : (
                     <label className="admin-nw-inline-field">
                         <input
@@ -849,6 +862,7 @@ export const NoteBlock = ({
                             type="number"
                             min="0"
                             max="100"
+                            step="any"
                             value={block.value ?? 0}
                             aria-label={t('admin.ui.noteWidgets.progressPercentage')}
                             onChange={(event) => set({ value: Math.max(0, Math.min(100, Number(event.target.value) || 0)) })}
@@ -856,7 +870,7 @@ export const NoteBlock = ({
                         <span>%</span>
                     </label>
                 ),
-                <span className="admin-nw-meta is-strong">{formatNumber(value)}%</span>
+                <span className="admin-nw-meta is-strong">{shown}%</span>
             ),
             body: (
                 <div
@@ -865,7 +879,7 @@ export const NoteBlock = ({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={value}
-                    aria-label={`${block.label || typeName}: ${formatNumber(value)}%`}
+                    aria-label={`${block.label || typeName}: ${shown}%`}
                 >
                     <div className="admin-nw-progress-fill" style={{ width: `${value}%` }} />
                 </div>
@@ -1278,13 +1292,17 @@ export const NoteBlock = ({
 
     const renderRating = () => {
         // While linked, the stars show the computed value and can't be clicked.
+        // A part star (3.5) fills that share of the star.
+        const rating = Math.max(0, Math.min(5, Number(block.rating) || 0));
+        const fillOf = (idx) => Math.max(0, Math.min(1, rating - idx));
         const stars = (locked) => (
-            <div className="admin-nw-stars" aria-label={`${formatNumber(block.rating || 0)} / ${formatNumber(5)}`}>
+            <div className="admin-nw-stars" aria-label={`${shownNumber(rating, 1)} / ${formatNumber(5)}`}>
                 {Array.from({ length: 5 }, (_, idx) => (
                     <button
                         type="button"
                         key={idx}
-                        className={idx < (block.rating || 0) ? 'is-on' : ''}
+                        className={fillOf(idx) >= 1 ? 'is-on' : fillOf(idx) > 0 ? 'is-part' : ''}
+                        style={fillOf(idx) > 0 && fillOf(idx) < 1 ? { '--star-fill': `${fillOf(idx) * 100}%` } : undefined}
                         disabled={locked}
                         onClick={() => set({ rating: block.rating === idx + 1 ? 0 : idx + 1 })}
                         aria-label={`${formatNumber(idx + 1)} / ${formatNumber(5)}`}

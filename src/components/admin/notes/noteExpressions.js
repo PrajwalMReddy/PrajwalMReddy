@@ -1030,14 +1030,14 @@ export const BUILTINS = {
     },
     random_int: {
         signature: 'random_int(min, max, seed) → number',
-        description: 'A whole number from min to max, both included, that the seed picks: the same seed always gives the same number. min and max must be whole numbers, with max not below min.',
+        description: 'A whole number from min to max, both included, that the seed picks: the same seed always gives the same number. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value.',
         example: 'random_int(1, 6, 42)',
         result: '2',
         arity: [3, 3],
         run: ([low, high, seed], { node }) => {
-            const min = want(low, 'number', node);
-            const max = want(high, 'number', node);
-            if (!Number.isInteger(min) || !Number.isInteger(max) || max < min) fail('typeMismatch', node, { expected: 'number', found: 'number' });
+            const min = Math.ceil(want(low, 'number', node));
+            const max = Math.floor(want(high, 'number', node));
+            if (max < min) fail('invalidValue', node);
             return min + Math.floor(seeded(seed) * (max - min + 1));
         },
     },
@@ -1093,7 +1093,8 @@ export const BUILTINS = {
                 value = parseDateText(want(args[0], 'text', node));
             } else {
                 if (args.length !== 3) fail('wrongArgs', node, { name: 'date', expected: 3, found: args.length });
-                value = makeDate(...args.map((arg) => want(arg, 'number', node)));
+                // Decimals are dropped: date(2026, 12, 25.7) is 25 December.
+                value = makeDate(...args.map((arg) => Math.trunc(want(arg, 'number', node))));
             }
             if (!value) fail('invalidValue', node);
             return value;

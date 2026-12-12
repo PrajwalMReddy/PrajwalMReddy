@@ -356,9 +356,9 @@ const more = resolveNoteLinks(
     ],
     { now: NOW }
 );
-check('rating stars are rounded', more.blocks.find((b) => b.id === 'r1').rating === 4);
+check('rating stars keep one decimal place', more.blocks.find((b) => b.id === 'r1').rating === 3.6);
 check('rating stars are kept to 5', more.blocks.find((b) => b.id === 'r2').rating === 5);
-check('a rating\'s output gives its linked value', more.results.c2.value.value === 40);
+check('a rating\'s output gives its linked value', more.results.c2.value.value === 36);
 check('a status\'s output gives its linked value', more.results.k2.color.value === 'amber');
 check('a picker with nothing picked has no choice', more.results.c3.value.error?.code === 'noValue');
 
@@ -522,7 +522,12 @@ check('random gives the same number for the same seed', ev('random(today()) = ra
 check('a date seed differs from its text', ev('random(today()) != random("2026-12-11")').value === true);
 const rolls = ev('map(range(1, 600), i => random_int(1, 6, i))').value;
 check('random_int stays in range and reaches both ends', rolls.every((n) => Number.isInteger(n) && n >= 1 && n <= 6) && rolls.includes(1) && rolls.includes(6));
-check('random_int wants whole bounds in order', ev('random_int(1, 2.5, 1)').error?.code === 'typeMismatch' && ev('random_int(3, 1, 1)').error?.code === 'typeMismatch');
+check('random_int takes decimal bounds, brought in', ev('random_int(1.5, 2.5, 1)').value === 2 && ev('map(range(1, 200), i => random_int(0.5, 3.9, i))').value.every((n) => n >= 1 && n <= 3));
+check('random_int with no whole number in range is invalid', ev('random_int(3, 1, 1)').error?.code === 'invalidValue' && ev('random_int(1.2, 1.8, 1)').error?.code === 'invalidValue');
+check('date() drops decimals', ev('date(2026, 12, 25.7) = date(2026, 12, 25)').value === true);
+check('a progress bar keeps one decimal place', resolveNoteLinks([{ id: 'p', type: 'progress', label: 'P', links: { percent: '39.24' } }], { now: NOW }).blocks[0].value === 39.2);
+check('a rating keeps one decimal place', resolveNoteLinks([{ id: 'r', type: 'rating', label: 'R', links: { stars: '3.46' } }], { now: NOW }).blocks[0].rating === 3.5);
+check('a counter keeps two decimal places', resolveNoteLinks([{ id: 'c', type: 'counter', label: 'C', links: { value: '10 / 3' } }], { now: NOW }).blocks[0].counterValue === 3.33);
 check('random_int with min = max gives it', ev('random_int(4, 4, "x")').value === 4);
 check('shuffle keeps every item', JSON.stringify([...ev('shuffle(range(1, 20), "s")').value].sort((a, b) => a - b)) === JSON.stringify(ev('range(1, 20)').value));
 check('different seeds shuffle differently', JSON.stringify(ev('shuffle(range(1, 10), 1)').value) !== JSON.stringify(ev('shuffle(range(1, 10), 2)').value));

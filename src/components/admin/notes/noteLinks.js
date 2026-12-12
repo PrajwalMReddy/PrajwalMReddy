@@ -75,7 +75,8 @@ const itemText = (item) => (typeof item === 'number' ? String(Math.round(item * 
 const textItems = (value) => value.map(itemText).filter(Boolean);
 const isTextItems = (value) => value.every((item) => typeof item === 'number' || typeof item === 'string');
 
-const ratingStars = (value) => Math.max(0, Math.min(5, Math.round(Number(value) || 0)));
+// Stars to one decimal place (3.5 shows three and a half stars), kept between 0 and 5.
+const ratingStars = (value) => Math.max(0, Math.min(5, Math.round((Number(value) || 0) * 10) / 10));
 
 // The values and labels drawn: a chart's points, value N with label N.
 const chartValues = (block) => chartPoints(block).map((p) => p.value);
@@ -472,9 +473,9 @@ export const LINKABLE_INPUTS = {
     progress: {
         percent: {
             accepts: 'number',
-            description: 'The bar\'s percentage, rounded to a whole number and kept between 0 and 100.',
+            description: 'The bar\'s percentage, rounded to 1 decimal place (39.2) and kept between 0 and 100.',
             read: (block) => Number(block.value) || 0,
-            apply: (value) => ({ value: Math.max(0, Math.min(100, Math.round(value))) }),
+            apply: (value) => ({ value: Math.max(0, Math.min(100, Math.round(value * 10) / 10)) }),
         },
     },
     counter: {
@@ -488,7 +489,7 @@ export const LINKABLE_INPUTS = {
     rating: {
         stars: {
             accepts: 'number',
-            description: 'Stars given, rounded to a whole number and kept between 0 and 5.',
+            description: 'Stars given, rounded to 1 decimal place and kept between 0 and 5; a part of a star shows as a part-filled star (3.5 is three and a half).',
             read: (block) => ratingStars(block.rating),
             apply: (value) => ({ rating: ratingStars(value) }),
         },
