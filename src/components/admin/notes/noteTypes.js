@@ -39,6 +39,7 @@ const BOOLEAN = con('bool');
 const DATE = con('date');
 const UNIT = con('unit');
 const listOf = (of) => ({ k: 'list', of });
+const tupleOf = (items) => ({ k: 'tuple', items });
 const fnOf = (from, to) => ({ k: 'fn', from, to });
 
 const prune = (t) => {
@@ -66,27 +67,36 @@ export const formatType = (type, names = new Map(), elems = new Map()) => {
         }
         return names.get(v.id);
     };
-    const write = (t, inArrowLeft) => {
+    const write = (t, mode = 'top') => {
         t = prune(t);
         if (t.k === 'con') return t.name;
         if (t.k === 'var') {
             if (elems.has(t.id)) {
                 const seq = prune(elems.get(t.id));
-                const seqText = write(seq, true);
-                return `${seq.k === 'fn' ? `(${seqText})` : seqText} elem`;
+                const seqText = write(seq, 'elem');
+                return `${seq.k === 'fn' || seq.k === 'tuple' ? `(${seqText})` : seqText} elem`;
             }
             if (t.cls && !limited.includes(t)) limited.push(t);
             return name(t);
         }
         if (t.k === 'list') {
             const inner = prune(t.of);
-            const innerText = write(inner, true);
-            return `${inner.k === 'fn' ? `(${innerText})` : innerText} list`;
+            const innerText = write(inner, 'list');
+            return `${inner.k === 'fn' || inner.k === 'tuple' ? `(${innerText})` : innerText} list`;
         }
-        const text = `${write(t.from, true)} -> ${write(t.to, false)}`;
-        return inArrowLeft ? `(${text})` : text;
+        if (t.k === 'tuple') {
+            return t.items
+                .map((item) => {
+                    const p = prune(item);
+                    const s = write(p, 'tuple');
+                    return p.k === 'fn' || p.k === 'tuple' ? `(${s})` : s;
+                })
+                .join(' * ');
+        }
+        const text = `${write(t.from, 'arrowLeft')} -> ${write(t.to, 'top')}`;
+        return mode === 'arrowLeft' ? `(${text})` : text;
     };
-    const text = write(type, false);
+    const text = write(type, 'top');
     if (!limited.length) return text;
     return `${text} where ${limited.map((v) => `${name(v)} : ${[...v.cls].join(' | ')}`).join(', ')}`;
 };
@@ -108,6 +118,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         t = prune(t);
         if (t === v) return true;
         if (t.k === 'list') return occurs(v, t.of);
+        if (t.k === 'tuple') return t.items.some((item) => occurs(v, item));
         if (t.k === 'fn') return occurs(v, t.from) || occurs(v, t.to);
         return false;
     };
@@ -141,6 +152,10 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         if (b.k === 'var') return bindVar(b, a, expected, found, node);
         if (a.k === 'con' && b.k === 'con' && a.name === b.name) return;
         if (a.k === 'list' && b.k === 'list') return unifyInner(a.of, b.of, expected, found, node);
+        if (a.k === 'tuple' && b.k === 'tuple' && a.items.length === b.items.length) {
+            a.items.forEach((item, i) => unifyInner(item, b.items[i], expected, found, node));
+            return;
+        }
         if (a.k === 'fn' && b.k === 'fn') {
             unifyInner(a.from, b.from, expected, found, node);
             unifyInner(a.to, b.to, expected, found, node);
@@ -190,6 +205,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         t = prune(t);
         if (t.k === 'var') out.add(t);
         else if (t.k === 'list') freeVars(t.of, out);
+        else if (t.k === 'tuple') t.items.forEach((item) => freeVars(item, out));
         else if (t.k === 'fn') {
             freeVars(t.from, out);
             freeVars(t.to, out);
@@ -243,6 +259,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 return map.get(t);
             }
             if (t.k === 'list') return listOf(copy(t.of));
+            if (t.k === 'tuple') return tupleOf(t.items.map(copy));
             if (t.k === 'fn') return fnOf(copy(t.from), copy(t.to));
             return t;
         };
@@ -279,6 +296,8 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                     return listOf(make(spec.of, own));
                 case 'elem':
                     return elemOf(make(spec.of, own), root);
+                case 'tuple':
+                    return tupleOf(spec.items.map((item) => make(item, own)));
                 default:
                     return fnOf(make(spec.from, own), make(spec.to, own));
             }
@@ -320,8 +339,11 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 
     const refType = (node) => {
         const spec = typeOfRef(node.source, node.output);
-        // Widgets name their types number, text, boolean and date.
-        const base = (name) => (name === 'number' ? NUMBER : name === 'text' ? TEXT : name === 'boolean' ? BOOLEAN : name === 'date' ? DATE : fresh());
+        // Widgets name their types number, text, boolean and date (or an array for a tuple).
+        const base = (name) => {
+            if (Array.isArray(name)) return tupleOf(name.map(base));
+            return name === 'number' ? NUMBER : name === 'text' ? TEXT : name === 'boolean' ? BOOLEAN : name === 'date' ? DATE : fresh();
+        };
         if (!spec || !spec.type) return fresh();
         if (spec.type === 'list') return listOf(spec.item ? base(spec.item) : fresh());
         return base(spec.type);
@@ -333,7 +355,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     // so a non-function here means the call gave too many values.
     const apply = (fnType, argNode, argType, node, extra = false) => {
         const f = prune(fnType);
-        if (f.k === 'con' || f.k === 'list') {
+        if (f.k === 'con' || f.k === 'list' || f.k === 'tuple') {
             if (extra) failAt('wrongArgs', node, { name: node.callee.type === 'name' ? node.callee.name : 'function', found: node.args.length });
             failAt('notCallable', node.callee, { found: formatType(f), static: true });
         }
@@ -345,6 +367,17 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         const result = fresh();
         unify(fnOf(argType, result), f, argNode || node);
         return result;
+    };
+
+    const inferPattern = (pattern, targetEnv) => {
+        if (pattern.kind === 'wild') return fresh();
+        if (pattern.kind === 'unit') return UNIT;
+        if (pattern.kind === 'name') {
+            const t = fresh();
+            targetEnv.set(pattern.name, mono(t));
+            return t;
+        }
+        return tupleOf(pattern.items.map((item) => inferPattern(item, targetEnv)));
     };
 
     const infer = (node, env) => {
@@ -366,15 +399,11 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 node.items.forEach((child) => unify(item, infer(child, env), child));
                 return listOf(item);
             }
+            case 'tuple':
+                return tupleOf(node.items.map((child) => infer(child, env)));
             case 'lambda': {
                 const inner = new Map(env);
-                // () takes unit; _ takes anything and binds nothing.
-                const params = node.params.map((param) => {
-                    if (param === '()') return UNIT;
-                    const t = fresh();
-                    if (param !== '_') inner.set(param, mono(t));
-                    return t;
-                });
+                const params = node.params.map((param) => inferPattern(param, inner));
                 return curry(params, infer(node.body, inner));
             }
             case 'let': {
@@ -382,16 +411,21 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 if (node.rec) {
                     const own = node.bindings.map((binding) => {
                         const t = fresh();
-                        inner.set(binding.name, mono(t));
+                        inner.set(binding.pattern.name, mono(t));
                         return t;
                     });
                     node.bindings.forEach((binding, i) => unify(own[i], infer(binding.value, inner), binding.value));
                     const outer = new Map(env);
-                    node.bindings.forEach((binding, i) => inner.set(binding.name, generalize(outer, own[i])));
+                    node.bindings.forEach((binding, i) => inner.set(binding.pattern.name, generalize(outer, own[i])));
                 } else {
                     // let … and …: every value is typed outside the new names, as in OCaml.
-                    const types = node.bindings.map((binding) => infer(binding.value, env));
-                    types.forEach((t, i) => node.bindings[i].name !== '_' && inner.set(node.bindings[i].name, generalize(env, t)));
+                    const patEnv = new Map();
+                    node.bindings.forEach((binding) => {
+                        const valType = infer(binding.value, env);
+                        const patType = inferPattern(binding.pattern, patEnv);
+                        unify(patType, valType, binding.value);
+                    });
+                    patEnv.forEach((scheme, name) => inner.set(name, generalize(env, prune(scheme.type))));
                 }
                 return infer(node.body, inner);
             }
@@ -412,7 +446,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 return t;
             }
             case 'index': {
-                // xs.(i) takes a list, s.[i] a string; there is no char type, so a character is a string.
+                // xs[i] takes a list, s.[i] a string; there is no char type, so a character is a string.
                 const item = node.of === 'list' ? fresh() : TEXT;
                 unify(node.of === 'list' ? listOf(item) : TEXT, infer(node.target, env), node.target);
                 unify(NUMBER, infer(node.position, env), node.position);
@@ -465,7 +499,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         const type = infer(root, new Map());
         const holdsFn = (t) => {
             t = prune(t);
-            return t.k === 'fn' || (t.k === 'list' && holdsFn(t.of));
+            return t.k === 'fn' || (t.k === 'list' && holdsFn(t.of)) || (t.k === 'tuple' && t.items.some(holdsFn));
         };
         // A field shows a value: an answer that is a function can't be shown.
         if (!allowFunction && holdsFn(type)) failAt('typeMismatch', root, { expected: 'number', found: formatType(type), static: true });
@@ -515,8 +549,16 @@ export const parseTypeForm = (text) => {
         while (peek() === 'list' || peek() === 'elem') t = { k: next(), of: t };
         return t;
     };
+    const product = () => {
+        const items = [atom()];
+        while (peek() === '*' && tokens[pos + 1] && tokens[pos + 1] !== '->') {
+            next();
+            items.push(atom());
+        }
+        return items.length > 1 ? { k: 'tuple', items } : items[0];
+    };
     const arrow = () => {
-        const from = atom();
+        const from = product();
         if (peek() !== '->') return from;
         next();
         return { k: 'fn', from, to: arrow() };
@@ -525,7 +567,7 @@ export const parseTypeForm = (text) => {
     const params = [];
     let repeat = null;
     for (;;) {
-        const t = atom();
+        const t = product();
         const starred = peek() === '*';
         if (starred) next();
         if (peek() === '->') {
@@ -543,6 +585,7 @@ export const parseTypeForm = (text) => {
         const namesIn = (spec, out = new Set()) => {
             if (spec.k === 'var') out.add(spec.name);
             else if (spec.k === 'list' || spec.k === 'elem') namesIn(spec.of, out);
+            else if (spec.k === 'tuple') spec.items.forEach((item) => namesIn(item, out));
             else if (spec.k === 'fn') {
                 namesIn(spec.from, out);
                 namesIn(spec.to, out);

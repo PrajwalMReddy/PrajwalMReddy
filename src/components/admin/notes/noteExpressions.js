@@ -52,6 +52,8 @@ export const makeError = (code, node, extra = {}) => ({
 export const isError = (value) => Boolean(value && typeof value === 'object' && value.kind === 'error');
 const isFn = (value) => Boolean(value && typeof value === 'object' && value.kind === 'fn');
 export const isDate = (value) => Boolean(value && typeof value === 'object' && value.kind === 'date');
+export const isTuple = (value) => Boolean(value && typeof value === 'object' && value.kind === 'tuple');
+export const makeTuple = (items) => ({ kind: 'tuple', items });
 // (), the one value of type unit.
 export const UNIT = Object.freeze({ kind: 'unit' });
 const isUnit = (value) => value === UNIT;
@@ -111,6 +113,7 @@ export const typeOf = (value) => {
     if (typeof value === 'string') return 'text';
     if (typeof value === 'boolean') return 'boolean';
     if (Array.isArray(value)) return 'list';
+    if (isTuple(value)) return 'tuple';
     if (isFn(value)) return 'function';
     if (isDate(value)) return 'date';
     if (isUnit(value)) return 'unit';
@@ -155,7 +158,6 @@ const SYMBOLS = [
     ['<=', '<='],
     ['&&', '&&'],
     ['||', '||'],
-    ['.(', '.('],
     ['.[', '.['],
     ['+', '+'],
     ['-', '-'],
@@ -170,6 +172,7 @@ const SYMBOLS = [
     [')', ')'],
     ['[', '['],
     [']', ']'],
+    [',', ','],
     [';', ';'],
     ['.', '.'],
 ];
@@ -302,7 +305,7 @@ export const tokenize = (source, { comments = false } = {}) => {
 
 /* ---------- parser ---------- */
 // The syntax is OCaml's, with OCaml's precedence and associativity. Tightest first:
-//   xs.(i)  s.[i]  {Widget}.output          positions and references
+//   xs[i]  s.[i]  {Widget}.output           positions and references
 //   f x y                                   application (left)
 //   -x  -.x                                 negation
 //   **                                      power (right)
@@ -353,24 +356,52 @@ export const parse = (source) => {
     // An operator's last operand may be an if, let or fun, which then reaches as far right as it can.
     const operand = (parseSide) => (STARTS_OWN.has(peek().type) ? parseExpression() : parseSide());
 
-    // Parameters: names, _ (binds nothing) and () (takes unit). Stops at = or ->.
+    // Patterns: names, _ (binds nothing), () (takes unit), and tuples (p1, p2, ...).
+    const parsePattern = (seen, allowBare = true) => {
+        const token = peek();
+        if (token.type === 'name' && allowBare) {
+            if (seen.has(token.value)) fail('syntax', token, { detail: 'boundTwice', name: token.value });
+            seen.add(token.value);
+            return { kind: 'name', name: next().value, start: token.start, end: token.end };
+        }
+        if (token.type === '_' && allowBare) {
+            next();
+            return { kind: 'wild', start: token.start, end: token.end };
+        }
+        if (token.type === '(') {
+            const open = next();
+            if (peek().type === ')') {
+                const close = next();
+                return { kind: 'unit', start: open.start, end: close.end };
+            }
+            const first = parsePattern(seen, true);
+            if (!first) fail('syntax', peek(), { detail: 'expected', expected: 'name', found: found(peek()) });
+            if (peek().type === ',') {
+                const items = [first];
+                while (peek().type === ',') {
+                    next();
+                    const item = parsePattern(seen, true);
+                    if (!item) fail('syntax', peek(), { detail: 'expected', expected: 'name', found: found(peek()) });
+                    items.push(item);
+                }
+                const close = expect(')');
+                return { kind: 'tuple', items, start: open.start, end: close.end };
+            }
+            const close = expect(')');
+            return { ...first, start: open.start, end: close.end };
+        }
+        return null;
+    };
+
+    // Parameters: patterns stopped at = or ->.
     const parseParams = (end) => {
         const params = [];
         const seen = new Set();
         while (peek().type !== end) {
             const token = peek();
-            if (token.type === 'name') {
-                if (seen.has(token.value)) fail('syntax', token, { detail: 'boundTwice', name: token.value });
-                seen.add(token.value);
-                params.push(next().value);
-            } else if (token.type === '_') {
-                next();
-                params.push('_');
-            } else if (token.type === '(' && peek(1).type === ')') {
-                next();
-                next();
-                params.push('()');
-            } else fail('syntax', token, { detail: 'expected', expected: end, found: found(token) });
+            const pattern = parsePattern(seen, true);
+            if (pattern) params.push(pattern);
+            else fail('syntax', token, { detail: 'expected', expected: end, found: found(token) });
         }
         return params;
     };
@@ -396,17 +427,27 @@ export const parse = (source) => {
         const seen = new Set();
         do {
             if (bindings.length) next();
-            const nameToken = peek().type === '_' && !rec ? next() : expect('name');
-            if (nameToken.type === 'name') {
-                if (seen.has(nameToken.value)) fail('syntax', nameToken, { detail: 'boundTwice', name: nameToken.value });
-                seen.add(nameToken.value);
+            if (!rec && peek().type === '(') {
+                const pattern = parsePattern(seen, false);
+                expect('=');
+                const value = parseExpression();
+                bindings.push({ pattern, value, start: pattern.start, end: pattern.end });
+            } else {
+                const nameToken = peek().type === '_' && !rec ? next() : expect('name');
+                if (nameToken.type === 'name') {
+                    if (seen.has(nameToken.value)) fail('syntax', nameToken, { detail: 'boundTwice', name: nameToken.value });
+                    seen.add(nameToken.value);
+                }
+                const params = parseParams('=');
+                const eq = expect('=');
+                let value = parseExpression();
+                if (params.length) value = { type: 'lambda', params, body: value, start: eq.end, end: value.end };
+                if (rec && value.type !== 'lambda') fail('syntax', value, { detail: 'recNeedsFunction' });
+                const pattern = nameToken.type === '_'
+                    ? { kind: 'wild', start: nameToken.start, end: nameToken.end }
+                    : { kind: 'name', name: nameToken.value, start: nameToken.start, end: nameToken.end };
+                bindings.push({ pattern, value, start: nameToken.start, end: nameToken.end });
             }
-            const params = parseParams('=');
-            const eq = expect('=');
-            let value = parseExpression();
-            if (params.length) value = { type: 'lambda', params, body: value, start: eq.end, end: value.end };
-            if (rec && value.type !== 'lambda') fail('syntax', value, { detail: 'recNeedsFunction' });
-            bindings.push({ name: nameToken.value, value, start: nameToken.start, end: nameToken.end });
         } while (peek().type === 'and');
         expect('in');
         const body = parseExpression();
@@ -461,12 +502,15 @@ export const parse = (source) => {
 
     const parsePostfix = () => {
         let node = parsePrimary();
-        // xs.(i) is the item of a list at i, s.[i] the character of a text at i (counting from 0).
-        while (peek().type === '.(' || peek().type === '.[') {
+        // xs[i] is the item of a list at i, s.[i] the character of a text at i (counting from 0).
+        // A [ only reads a position when it touches what comes before it: xs[0] is a position, while
+        // f [0] passes the list [0] to f.
+        const touching = () => peek().type === '[' && peek().start === tokens[pos - 1].end;
+        while (touching() || peek().type === '.[') {
             const open = next();
             const position = parseExpression();
-            const close = expect(open.type === '.(' ? ')' : ']');
-            node = { type: 'index', of: open.type === '.(' ? 'list' : 'text', target: node, position, start: node.start, end: close.end };
+            const close = expect(']');
+            node = { type: 'index', of: open.type === '[' ? 'list' : 'text', target: node, position, start: node.start, end: close.end };
         }
         return node;
     };
@@ -539,9 +583,19 @@ export const parse = (source) => {
                     const close = next();
                     const at = { start: token.start, end: close.end };
                     const side = (name) => ({ type: 'name', name, ...at });
-                    return { type: 'lambda', params: ['%a', '%b'], body: binaryNode(op, side('%a'), side('%b')), name: `(${op.value})`, ...at };
+                    const param = (name) => ({ kind: 'name', name, ...at });
+                    return { type: 'lambda', params: [param('%a'), param('%b')], body: binaryNode(op, side('%a'), side('%b')), name: `(${op.value})`, ...at };
                 }
                 const inner = parseExpression();
+                if (peek().type === ',') {
+                    const items = [inner];
+                    while (peek().type === ',') {
+                        next();
+                        items.push(parseExpression());
+                    }
+                    const close = expect(')');
+                    return { type: 'tuple', items, start: token.start, end: close.end };
+                }
                 const close = expect(')');
                 return { ...inner, start: token.start, end: close.end, grouped: true };
             }
@@ -590,11 +644,15 @@ const looseNumber = (text) => {
 };
 
 // Whether a value is a function or holds one anywhere inside it.
-const holdsFunction = (value) => isFn(value) || (Array.isArray(value) && value.some(holdsFunction));
+const holdsFunction = (value) =>
+    isFn(value) ||
+    (Array.isArray(value) && value.some(holdsFunction)) ||
+    (isTuple(value) && value.items.some(holdsFunction));
 
 const toText = (value, node) => {
     if (isFn(value)) fail('typeMismatch', node, { expected: 'text', found: 'function' });
     if (Array.isArray(value)) return value.map((item) => toText(item, node)).join(', ');
+    if (isTuple(value)) return `(${value.items.map((item) => toText(item, node)).join(', ')})`;
     if (isDate(value)) return dateText(value);
     if (typeof value === 'number') return String(Math.round(value * 1e9) / 1e9);
     return String(value);
@@ -608,7 +666,12 @@ const wantSeed = (value, node) => {
     if (holdsFunction(value)) fail('typeMismatch', node, { expected: 'number', found: 'function' });
     return value;
 };
-const seedOf = (value) => (isDate(value) ? { date: dateText(value) } : value);
+const seedOf = (value) => {
+    if (isDate(value)) return { date: dateText(value) };
+    if (isTuple(value)) return { tuple: value.items.map(seedOf) };
+    if (Array.isArray(value)) return value.map(seedOf);
+    return value;
+};
 const seeded = (value) => {
     let h = 2166136261;
     for (const ch of JSON.stringify(seedOf(value))) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
@@ -869,6 +932,28 @@ export const BUILTINS = {
             const items = want(list, 'list', node);
             if (!items.length) fail('noValue', node);
             return items[items.length - 1];
+        },
+    },
+    fst: {
+        types: ['\'a * \'b -> \'a'],
+        description: 'The first value of a pair, as OCaml\'s fst.',
+        example: 'fst (1, "a")',
+        result: '1',
+        arity: [1, 1],
+        run: ([pair], { node }) => {
+            if (!isTuple(pair) || pair.items.length !== 2) fail('typeMismatch', node, { expected: 'tuple', found: typeOf(pair) });
+            return pair.items[0];
+        },
+    },
+    snd: {
+        types: ['\'a * \'b -> \'b'],
+        description: 'The second value of a pair, as OCaml\'s snd.',
+        example: 'snd (1, "a")',
+        result: '"a"',
+        arity: [1, 1],
+        run: ([pair], { node }) => {
+            if (!isTuple(pair) || pair.items.length !== 2) fail('typeMismatch', node, { expected: 'tuple', found: typeOf(pair) });
+            return pair.items[1];
         },
     },
     range: {
@@ -1245,6 +1330,13 @@ const compareValues = (a, b, node) => {
         }
         return Math.sign(a.length - b.length);
     }
+    if (isTuple(a) && isTuple(b)) {
+        for (let i = 0; i < Math.min(a.items.length, b.items.length); i += 1) {
+            const c = compareValues(a.items[i], b.items[i], node);
+            if (c) return c;
+        }
+        return Math.sign(a.items.length - b.items.length);
+    }
     if (a === b) return 0;
     return a < b ? -1 : 1;
 };
@@ -1259,6 +1351,7 @@ const sameValue = (a, b) => {
         return a === b;
     }
     if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, i) => sameValue(item, b[i]));
+    if (isTuple(a) && isTuple(b)) return a.items.length === b.items.length && a.items.every((item, i) => sameValue(item, b.items[i]));
     return compareValues(a, b, null) === 0;
 };
 
@@ -1276,6 +1369,20 @@ export const evaluate = (
     const tick = (node) => {
         steps += 1;
         if (steps > STEP_LIMIT) fail('stepLimit', node);
+    };
+
+    const bindPattern = (pattern, value, scope, node) => {
+        if (pattern.kind === 'wild' || pattern.kind === 'unit') return;
+        if (pattern.kind === 'name') {
+            scope.set(pattern.name, value);
+            return;
+        }
+        if (pattern.kind === 'tuple') {
+            if (!isTuple(value) || value.items.length !== pattern.items.length) {
+                fail('typeMismatch', node, { expected: 'tuple', found: typeOf(value) });
+            }
+            pattern.items.forEach((sub, i) => bindPattern(sub, value.items[i], scope, node));
+        }
     };
 
     const callFn = (fn, given, node) => {
@@ -1297,8 +1404,7 @@ export const evaluate = (
         // As in OCaml, a function given fewer values than it takes waits for the rest, and one
         // given more passes the extra ones on to what it returns: add(1, 2) is add(1)(2).
         const scope = new Map(fn.scope);
-        // _ and () bind nothing.
-        fn.params.slice(0, args.length).forEach((param, i) => param !== '_' && param !== '()' && scope.set(param, args[i]));
+        fn.params.slice(0, args.length).forEach((param, i) => bindPattern(param, args[i], scope, node));
         if (args.length < fn.params.length) {
             return { ...fn, params: fn.params.slice(args.length), scope };
         }
@@ -1327,6 +1433,8 @@ export const evaluate = (
                 return UNIT;
             case 'list':
                 return node.items.map((item) => run(item, scope));
+            case 'tuple':
+                return makeTuple(node.items.map((item) => run(item, scope)));
             case 'name': {
                 if (scope.has(node.name)) return scope.get(node.name);
                 const builtin = BUILTIN_ALIASES[node.name] || node.name;
@@ -1351,12 +1459,15 @@ export const evaluate = (
                     // Every value is a lambda (the parser makes sure), so nothing is worked out
                     // here: each function closes over the shared scope that holds them all.
                     node.bindings.forEach((binding) => {
-                        inner.set(binding.name, { kind: 'fn', name: binding.name, params: binding.value.params, body: binding.value.body, scope: inner });
+                        inner.set(binding.pattern.name, { kind: 'fn', name: binding.pattern.name, params: binding.value.params, body: binding.value.body, scope: inner });
                     });
                 } else {
                     // As in OCaml, let … and … works out every value first, outside the new names.
-                    const values = node.bindings.map((binding) => named(run(binding.value, scope), binding.name));
-                    node.bindings.forEach((binding, i) => binding.name !== '_' && inner.set(binding.name, values[i]));
+                    const values = node.bindings.map((binding) => {
+                        const val = run(binding.value, scope);
+                        return binding.pattern.kind === 'name' ? named(val, binding.pattern.name) : val;
+                    });
+                    node.bindings.forEach((binding, i) => bindPattern(binding.pattern, values[i], inner, binding.value));
                 }
                 return run(node.body, inner);
             }
@@ -1439,6 +1550,7 @@ export const typeOfExpression = (source, { typeOfRef = () => null } = {}) => {
 export const formatValue = (value) => {
     // As it would be written: [1; 2; 3], date "2026-12-25".
     if (Array.isArray(value)) return `[${value.map(formatValue).join('; ')}]`;
+    if (isTuple(value)) return `(${value.items.map(formatValue).join(', ')})`;
     if (isDate(value)) return `date ${JSON.stringify(dateText(value))}`;
     if (isFn(value)) return value.builtin || value.name || 'function';
     if (isUnit(value)) return '()';

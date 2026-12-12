@@ -134,9 +134,10 @@ const WIDGET_NAMES = {
 const outputsInDoc = tableAfter('<!-- outputs-table').map(([widget, output, type, description]) => ({ widget: WIDGET_NAMES[widget], output, type, description }));
 // Widgets name their types text and boolean; the doc writes them as OCaml does, string and bool.
 const ocamlType = (type) => type.replace(/\btext\b/g, 'string').replace(/\bboolean\b/g, 'bool');
+const itemType = (item) => (Array.isArray(item) ? `(${item.map(ocamlType).join(' * ')})` : ocamlType(item));
 const outputsInCode = [
     ...Object.entries(WIDGET_OUTPUTS).flatMap(([widget, outputs]) =>
-        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: ocamlType(spec.item ? `${spec.item} ${spec.type}` : spec.type), description: spec.description }))
+        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: ocamlType(spec.item ? `${itemType(spec.item)} ${spec.type}` : spec.type), description: spec.description }))
     ),
     { widget: 'table', output: '*column header*', type: ocamlType(`${TABLE_COLUMN_OUTPUT.item} ${TABLE_COLUMN_OUTPUT.type}`), description: TABLE_COLUMN_OUTPUT.description },
     { widget: 'table', output: '*cell address*', type: ocamlType(TABLE_CELL_OUTPUT.type), description: TABLE_CELL_OUTPUT.description },
@@ -258,7 +259,7 @@ is('-abs (-3)', '-3');
 is('upper "a" = "A"', 'true');
 is('1 <> 2', 'true');
 is('sum [1; 2] * 2', '6');
-is('[[1; 2]; [3]].(1).(0)', '3');
+is('[[1; 2]; [3]][1][0]', '3');
 is('let a = 2 and b = 3 in a * b', '6');
 is('let rec even n = if n = 0 then true else odd (n - 1) and odd n = if n = 0 then false else even (n - 1) in odd 9', 'true');
 is('true && not false || false', 'true');
@@ -280,11 +281,11 @@ fails('1 == "a"', 'typeMismatch', '"a"');
 fails('abs = abs', 'typeMismatch');
 // no other syntax: the forms of other languages are syntax errors
 fails('x => x', 'syntax');
-fails('map([1], abs)', 'syntax', ',');
+fails('map([1], abs)', 'typeMismatch');
 fails('[1, 2]', 'syntax', ',');
-fails('if(true, 1, 2)', 'syntax', ',');
+fails('if(true, 1, 2)', 'syntax');
 fails('let a = 1, b = 2 in a', 'syntax', ',');
-fails('let f(a, b) = a in 1', 'syntax');
+fails('let f(a, b) = a in f 1 2', 'typeMismatch');
 fails('5 % 2', 'syntax', '%');
 fails('true and false', 'syntax', 'and');
 fails('2 × 3', 'syntax', '×');
@@ -292,7 +293,7 @@ is('let k () x = x + 1 in k () 1', '2');
 is('()', '()');
 fails('k () 1', 'unknownName', 'k');
 // a [ touching a value is a position; after a space it starts a list given as an argument
-is('let first xs = xs.(0) in first [5; 6]', '5');
+is('let first xs = xs[0] in first [5; 6]', '5');
 fails('let xs = [1] in xs [0]', 'notCallable', 'xs');
 // static types, as in OCaml: checked before anything runs, at the place they disagree
 const typeIs = (source, expected) => {
@@ -304,7 +305,7 @@ typeIs('map', "('a -> 'b) -> 'a list -> 'b list");
 typeIs('fun x -> x', "'a -> 'a");
 typeIs('fun f g -> fun x -> f (g x)', "('a -> 'b) -> ('c -> 'a) -> 'c -> 'b");
 typeIs('slice', "'a -> number -> 'a where 'a : string | list");
-typeIs('fun xs i -> xs.(i)', "'a list -> number -> 'a");
+typeIs('fun xs i -> xs[i]', "'a list -> number -> 'a");
 typeIs('fun s i -> s.[i]', 'string -> number -> string');
 typeIs('(fun f -> map f [1; 2])', "(number -> 'a) -> 'a list");
 typeIs('today', 'unit -> date');
@@ -624,8 +625,8 @@ check('a heading wants text, not a number', results([{ id: 'h', type: 'heading',
 /* ---------- positions and random values ---------- */
 
 const ev = (source) => evaluate(source, { now: NOW });
-check('a position past the end has no value', ev('[1].(1)').error?.code === 'noValue' && ev('[1].(-2)').error?.code === 'noValue');
-check('a position must be a number', ev('[1; 2].("0")').error?.code === 'typeMismatch');
+check('a position past the end has no value', ev('[1][1]').error?.code === 'noValue' && ev('[1][-2]').error?.code === 'noValue');
+check('a position must be a number', ev('[1; 2]["0"]').error?.code === 'typeMismatch');
 const sl = (e) => JSON.stringify(ev(e).value);
 check('a slice takes from up to not including to', sl('slice [1; 2; 3; 4; 5] 1 3') === '[2,3]');
 check('a slice may leave out either end', sl('slice [1; 2; 3] 0 2') === '[1,2]' && sl('slice [1; 2; 3] 1') === '[2,3]' && sl('[1; 2; 3]') === '[1,2,3]');
@@ -634,10 +635,14 @@ check('a slice out of range is cut to the ends', sl('slice [1; 2] 5') === '[]' &
 check('a slice of text is text', ev('slice "Chapter 4" (-1)').value === '4');
 check('a slice needs numbers', ev('slice [1; 2] "a"').error?.code === 'typeMismatch');
 check('empty brackets are a syntax error', ev('[1, 2][]').error?.code === 'syntax');
-check('a slice of a slice', ev('(slice (slice (range 1 10) 2 8) 3).(1)').value === 7);
-check('a position must be whole', ev('[1; 2].(0.5)').error?.code === 'invalidValue');
-check('text positions take s.[i]', ev('"abc".[2]').value === 'c' && ev('"abc".(0)').error?.code === 'typeMismatch');
-check('positions bind tighter than minus', ev('-[1; 2].(1)').value === -2);
+check('a slice of a slice', ev('(slice (slice (range 1 10) 2 8) 3)[1]').value === 7);
+check('a position must be whole', ev('[1; 2][0.5]').error?.code === 'invalidValue');
+check('text positions take s.[i]', ev('"abc".[2]').value === 'c' && ev('"abc"[0]').error?.code === 'typeMismatch');
+check('a [ touching a value reads a position', ev('let xs = [4; 5] in xs[1]').value === 5 && ev('[[1; 2]; [3]][1][0]').value === 3 && ev('(range 1 5)[2]').value === 3);
+check('a [ after a space is a list argument', ev('length [4; 5]').value === 2 && ev('let f xs = xs[0] in f [9]').value === 9 && ev('let xs = [1] in xs [0]').error?.code === 'notCallable');
+check('xs.(i) is not a position', ev('[1; 2].(0)').error?.code === 'syntax');
+check('empty position brackets are a syntax error', ev('let xs = [1] in xs[]').error?.code === 'syntax');
+check('positions bind tighter than minus', ev('-[1; 2][1]').value === -2);
 check('random is between 0 and 1 for any seed', ['random 1', 'random "a"', 'random [1; 2]', 'random (date "2026-12-25")'].every((source) => ev(source).value >= 0 && ev(source).value < 1));
 check('random gives the same number for the same seed', ev('random (today ()) = random (date "2026-12-11")').value === true);
 check('a date seed differs from its text', ev('random (today ()) <> random "2026-12-11"').value === true);
@@ -653,6 +658,42 @@ check('random_int with min = max gives it', ev('random_int 4 4 "x"').value === 4
 check('shuffle keeps every item', JSON.stringify([...ev('shuffle (range 1 20) "s"').value].sort((a, b) => a - b)) === JSON.stringify(ev('range 1 20').value));
 check('different seeds shuffle differently', JSON.stringify(ev('shuffle (range 1 10) 1').value) !== JSON.stringify(ev('shuffle (range 1 10) 2').value));
 check('pick of an empty list has no value', ev('pick [] 1').error?.code === 'noValue');
+
+// tuples
+is('(1, "a")', '(1, "a")');
+is('(1, 2, 3)', '(1, 2, 3)');
+is('((1, 2), "x")', '((1, 2), "x")');
+is('fst (1, "a")', '1');
+is('snd (1, "a")', '"a"');
+is('let (a, b) = (2, "ok") in concat b ": " a', '"ok: 2"');
+is('let (a, (b, _)) = (10, (20, 30)) in a + b', '30');
+is('let (id, n) = (fun x -> x, 5) in concat (id "n=") (id n)', '"n=5"');
+is('let add_pair (a, b) = a + b in add_pair (3, 4)', '7');
+is('map (fun (k, v) -> k * v) [(2, 3); (4, 5)]', '[6; 20]');
+is('(1, "b") < (2, "a")', 'true');
+is('(1, "a") = (1, "a")', 'true');
+is('(1, abs) == (1, abs)', 'true');
+is('(1, fun x -> x) == (1, fun x -> x)', 'false');
+is('text (1, "a")', '"(1, a)"');
+typeIs('(1, "a")', 'number * string');
+typeIs('[(1, "a")]', '(number * string) list');
+typeIs('((1, 2), "a")', '(number * number) * string');
+typeIs('fst', "'a * 'b -> 'a");
+typeIs('snd', "'a * 'b -> 'b");
+typeIs('fun (a, b) -> a + b', 'number * number -> number');
+fails('(1, 2) = (1, 2, 3)', 'typeMismatch');
+fails('fst (1, 2, 3)', 'typeMismatch');
+fails('(1, abs)', 'typeMismatch');
+fails('let (x, x) = (1, 2) in x', 'syntax', 'x');
+fails('fun (x, x) -> x', 'syntax', 'x');
+fails('(1, 2,)', 'syntax');
+fails('1, 2', 'syntax', ',');
+check('tuples in different seeds produce distinct randoms', ev('random (today (), 1)').value !== ev('random ("2026-12-11", 1)').value);
+check('flashcards pairs gives (front, back) tuple list', formatValue(run('{Words}.pairs').value) === '[("a", "b"); ("c", "d"); ("e", "f")]');
+check('flashcards pairs has type (string * string) list', links.typeInNote(sample, '{Words}.pairs').type === '(string * string) list');
+check('flashcards pairs skips blank cards', formatValue(evaluateInNote([{ id: 'w', type: 'flashcards', label: 'W', cards: [{ front: 'q', back: '' }, { front: '  ', back: '' }] }], '{W}.pairs').value) === '[("q", "")]');
+check('habit notes returns sorted (date, text) pairs and skips blanks', formatValue(evaluateInNote([{ id: 'h', type: 'habit', label: 'Study', habitNotes: { '2026-12-12': ' 45 min ', '2026-12-02': '30 min', '2026-12-05': '   ' } }], '{Study}.notes').value) === '[(date "2026-12-02", "30 min"); (date "2026-12-12", "45 min")]');
+check('habit notes has type (date * string) list', links.typeInNote([{ id: 'h', type: 'habit', label: 'Study', habitNotes: {} }], '{Study}.notes').type === '(date * string) list');
 
 console.log(`expressions: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

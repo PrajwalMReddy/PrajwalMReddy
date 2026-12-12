@@ -12,7 +12,7 @@ import { COLOR_INPUT, LINKABLE_INPUTS, WIDGET_OUTPUTS } from './noteLinks';
 // Which section each built-in sits in. scripts/test-expressions.mjs checks every built-in has one.
 export const BUILTIN_GROUPS = {
     numbers: ['sum', 'avg', 'min', 'max', 'count', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'pow', 'sqrt', 'median', 'random', 'random_int'],
-    lists: ['map', 'filter', 'fold_left', 'exists', 'for_all', 'sort', 'reverse', 'first', 'last', 'append', 'range', 'contains', 'length', 'pick', 'shuffle'],
+    lists: ['map', 'filter', 'fold_left', 'exists', 'for_all', 'sort', 'reverse', 'first', 'last', 'fst', 'snd', 'append', 'range', 'contains', 'length', 'pick', 'shuffle'],
     dates: ['today', 'date', 'year', 'month', 'day', 'weekday', 'add_days', 'add_months', 'days_between'],
     logic: ['not'],
     text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'text', 'number'],
@@ -27,6 +27,7 @@ const SYNTAX = [
     ['ifThen', 'if {Chapters}.left = 0 then "Done" else "In progress"'],
     ['let', 'let left = {Chapters}.left in left * 2'],
     ['list', '[1; 2; 3]'],
+    ['tuple', 'let (a, b) = (1, "x") in a'],
     ['text', '"Week " ^ text 3'],
     ['date', 'days_between (today ()) {Exam}.date'],
     ['lambda', 'let double x = x * 2 in map double [1; 2; 3]'],
@@ -34,10 +35,19 @@ const SYNTAX = [
     ['operator', 'fold_left (+) 0 [1; 2; 3]'],
     ['types', 'fun x -> x + 1'],
     ['rec', 'let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5'],
-    ['index', '{Chapters}.left_items.(0)'],
+    ['index', '{Chapters}.left_items[0]'],
     ['slice', 'slice {Chapters}.left_items 0 3'],
     ['comment', '(* hours a day *) {Hours}.value / 7'],
 ];
+
+const TYPE_LABELS = {
+    number: 'number',
+    list: 'list',
+    date: 'date',
+    text: 'string',
+    cell: 'number | string',
+    header: 'string | number | list',
+};
 
 const Code = ({ children }) => (
     <code className="admin-exh-code">
@@ -87,7 +97,7 @@ const NoteExpressionsHelp = ({ t, onClose }) => {
 
     const h = (key, params) => t(`admin.notesSection.expressionsHelp.${key}`, params);
     const widgetName = (type) => t(`admin.notesSection.blockTypes.${type}`);
-    const typeName = (type) => t(`admin.notesSection.links.types.${type}`);
+    const typeName = (type) => TYPE_LABELS[type] || type;
 
     const sections = useMemo(() => {
         const outputs = [

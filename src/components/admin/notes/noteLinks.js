@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isError, makeError, parseDateText, typeOf, typeOfExpression } from './noteExpressions.js';
+import { dateText, evaluate, isError, makeError, makeTuple, parseDateText, typeOf, typeOfExpression } from './noteExpressions.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 
 const SECOND_MS = 1000;
@@ -125,6 +125,13 @@ const habitDates = (block) =>
         .filter(Boolean)
         .sort((a, b) => a.ms - b.ms);
 
+const habitNotes = (block) =>
+    Object.entries(block.habitNotes || {})
+        .map(([key, note]) => [storedDate(key), String(note ?? '').trim()])
+        .filter(([date, text]) => date && text)
+        .sort(([a], [b]) => a.ms - b.ms)
+        .map(([date, text]) => makeTuple([date, text]));
+
 const timelineEvents = (block) => (Array.isArray(block.timelineEvents) ? block.timelineEvents : []).filter((ev) => ev && (String(ev.title || '').trim() || ev.date || String(ev.desc || '').trim()));
 
 // Status widgets store their label; anything unknown shows as In progress, as the widget does.
@@ -135,6 +142,12 @@ const pickerOptions = (block) =>
         .split('\n')
         .map((option) => option.trim())
         .filter(Boolean);
+
+const flashcardPairs = (block) =>
+    (Array.isArray(block.cards) ? block.cards : [])
+        .map((card) => [String(card?.front ?? '').trim(), String(card?.back ?? '').trim()])
+        .filter(([front, back]) => front || back)
+        .map(([front, back]) => makeTuple([front, back]));
 
 /* ---------- outputs: what a widget offers ---------- */
 
@@ -212,6 +225,12 @@ export const WIDGET_OUTPUTS = {
                 return dates.length ? dates[dates.length - 1] : null;
             },
         },
+        notes: {
+            type: 'list',
+            item: ['date', 'text'],
+            description: 'Each day\'s note as a (date, text) pair, earliest first (days with no note are skipped).',
+            get: (block) => habitNotes(block),
+        },
     },
     countdown: {
         date: { type: 'date', description: 'The day counted down to. No value until a date is set.', input: 'date', get: (block) => storedDate(block.dateTime) },
@@ -280,6 +299,12 @@ export const WIDGET_OUTPUTS = {
     },
     flashcards: {
         cards: { type: 'number', description: 'Cards in the deck.', get: (block) => (Array.isArray(block.cards) ? block.cards.length : 0) },
+        pairs: {
+            type: 'list',
+            item: ['text', 'text'],
+            description: 'Each card as a (front, back) pair, as a list of pairs (blank cards are skipped).',
+            get: (block) => flashcardPairs(block),
+        },
     },
     date: {
         date: { type: 'date', description: 'The date shown. No value until a date is set.', input: 'date', get: (block) => storedDate(block.date) },

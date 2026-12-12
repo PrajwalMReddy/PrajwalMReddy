@@ -60,6 +60,7 @@ of its own instead of OCaml's modules); every difference is listed, with its rea
 | bool | `true`, `false` |
 | unit | `()` |
 | list | `[1; 2; 3]`, `[]`, `["a"; "b"]` (items separated by `;`, a last `;` allowed) |
+| tuple | `(1, "a")`, `(1, 2, 3)` (two or more values of any types, separated by `,` in `(...)`) |
 | date | `today ()`, `date "2026-12-25"`, `date 2026 12 25` |
 
 Comments are OCaml's: `(* … *)`, and they nest. Names are letters, digits, `_` and `'` (`x'`,
@@ -89,7 +90,7 @@ OCaml's table, for the operators there are here:
 
 | Operators | Associativity | Notes |
 |---|---|---|
-| `xs.(i)`, `s.[i]`, `{…}.output` | – | positions and references |
+| `xs[i]`, `s.[i]`, `{…}.output` | – | positions and references |
 | `f x y` | left | application: a function and the values after it |
 | `-x`, `-.x` | – | negation |
 | `**` | right | power |
@@ -143,14 +144,16 @@ map ((-) 10) [1; 2]                  → [9; 8]
 
 `=`, `<>`, `<`, `<=`, `>` and `>=` compare two values of the same type, any type but functions,
 the way OCaml's structural comparison does: numbers and dates by size (earlier is smaller), text
-character by character (so `"Done"` and `"done"` differ, and capitals come before small
-letters), `false` before `true`, and lists item by item, a shorter list first when one is the
+Character by character (so `"Done"` and `"done"` differ, and capitals come before small
+letters), `false` before `true`, tuples item by item from left to right, and lists item by item, a shorter list first when one is the
 start of the other.
 
 ```expr
 3 >= 3                       → true
 "Done" = "done"              → false
 "apple" < "banana"           → true
+(1, "b") < (2, "a")          → true
+(1, "a") = (1, "a")          → true
 [1; 2] = [1; 2]              → true
 [1; 2] < [1; 3]              → true
 [1] < [1; 0]                 → true
@@ -173,23 +176,24 @@ let f x = x in f == f                  → true
 
 ### Positions
 
-`xs.(i)` is the item of a list at position `i`, and `s.[i]` the character of a string there,
-counting from 0, as OCaml writes them for arrays and strings. A position must be a whole number
+`xs[i]` is the item of a list at position `i`, and `s.[i]` the character of a string there,
+counting from 0. The `[` must touch what comes before it: `xs[0]` is a position, while `f [0]`,
+with a space, passes the list `[0]` to `f`. A position must be a whole number
 inside the list or string; any other has no value. For the last item use `last`; for a part,
 `slice`.
 
 ```expr
-[10; 20; 30].(0)                       → 10
-[10; 20; 30].(2)                       → 30
-[[1; 2]; [3; 4]].(1).(0)               → 3
+[10; 20; 30][0]                       → 10
+[10; 20; 30][2]                       → 30
+[[1; 2]; [3; 4]][1][0]               → 3
 "Week".[0]                             → "W"
-{Hours}.Day.(1)                        → "Tue"
-(sort (numbers {Hours}.Hours)).(0)     → 1
-map (fun row -> row.(1)) [[1; 2]; [3; 4]]  → [2; 4]
-[10; 20].(2)                           → error: noValue
-[10; 20].(-1)                          → error: noValue
-[10; 20].(0.5)                         → error: invalidValue
-"Week".(0)                             → error: typeMismatch
+{Hours}.Day[1]                        → "Tue"
+(sort (numbers {Hours}.Hours))[0]     → 1
+map (fun row -> row[1]) [[1; 2]; [3; 4]]  → [2; 4]
+[10; 20][2]                           → error: noValue
+[10; 20][-1]                          → error: noValue
+[10; 20][0.5]                         → error: invalidValue
+"Week"[0]                             → error: typeMismatch
 ```
 
 ```expr
@@ -216,11 +220,13 @@ needed.
 given at once with `and`; as in OCaml, their values are worked out before any of the names exist,
 so one can't use another (nest the lets for that), and a name can't be given twice. A plain
 `let` is not recursive either: a name can't be used in its own value. `let _ = …` works the
-value out and names nothing.
+value out and names nothing. Tuples can be unpacked directly: `let (a, b) = p in …`.
 
 ```expr
 let x = 4 in x * x                         → 16
 let a = 2 and b = 10 in a + b              → 12
+let (a, b) = (2, "ok") in concat b ": " a  → "ok: 2"
+let (x, (y, _)) = (1, (2, 3)) in x + y     → 3
 let a = 2 in let b = a * 10 in a + b       → 22
 let a = 2 and b = a * 10 in b              → error: unknownName
 let a = 1 and a = 2 in a                   → error: syntax
@@ -232,8 +238,8 @@ let x = 1 in let x = 5 in x                → 5
 Functions are written and used the OCaml way, and they are values like any other.
 
 **Writing one.** `fun x -> body` is a function of `x`; `fun x y -> body` takes two values,
-`fun () -> body` takes `()` and `fun _ -> body` takes anything and ignores it. `let f x y = body
-in …` names one: it is short for `let f = fun x y -> body in …`.
+`fun () -> body` takes `()`, `fun _ -> body` takes anything and ignores it, and `fun (a, b) -> body`
+unpacks a tuple. `let f x y = body in …` names one: it is short for `let f = fun x y -> body in …`.
 
 **Applying one.** A function is applied by writing the values after it, separated by spaces:
 `f x y`. Application binds tighter than any operator, so `f x + 1` is `(f x) + 1`; put an
@@ -259,7 +265,7 @@ from `if` or from another function, and applied wherever they stand.
 ```expr
 let twice f x = f (f x) in twice (fun x -> x * 3) 2              → 18
 let compose f g = fun x -> f (g x) in compose sqrt abs (-16)     → 4
-[floor; ceil].(1) 2.5                                            → 3
+[floor; ceil][1] 2.5                                            → 3
 (if 2 > 1 then floor else ceil) 2.5                              → 2
 ```
 
@@ -301,7 +307,7 @@ abs = abs                                 → error: typeMismatch
 
 ## Types
 
-Every value is a **number**, **string**, **bool**, **unit**, **date**, **list** or **function**,
+Every value is a **number**, **string**, **bool**, **unit**, **date**, **tuple**, **list** or **function**,
 and, as in OCaml, every expression has one type that is worked out from the expression itself
 **before** anything runs. An expression whose types don't fit together is rejected at the place
 they disagree, even in a branch that would never run, and nothing is worked out. The link editor
@@ -321,7 +327,7 @@ today () + 1                          → error: typeMismatch
 if 1 then 2 else 3                    → error: typeMismatch
 if true then 1 else "one"             → error: typeMismatch
 [1; "two"]                            → error: typeMismatch
-[1; text 2].(1)                       → error: typeMismatch
+[1; text 2][1]                       → error: typeMismatch
 1 = "1"                               → error: typeMismatch
 if false then 1 + "x" else 2          → error: typeMismatch
 ```
@@ -339,6 +345,7 @@ Types are written the OCaml way:
 |---|---|
 | `number`, `string`, `bool`, `unit`, `date` | one value of that type |
 | `number list` | a list of numbers; `number list list` is a list of lists |
+| `number * string` | a pair (tuple) of a number and a string; `(number * string) list` is a list of pairs |
 | `number -> string` | a function from a number to a string |
 | `number -> number -> number` | a function that takes two numbers, one at a time: `number -> (number -> number)`, so it can be given both at once or one and then the other |
 | `'a`, `'b` | any type, the same one wherever the same letter appears: `'a -> 'a` gives back the type it is given |
@@ -361,7 +368,7 @@ time. A widget's output has the type listed in the table below.
 
 ```expr
 let id x = x in [id 1; length (id "ab")]                    → [1; 2]
-let first xs = xs.(0) in concat (first [1; 2]) (first ["a"])  → "1a"
+let first xs = xs[0] in concat (first [1; 2]) (first ["a"])  → "1a"
 fun x -> x x                                                → error: typeMismatch
 fun f -> f 1 + f "a"                                        → error: typeMismatch
 ```
@@ -382,13 +389,13 @@ Everything not listed here works as in OCaml. Each difference has a reason:
 | A `date` type, from `date "2026-12-25"`, `today ()` and widgets | no date type in the core language | Countdowns, habits and timelines are about days. |
 | A small library with flat names: `map`, `sum`, `concat`, `days_between`, … | modules: `List.map`, `String.concat`, … | Formulas are one line. Where OCaml's `List` has the function, the name, argument order and meaning are the same (`map`, `filter`, `fold_left`, `exists`, `for_all`, `length`). |
 | A few built-ins take more than one type (`length` of a string or a list) or any number of values (`min 7 2 5`, `concat`) | no overloading, a fixed number of arguments | Convenience in a one-line formula. Their types say so: `'a where 'a : string \| list`, `number*`. User functions are never overloaded. |
-| `xs.(i)` works on lists | `.( )` is for arrays; lists use `List.nth` | The lists here are what widgets give (a column, a checklist's items), and reading one item is common. |
+| `xs[i]` reads a list's item; the `[` touches the list (`f [0]`, with a space, is a call) | `a.(i)` for arrays; lists use `List.nth` | The lists here are what widgets give (a column, a checklist's items), and reading one item is common, so it gets the shortest form. OCaml reads `xs[0]` as `xs` applied to `[0]`; here the space tells the two apart. |
 | No `char` type: `s.[i]` is a one-character string | `s.[i]` is a `char` | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
 | `if` always has an `else` | `if c then e` is allowed when `e` is `unit` | Nothing has side effects, so an `if` without `else` could only give `()`. |
-| `==` and `!=` compare data by what it holds, functions by identity | `==` asks whether two values are the same in memory | Values have no place in memory here; for functions, which can't be compared with `=`, it is the same idea. |
+| `==` and `!=` are equality on every type, functions included: data by what it holds, a built-in by its name and the values already given to it, any other function only with itself | `==` is physical equality (the same value in memory) | Equality should work on all types, functions too, which `=` refuses as in OCaml. Physical equality means nothing to a formula, since values have no place in memory here. |
 | An answer that is a function is a type mismatch | the toplevel prints `<fun>` | A field shows a value. |
 | Text is written in `"…"` or curly quotes `“…”` | `"…"` (and `{|…|}`) | Phone keyboards type curly quotes. `{|…|}` would clash with widget references. |
-| Not there: `match` and patterns, tuples, records, variants, exceptions, `ref` and mutation, loops, `;` sequences, modules, type annotations, labelled arguments | all of these | Formulas are short, pure and give one value; the language stays small. Their keywords are reserved, so a formula never means something other than it would in OCaml. |
+| Not there: `match` and patterns, records, variants, exceptions, `ref` and mutation, loops, `;` sequences, modules, type annotations, labelled arguments | all of these | Formulas are short, pure and give one value; the language stays small. Their keywords are reserved, so a formula never means something other than it would in OCaml. |
 | Errors are values shown in the field; work stops after 100,000 steps | exceptions; no limit | A formula must never hang or crash the note. |
 
 ## What widgets offer (outputs)
@@ -408,6 +415,7 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Habit tracker | `total` | number | Days ticked in every month. |
 | Habit tracker | `dates` | date list | Every day ticked, as a list of dates, earliest first. |
 | Habit tracker | `last` | date | The last day ticked. No value until a day is ticked. |
+| Habit tracker | `notes` | (date * string) list | Each day's note as a (date, text) pair, earliest first (days with no note are skipped). |
 | Countdown | `date` | date | The day counted down to. No value until a date is set. |
 | Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
@@ -432,6 +440,7 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Picker | `choice` | string | The option last picked. No value until one is picked. |
 | Picker | `options` | string list | The options, as a list of text. |
 | Flashcards | `cards` | number | Cards in the deck. |
+| Flashcards | `pairs` | (string * string) list | Each card as a (front, back) pair, as a list of pairs (blank cards are skipped). |
 | Date | `date` | date | The date shown. No value until a date is set. |
 | Timeline | `total` | number | Milestones in the timeline. |
 | Timeline | `done` | number | Milestones marked done. |
@@ -518,7 +527,7 @@ works while it is linked, and an item keeps its tick as long as it stays in the 
 
 ```expr
 {Chapters}.left_items                         → ["Chapter 4"; "Chapter 5"]
-concat "Next up: " {Chapters}.left_items.(0)   → "Next up: Chapter 4"
+concat "Next up: " {Chapters}.left_items[0]   → "Next up: Chapter 4"
 map (fun item -> upper item) {Shopping}.items  → ["MILK"; "EGGS"; "BREAD"]
 {Week}.text                                   → "Week 50"
 ```
@@ -714,6 +723,20 @@ first []                 → error: noValue
 `last : 'a list -> 'a`: the last item. An empty list has none.
 ```expr
 last [4; 8; 15]          → 15
+```
+
+#### `fst`
+`fst : 'a * 'b -> 'a`: the first value of a pair, as OCaml's `fst`.
+```expr
+fst (1, "a")             → 1
+map fst {Words}.pairs    → ["a"; "c"; "e"]
+```
+
+#### `snd`
+`snd : 'a * 'b -> 'b`: the second value of a pair, as OCaml's `snd`.
+```expr
+snd (1, "a")             → "a"
+map snd {Words}.pairs    → ["b"; "d"; "f"]
 ```
 
 #### `append`
@@ -1022,7 +1045,7 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 | Focus | Rating | 4 stars | `stars` 4 |
 | Stage | Status | Blocked | `state` "Blocked" |
 | Lunch | Picker | Soup, Salad, Curry; Curry picked | `choice` "Curry", `options` ["Soup"; "Salad"; "Curry"] |
-| Words | Flashcards | 3 cards | `cards` 3 |
+| Words | Flashcards | 3 cards (`a`/`b`, `c`/`d`, `e`/`f`) | `cards` 3, `pairs` [("a", "b"); ("c", "d"); ("e", "f")] |
 | Due | Date | 15 January 2027 | `date` date "2027-01-15" |
 | Plan | Timeline | Outline 1 Dec (done), Draft 20 Dec, Final 10 Jan 2027 | `total` 3, `done` 1, `next` date "2026-12-20" |
 
