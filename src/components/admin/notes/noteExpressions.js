@@ -145,7 +145,6 @@ const RESERVED = new Set([
 // the same as the plain ones, since there is one number type.
 const SYMBOLS = [
     ['->', '->'],
-    ['::', '::'],
     ['**', '**'],
     ['//', '//'],
     ['==', '=='],
@@ -300,14 +299,14 @@ export const tokenize = (source, { comments = false } = {}) => {
 };
 
 /* ---------- parser ---------- */
-// Precedence and grouping, tightest first (the operators are Python's, the rest OCaml-like):
+// Precedence and grouping, tightest first (the operators are Python's, the rest OCaml-like).
+// + joins two strings or two lists; single items go into a list with the append function:
 //   xs[i]  s.[i]  {Widget}.output           positions and references
 //   f x y                                   application (left)
 //   **                                      power (right; -2 ** 2 is -(2 ** 2), and 2 ** -1 works)
 //   -x                                      negation
 //   *  /  //  %                             (left)
 //   +  -                                    (left; + also joins two strings or two lists)
-//   ::                                      add to the front of a list (right)
 //   ==  !=  <  <=  >  >=                    (left)
 //   &&                                      (right)
 //   ||                                      (right)
@@ -315,7 +314,7 @@ export const tokenize = (source, { comments = false } = {}) => {
 // `not` is a function: `not a && b` is `(not a) && b`. An if, let or fun can also be the last
 // operand of an operator: `1 + if c then 2 else 3`.
 
-const BINARY_NAMES = { '**': 'pow', '::': 'cons' };
+const BINARY_NAMES = { '**': 'pow' };
 const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', '//', 'mod', '**', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
 
 export const parse = (source) => {
@@ -547,8 +546,7 @@ export const parse = (source) => {
 
     const parseMultiplicative = leftAssoc(parseUnary, ['*', '/', '//', 'mod']);
     const parseAdditive = leftAssoc(parseMultiplicative, ['+', '-']);
-    const parseCons = rightAssoc(parseAdditive, ['::']);
-    const parseComparison = leftAssoc(parseCons, ['==', '!=', '<', '<=', '>', '>=']);
+    const parseComparison = leftAssoc(parseAdditive, ['==', '!=', '<', '<=', '>', '>=']);
     const parseAnd = rightAssoc(parseComparison, ['&&']);
     const parseOr = rightAssoc(parseAnd, ['||']);
 
@@ -1508,7 +1506,6 @@ export const evaluate = (
                 // + adds numbers, and joins two strings or two lists.
                 if (node.op === '+' && typeof left === 'string') return left + want(right, 'text', node.right);
                 if (node.op === '+' && Array.isArray(left)) return [...left, ...want(right, 'list', node.right)];
-                if (node.op === 'cons') return [left, ...want(right, 'list', node.right)];
                 if (node.op === '==') return sameValue(left, right);
                 if (node.op === '!=') return !sameValue(left, right);
                 if (COMPARE[node.op]) return COMPARE[node.op](compareValues(left, right, node));

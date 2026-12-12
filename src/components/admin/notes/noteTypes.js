@@ -469,13 +469,6 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                     side(t, node.right);
                     return t;
                 }
-                // x :: xs puts x in front of a list of its type.
-                if (node.op === 'cons') {
-                    const item = infer(node.left, env);
-                    const list = listOf(item);
-                    side(list, node.right);
-                    return list;
-                }
                 // Comparisons take two values of any one type: 'a -> 'a -> bool.
                 if (['==', '!=', '<', '<=', '>', '>='].includes(node.op)) {
                     const left = infer(node.left, env);

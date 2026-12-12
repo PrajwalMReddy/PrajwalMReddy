@@ -87,8 +87,9 @@ quotes: `{Hours}."Hours spent"`.
 
 ### Operators, tightest first
 
-The operators are Python's, with Python's precedence, plus `::` for lists and `&&` `||` for
-and/or. Operators higher in the table bind tighter:
+The operators are Python's, with Python's precedence, plus `&&` `||` for and/or. `+` joins
+(concatenates) two strings or two lists; to add single items to a list, use the `append`
+function (`append [1; 2] 3` is `[1; 2; 3]`). Operators higher in the table bind tighter:
 
 | Operators | Associativity | Notes |
 |---|---|---|
@@ -98,7 +99,6 @@ and/or. Operators higher in the table bind tighter:
 | `-x` | – | negation |
 | `*` `/` `//` `%` | left | `/` divides exactly, `//` divides and rounds down, `%` is the remainder (with the sign of the divisor, as in Python) |
 | `+` `-` | left | `+` adds numbers, and joins two strings or two lists |
-| `::` | right | `x :: xs` puts `x` in front of the list `xs` |
 | `==` `!=` `<` `<=` `>` `>=` | left | compare two values of one type |
 | `&&` | right | and |
 | `\|\|` | right | or |
@@ -124,8 +124,9 @@ operand of an operator: `1 + if c then 2 else 3`.
 2 + 10 % 4                   → 4
 -2 * -3                      → 6
 2.5 * 2.                     → 5
-1 :: [2; 3]                  → [1; 2; 3]
-[1; 2] + [3]                 → [1; 2; 3]
+[1; 2] + [3; 4]              → [1; 2; 3; 4]
+append [1; 2] 3              → [1; 2; 3]
+"ab" + "cd"                  → "abcd"
 "Week " + text 3             → "Week 3"
 "a" + 1                      → error: typeMismatch
 1 < 2 && 2 < 3               → true
@@ -399,14 +400,14 @@ know OCaml, here is every difference worth knowing, and why:
 | Names may start with a capital letter (`Total`) | capitalised names are constructors and modules | There are no constructors or modules here, and widget words are often capitalised. |
 | A tuple always needs its brackets: `(1, 2)` | `1, 2` is a tuple too | Keeps `,` from being mistaken for something else in a one-line formula. |
 | Each `let` names one thing: there is no `let … and … in`, so functions can't call each other, and `and` is an ordinary name | `let a = … and b = … in`, and `let rec f … and g …` for functions that call each other | A formula is one line; nesting `let`s says the same thing, one name at a time. |
-| `let rec` names only functions | `let rec` also allows some values (`let rec xs = 1 :: xs`) | There are no cyclic values here; every list is finite. |
+| `let rec` names only functions | `let rec` also allows some values (`let rec xs = 1 :: xs`, a list that goes round forever) | There are no cyclic values here; every list is finite. |
 | Ordering two functions with `<` is a type error before anything runs | a runtime exception (`compare: functional value`) | Errors are found as early as they can be; `==` compares functions instead. |
 | `sort` puts numbers, strings or dates in their natural order | `List.sort` takes a comparison function | The lists widgets give only need ordering one way; `reverse` gives the other. |
 | `round x 1` rounds to a number of decimal places; `text` and `number` convert any value | `Float.round` rounds to a whole number; `string_of_int`, `float_of_string` and the rest, one per type | One number type, and a field usually wants a tidy figure or a piece of text. |
 | `find`, `first`, `last` and positions out of range give `-1` or a `noValue` error | `String.index`, `List.hd`, `List.nth` raise `Not_found` or `Failure` | There are no exceptions to catch. |
 | `random seed` gives the same number for the same seed | `Random` keeps hidden state that changes on every call | A formula must give the same answer each time the note is drawn, so a seed (often `today ()`) picks the value. |
 | A built-in with an optional last value (`round`, `split`, `join`, `slice`) runs as soon as it has the values it needs | every function has one fixed number of arguments | So `round 2.5` is a number, not a function waiting for more. Write `fun x -> round x 1` to keep the second value. |
-| The operators are Python's: `==` and `!=` for equality, `+` also joins strings and lists, `//` divides rounding down, `%` is the remainder with the divisor's sign (`-1 % 7` is 6), and `**` binds tighter than a minus on its left (`-2 ** 2` is -4). `=` only names things, and `mod` is a reserved word | `=` and `<>` for equality, `^` and `@` to join, `mod` with the sign of the number divided, float operators `+.` `-.` `*.` `/.`, and `-2 ** 2` is 4 | Python's operators are the ones most people already know, and with one number type there is nothing for separate float operators to do. `&&`, `\|\|` and `::` stay, since Python's `and` and `in` would clash with `let … in`. |
+| The operators are Python's: `==` and `!=` for equality, `+` also joins strings and lists (single items go in with the `append` function; there is no `::`), `//` divides rounding down, `%` is the remainder with the divisor's sign (`-1 % 7` is 6), and `**` binds tighter than a minus on its left (`-2 ** 2` is -4). `=` only names things, and `mod` is a reserved word | `=` and `<>` for equality, `^` and `@` to join, `x :: xs` to put an item in front of a list, `mod` with the sign of the number divided, float operators `+.` `-.` `*.` `/.`, and `-2 ** 2` is 4 | Python's operators are the ones most people already know, and with one number type there is nothing for separate float operators to do. `&&`, `\|\|` and `::` stay, since Python's `and` and `in` would clash with `let … in`. |
 | Numbers have no `l`, `L` or `n` suffixes and no hex floats (`0x1p3`) | they exist, for the other number types | There is one number type. |
 | An answer that is a function is a type mismatch | the toplevel prints `<fun>` | A field shows a value. |
 | Text is written in `"…"` or curly quotes `“…”` | `"…"` (and `{|…|}`) | Phone keyboards type curly quotes. `{|…|}` would clash with widget references. |

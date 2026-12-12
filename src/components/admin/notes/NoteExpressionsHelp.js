@@ -22,7 +22,7 @@ const SYNTAX = [
     ['ref', '{Chapters}.done'],
     ['arithmetic', '{Pages}.value * 2 - 1'],
     ['compare', '{Exam}.days < 7'],
-    ['cons', '0 :: [1; 2] + [3]'],
+    ['cons', 'append ([1; 2] + [3]) 4'],
     ['floor', '{Pages}.value // 7'],
     ['logic', 'not ({A}.value > 1 && {B}.value > 1)'],
     ['ifThen', 'if {Chapters}.left == 0 then "Done" else "In progress"'],

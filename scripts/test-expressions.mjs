@@ -307,6 +307,8 @@ fails('2 +. 3', 'syntax');
 fails('-. 2', 'syntax');
 is('"a" + "b"', '"ab"');
 is('[1] + [2; 3]', '[1; 2; 3]');
+fails('1 :: [2]', 'syntax');
+is('append [1; 2] 3', '[1; 2; 3]');
 fails('1 + "a"', 'typeMismatch');
 fails('[1] + "a"', 'typeMismatch');
 is('-2 ** 2', '-4');

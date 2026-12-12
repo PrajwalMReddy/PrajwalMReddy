@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: :: is gone. + joins two lists (or two strings), and the append function adds items to a list: append [1; 2] 3 is [1; 2; 3].',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: :: ಇಲ್ಲ. + ಎರಡು ಪಟ್ಟಿಗಳನ್ನು (ಅಥವಾ ಎರಡು ಬರಹಗಳನ್ನು) ಜೋಡಿಸುತ್ತದೆ, ಮತ್ತು append ಕಾರ್ಯವು ಪಟ್ಟಿಗೆ ಅಂಶಗಳನ್ನು ಸೇರಿಸುತ್ತದೆ: append [1; 2] 3 ಎಂದರೆ [1; 2; 3].',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: the operators are now Python\'s. Equality is == and != (= only names things in let, and <> is gone); + also joins two strings or two lists (^ and @ are gone); // divides and rounds down; % takes the sign of the divisor, so -1 % 7 is 6; ** binds tighter than a minus on its left, so -2 ** 2 is -4. The float operators +. -. *. /. are gone. let … and … in is gone too: each let names one thing, and and is an ordinary name. Formulas written the old way show a syntax error until they are rewritten.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಗುರುತುಗಳು ಈಗ Python ನವು. ಸಮಾನತೆಗೆ == ಮತ್ತು != (= ಈಗ let ನಲ್ಲಿ ಹೆಸರಿಡಲು ಮಾತ್ರ, <> ಇಲ್ಲ); + ಎರಡು ಬರಹಗಳನ್ನು ಅಥವಾ ಎರಡು ಪಟ್ಟಿಗಳನ್ನು ಜೋಡಿಸುತ್ತದೆ (^ ಮತ್ತು @ ಇಲ್ಲ); // ಬಾಗಿಸಿ ಕೆಳಗಿನ ಪೂರ್ಣ ಸಂಕ್ಯೆಗೆ ಇಳಿಸುತ್ತದೆ; % ಬಾಗಿಸುವ ಸಂಕ್ಯೆಯ ಕೂಡು ಕಳೆ ಗುರುತನ್ನು ಪಡೆಯುತ್ತದೆ, ಹಾಗಾಗಿ -1 % 7 ಎಂದರೆ 6; ** ತನ್ನ ಎಡದ ಕಳೆ ಗುರುತಿಗಿಂತ ಬಿಗಿಯಾಗಿ ಹಿಡಿಯುತ್ತದೆ, ಹಾಗಾಗಿ -2 ** 2 ಎಂದರೆ -4. +. -. *. /. ಇಲ್ಲ. let … and … in ಕೂಡ ಇಲ್ಲ: ಪ್ರತಿ let ಒಂದೇ ಹೆಸರನ್ನು ಇಡುತ್ತದೆ, ಮತ್ತು and ಸಾಮಾನ್ಯ ಹೆಸರು. ಹಳೆಯ ರೀತಿಯಲ್ಲಿ ಬರೆದ ಸೂತ್ರಗಳು ಮತ್ತೆ ಬರೆಯುವವರೆಗೆ ತಪ್ಪನ್ನು ತೋರಿಸುತ್ತವೆ.',
     },
