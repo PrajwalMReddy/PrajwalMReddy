@@ -109,7 +109,9 @@ export const formatType = (type, names = new Map(), elems = new Map()) => {
  * builtins[name].types lists the built-in's typed forms (see parseTypeForm); aliases maps other
  * names to built-ins; typeOfRef(source, output) gives { type, item } for a widget output or null.
  */
-export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null, allowFunction = false }) => {
+// expects names the type the field takes ("(date * bool * string) list"), for the error shown when
+// an answer holds a function.
+export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null, allowFunction = false, expects = 'number' }) => {
     let nextId = 0;
     const fresh = (cls = null) => ({ k: 'var', id: (nextId += 1), ref: null, cls });
     // Pending `elem` constraints: the item of sequence s is e.
@@ -494,7 +496,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             return t.k === 'fn' || (t.k === 'list' && holdsFn(t.of)) || (t.k === 'tuple' && t.items.some(holdsFn));
         };
         // A field shows a value: an answer that is a function can't be shown.
-        if (!allowFunction && holdsFn(type)) failAt('typeMismatch', root, { expected: 'number', found: formatType(type), static: true });
+        if (!allowFunction && holdsFn(type)) failAt('typeMismatch', root, { expected: expects, found: formatType(type), static: true });
         return { type, text: formatType(type, new Map(), elemMap()) };
     } catch (err) {
         if (err instanceof TypeFailure) return { error: err.error };

@@ -768,6 +768,12 @@ const lh = linkedHabit.blocks.find((b) => b.id === 'lh');
 check('a linked habit takes its whole set of days', Object.keys(lh.habitDays).length === 8 && lh.habitDays['2026-12-04'].note === 'rest' && !lh.habitDays['2026-12-04'].done && !lh.habitDays['2026-12-01'].note);
 check('a linked habit keeps its month', lh.habitMonth === '2026-12');
 check('a linked habit\'s outputs give its linked days', linkedHabit.results.lc.value.value === 7);
+const forgotUnit = resolveNoteLinks([{ id: 'fh', type: 'habit', label: 'FH', links: { history: '[(today, true, "")]' } }], { now: NOW }).results.fh.history.error;
+check('a function in a habit link names the type the field takes', forgotUnit?.code === 'typeMismatch' && forgotUnit.expected === '(date * bool * string) list' && forgotUnit.found === '((unit -> date) * bool * string) list', JSON.stringify(forgotUnit));
+const fnInCounter = resolveNoteLinks([{ id: 'fc', type: 'counter', label: 'FC', links: { value: 'today' } }], { now: NOW }).results.fc.value.error;
+check('a function in a number field still expects a number', fnInCounter?.expected === 'number' && fnInCounter.found === 'unit -> date', JSON.stringify(fnInCounter));
+check('fields name their types as FireScript writes them', [['habit', 'history', '(date * bool * string) list'], ['todo', 'items', '(number | string) list'], ['counter', 'value', 'number'], ['text', 'text', 'string'], ['date', 'date', 'date']]
+    .every(([widget, input, type]) => links.fieldType(LINKABLE_INPUTS[widget][input]) === type));
 check('a habit link must be (date, bool, string) triples', linkedHabit.results.bad.history.error?.code === 'typeMismatch' && linkedHabit.results.bad2.history.error?.code === 'typeMismatch');
 
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);

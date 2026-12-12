@@ -740,6 +740,15 @@ export const linkFieldLabel = (t, input) =>
 
 const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', date: 'date', cell: 'cell', header: 'header' };
 const ACCEPTS_ANY = { cell: ['number', 'text'], header: ['number', 'text', 'list'] };
+// The type a field takes, as FireScript writes it: "number", "(date * bool * string) list".
+const SCRIPT_TYPE = { text: 'string', boolean: 'bool', number: 'number', date: 'date' };
+const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', date: 'date', cell: 'number | string', header: 'number | string | list' };
+export const fieldType = (spec) => {
+    if (!spec) return 'number';
+    if (spec.accepts !== 'list') return FIELD_TYPE[spec.accepts] || spec.accepts;
+    if (Array.isArray(spec.itemType)) return `(${spec.itemType.map((item) => SCRIPT_TYPE[item] || item).join(' * ')}) list`;
+    return spec.itemType === 'text' ? '(number | string) list' : 'list';
+};
 const acceptsValue = (spec, value) => (ACCEPTS_ANY[spec.accepts] || [ACCEPTS_TYPE[spec.accepts]]).includes(typeOf(value));
 
 /* ---------- references ---------- */
@@ -835,6 +844,7 @@ const createNoteResolver = (blocks, now) => {
             resolveRef: (source, output, node) => outputValue(source, output, node),
             typeOfRef,
             now,
+            expects: fieldType(spec),
         });
         let result;
         if (error) result = { expression, error };

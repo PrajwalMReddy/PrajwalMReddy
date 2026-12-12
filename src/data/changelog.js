@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes links: the link editor names the type a field takes as FireScript writes it (a habit\'s history is (date * bool * string) list), and an answer that holds a function, such as today written without (), now says which type the field expected instead of always saying number.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೊಂಡಿಗಳು: ಕೊಂಡಿಯ ಸಂಪಾದಕವು ಬಾಗ ತೆಗೆದುಕೊಳ್ಳುವ ಬಗೆಯನ್ನು FireScript ಬರೆಯುವಂತೆಯೇ ತೋರಿಸುತ್ತದೆ (ಅಬ್ಯಾಸದ history ಎಂದರೆ (date * bool * string) list), ಮತ್ತು () ಇಲ್ಲದೆ ಬರೆದ today ಅಂತಹ ಕಾರ್ಯವನ್ನು ಹೊಂದಿರುವ ಉತ್ತರಕ್ಕೆ ಈಗ ಯಾವಾಗಲೂ ಸಂಕ್ಯೆ ಎನ್ನುವ ಬದಲು ಬಾಗ ನಿರೀಕ್ಶಿಸಿದ ಬಗೆಯನ್ನು ಹೇಳುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas are now a language of their own called FireScript, and the help, the reference and the code use that name. ! is not (the not function is gone), and every name is snake_case: small letters, digits and _ (days_left, not daysLeft).',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳ ಬಾಶೆಗೆ ಈಗ FireScript ಎಂದು ಹೆಸರು; ಕೈಪಿಡಿ ಮತ್ತು ಸಂಕೇತ ಎರಡೂ ಇದೇ ಹೆಸರನ್ನು ಬಳಸುತ್ತವೆ. ! ಎಂದರೆ ಅಲ್ಲ (not ಕಾರ್ಯ ಇಲ್ಲ), ಮತ್ತು ಎಲ್ಲಾ ಹೆಸರುಗಳನ್ನು ಸಣ್ಣ ಅಕ್ಶರಗಳು, ಅಂಕಿಗಳು ಮತ್ತು _ ಇಂದ ಬರೆಯಬೇಕು (daysLeft ಅಲ್ಲ, days_left).',
     },

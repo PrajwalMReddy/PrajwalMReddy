@@ -1357,7 +1357,7 @@ const sameValue = (a, b) => {
  */
 export const evaluate = (
     source,
-    { resolveRef = (s, o, node) => makeError('sourceMissing', node), typeOfRef = () => null, now = Date.now() } = {}
+    { resolveRef = (s, o, node) => makeError('sourceMissing', node), typeOfRef = () => null, now = Date.now(), expects = 'number' } = {}
 ) => {
     let steps = 0;
     let depth = 0;
@@ -1514,7 +1514,7 @@ export const evaluate = (
     try {
         const tree = parse(source);
         // Types first: an expression that can't be typed is never worked out.
-        const typed = inferType(tree, { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef });
+        const typed = inferType(tree, { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef, expects });
         if (typed.error) return { error: typed.error };
         const value = run(tree, new Map());
         // A field shows a value, so a function (or a list holding one) can't be the answer.

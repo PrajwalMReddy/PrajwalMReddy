@@ -6,6 +6,7 @@ import {
     STATUS_OPTIONS,
     displayRef,
     findSourceBlock,
+    fieldType,
     getInputSpec,
     listOutputs,
     resolveNoteLinks,
@@ -129,7 +130,6 @@ const suggestionsAt = (text, caret, noteBlocks) => {
 const POPOVER_WIDTH = 440;
 const MAX_ROWS = 8;
 // The type each linkable field takes, as the language names it.
-const FIELD_TYPES = { number: 'number', list: 'list', option: 'text', text: 'text', date: 'date', cell: 'number | text', header: 'number | text | list' };
 
 const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, currentTime, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);
@@ -435,7 +435,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                     </span>
                 )}
                 {/* An untitled widget is shown by field alone: its id means nothing to read. */}
-                <code className="admin-nle-sig" title={`${titled ? `{${selfRef}}.` : ''}${input} : ${FIELD_TYPES[accepts] || accepts}`}>
+                <code className="admin-nle-sig" title={`${titled ? `{${selfRef}}.` : ''}${input} : ${fieldType(spec)}`}>
                     {titled && (
                         <>
                             <span className="is-ref">{`{${selfRef}}`}</span>
@@ -444,7 +444,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                     )}
                     <span className="is-field">{input}</span>
                     <span className="is-punct">{' : '}</span>
-                    <span className="is-type">{FIELD_TYPES[accepts] || accepts}</span>
+                    <span className="is-type">{fieldType(spec)}</span>
                 </code>
             </div>
 
