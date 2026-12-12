@@ -627,15 +627,18 @@ export const NoteBlock = ({
                 data-text-editor-id={editorId}
                 data-rich-kind={kind}
                 role="textbox"
-                aria-multiline={kind === RICH_FIELD_KINDS.block}
+                aria-multiline="true"
                 aria-label={ariaLabel || placeholder}
                 data-placeholder={placeholder}
                 onFocus={() => {
                     setActiveTextBlockId?.(editorId);
                     select();
                 }}
+                // A one-line field (a table cell) takes a new line only with Shift+Enter.
                 onKeyDown={kind === RICH_FIELD_KINDS.inline ? (event) => {
-                    if (event.key === 'Enter') event.preventDefault();
+                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    if (event.shiftKey) document.execCommand('insertLineBreak');
                 } : undefined}
                 onKeyUp={select}
                 onMouseUp={select}
@@ -2006,6 +2009,87 @@ export const NoteBlock = ({
         selection.addRange(range);
     };
 
+    // Arrow keys move between table cells: left and right once the caret is at the start or end
+    // of the cell's text, up and down once it is on the first or last line. A cell that can't be
+    // typed in (a linked cell) moves at once.
+    const placeCaret = (editor, atEnd) => {
+        editor.focus();
+        if (editor.getAttribute('contenteditable') !== 'true') return;
+        const range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(!atEnd);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+    };
+    // Where a collapsed caret sits on screen. A caret between nodes has no box of its own, so the
+    // character (or node) beside it stands in.
+    const caretRect = (caret) => {
+        const own = caret.getClientRects()[0];
+        if (own) return own;
+        const { startContainer: node, startOffset: offset } = caret;
+        const probe = document.createRange();
+        let last = true;
+        if (node.nodeType === Node.TEXT_NODE) {
+            if (!node.length) return null;
+            last = offset > 0;
+            probe.setStart(node, last ? offset - 1 : 0);
+            probe.setEnd(node, last ? offset : 1);
+        } else {
+            const before = node.childNodes[offset - 1];
+            const after = node.childNodes[offset];
+            const beside = before && before.nodeName !== 'BR' ? before : after && after.nodeName !== 'BR' ? after : null;
+            if (!beside) return null;
+            last = beside === before;
+            probe.selectNodeContents(beside);
+        }
+        const rects = probe.getClientRects();
+        return rects.length ? rects[last ? rects.length - 1 : 0] : null;
+    };
+    const caretEdge = (editor, key) => {
+        if (editor.getAttribute('contenteditable') !== 'true') return true;
+        const selection = window.getSelection();
+        if (!selection.rangeCount || !selection.isCollapsed) return false;
+        const caret = selection.getRangeAt(0);
+        const toEdge = document.createRange();
+        toEdge.selectNodeContents(editor);
+        if (key === 'ArrowLeft' || key === 'ArrowUp') toEdge.setEnd(caret.startContainer, caret.startOffset);
+        else toEdge.setStart(caret.endContainer, caret.endOffset);
+        if (key === 'ArrowLeft' || key === 'ArrowRight') return toEdge.toString() === '';
+        // Up and down: no line between the caret and the cell's top (or bottom) edge.
+        const box = editor.getBoundingClientRect();
+        const style = window.getComputedStyle(editor);
+        const lineHeight = parseFloat(style.lineHeight) || 18;
+        const caretBox = caretRect(caret);
+        if (!caretBox) return box.height - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) < lineHeight * 1.5;
+        const line = caretBox.height || lineHeight;
+        return key === 'ArrowUp'
+            ? caretBox.top - box.top - parseFloat(style.paddingTop) < line * 0.75
+            : box.bottom - parseFloat(style.paddingBottom) - caretBox.bottom < line * 0.75;
+    };
+    const moveBetweenCells = (event) => {
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+        if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
+        const editor = event.target.closest?.('.admin-nw-table-cell');
+        const cell = editor?.closest('td');
+        if (!cell || !caretEdge(editor, event.key)) return;
+        const row = cell.parentElement;
+        const rows = [...row.parentElement.children];
+        const rowIndex = rows.indexOf(row);
+        const colIndex = [...row.children].indexOf(cell);
+        const [r, c] = {
+            ArrowLeft: [rowIndex, colIndex - 1],
+            ArrowRight: [rowIndex, colIndex + 1],
+            ArrowUp: [rowIndex - 1, colIndex],
+            ArrowDown: [rowIndex + 1, colIndex],
+        }[event.key];
+        const target = rows[r]?.children[c]?.querySelector('.admin-nw-table-cell');
+        if (!target) return;
+        event.preventDefault();
+        placeCaret(target, event.key === 'ArrowLeft' || event.key === 'ArrowUp');
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    };
+
     const renderTable = () => {
         const rows = tableRows(block);
         const columnCount = Math.max(1, rows[0]?.length || 1);
@@ -2095,7 +2179,7 @@ export const NoteBlock = ({
                 </>
             ),
             body: (
-                <table className="admin-nw-table">
+                <table className="admin-nw-table" onKeyDown={readOnly ? undefined : moveBetweenCells}>
                     <tbody>
                         {rows.map((row, rowIndex) => (
                             <tr key={`${block.id}-${rowIndex}`} className={rowIndex === 0 ? 'is-header' : ''}>

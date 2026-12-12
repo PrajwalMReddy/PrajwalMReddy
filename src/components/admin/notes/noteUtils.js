@@ -388,7 +388,7 @@ export const convertBlockToMarkdown = (block) => {
             if (!rows.length) return label ? `**${label}**` : '';
             const header = rows[0] || [];
             const dataRows = rows.slice(1);
-            const cellText = (c) => htmlToMarkdown(c || '').replace(/\n+/g, ' ').replace(/\|/g, '\\|').trim() || ' ';
+            const cellText = (c) => htmlToMarkdown(c || '').trim().replace(/\n+/g, '<br>').replace(/\|/g, '\\|').trim() || ' ';
             const headerLine = `| ${header.map(cellText).join(' | ')} |`;
             const sepLine = `| ${header.map(() => '---').join(' | ')} |`;
             const dataLines = dataRows.map((r) => `| ${r.map(cellText).join(' | ')} |`);

@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-12
+    {
+        date: '2026-12-12',
+        area: 'notes',
+        en: 'Notes tables: a cell keeps its inner margin while you type. Typing to the end of a long cell used to slide its text against the left edge, and it stayed there. Long text now wraps onto more lines and the row grows to fit, and Shift+Enter starts a new line in a cell (Enter alone still does nothing). Line breaks in cells carry over to Markdown exports. Arrow keys move between cells: left and right once the caret reaches the start or end of the text, up and down once it is on the first or last line.',
+        kn: 'ಟಿಪ್ಪಣಿ ಕೋಶ್ಟಕಗಳು: ಬರೆಯುವಾಗ ಚೌಕದ ಒಳಗಿನ ಅಂಚು ಉಳಿಯುತ್ತದೆ. ಉದ್ದದ ಚೌಕದ ಕೊನೆಯವರೆಗೆ ಬರೆದಾಗ ಅದರ ಬರಹ ಎಡ ಅಂಚಿಗೆ ಸರಿದು ಅಲ್ಲೇ ಉಳಿಯುತ್ತಿತ್ತು. ಈಗ ಉದ್ದದ ಬರಹ ಮುಂದಿನ ಸಾಲುಗಳಿಗೆ ಇಳಿಯುತ್ತದೆ ಮತ್ತು ಸಾಲು ಅದಕ್ಕೆ ತಕ್ಕಂತೆ ಬೆಳೆಯುತ್ತದೆ, ಮತ್ತು Shift+Enter ಚೌಕದಲ್ಲಿ ಹೊಸ ಸಾಲನ್ನು ತೆರೆಯುತ್ತದೆ (Enter ಒಂದೇ ಏನನ್ನೂ ಮಾಡುವುದಿಲ್ಲ). ಚೌಕಗಳಲ್ಲಿನ ಹೊಸ ಸಾಲುಗಳು ಹೊರತೆಗೆದ Markdown ಕಡತಗಳಲ್ಲೂ ಉಳಿಯುತ್ತವೆ. ಬಾಣದ ಗುಂಡಿಗಳು ಚೌಕದಿಂದ ಚೌಕಕ್ಕೆ ಸರಿಸುತ್ತವೆ: ಬರಹದ ಮೊದಲು ಅಥವಾ ಕೊನೆ ತಲುಪಿದಾಗ ಎಡ ಬಲ, ಮೊದಲ ಅಥವಾ ಕೊನೆಯ ಸಾಲಿನಲ್ಲಿದ್ದಾಗ ಮೇಲೆ ಕೆಳಗೆ.',
+    },
     // 2026-12-11
     {
         date: '2026-12-11',
@@ -474,7 +481,7 @@ export const CHANGELOG = [
         date: '2026-12-07',
         area: 'cms',
         en: 'The Collections editor has more room again: each item has space above and below, the remove button sits right after the link, and the note is a quiet “↳” line under the item that only shows a border when you point at it or type in it. An archived item’s badge sits beside its note.',
-        kn: 'ಸಂಗ್ರಹಗಳ ಸಂಪಾದಕದಲ್ಲಿ ಮತ್ತೆ ಹೆಚ್ಚು ಜಾಗವಿದೆ: ಪ್ರತಿಯೊಂದು ಅಂಶದ ಮೇಲೆ ಕೆಳಗೆ ಜಾಗವಿದೆ, ತೆಗೆಯುವ ಗುಂಡಿ ಕೊಂಡಿಯ ಪಕ್ಕದಲ್ಲೇ ಇದೆ, ಮತ್ತು ಟಿಪ್ಪಣಿ ಅಂಶದ ಕೆಳಗಿನ ಸದ್ದಿಲ್ಲದ “↳” ಸಾಲು; ಅದರ ಮೇಲೆ ಮೌಸ್ ಇಟ್ಟಾಗ ಅತವಾ ಬರೆಯುವಾಗ ಮಾತ್ರ ಗೆರೆ ಕಾಣುತ್ತದೆ. ಹಿಂದಿನ ಅಂಶದ ಗುರುತು ಅದರ ಟಿಪ್ಪಣಿಯ ಪಕ್ಕದಲ್ಲಿದೆ.',
+        kn: 'ಸಂಗ್ರಹಗಳ ಸಂಪಾದಕದಲ್ಲಿ ಮತ್ತೆ ಹೆಚ್ಚು ಜಾಗವಿದೆ: ಪ್ರತಿಯೊಂದು ಅಂಶದ ಮೇಲೆ ಕೆಳಗೆ ಜಾಗವಿದೆ, ತೆಗೆಯುವ ಗುಂಡಿ ಕೊಂಡಿಯ ಪಕ್ಕದಲ್ಲೇ ಇದೆ, ಮತ್ತು ಟಿಪ್ಪಣಿ ಅಂಶದ ಕೆಳಗಿನ ಸದ್ದಿಲ್ಲದ “↳” ಸಾಲು; ಅದರ ಮೇಲೆ ಮೌಸ್ ಇಟ್ಟಾಗ ಅಥವಾ ಬರೆಯುವಾಗ ಮಾತ್ರ ಗೆರೆ ಕಾಣುತ್ತದೆ. ಹಿಂದಿನ ಅಂಶದ ಗುರುತು ಅದರ ಟಿಪ್ಪಣಿಯ ಪಕ್ಕದಲ್ಲಿದೆ.',
     },
     {
         date: '2026-12-07',
@@ -486,7 +493,7 @@ export const CHANGELOG = [
         date: '2026-12-07',
         area: 'cms',
         en: 'The home page and About Me are no longer fixed in code: each is a list of blocks in the CMS (introduction, featured projects, featured experience, skills, links, the About title, the closing line, and free text blocks). Blocks can be reordered, hidden, removed, added, set to full or half width (half-width blocks sit side by side, on the left or right), and the links can be a short list or rows. A page with no saved layout looks as it did before. The API and the MCP tools carry the new layout field.',
-        kn: 'ಮನೆಪುಟ ಮತ್ತು ನನ್ನ ಬಗ್ಗೆ ಪುಟಗಳು ಇನ್ನು ಸಂಕೇತದಲ್ಲಿ ಕಟ್ಟಿಹಾಕಿಲ್ಲ: ಪ್ರತಿಯೊಂದೂ ಒಳವಿಶಯದಲ್ಲಿ ತುಣುಕುಗಳ ಪಟ್ಟಿ (ಪರಿಚಯ, ಬೆಳಗಿಸಿದ ಯೋಜನೆಗಳು, ಬೆಳಗಿಸಿದ ಅನುಬವಗಳು, ಕಲಿಕೆಗಳು, ಕೊಂಡಿಗಳು, ನನ್ನ ಬಗ್ಗೆ ತಲೆಬರಹ, ಕೊನೆಯ ಸಾಲು, ಮತ್ತು ಬರಹದ ತುಣುಕುಗಳು). ತುಣುಕುಗಳ ಸರದಿ ಬದಲಿಸಬಹುದು, ಮರೆಮಾಡಬಹುದು, ತೆಗೆಯಬಹುದು, ಸೇರಿಸಬಹುದು, ಪೂರ್ತಿ ಅತವಾ ಅರ್ಧ ಅಗಲ ಮಾಡಬಹುದು (ಅರ್ಧ ಅಗಲದವು ಎಡಕ್ಕೆ ಅತವಾ ಬಲಕ್ಕೆ ಅಕ್ಕಪಕ್ಕ ಕೂರುತ್ತವೆ), ಮತ್ತು ಕೊಂಡಿಗಳು ಚಿಕ್ಕ ಪಟ್ಟಿ ಅತವಾ ಅಡ್ಡಸಾಲುಗಳಾಗಿರಬಹುದು. ಜೋಡಣೆ ಉಳಿಸದ ಪುಟ ಮೊದಲಿನಂತೆಯೇ ಕಾಣುತ್ತದೆ. ಏ.ಪಿ.ಐ. ಮತ್ತು ಎಮ್.ಸಿ.ಪಿ. ಉಪಕರಣಗಳು ಹೊಸ ಜೋಡಣೆಯನ್ನು ಹೊತ್ತೊಯ್ಯುತ್ತವೆ.',
+        kn: 'ಮನೆಪುಟ ಮತ್ತು ನನ್ನ ಬಗ್ಗೆ ಪುಟಗಳು ಇನ್ನು ಸಂಕೇತದಲ್ಲಿ ಕಟ್ಟಿಹಾಕಿಲ್ಲ: ಪ್ರತಿಯೊಂದೂ ಒಳವಿಶಯದಲ್ಲಿ ತುಣುಕುಗಳ ಪಟ್ಟಿ (ಪರಿಚಯ, ಬೆಳಗಿಸಿದ ಯೋಜನೆಗಳು, ಬೆಳಗಿಸಿದ ಅನುಬವಗಳು, ಕಲಿಕೆಗಳು, ಕೊಂಡಿಗಳು, ನನ್ನ ಬಗ್ಗೆ ತಲೆಬರಹ, ಕೊನೆಯ ಸಾಲು, ಮತ್ತು ಬರಹದ ತುಣುಕುಗಳು). ತುಣುಕುಗಳ ಸರದಿ ಬದಲಿಸಬಹುದು, ಮರೆಮಾಡಬಹುದು, ತೆಗೆಯಬಹುದು, ಸೇರಿಸಬಹುದು, ಪೂರ್ತಿ ಅಥವಾ ಅರ್ಧ ಅಗಲ ಮಾಡಬಹುದು (ಅರ್ಧ ಅಗಲದವು ಎಡಕ್ಕೆ ಅಥವಾ ಬಲಕ್ಕೆ ಅಕ್ಕಪಕ್ಕ ಕೂರುತ್ತವೆ), ಮತ್ತು ಕೊಂಡಿಗಳು ಚಿಕ್ಕ ಪಟ್ಟಿ ಅಥವಾ ಅಡ್ಡಸಾಲುಗಳಾಗಿರಬಹುದು. ಜೋಡಣೆ ಉಳಿಸದ ಪುಟ ಮೊದಲಿನಂತೆಯೇ ಕಾಣುತ್ತದೆ. ಏ.ಪಿ.ಐ. ಮತ್ತು ಎಮ್.ಸಿ.ಪಿ. ಉಪಕರಣಗಳು ಹೊಸ ಜೋಡಣೆಯನ್ನು ಹೊತ್ತೊಯ್ಯುತ್ತವೆ.',
     },
     {
         date: '2026-12-07',
@@ -510,7 +517,7 @@ export const CHANGELOG = [
         date: '2026-12-07',
         area: 'site',
         en: 'A new easter egg: type “rain” or “male” on any page of the site, in either language, and a short Malenadu shower falls for a few seconds. It stays still for visitors who ask their device for less motion.',
-        kn: 'ಹೊಸ ಗುಟ್ಟು: ಜಾಲತಾಣದ ಯಾವುದೇ ಪುಟದಲ್ಲಿ, ಯಾವ ನುಡಿಯಲ್ಲಾದರೂ “rain” ಅತವಾ “male” ಎಂದು ಬರೆದರೆ ಕೆಲವು ಗಳಿಗೆ ಮಲೆನಾಡಿನ ಮಳೆ ಸುರಿಯುತ್ತದೆ. ಕಡಿಮೆ ಚಲನೆ ಬೇಕೆಂದು ಸಾದನದಲ್ಲಿ ಹೇಳಿದವರಿಗೆ ಮಳೆ ಬರುವುದಿಲ್ಲ.',
+        kn: 'ಹೊಸ ಗುಟ್ಟು: ಜಾಲತಾಣದ ಯಾವುದೇ ಪುಟದಲ್ಲಿ, ಯಾವ ನುಡಿಯಲ್ಲಾದರೂ “rain” ಅಥವಾ “male” ಎಂದು ಬರೆದರೆ ಕೆಲವು ಗಳಿಗೆ ಮಲೆನಾಡಿನ ಮಳೆ ಸುರಿಯುತ್ತದೆ. ಕಡಿಮೆ ಚಲನೆ ಬೇಕೆಂದು ಸಾದನದಲ್ಲಿ ಹೇಳಿದವರಿಗೆ ಮಳೆ ಬರುವುದಿಲ್ಲ.',
     },
     {
         date: '2026-12-07',
@@ -528,7 +535,7 @@ export const CHANGELOG = [
         date: '2026-12-07',
         area: 'site',
         en: 'The name in the menu is a plain link to the home page again: tapping it three times or holding it no longer opens the admin sign-in, and its text can be selected.',
-        kn: 'ಪಟ್ಟಿಯಲ್ಲಿನ ಹೆಸರು ಮತ್ತೆ ಮನೆಪುಟಕ್ಕೆ ಸರಳ ಕೊಂಡಿಯಾಗಿದೆ: ಮೂರು ಸಲ ಒತ್ತಿದರೆ ಅತವಾ ಒತ್ತಿ ಹಿಡಿದರೆ ಆಡಳಿತದ ಒಳಬರುವ ಪುಟ ತೆರೆಯುವುದಿಲ್ಲ, ಮತ್ತು ಅದರ ಬರಹವನ್ನು ಆರಿಸಬಹುದು.',
+        kn: 'ಪಟ್ಟಿಯಲ್ಲಿನ ಹೆಸರು ಮತ್ತೆ ಮನೆಪುಟಕ್ಕೆ ಸರಳ ಕೊಂಡಿಯಾಗಿದೆ: ಮೂರು ಸಲ ಒತ್ತಿದರೆ ಅಥವಾ ಒತ್ತಿ ಹಿಡಿದರೆ ಆಡಳಿತದ ಒಳಬರುವ ಪುಟ ತೆರೆಯುವುದಿಲ್ಲ, ಮತ್ತು ಅದರ ಬರಹವನ್ನು ಆರಿಸಬಹುದು.',
     },
     {
         date: '2026-12-07',
@@ -879,7 +886,7 @@ export const CHANGELOG = [
         date: '2026-12-04',
         area: 'mcp',
         en: 'Apps connected through MCP can now manage reminders and sub-tasks, correct or delete budget entries, read the budget page\'s figures and the budget plan, edit or delete logged conversations, delete contacts, and link tasks to contacts. The daily briefing now includes upcoming reminders.',
-        kn: 'MCP ಮೂಲಕ ಜೋಡಿಸಿದ ತಂತ್ರಾಂಶಗಳು ಈಗ ನೆನಪುಗಳು ಮತ್ತು ಸಣ್ಣ ಕೆಲಸಗಳನ್ನು ನೋಡಿಕೊಳ್ಳಬಹುದು, ಮುಂಗಡಪತ್ರದ ದಾಕಲೆಗಳನ್ನು ಸರಿಪಡಿಸಬಹುದು ಅತವಾ ಅಳಿಸಬಹುದು, ಮುಂಗಡಪತ್ರ ಪುಟದ ಎಣಿಕೆಗಳನ್ನು ಮತ್ತು ಮುಂಗಡಪತ್ರದ ಯೋಜನೆಯನ್ನು ಓದಬಹುದು, ಬರೆದಿಟ್ಟ ಮಾತುಕತೆಗಳನ್ನು ಬದಲಿಸಬಹುದು ಅತವಾ ಅಳಿಸಬಹುದು, ನಂಟುಗಳನ್ನು ಅಳಿಸಬಹುದು, ಮತ್ತು ಕೆಲಸಗಳನ್ನು ನಂಟುಗಳಿಗೆ ಜೋಡಿಸಬಹುದು. ದಿನದ ಸಾರಾಂಶದಲ್ಲಿ ಈಗ ಮುಂಬರುವ ನೆನಪುಗಳೂ ಇರುತ್ತವೆ.',
+        kn: 'MCP ಮೂಲಕ ಜೋಡಿಸಿದ ತಂತ್ರಾಂಶಗಳು ಈಗ ನೆನಪುಗಳು ಮತ್ತು ಸಣ್ಣ ಕೆಲಸಗಳನ್ನು ನೋಡಿಕೊಳ್ಳಬಹುದು, ಮುಂಗಡಪತ್ರದ ದಾಕಲೆಗಳನ್ನು ಸರಿಪಡಿಸಬಹುದು ಅಥವಾ ಅಳಿಸಬಹುದು, ಮುಂಗಡಪತ್ರ ಪುಟದ ಎಣಿಕೆಗಳನ್ನು ಮತ್ತು ಮುಂಗಡಪತ್ರದ ಯೋಜನೆಯನ್ನು ಓದಬಹುದು, ಬರೆದಿಟ್ಟ ಮಾತುಕತೆಗಳನ್ನು ಬದಲಿಸಬಹುದು ಅಥವಾ ಅಳಿಸಬಹುದು, ನಂಟುಗಳನ್ನು ಅಳಿಸಬಹುದು, ಮತ್ತು ಕೆಲಸಗಳನ್ನು ನಂಟುಗಳಿಗೆ ಜೋಡಿಸಬಹುದು. ದಿನದ ಸಾರಾಂಶದಲ್ಲಿ ಈಗ ಮುಂಬರುವ ನೆನಪುಗಳೂ ಇರುತ್ತವೆ.',
     },
     {
         date: '2026-12-04',

@@ -1425,6 +1425,9 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-part {
     border-bottom: 1px solid var(--nw-line);
     background: var(--nw-surface);
     vertical-align: middle;
+    /* Clip rather than hide: a hidden overflow can be scrolled, and the caret did scroll it,
+       pushing the text against the cell's left edge. */
+    overflow: clip;
 }
 
 .admin-note-block .admin-nw-table td:last-child {
@@ -1444,18 +1447,20 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-part {
 .admin-note-block .admin-nw-table td > span,
 .admin-note-block .admin-nw-table .admin-nw-table-cell {
     display: block;
+    box-sizing: border-box;
     width: 100%;
-    height: 30px;
-    padding: 0 0.55rem;
+    min-height: 30px;
+    padding: 0.35rem 0.55rem;
     border: 0;
     background: transparent;
     color: var(--nw-text);
     font: inherit;
     font-weight: inherit;
-    line-height: 30px;
+    line-height: 1.35;
+    /* Long text wraps and the row grows, so the cell never scrolls sideways to the caret. */
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .admin-note-block .admin-nw .admin-nw-table input:focus,
