@@ -1903,7 +1903,9 @@ export const NoteBlock = ({
     };
 
     const renderEquationWidget = () => {
-        const isEditing = !readOnly && editingEquationId === block.id;
+        // A linked equation shows what its link gives and can't be typed in.
+        const fixed = readOnly || isLinked('text');
+        const isEditing = !fixed && editingEquationId === block.id;
         const hasText = Boolean(String(block.text || '').trim());
         const rendered = hasText ? (
             <span className="admin-nw-equation" dangerouslySetInnerHTML={{ __html: renderEquation(block.text) }} />
@@ -1912,8 +1914,8 @@ export const NoteBlock = ({
         );
         return renderShell({
             title: renderTitle(t('admin.notesSection.widgetsDetail.equationLabel')),
-            body: readOnly ? (
-                rendered
+            body: linkError('text') || (fixed ? (
+                <span title={lockedTitle('text')}>{rendered}</span>
             ) : (
                 <button
                     type="button"
@@ -1924,7 +1926,7 @@ export const NoteBlock = ({
                 >
                     {rendered}
                 </button>
-            ),
+            )),
             bodyClassName: 'is-centered',
             footer: isEditing ? (
                 <input

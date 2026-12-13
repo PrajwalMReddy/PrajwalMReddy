@@ -413,6 +413,9 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     };
 
     const fieldName = linkFieldLabel(t, input);
+    // An example of what the field takes, when there is a short one for its type.
+    const placeholderKind = accepts === 'option' ? (input === 'color' ? 'color' : 'state') : ['cell', 'header'].includes(accepts) ? 'text' : accepts;
+    const placeholder = ['number', 'text', 'color', 'state', 'date', 'boolean'].includes(placeholderKind) ? t(`admin.notesSection.links.expressionPlaceholder.${placeholderKind}`) : '';
     // The editor is given the block with linked values applied; name it as the note stores it.
     const selfRef = displayRef(noteBlocks, noteBlocks.find((b) => b.id === block.id) || block);
     const titled = !selfRef.startsWith('#');
@@ -500,7 +503,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                                 aria-activedescendant={suggest ? `${ids}-opt-${activeSuggestion}` : undefined}
                                 aria-invalid={Boolean(error)}
                                 aria-describedby={`${ids}-preview`}
-                                placeholder={t('admin.notesSection.links.expressionPlaceholder')}
+                                placeholder={placeholder}
                                 onChange={(event) => {
                                     setText(event.target.value);
                                     updateSuggestions(event.target.value, event.target.selectionStart);

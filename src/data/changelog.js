@@ -22,6 +22,14 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-13
+    {
+        date: '2026-12-13',
+        area: 'notes',
+        en: 'Notes: an equation\'s LaTeX can be linked, so another widget\'s formula can write it ({Euler}.text already reads it). While linked, the equation shows what the link gives and can\'t be typed in. The link editor\'s example now fits the field (a colour example for a colour), and an empty box no longer scrolls to show it.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಸಮೀಕರಣದ LaTeX ಗೆ ಈಗ ಕೊಂಡಿ ಹಾಕಬಹುದು, ಆದ್ದರಿಂದ ಬೇರೆ ತುಣುಕಿನ ಸೂತ್ರ ಅದನ್ನು ಬರೆಯಬಹುದು ({Euler}.text ಅದನ್ನು ಈಗಾಗಲೇ ಓದುತ್ತದೆ). ಕೊಂಡಿಯಾಗಿರುವಾಗ ಸಮೀಕರಣ ಕೊಂಡಿ ಕೊಡುವುದನ್ನು ತೋರಿಸುತ್ತದೆ, ಅದರಲ್ಲಿ ಬರೆಯಲಾಗುವುದಿಲ್ಲ. ಕೊಂಡಿಯ ಸಂಪಾದಕದ ಮಾದರಿ ಈಗ ಬಾಗಕ್ಕೆ ಹೊಂದುತ್ತದೆ (ಬಣ್ಣಕ್ಕೆ ಬಣ್ಣದ ಮಾದರಿ), ಮತ್ತು ಕಾಲಿ ಪೆಟ್ಟಿಗೆ ಅದನ್ನು ತೋರಿಸಲು ಸರಿಯುವುದಿಲ್ಲ.',
+    },
+
     // 2026-12-12
     {
         date: '2026-12-12',

@@ -990,5 +990,13 @@ check('a link uses the note\'s definitions', defResults.q.value.value === 15, JS
 check('a definition reading the field that uses it is a loop', defResults.r.value.error?.code === 'circular', JSON.stringify(defResults.r));
 check('definitions stored with widget ids read by title', toDisplayExpression(defNote, 'let a = {#p}.value') === 'let a = {P}.value' && toStoredExpression(defNote, 'let a = {P}.value') === 'let a = {#p}.value');
 
+// an equation's LaTeX can be read and linked
+const eqNote = resolveNoteLinks([
+    { id: 'e1', type: 'equation', label: 'E1', text: 'a^2 + b^2' },
+    { id: 'e2', type: 'equation', label: 'E2', text: 'typed', links: { text: 'concat {E1}.text " = c^2"' } },
+], { now: NOW });
+check('an equation can be linked from another equation', eqNote.blocks[1].text === 'a^2 + b^2 = c^2' && !eqNote.results.e2.text.error, JSON.stringify(eqNote.results));
+check('a linked equation must be text', resolveNoteLinks([{ id: 'e', type: 'equation', label: 'E', links: { text: '42' } }], { now: NOW }).results.e.text.error?.code === 'typeMismatch');
+
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

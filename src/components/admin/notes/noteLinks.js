@@ -245,7 +245,7 @@ export const WIDGET_OUTPUTS = {
         language: { type: 'text', description: 'The language the code is coloured as: "plain", "javascript", "python", "java" or "cpp".', get: (block) => block.language || 'plain' },
     },
     equation: {
-        text: { type: 'text', description: 'The equation as typed, in LaTeX. No value when it is empty.', get: (block) => trimmedText(block.text) },
+        text: { type: 'text', description: 'The equation as typed, in LaTeX. No value when it is empty.', input: 'text', get: (block) => trimmedText(block.text) },
     },
     list: {
         items: { type: 'list', item: 'text', description: 'The items, as a list of text from top to bottom (empty lines are skipped).', input: 'items', get: (block) => listItems(block) },
@@ -605,6 +605,14 @@ export const LINKABLE_INPUTS = {
         text: {
             accepts: 'text',
             description: 'The code: any text, shown as written. While linked, it can\'t be typed in.',
+            read: (block) => String(block.text ?? ''),
+            apply: (value) => ({ text: value }),
+        },
+    },
+    equation: {
+        text: {
+            accepts: 'text',
+            description: 'The equation, in LaTeX: "\\frac{a}{b}" shows as a fraction. While linked, it can\'t be typed in.',
             read: (block) => String(block.text ?? ''),
             apply: (value) => ({ text: value }),
         },

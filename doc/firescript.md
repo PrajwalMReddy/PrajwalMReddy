@@ -665,6 +665,7 @@ Accepts is the type the field takes, as FireScript writes it; the link editor sh
 | Quote | `text` | string | The quote: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in; the author still can. |
 | Callout | `text` | string | The callout's text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
 | Code block | `text` | string | The code: any text, shown as written. While linked, it can't be typed in. |
+| Equation | `text` | string | The equation, in LaTeX: "\frac{a}{b}" shows as a fraction. While linked, it can't be typed in. |
 | List | `items` | (number \| string) list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
 | Checklist | `items` | (number \| string) list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
 | Habit tracker | `history` | (date : date, done : bool, note : string) list | The whole habit: a list of structs, one per day, such as [(date = date "2026-12-11", done = true, note = "5 km")]; the note may be left out. Days not in the list are not ticked and have no note; a later entry for the same day wins. While linked, days can't be ticked or noted by hand. |

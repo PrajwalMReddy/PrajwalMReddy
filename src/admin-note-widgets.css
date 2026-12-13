@@ -3369,6 +3369,12 @@ body.dark-mode .admin-nle input {
     padding-bottom: calc(0.5rem + var(--nle-scrollbar, 0px));
 }
 
+/* An empty box never scrolls to show its example. */
+.admin-nle-editor textarea:placeholder-shown {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .admin-nle-editor textarea::placeholder {
     color: var(--ui-text-muted);
 }
