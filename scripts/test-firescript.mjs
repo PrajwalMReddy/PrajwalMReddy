@@ -106,7 +106,8 @@ const tableAfter = (marker) => {
         .slice(1)
         .filter((line, i, all) => line.startsWith('|') && all.slice(0, i).every((l) => l.startsWith('|')))
         .slice(2)
-        .map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim().replace(/^`|`$/g, '')));
+        // Cells split at | but not at \| (a | written inside a cell).
+        .map((line) => line.split(/(?<!\\)\|/).slice(1, -1).map((cell) => cell.trim().replace(/\\\|/g, '|').replace(/^`|`$/g, '')));
 };
 const WIDGET_NAMES = {
     Checklist: 'todo',
@@ -136,15 +137,13 @@ const WIDGET_NAMES = {
 };
 
 const outputsInDoc = tableAfter('<!-- outputs-table').map(([widget, output, type, description]) => ({ widget: WIDGET_NAMES[widget], output, type, description }));
-// Widgets name their types text and boolean; FireScript writes them string and bool.
-const scriptType = (type) => type.replace(/\btext\b/g, 'string').replace(/\bboolean\b/g, 'bool');
-const itemType = (item) => (Array.isArray(item) ? `(${item.map(scriptType).join(' * ')})` : scriptType(item));
+const { outputType, fieldType } = links;
 const outputsInCode = [
     ...Object.entries(WIDGET_OUTPUTS).flatMap(([widget, outputs]) =>
-        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: scriptType(spec.item ? `${itemType(spec.item)} ${spec.type}` : spec.type), description: spec.description }))
+        Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: outputType(spec), description: spec.description }))
     ),
-    { widget: 'table', output: '*column header*', type: scriptType(`${TABLE_COLUMN_OUTPUT.item} ${TABLE_COLUMN_OUTPUT.type}`), description: TABLE_COLUMN_OUTPUT.description },
-    { widget: 'table', output: '*cell address*', type: scriptType(TABLE_CELL_OUTPUT.type), description: TABLE_CELL_OUTPUT.description },
+    { widget: 'table', output: '*column header*', type: outputType(TABLE_COLUMN_OUTPUT), description: TABLE_COLUMN_OUTPUT.description },
+    { widget: 'table', output: '*cell address*', type: outputType(TABLE_CELL_OUTPUT), description: TABLE_CELL_OUTPUT.description },
 ];
 const key = (row) => `${row.widget}.${row.output}:${row.type}:${row.description}`;
 check('doc outputs table matches WIDGET_OUTPUTS', JSON.stringify(outputsInDoc.map(key).sort()) === JSON.stringify(outputsInCode.map(key).sort()),
@@ -152,10 +151,10 @@ check('doc outputs table matches WIDGET_OUTPUTS', JSON.stringify(outputsInDoc.ma
 
 const inputsInDoc = tableAfter('<!-- inputs-table').map(([widget, input, accepts, notes]) => `${WIDGET_NAMES[widget]}.${input}:${accepts}:${notes}`);
 const inputsInCode = [
-    ...Object.entries(LINKABLE_INPUTS).flatMap(([widget, inputs]) => Object.entries(inputs).map(([input, spec]) => `${widget}.${input}:${spec.accepts}:${spec.description}`)),
-    `*.color:${COLOR_INPUT.accepts}:${COLOR_INPUT.description}`,
-    `table.*cell address*:${TABLE_CELL_INPUT.accepts}:${TABLE_CELL_INPUT.description}`,
-    `table.*header cell*:${TABLE_HEADER_INPUT.accepts}:${TABLE_HEADER_INPUT.description}`,
+    ...Object.entries(LINKABLE_INPUTS).flatMap(([widget, inputs]) => Object.entries(inputs).map(([input, spec]) => `${widget}.${input}:${fieldType(spec)}:${spec.description}`)),
+    `*.color:${fieldType(COLOR_INPUT)}:${COLOR_INPUT.description}`,
+    `table.*cell address*:${fieldType(TABLE_CELL_INPUT)}:${TABLE_CELL_INPUT.description}`,
+    `table.*header cell*:${fieldType(TABLE_HEADER_INPUT)}:${TABLE_HEADER_INPUT.description}`,
 ];
 check('doc inputs table matches LINKABLE_INPUTS', JSON.stringify(inputsInDoc.sort()) === JSON.stringify(inputsInCode.sort()),
     `doc: ${inputsInDoc.join(' / ')}\n       code: ${inputsInCode.join(' / ')}`);
@@ -772,8 +771,9 @@ const forgotUnit = resolveNoteLinks([{ id: 'fh', type: 'habit', label: 'FH', lin
 check('a function in a habit link names the type the field takes', forgotUnit?.code === 'typeMismatch' && forgotUnit.expected === '(date * bool * string) list' && forgotUnit.found === '((unit -> date) * bool * string) list', JSON.stringify(forgotUnit));
 const fnInCounter = resolveNoteLinks([{ id: 'fc', type: 'counter', label: 'FC', links: { value: 'today' } }], { now: NOW }).results.fc.value.error;
 check('a function in a number field still expects a number', fnInCounter?.expected === 'number' && fnInCounter.found === 'unit -> date', JSON.stringify(fnInCounter));
-check('fields name their types as FireScript writes them', [['habit', 'history', '(date * bool * string) list'], ['todo', 'items', '(number | string) list'], ['counter', 'value', 'number'], ['text', 'text', 'string'], ['date', 'date', 'date']]
-    .every(([widget, input, type]) => links.fieldType(LINKABLE_INPUTS[widget][input]) === type));
+check('fields name their types as FireScript writes them', [['habit', 'history', '(date * bool * string) list'], ['todo', 'items', '(number | string) list'], ['counter', 'value', 'number'], ['text', 'text', 'string'], ['date', 'date', 'date'], ['status', 'state', 'string']]
+    .every(([widget, input, type]) => fieldType(LINKABLE_INPUTS[widget][input]) === type));
+check('outputs name their types as FireScript writes them', outputType(WIDGET_OUTPUTS.habit.history) === '(date * bool * string) list' && outputType(WIDGET_OUTPUTS.todo.items) === 'string list' && outputType(TABLE_COLUMN_OUTPUT) === 'string list');
 check('a habit link must be (date, bool, string) triples', linkedHabit.results.bad.history.error?.code === 'typeMismatch' && linkedHabit.results.bad2.history.error?.code === 'typeMismatch');
 
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);

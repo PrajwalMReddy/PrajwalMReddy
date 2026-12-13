@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isError, makeError, makeTuple, parseDateText, typeOf, typeOfExpression } from './fireScript.js';
+import { dateText, evaluate, isError, makeError, makeTuple, parseDateText, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 
@@ -337,12 +337,12 @@ export const WIDGET_OUTPUTS = {
 };
 
 // A table offers each column, named by its header, as a list of its cells' text. Everything a
-// table gives is text, numbers included, so a column's items are always of one type; numbers()
+// table gives is text, numbers included, so a column's items are always of one type; numbers
 // reads them as numbers.
 export const TABLE_COLUMN_OUTPUT = {
     type: 'list',
     item: 'text',
-    description: 'One output per column, named by its header: its cells\' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers.',
+    description: 'One output per column, named by its header: its cells\' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use the numbers function to work with them as numbers.',
 };
 
 export const tableColumns = (block) => {
@@ -360,11 +360,11 @@ export const tableColumns = (block) => {
         }));
 };
 
-/** The outputs a block offers: [{ name, type }]. */
+/** The outputs a block offers: [{ name, type }], each type as FireScript writes it ("string list"). */
 export const listOutputs = (block) => {
     if (!block) return [];
-    if (block.type === 'table') return tableColumns(block).map((column) => ({ name: column.name, type: 'list' }));
-    return Object.entries(WIDGET_OUTPUTS[block.type] || {}).map(([name, spec]) => ({ name, type: spec.type }));
+    if (block.type === 'table') return tableColumns(block).map((column) => ({ name: column.name, type: outputType(TABLE_COLUMN_OUTPUT) }));
+    return Object.entries(WIDGET_OUTPUTS[block.type] || {}).map(([name, spec]) => ({ name, type: outputType(spec) }));
 };
 
 /* ---------- inputs: what can be linked ---------- */
@@ -547,6 +547,7 @@ export const LINKABLE_INPUTS = {
     chart: {
         values: {
             accepts: 'list',
+            itemType: 'number',
             description: `The chart's values: a list of numbers, value N going with label N (the first ${CHART_MAX_POINTS} are drawn).`,
             read: (block) => chartValues(block),
             apply: (value) => ({ chartValues: value.map(chartNumber).join(', ') }),
@@ -658,7 +659,7 @@ export const TABLE_HEADER_INPUT = {
 
 export const TABLE_CELL_OUTPUT = {
     type: 'text',
-    description: 'Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use number() to work with it as a number.',
+    description: 'Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number.',
 };
 
 const cellText = (value) => escapeHtml(typeof value === 'number' ? String(Math.round(value * 1e6) / 1e6) : value);
@@ -740,14 +741,26 @@ export const linkFieldLabel = (t, input) =>
 
 const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', date: 'date', cell: 'cell', header: 'header' };
 const ACCEPTS_ANY = { cell: ['number', 'text'], header: ['number', 'text', 'list'] };
-// The type a field takes, as FireScript writes it: "number", "(date * bool * string) list".
+// Widgets name their types text and boolean; FireScript writes them string and bool.
 const SCRIPT_TYPE = { text: 'string', boolean: 'bool', number: 'number', date: 'date' };
+const scriptName = (type) => SCRIPT_TYPE[type] || type;
+
+/** The type an output gives, as FireScript writes it: "number", "string list", "(date * bool * string) list". */
+export const outputType = (spec) => {
+    if (!spec) return null;
+    if (!spec.item) return scriptName(spec.type);
+    const item = Array.isArray(spec.item) ? `(${spec.item.map(scriptName).join(' * ')})` : scriptName(spec.item);
+    return `${item} ${spec.type}`;
+};
+
+// The type a field takes, as FireScript writes it: "number", "(date * bool * string) list".
 const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', date: 'date', cell: 'number | string', header: 'number | string | list' };
 export const fieldType = (spec) => {
     if (!spec) return 'number';
     if (spec.accepts !== 'list') return FIELD_TYPE[spec.accepts] || spec.accepts;
-    if (Array.isArray(spec.itemType)) return `(${spec.itemType.map((item) => SCRIPT_TYPE[item] || item).join(' * ')}) list`;
-    return spec.itemType === 'text' ? '(number | string) list' : 'list';
+    if (Array.isArray(spec.itemType)) return `(${spec.itemType.map(scriptName).join(' * ')}) list`;
+    if (spec.itemType === 'text') return '(number | string) list';
+    return spec.itemType ? `${scriptName(spec.itemType)} list` : 'list';
 };
 const acceptsValue = (spec, value) => (ACCEPTS_ANY[spec.accepts] || [ACCEPTS_TYPE[spec.accepts]]).includes(typeOf(value));
 
@@ -849,9 +862,11 @@ const createNoteResolver = (blocks, now) => {
         let result;
         if (error) result = { expression, error };
         else if (!acceptsValue(spec, value)) {
-            result = { expression, error: makeError('typeMismatch', { start: 0, end: expression.length }, { expected: ACCEPTS_TYPE[spec.accepts] || 'number', found: typeOf(value) }) };
+            result = { expression, error: makeError('typeMismatch', { start: 0, end: expression.length }, { expected: fieldType(spec), found: valueType(value) }) };
         } else if (spec.check && !spec.check(value)) {
-            result = { expression, error: makeError(spec.accepts === 'list' || spec.accepts === 'header' ? 'typeMismatch' : 'invalidValue', { start: 0, end: expression.length }, { expected: spec.itemType || 'number', value }) };
+            result = { expression, error: spec.accepts === 'list' || spec.accepts === 'header'
+                ? makeError('typeMismatch', { start: 0, end: expression.length }, { expected: fieldType(spec), found: valueType(value) })
+                : makeError('invalidValue', { start: 0, end: expression.length }, { value }) };
         } else result = { expression, value };
         state.set(key, result);
         results[block.id] = { ...(results[block.id] || {}), [input]: result };

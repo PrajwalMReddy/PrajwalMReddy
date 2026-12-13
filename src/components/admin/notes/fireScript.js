@@ -120,6 +120,23 @@ export const typeOf = (value) => {
     return 'none';
 };
 
+// The FireScript names of the kinds typeOf gives: text is string, boolean is bool.
+const KIND_TYPES = { text: 'string', boolean: 'bool', function: "'a -> 'b", tuple: "'a * 'b", list: "'a list" };
+/** A kind as FireScript writes its type: typeName('text') is "string". */
+export const typeName = (kind) => KIND_TYPES[kind] || kind;
+
+/**
+ * A value's type as FireScript writes it: "number", "string list", "(date * bool * string) list".
+ * A list's items are typed by its first item; an empty list is "'a list".
+ */
+export const valueType = (value) => {
+    // Tuples and functions are bracketed inside a list or a tuple, as typeOfExpression writes them.
+    const inner = (item) => (isTuple(item) || isFn(item) ? `(${valueType(item)})` : valueType(item));
+    if (Array.isArray(value)) return value.length ? `${inner(value[0])} list` : "'a list";
+    if (isTuple(value)) return value.items.map(inner).join(' * ');
+    return typeName(typeOf(value));
+};
+
 class ExprError extends Error {
     constructor(error) {
         super(error.code);
@@ -151,7 +168,7 @@ const SYMBOLS = [
     ['*', '*'],
     ['/', '/'],
     // % is the remainder (the op is called mod inside).
-    ['%', 'mod'],
+    ['%', '%'],
     ['=', '='],
     ['<', '<'],
     ['>', '>'],
@@ -306,8 +323,7 @@ export const tokenize = (source, { comments = false } = {}) => {
 // `!a && b` is `(!a) && b`. An if, let or fun can also be the last operand of an operator: `1 + if c then 2 else 3`.
 
 const SNAKE_CASE = /^[a-z_][a-z0-9_]*$/;
-const BINARY_NAMES = { '**': 'pow' };
-const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', '//', 'mod', '**', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
+const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', '//', '%', '**', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
 
 export const parse = (source) => {
     const tokens = tokenize(source);
@@ -454,7 +470,7 @@ export const parse = (source) => {
 
     const binaryNode = (op, left, right) => ({
         type: 'binary',
-        op: BINARY_NAMES[op.type] || op.type,
+        op: op.type,
         left,
         right,
         start: left.start,
@@ -538,7 +554,7 @@ export const parse = (source) => {
         return binaryNode(op, left, right);
     };
 
-    const parseMultiplicative = leftAssoc(parseUnary, ['*', '/', '//', 'mod']);
+    const parseMultiplicative = leftAssoc(parseUnary, ['*', '/', '//', '%']);
     const parseAdditive = leftAssoc(parseMultiplicative, ['+', '-']);
     const parseComparison = leftAssoc(parseAdditive, ['==', '!=', '<', '<=', '>', '>=']);
     const parseAnd = rightAssoc(parseComparison, ['&&']);
@@ -639,7 +655,7 @@ const numbersOf = (list, node) => list.map((item) => want(item, 'number', node))
 // min(list) or min(a, b, ...)
 const spread = (args, node) => (args.length === 1 && Array.isArray(args[0]) ? numbersOf(args[0], node) : args.map((a) => want(a, 'number', node)));
 
-// Text as a number, as numbers() reads it: "1,200", "$40", "75%" and "3.5 h" all count; else null.
+// Text as a number, as numbers reads it: "1,200", "$40", "75%" and "3.5 h" all count; else null.
 const looseNumber = (text) => {
     const match = text.trim().replace(/,/g, '').match(/^[^\d\sA-Za-z.-]*\s*(-?\d+(?:\.\d+)?)\s*[%a-zA-Z]*$/);
     return match ? Number(match[1]) : null;
@@ -665,7 +681,7 @@ const toText = (value, node) => {
 // dashboard and the PDF. The seed is any value: FNV-1a over its JSON hashes it, and one round of
 // mulberry32 turns the hash into a number from 0 up to (not including) 1.
 const wantSeed = (value, node) => {
-    if (holdsFunction(value)) fail('typeMismatch', node, { expected: 'number', found: 'function' });
+    if (holdsFunction(value)) fail('typeMismatch', node, { expected: "'a", found: valueType(value) });
     return value;
 };
 const seedOf = (value) => {
@@ -1301,8 +1317,8 @@ const ARITH = {
     // As in Python, // rounds down and the remainder takes the sign of the divisor:
     // -7 // 2 is -4, -1 % 7 is 6, and a == (a // b) * b + a % b.
     '//': (a, b) => Math.floor(a / b),
-    mod: (a, b) => a - b * Math.floor(a / b),
-    pow: (a, b) => a ** b,
+    '%': (a, b) => a - b * Math.floor(a / b),
+    '**': (a, b) => a ** b,
 };
 const COMPARE = {
     '<': (c) => c < 0,
@@ -1503,7 +1519,7 @@ export const evaluate = (
                 if (COMPARE[node.op]) return COMPARE[node.op](compareValues(left, right, node));
                 const a = want(left, 'number', node.left);
                 const b = want(right, 'number', node.right);
-                if ((node.op === '/' || node.op === '//' || node.op === 'mod') && b === 0) fail('divideByZero', node);
+                if ((node.op === '/' || node.op === '//' || node.op === '%') && b === 0) fail('divideByZero', node);
                 return ARITH[node.op](a, b);
             }
             default:
@@ -1518,7 +1534,7 @@ export const evaluate = (
         if (typed.error) return { error: typed.error };
         const value = run(tree, new Map());
         // A field shows a value, so a function (or a list holding one) can't be the answer.
-        if (holdsFunction(value)) return { error: makeError('typeMismatch', tree, { expected: 'number', found: 'function' }) };
+        if (holdsFunction(value)) return { error: makeError('typeMismatch', tree, { expected: expects, found: valueType(value) }) };
         return { value };
     } catch (err) {
         if (err instanceof ExprError) return { error: err.error };

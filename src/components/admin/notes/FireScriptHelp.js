@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BUILTINS, highlightTokens } from './fireScript';
-import { COLOR_INPUT, LINKABLE_INPUTS, WIDGET_OUTPUTS } from './noteLinks';
+import { COLOR_INPUT, LINKABLE_INPUTS, TABLE_CELL_INPUT, TABLE_CELL_OUTPUT, TABLE_COLUMN_OUTPUT, TABLE_HEADER_INPUT, WIDGET_OUTPUTS, fieldType, outputType } from './noteLinks';
 
 /**
  * The FireScript reference: what can be written in a linked field, what each widget offers and
@@ -39,15 +39,6 @@ const SYNTAX = [
     ['slice', 'slice {Chapters}.left_items 0 3'],
     ['comment', '(* hours a day *) {Hours}.value / 7'],
 ];
-
-const TYPE_LABELS = {
-    number: 'number',
-    list: 'list',
-    date: 'date',
-    text: 'string',
-    cell: 'number | string',
-    header: 'string | number | list',
-};
 
 const Code = ({ children }) => (
     <code className="admin-exh-code">
@@ -97,7 +88,6 @@ const FireScriptHelp = ({ t, onClose }) => {
 
     const h = (key, params) => t(`admin.notesSection.fireScriptHelp.${key}`, params);
     const widgetName = (type) => t(`admin.notesSection.blockTypes.${type}`);
-    const typeName = (type) => TYPE_LABELS[type] || type;
 
     const sections = useMemo(() => {
         const outputs = [
@@ -106,12 +96,12 @@ const FireScriptHelp = ({ t, onClose }) => {
                     key: `${widget}.${name}`,
                     widget: widgetName(widget),
                     code: `{${widgetName(widget)}}.${name}`,
-                    type: spec.type,
+                    type: outputType(spec),
                     text: h(`outputs.${widget}_${name}`),
                 }))
             ),
-            { key: 'table.column', widget: widgetName('table'), code: `{${widgetName('table')}}."${h('columnOutput')}"`, type: 'list', text: h('outputs.table_column') },
-            { key: 'table.cell', widget: widgetName('table'), code: `{${widgetName('table')}}.B2`, type: 'text', text: h('outputs.table_cell') },
+            { key: 'table.column', widget: widgetName('table'), code: `{${widgetName('table')}}."${h('columnOutput')}"`, type: outputType(TABLE_COLUMN_OUTPUT), text: h('outputs.table_column') },
+            { key: 'table.cell', widget: widgetName('table'), code: `{${widgetName('table')}}.B2`, type: outputType(TABLE_CELL_OUTPUT), text: h('outputs.table_cell') },
         ];
         const inputs = [
             ...Object.entries(LINKABLE_INPUTS).flatMap(([widget, list]) =>
@@ -120,12 +110,12 @@ const FireScriptHelp = ({ t, onClose }) => {
                     widget: widgetName(widget),
                     field: t(`admin.notesSection.links.inputs.${name}`),
                     code: name,
-                    type: spec.accepts === 'option' ? 'text' : spec.accepts,
+                    type: fieldType(spec),
                 }))
             ),
-            { key: 'table.cell', widget: widgetName('table'), field: t('admin.notesSection.links.cellField', { address: 'B2' }), code: 'B2', type: 'cell' },
-            { key: 'table.header', widget: widgetName('table'), field: t('admin.notesSection.links.cellField', { address: 'B1' }), code: 'B1', type: 'header' },
-            { key: '*.color', widget: h('anyWidget'), field: t('admin.notesSection.links.inputs.color'), code: 'color', type: COLOR_INPUT.accepts === 'option' ? 'text' : COLOR_INPUT.accepts },
+            { key: 'table.cell', widget: widgetName('table'), field: t('admin.notesSection.links.cellField', { address: 'B2' }), code: 'B2', type: fieldType(TABLE_CELL_INPUT) },
+            { key: 'table.header', widget: widgetName('table'), field: t('admin.notesSection.links.cellField', { address: 'B1' }), code: 'B1', type: fieldType(TABLE_HEADER_INPUT) },
+            { key: '*.color', widget: h('anyWidget'), field: t('admin.notesSection.links.inputs.color'), code: 'color', type: fieldType(COLOR_INPUT) },
         ];
         const functions = Object.entries(BUILTIN_GROUPS).map(([group, names]) => ({
             group,
@@ -192,7 +182,7 @@ const FireScriptHelp = ({ t, onClose }) => {
                                     <div className="admin-exh-row" key={row.key}>
                                         <dt>
                                             <Code>{row.code}</Code>
-                                            <span className="admin-exh-type">{typeName(row.type)}</span>
+                                            <span className="admin-exh-type">{row.type}</span>
                                         </dt>
                                         <dd>{row.text}</dd>
                                     </div>
@@ -210,7 +200,7 @@ const FireScriptHelp = ({ t, onClose }) => {
                                             {row.widget} · {row.field}
                                         </dt>
                                         <dd>
-                                            <span className="admin-exh-type">{typeName(row.type)}</span>
+                                            <span className="admin-exh-type">{row.type}</span>
                                         </dd>
                                     </div>
                                 ))}

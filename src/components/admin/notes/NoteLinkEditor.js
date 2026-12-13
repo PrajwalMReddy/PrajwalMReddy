@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { BUILTINS, BUILTIN_ALIASES, formatValue, highlightTokens, typeOf } from './fireScript';
+import { BUILTINS, BUILTIN_ALIASES, formatValue, highlightTokens, typeName, valueType } from './fireScript';
 import { 
     COLOR_OPTIONS,
     STATUS_OPTIONS,
@@ -38,11 +38,11 @@ export const linkErrorText = (t, error) => {
     if (!error) return '';
     const key = ERROR_KEYS[error.code] || 'syntax';
     const params = {};
-    // A type error found before working it out names both types.
-    if (error.code === 'typeMismatch' && error.static) {
-        return t('admin.notesSection.links.errors.typeMismatchStatic', { expected: error.expected, found: error.found });
+    // A type error names both types as FireScript writes them.
+    if (error.code === 'typeMismatch') {
+        params.expected = typeName(error.expected || 'number');
+        params.found = typeName(error.found || 'none');
     }
-    if (error.code === 'typeMismatch') params.type = t(`admin.notesSection.links.types.${error.expected || 'number'}`);
     if (error.code === 'unknownName') params.name = error.name || '';
     if (error.code === 'unknownOutput') params.name = error.output || '';
     return t(`admin.notesSection.links.errors.${key}`, params);
@@ -546,7 +546,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                         <>
                             <span className="admin-nle-sr">{t('admin.notesSection.links.result')}</span>
                             <code className="admin-nle-out">{previewValue(preview.value)}</code>
-                            <code className="admin-nle-type">{inferredType || typeOf(preview.value)}</code>
+                            <code className="admin-nle-type">{inferredType || valueType(preview.value)}</code>
                         </>
                     )}
                 </div>

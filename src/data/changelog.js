@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'FireScript reads the same everywhere: the reference, the link editor\'s suggestions and the guide write every type as FireScript does (string, bool, string list, (date * bool * string) list) instead of text, boolean or a bare list, and every type mismatch says both what was expected and what was found. Help texts no longer write calls like number(); it is the number function.',
+        kn: 'FireScript ಎಲ್ಲಾ ಕಡೆ ಒಂದೇ ರೀತಿ ಓದುತ್ತದೆ: ಕೈಪಿಡಿ, ಕೊಂಡಿಯ ಸಂಪಾದಕದ ಸಲಹೆಗಳು ಮತ್ತು ವಿವರಣೆ ಪ್ರತಿಯೊಂದು ಬಗೆಯನ್ನು FireScript ಬರೆಯುವಂತೆಯೇ ಬರೆಯುತ್ತವೆ (string, bool, string list, (date * bool * string) list), ಮತ್ತು ಬಗೆ ಹೊಂದದಿದ್ದಾಗ ಏನು ಬೇಕಿತ್ತು ಮತ್ತು ಏನು ಸಿಕ್ಕಿತು ಎರಡನ್ನೂ ಹೇಳುತ್ತದೆ. ಸಹಾಯದ ಬರಹಗಳು number() ಎಂದು ಬರೆಯುವುದಿಲ್ಲ; ಅದು number ಕಾರ್ಯ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes links: the link editor names the type a field takes as FireScript writes it (a habit\'s history is (date * bool * string) list), and an answer that holds a function, such as today written without (), now says which type the field expected instead of always saying number.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಕೊಂಡಿಗಳು: ಕೊಂಡಿಯ ಸಂಪಾದಕವು ಬಾಗ ತೆಗೆದುಕೊಳ್ಳುವ ಬಗೆಯನ್ನು FireScript ಬರೆಯುವಂತೆಯೇ ತೋರಿಸುತ್ತದೆ (ಅಬ್ಯಾಸದ history ಎಂದರೆ (date * bool * string) list), ಮತ್ತು () ಇಲ್ಲದೆ ಬರೆದ today ಅಂತಹ ಕಾರ್ಯವನ್ನು ಹೊಂದಿರುವ ಉತ್ತರಕ್ಕೆ ಈಗ ಯಾವಾಗಲೂ ಸಂಕ್ಯೆ ಎನ್ನುವ ಬದಲು ಬಾಗ ನಿರೀಕ್ಶಿಸಿದ ಬಗೆಯನ್ನು ಹೇಳುತ್ತದೆ.',
     },

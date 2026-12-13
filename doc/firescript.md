@@ -472,8 +472,8 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Checklist | `items` | string list | Every item's text, as a list from top to bottom (empty lines are skipped). |
 | Checklist | `done_items` | string list | The text of the items ticked off, from top to bottom. |
 | Checklist | `left_items` | string list | The text of the items not ticked off yet, from top to bottom. |
-| Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use number() to work with it as a number. |
-| Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use numbers() to work with them as numbers. |
+| Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number. |
+| Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use the numbers function to work with them as numbers. |
 
 **Everything a table gives is text**, numbers included, so its values are always of one type: a
 column is always a list of text, never a mix of numbers and text that changes with what someone
@@ -510,6 +510,9 @@ need no rewriting.
 
 ## What can be linked (inputs)
 
+Accepts is the type the field takes, as FireScript writes it; the link editor shows the same type.
+`number | string` means either a number or a string.
+
 <!-- inputs-table: checked against LINKABLE_INPUTS and COLOR_INPUT in noteLinks.js -->
 | Widget | Field | Accepts | Notes |
 |---|---|---|---|
@@ -518,26 +521,26 @@ need no rewriting.
 | Progress bar | `percent` | number | The bar's percentage, rounded to 1 decimal place (39.2) and kept between 0 and 100. |
 | Counter | `value` | number | The count shown, rounded to 2 decimal places. While linked, the + and − buttons are hidden. |
 | Rating | `stars` | number | Stars given, rounded to 1 decimal place and kept between 0 and 5; a part of a star shows as a part-filled star (3.5 is three and a half). |
-| Chart | `values` | list | The chart's values: a list of numbers, value N going with label N (the first 24 are drawn). |
-| Chart | `labels` | list | The chart's labels: a list of text or numbers, label N going with value N. Commas in a label become spaces. |
+| Chart | `values` | number list | The chart's values: a list of numbers, value N going with label N (the first 24 are drawn). |
+| Chart | `labels` | (number \| string) list | The chart's labels: a list of text or numbers, label N going with value N. Commas in a label become spaces. |
 | Chart | `target` | number | A target drawn as a dashed line across a bar, line or area chart. |
-| Status | `state` | option | One of "Not started", "In progress", "Blocked", "Done" (case does not matter). |
-| Table | *cell address* | cell | Any body cell, by its address (B2 is column B, row 2; row 1 is the header row): a number or text. While linked, the cell shows the computed value and can't be typed in. |
-| Table | *header cell* | header | A header cell (A1, B1, …): text or a number becomes the heading; a list of numbers or text fills the column under it, item N in body row N (items past the last row are not shown; rows past the last item are left empty). A body cell with its own link keeps it. While linked, the cells it fills can't be typed in. |
-| Link | `text` | text | The link's text: any text. |
-| Link | `url` | text | The address linked to: text such as "https://example.com" (an address without https:// gets it). |
-| Image | `url` | text | The image's address: text such as "https://example.com/photo.jpg". |
-| Image | `caption` | text | The image's caption: any text. |
-| Text | `text` | text | The text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
-| Heading | `text` | text | The heading: any text. While linked, it can't be typed in. |
-| Quote | `text` | text | The quote: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in; the author still can. |
-| Callout | `text` | text | The callout's text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
-| Code block | `text` | text | The code: any text, shown as written. While linked, it can't be typed in. |
-| List | `items` | list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
-| Checklist | `items` | list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
-| Habit tracker | `history` | list | The whole habit: a list of (date, ticked, note) triples, one per day, such as [(date "2026-12-11", true, "5 km")]. Days not in the list are not ticked and have no note; a later triple for the same day wins. While linked, days can't be ticked or noted by hand. |
-| Picker | `options` | list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
-| Every widget with a colour | `color` | option | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
+| Status | `state` | string | One of "Not started", "In progress", "Blocked", "Done" (case does not matter). |
+| Table | *cell address* | number \| string | Any body cell, by its address (B2 is column B, row 2; row 1 is the header row): a number or text. While linked, the cell shows the computed value and can't be typed in. |
+| Table | *header cell* | number \| string \| list | A header cell (A1, B1, …): text or a number becomes the heading; a list of numbers or text fills the column under it, item N in body row N (items past the last row are not shown; rows past the last item are left empty). A body cell with its own link keeps it. While linked, the cells it fills can't be typed in. |
+| Link | `text` | string | The link's text: any text. |
+| Link | `url` | string | The address linked to: text such as "https://example.com" (an address without https:// gets it). |
+| Image | `url` | string | The image's address: text such as "https://example.com/photo.jpg". |
+| Image | `caption` | string | The image's caption: any text. |
+| Text | `text` | string | The text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
+| Heading | `text` | string | The heading: any text. While linked, it can't be typed in. |
+| Quote | `text` | string | The quote: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in; the author still can. |
+| Callout | `text` | string | The callout's text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
+| Code block | `text` | string | The code: any text, shown as written. While linked, it can't be typed in. |
+| List | `items` | (number \| string) list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
+| Checklist | `items` | (number \| string) list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
+| Habit tracker | `history` | (date * bool * string) list | The whole habit: a list of (date, ticked, note) triples, one per day, such as [(date "2026-12-11", true, "5 km")]. Days not in the list are not ticked and have no note; a later triple for the same day wins. While linked, days can't be ticked or noted by hand. |
+| Picker | `options` | (number \| string) list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
+| Every widget with a colour | `color` | string | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
 
 A text widget, heading, quote, callout or code block can take its text from a link, and a list,
 checklist or picker its items. A checklist keeps each item's tick with the item's text, so ticking
@@ -559,8 +562,8 @@ map (fun h -> h * 60) (numbers {Hours}.Hours)     → [120; 210; 60; 240]
 concat "Total: " (sum (numbers {Hours}.Hours))    → "Total: 10.5"
 ```
 
-An expression for an *option* field must give text that is one of the options; anything else
-shows "Invalid value". Nothing falls back silently.
+A status's `state` and every widget's `color` take a string that is one of the options listed;
+any other string shows "Invalid value". Nothing falls back silently.
 
 ## Built-in functions
 
@@ -1008,7 +1011,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `unknownOutput` | That widget has no value called … | The widget doesn't offer that output (see the outputs table), or a table has no such column. | Pick the output from the suggestions. |
 | `sourceMissing` | Source missing | No widget in this note has that title or id: it was deleted, or the title is shared by two widgets. | Pick the widget again, or give it a unique title. |
 | `circular` | Circular link | The link reads, directly or through other links, a value that depends on itself. Every widget in the loop shows it. | Remove one link in the loop. |
-| `typeMismatch` | Type mismatch: expected …, found … | Types that don't fit together, found before anything is worked out: text in arithmetic, a number as an `if` condition, branches or list items of different types. Shown as "Type mismatch: expected …" when the value only turns out wrong once worked out, such as a list for a number field. | Convert or pick a value of the right type: `text(3)`, `number("3")`. |
+| `typeMismatch` | Type mismatch: expected …, found … | Types that don't fit together, found before anything is worked out: text in arithmetic, a number as an `if` condition, branches or list items of different types. A value that only turns out wrong once worked out, such as a string list given to a number field, shows the same message with both types. | Convert or pick a value of the right type: `text 3`, `number "3"`. |
 | `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options, or a function was given a value it can't use (`number "abc"`, `sqrt (-1)`). | Use one of the options listed above. |
 | `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
 | `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total == 0 then 0 else …`. |
