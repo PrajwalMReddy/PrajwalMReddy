@@ -876,5 +876,6 @@ const oldLinks = resolveNoteLinks([...retired,
 ], { now: NOW }).results;
 check('a saved formula naming removed outputs still works', oldLinks.c1.value.value === 12 && oldLinks.c2.value.value === 1 && oldLinks.c3.value.value === 5 && oldLinks.c4.value.value === 1, JSON.stringify(oldLinks));
 
+check('toggle state gives the state\'s name', evaluateInNote([{ id: 'n', type: 'toggle', label: 'Mode', toggleOn: true, toggleOnLabel: ' Away ', toggleOffLabel: 'Home' }], '{Mode}.state').value === 'Away' && evaluateInNote([{ id: 'n', type: 'toggle', label: 'Mode' }], '{Mode}.state').value === 'Off');
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

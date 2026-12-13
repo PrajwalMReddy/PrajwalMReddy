@@ -547,75 +547,154 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
 .admin-note-block .admin-nw-timelog {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.45rem;
     min-height: 0;
 }
 
+/* One row: the round Start/Stop button, the clock, then today's and the week's time. */
 .admin-note-block .admin-nw-timelog-now {
     display: flex;
     align-items: center;
     gap: 0.6rem;
-    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw .admin-nw-timelog-go {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--nw-accent);
+    color: var(--nw-on-accent);
+    cursor: pointer;
+    transition: filter 0.12s ease, transform 0.12s ease;
+}
+
+.admin-note-block .admin-nw .admin-nw-timelog-go:hover {
+    filter: brightness(1.08);
+}
+
+.admin-note-block .admin-nw .admin-nw-timelog-go:active {
+    transform: scale(0.94);
+}
+
+.admin-note-block .admin-nw .admin-nw-timelog-go:focus-visible {
+    outline: 2px solid var(--nw-focus);
+    outline-offset: 2px;
 }
 
 .admin-note-block .admin-nw-timelog-clock {
+    flex: none;
     color: var(--nw-text);
-    font-size: 1.8rem;
+    font-size: 1.65rem;
     font-weight: 700;
     line-height: 1;
+    letter-spacing: -0.01em;
     font-variant-numeric: tabular-nums;
 }
 
-.admin-note-block .admin-nw-timelog-clock.is-running {
+.admin-note-block .admin-nw.is-running .admin-nw-timelog-clock {
     color: var(--nw-accent);
 }
 
-.admin-note-block .admin-nw-timelog-now .admin-nw-btn {
-    margin-left: auto;
+.admin-note-block .admin-nw-timelog-caption {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    color: var(--nw-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
 }
 
+.admin-note-block .admin-nw-timelog-caption > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw-timelog-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--nw-text);
+}
+
+/* A running log shows a beating dot beside "running". */
+.admin-note-block .admin-nw.is-running .admin-nw-timelog-state::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--nw-accent);
+    animation: admin-nw-timelog-beat 1.6s ease-in-out infinite;
+}
+
+@keyframes admin-nw-timelog-beat {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-note-block .admin-nw.is-running .admin-nw-timelog-state::before {
+        animation: none;
+    }
+}
+
+/* Sessions: day, length and note on one slim line; remove shows on hover. */
 .admin-note-block .admin-nw-timelog-sessions {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    min-height: 0;
     margin: 0;
-    padding: 0;
+    padding: 0.2rem 0 0;
+    border-top: 1px solid var(--nw-line);
     list-style: none;
     overflow-y: auto;
 }
 
 .admin-note-block .admin-nw-timelog-sessions li {
     display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: 3.4rem 3.2rem minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.8rem;
+    gap: 0.35rem;
+    min-height: 24px;
+    font-size: 0.78rem;
 }
 
 .admin-note-block .admin-nw-timelog-day {
     color: var(--nw-muted);
     font-weight: 600;
+    white-space: nowrap;
 }
 
 .admin-note-block .admin-nw-timelog-length {
     color: var(--nw-text);
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+    text-align: right;
 }
 
 .admin-note-block .admin-nw .admin-nw-timelog-note {
     min-width: 0;
-    height: 24px;
+    height: 22px;
     margin: 0;
-    padding: 0 0.4rem;
+    padding: 0 0.35rem;
     overflow: hidden;
     border: 1px solid transparent;
     border-radius: var(--ui-radius-sm);
     background: transparent;
     color: var(--nw-text);
     font: inherit;
-    font-size: 0.78rem;
-    line-height: 24px;
+    font-size: 0.76rem;
+    line-height: 20px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -635,7 +714,65 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
     grid-column: 3 / 5;
 }
 
+.admin-note-block .admin-nw .admin-nw-timelog-sessions .admin-nw-icon-btn {
+    width: 20px;
+    height: 20px;
+    border-color: transparent;
+    background: transparent;
+    font-size: 0.85rem;
+}
+
+.admin-note-block .admin-nw-timelog-sessions li:hover .admin-nw-item-remove,
+.admin-note-block .admin-nw-timelog-sessions li:focus-within .admin-nw-item-remove {
+    opacity: 1;
+}
+
 /* ---------- Toggle ---------- */
+
+/* Off name, switch, on name; the name of the current state is the strong one. */
+.admin-note-block .admin-nw-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.admin-note-block .admin-nw .admin-nw-toggle-name {
+    min-width: 0;
+    max-width: 10rem;
+    margin: 0;
+    padding: 0.1rem 0.3rem;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--nw-muted);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: color 0.15s ease;
+}
+
+.admin-note-block .admin-nw .admin-nw-toggle-name.is-active {
+    color: var(--nw-text);
+    font-weight: 800;
+}
+
+.admin-note-block .admin-nw input.admin-nw-toggle-name:hover,
+.admin-note-block .admin-nw input.admin-nw-toggle-name:focus {
+    border-color: var(--nw-line);
+    background: var(--nw-field);
+    outline: none;
+}
+
+.admin-note-block .admin-nw input.admin-nw-toggle-name::placeholder {
+    color: inherit;
+    opacity: 1;
+}
 
 .admin-note-block .admin-nw .admin-nw-toggle {
     display: inline-flex;

@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes: the time log is smaller and clearer. A round play/stop button, the clock, and today\'s and the week\'s time share one row; sessions sit on slim lines with remove on hover; a running log shows a beating dot. A new log starts two rows tall and grows as sessions are added. The toggle shows a name on each side, Off and On unless renamed (Home / Away, say); formulas read the current name as {Name}.state.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಸಮಯದ ದಾಕಲೆ ಚಿಕ್ಕದಾಗಿ, ಸ್ಪಶ್ಟವಾಗಿದೆ. ದುಂಡು ಆರಂಬ/ನಿಲ್ಲಿಸು ಗುಂಡಿ, ಗಡಿಯಾರ, ಮತ್ತು ಇಂದಿನ ಹಾಗೂ ವಾರದ ಸಮಯ ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ; ಅವದಿಗಳು ತೆಳು ಸಾಲುಗಳಲ್ಲಿವೆ, ಅಳಿಸುವ ಗುಂಡಿ ಮೇಲೆ ಸರಿಸಿದಾಗ ಕಾಣುತ್ತದೆ; ನಡೆಯುತ್ತಿರುವ ದಾಕಲೆಯಲ್ಲಿ ಮಿಡಿಯುವ ಚುಕ್ಕೆ ಕಾಣುತ್ತದೆ. ಹೊಸ ದಾಕಲೆ ಎರಡು ಸಾಲು ಎತ್ತರದಲ್ಲಿ ಆರಂಬವಾಗಿ ಅವದಿಗಳು ಸೇರಿದಂತೆ ಬೆಳೆಯುತ್ತದೆ. ಹೌದು ಅಥವಾ ಇಲ್ಲ ಗುಂಡಿಯ ಎರಡೂ ಬದಿಗಳಲ್ಲಿ ಹೆಸರುಗಳಿವೆ, ಬದಲಿಸದಿದ್ದರೆ ಇಲ್ಲ ಮತ್ತು ಹೌದು (ಉದಾಹರಣೆಗೆ ಮನೆ / ಹೊರಗೆ); ಸೂತ್ರಗಳು ಈಗಿನ ಹೆಸರನ್ನು {Name}.state ಆಗಿ ಓದುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: outputs that a tuple output now covers are gone: a checklist\'s done and total (use progress), a world clock\'s hours and minutes (use times), a chart\'s values and labels (use points) and a timeline\'s dates (use milestones). Formulas saved with them keep working: they are rewritten to the new form when worked out and open in that form in the editor.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಜೋಡಿ ಬೆಲೆಗಳು ಈಗ ಒಳಗೊಳ್ಳುವ ಹಳೆಯ ಬೆಲೆಗಳು ಇಲ್ಲ: ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯ done ಮತ್ತು total (progress ಬಳಸಿ), ಜಗದ ಗಡಿಯಾರದ hours ಮತ್ತು minutes (times ಬಳಸಿ), ನಕ್ಶೆಯ values ಮತ್ತು labels (points ಬಳಸಿ) ಮತ್ತು ಕಾಲರೇಕೆಯ dates (milestones ಬಳಸಿ). ಇವುಗಳಿಂದ ಉಳಿಸಿದ ಸೂತ್ರಗಳು ಕೆಲಸ ಮಾಡುತ್ತಲೇ ಇರುತ್ತವೆ: ಲೆಕ್ಕ ಹಾಕುವಾಗ ಹೊಸ ರೂಪಕ್ಕೆ ಬದಲಾಗುತ್ತವೆ ಮತ್ತು ಸಂಪಾದಕದಲ್ಲಿ ಅದೇ ರೂಪದಲ್ಲಿ ತೆರೆಯುತ್ತವೆ.',
     },

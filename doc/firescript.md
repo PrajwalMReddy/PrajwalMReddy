@@ -441,6 +441,7 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Time log | `sessions` | (date * number * string) list | Every finished session as a (date, minutes, note) triple, earliest first; a session counts on the day it began, and one without a note has "". |
 | Time log | `days` | (date * number) list | Minutes logged on each day that has any, as (date, minutes) pairs, earliest first; the running session included. |
 | Toggle | `on` | bool | Whether the toggle is on. |
+| Toggle | `state` | string | The name of the state the toggle is in: what it was renamed to, else "On" or "Off". |
 | Countdown | `date` | date | The day counted down to. No value until a date is set. |
 | Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |

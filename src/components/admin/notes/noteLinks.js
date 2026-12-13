@@ -339,6 +339,12 @@ export const WIDGET_OUTPUTS = {
     },
     toggle: {
         on: { type: 'boolean', description: 'Whether the toggle is on.', input: 'on', get: (block) => Boolean(block.toggleOn) },
+        state: {
+            type: 'text',
+            description: 'The name of the state the toggle is in: what it was renamed to, else "On" or "Off".',
+            input: 'on',
+            get: (block) => String((block.toggleOn ? block.toggleOnLabel : block.toggleOffLabel) || '').trim() || (block.toggleOn ? 'On' : 'Off'),
+        },
     },
     countdown: {
         date: { type: 'date', description: 'The day counted down to. No value until a date is set.', input: 'date', get: (block) => storedDate(block.dateTime) },

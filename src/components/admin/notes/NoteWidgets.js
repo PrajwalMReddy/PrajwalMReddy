@@ -1203,36 +1203,52 @@ export const NoteBlock = ({
         });
     };
 
-    // A time log: Start and Stop add sessions; each keeps a short note. A linked log shows the
-    // sessions its link gives and can't be started, stopped or edited by hand.
+    // A time log: one row of controls (Start or Stop, the clock, today's and the week's time) and
+    // the latest sessions under it, each with a short note. A linked log shows the sessions its
+    // link gives and can't be started, stopped or edited by hand.
     const renderTimeLog = () => {
         const fixed = readOnly || isLinked('sessions');
         const running = Boolean(timeLogStartedAt(block));
         const sessions = timeLogSessions(block);
         const shownMs = running ? timeLogRunningMs(block, currentTime) : timeLogTodayMs(block, currentTime);
-        const recent = sessions.map((session, index) => ({ session, index })).slice(-5).reverse();
+        const recent = sessions.map((session, index) => ({ session, index })).slice(-8).reverse();
         const detail = (key, params) => t(`admin.notesSection.widgetsDetail.${key}`, params);
+        const toggleLabel = detail(running ? 'timeLogStop' : 'timeLogStart');
+        // A new log is two rows tall. Stopping grows it, like a table gaining a row, until five
+        // sessions show; more scroll. It never shrinks: a size set by hand stays.
+        const stop = () => {
+            const changes = stopTimeLog(block, Date.now());
+            const shown = Math.min(5, changes.timeLog.sessions.length);
+            const needed = shown ? 2 + Math.ceil((shown * 24 + 10) / 48) : 2;
+            set((block.height || 2) < needed ? { ...changes, height: needed } : changes);
+        };
         return renderShell({
             title: renderTitle(blockPlaceholder),
+            className: running ? 'is-running' : '',
             body: linkError('sessions') || (
                 <div className="admin-nw-timelog" title={lockedTitle('sessions')}>
                     <div className="admin-nw-timelog-now">
-                        <span className={`admin-nw-timelog-clock${running ? ' is-running' : ''}`} aria-live="off">
-                            {formatNumber(clockText(shownMs))}
-                        </span>
-                        <span className="admin-nw-meta">{detail(running ? 'timeLogRunning' : 'timeLogToday')}</span>
                         {!fixed && (
                             <button
                                 type="button"
-                                className={`admin-nw-btn${running ? '' : ' is-primary'}`}
+                                className="admin-nw-timelog-go"
                                 aria-pressed={running}
-                                onClick={() => set(running ? stopTimeLog(block, Date.now()) : startTimeLog(block, Date.now()))}
+                                aria-label={toggleLabel}
+                                title={toggleLabel}
+                                onClick={() => (running ? stop() : set(startTimeLog(block, Date.now())))}
                             >
-                                {detail(running ? 'timeLogStop' : 'timeLogStart')}
+                                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                                    {running ? <rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="currentColor" /> : <path d="M5 3.2v9.6L12.8 8z" fill="currentColor" />}
+                                </svg>
                             </button>
                         )}
+                        <span className="admin-nw-timelog-clock">{formatNumber(clockText(shownMs))}</span>
+                        <span className="admin-nw-timelog-caption">
+                            <span className="admin-nw-timelog-state">{detail(running ? 'timeLogRunning' : 'timeLogToday')}</span>
+                            <span>{detail('timeLogWeek', { time: formatNumber(clockText(timeLogWeekMs(block, currentTime))) })}</span>
+                        </span>
                     </div>
-                    {recent.length ? (
+                    {recent.length > 0 && (
                         <ul className="admin-nw-timelog-sessions" aria-label={detail('timeLogSessions')}>
                             {recent.map(({ session, index }) => (
                                 <li key={`${session.start}-${index}`}>
@@ -1251,21 +1267,14 @@ export const NoteBlock = ({
                                                 aria-label={`${formatDate(sessionDay(session), { month: 'long' })}, ${clockText(session.ms)}: ${detail('timeLogNotePlaceholder')}`}
                                                 onChange={(event) => set(setSessionNote(block, index, event.target.value))}
                                             />
-                                            {iconButton(detail('timeLogRemove'), '×', () => set(removeSession(block, index)), { className: 'is-quiet' })}
+                                            {iconButton(detail('timeLogRemove'), '×', () => set(removeSession(block, index)), { className: 'admin-nw-item-remove' })}
                                         </>
                                     )}
                                 </li>
                             ))}
                         </ul>
-                    ) : (
-                        !running && emptyHint(detail('timeLogEmpty'))
                     )}
                 </div>
-            ),
-            footer: (
-                <span className="admin-nw-meta admin-nw-timelog-week">
-                    {detail('timeLogWeek', { time: formatNumber(clockText(timeLogWeekMs(block, currentTime))) })}
-                </span>
             ),
         });
     };
@@ -1274,23 +1283,48 @@ export const NoteBlock = ({
     const renderToggle = () => {
         const on = Boolean(block.toggleOn);
         const fixed = readOnly || isLinked('on');
-        const stateText = t(`admin.notesSection.widgetsDetail.${on ? 'toggleOn' : 'toggleOff'}`);
+        // Each state has a name, Off and On unless renamed (Home / Away, Light / Dark …).
+        const stateName = (state) => {
+            const field = state ? 'toggleOnLabel' : 'toggleOffLabel';
+            const fallback = t(`admin.notesSection.widgetsDetail.${state ? 'toggleOn' : 'toggleOff'}`);
+            const shown = String(block[field] || '').trim() || fallback;
+            const className = `admin-nw-toggle-name${on === state ? ' is-active' : ''}`;
+            if (readOnly) return <span className={className}>{shown}</span>;
+            return (
+                <input
+                    className={className}
+                    value={block[field] || ''}
+                    placeholder={fallback}
+                    style={{ width: `calc(${Math.max(2, Math.min(14, shown.length)) + 1}ch + 0.7rem)` }}
+                    maxLength={30}
+                    aria-label={t(`admin.notesSection.widgetsDetail.${state ? 'toggleOnName' : 'toggleOffName'}`)}
+                    onChange={(event) => set({ [field]: event.target.value })}
+                />
+            );
+        };
+        const switchLabel = `${String(block.label || '').trim() || t('admin.notesSection.blockTypes.toggle')}: ${String(block[on ? 'toggleOnLabel' : 'toggleOffLabel'] || '').trim() || t(`admin.notesSection.widgetsDetail.${on ? 'toggleOn' : 'toggleOff'}`)}`;
         return renderShell({
             title: renderTitle(blockPlaceholder),
-            body: renderLinkable(
-                'on',
-                <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={String(block.label || '').trim() || t('admin.notesSection.blockTypes.toggle')}
-                    className={`admin-nw-toggle${on ? ' is-on' : ''}`}
-                    disabled={fixed}
-                    onClick={() => set({ toggleOn: !on })}
-                >
-                    <span className="admin-nw-toggle-track" aria-hidden="true"><span className="admin-nw-toggle-knob" /></span>
-                    <span className="admin-nw-toggle-text">{stateText}</span>
-                </button>
+            body: (
+                <div className="admin-nw-toggle-row">
+                    {stateName(false)}
+                    {renderLinkable(
+                        'on',
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={on}
+                            aria-label={switchLabel}
+                            title={lockedTitle('on')}
+                            className={`admin-nw-toggle${on ? ' is-on' : ''}`}
+                            disabled={fixed}
+                            onClick={() => set({ toggleOn: !on })}
+                        >
+                            <span className="admin-nw-toggle-track" aria-hidden="true"><span className="admin-nw-toggle-knob" /></span>
+                        </button>
+                    )}
+                    {stateName(true)}
+                </div>
             ),
             bodyClassName: 'is-centered',
         });

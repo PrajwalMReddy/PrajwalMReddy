@@ -69,7 +69,7 @@ export const BLOCK_TYPES = {
     equation: { icon: 'Σ', span: 4, height: 3 },
     divider: { icon: '-', span: 12, height: 1 },
     habit: { icon: '✓︎', span: 6, height: 6 },
-    time_log: { icon: '⏱︎', span: 6, height: 6 },
+    time_log: { icon: '⏱︎', span: 4, height: 4, initialHeight: 2 },
     toggle: { icon: '◐', span: 4, height: 2 },
     note_link: { icon: '⧉', span: 4, height: 2 },
     timeline: { icon: '⫶', span: 12, height: 6, initialHeight: 5 },
@@ -181,6 +181,8 @@ export const createBlock = (type = 'text') => {
         habitDays: type === 'habit' ? {} : undefined,
         timeLog: type === 'time_log' ? { startedAt: null, sessions: [] } : undefined,
         toggleOn: type === 'toggle' ? false : undefined,
+        toggleOffLabel: type === 'toggle' ? '' : undefined,
+        toggleOnLabel: type === 'toggle' ? '' : undefined,
         linkedNote: type === 'note_link' ? '' : undefined,
         calloutType: type === 'callout' ? 'info' : undefined,
         timelineEvents: type === 'timeline' ? [
@@ -500,7 +502,8 @@ export const convertBlockToMarkdown = (block) => {
         }
         case 'toggle': {
             const label = (block.label || '').trim() || tStatic('admin.notesSection.blockTypes.toggle');
-            return `**${label}:** ${tStatic(block.toggleOn ? 'admin.notesSection.widgetsDetail.toggleOn' : 'admin.notesSection.widgetsDetail.toggleOff')}`;
+            const named = String((block.toggleOn ? block.toggleOnLabel : block.toggleOffLabel) || '').trim();
+            return `**${label}:** ${named || tStatic(block.toggleOn ? 'admin.notesSection.widgetsDetail.toggleOn' : 'admin.notesSection.widgetsDetail.toggleOff')}`;
         }
         case 'chart':
             return renderChartHtml(block);
