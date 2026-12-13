@@ -433,13 +433,27 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Habit tracker | `dates` | date list | Every day ticked, as a list of dates, earliest first. |
 | Habit tracker | `last` | date | The last day ticked. No value until a day is ticked. |
 | Habit tracker | `history` | (date * bool * string) list | Every day that is ticked or has a note, as a (date, ticked, note) triple, earliest first; a day without a note has "". |
+| Habit tracker | `today` | bool | Whether today is ticked. |
+| Habit tracker | `best_streak` | number | The most days ever ticked in a row, in any month. |
+| Time log | `running` | bool | Whether a session is running now. |
+| Time log | `elapsed` | number | Seconds in the running session; 0 when none is running. |
+| Time log | `today` | number | Minutes logged today, the running session included, to 1 decimal place. |
+| Time log | `week` | number | Minutes logged in the last 7 days (today included), the running session included, to 1 decimal place. |
+| Time log | `total` | number | Minutes logged in every session, the running one included, to 1 decimal place. |
+| Time log | `sessions` | (date * number * string) list | Every finished session as a (date, minutes, note) triple, earliest first; a session counts on the day it began, and one without a note has "". |
+| Time log | `days` | (date * number) list | Minutes logged on each day that has any, as (date, minutes) pairs, earliest first; the running session included. |
+| Toggle | `on` | bool | Whether the toggle is on. |
 | Countdown | `date` | date | The day counted down to. No value until a date is set. |
 | Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `minutes` | number | Whole minutes left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `seconds` | number | Whole seconds left until the date and time; negative once it has passed. No value until a date is set. |
+| Countdown | `left` | number * number * number * number | The time left as the widget shows it, as (days, hours, minutes, seconds): whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set. |
+| Countdown | `passed` | bool | Whether the moment has passed. No value until a date is set. |
 | World clock | `hours` | number list | The hour now (0–23) on each clock, in the order shown. |
 | World clock | `minutes` | number list | The minute now (0–59) on each clock, in the order shown. |
+| World clock | `times` | (string * number * number) list | Each clock as a (name, hour, minute) triple, in the order shown: its label, or the city its zone names when it has none. |
+| Map | `pins` | (string * number * number) list | Each pin as a (label, latitude, longitude) triple, in the order dropped; a pin without a label has "". |
 | Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
 | Voice memo | `minutes` | number | The recording's length in minutes (1.5 is a minute and a half). No value until something is recorded. |
 | Link | `text` | string | The link's text. No value when it has none. |
@@ -447,6 +461,7 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Image | `url` | string | The image's address. No value until one is set. |
 | Image | `caption` | string | The image's caption. No value when it has none. |
 | Counter | `value` | number | The count shown. |
+| Counter | `step` | number | How much + and − change the count. |
 | Progress bar | `percent` | number | The bar's percentage, 0–100. |
 | Rating | `stars` | number | Stars given, 0–5. |
 | Status | `state` | string | The status: "Not started", "In progress", "Blocked" or "Done". |
@@ -454,6 +469,7 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Chart | `labels` | string list | The label of each value drawn, as a list of text (an unlabelled value gives ""). |
 | Chart | `total` | number | The sum of the values drawn. |
 | Chart | `target` | number | The target line's value. No value until a target is set. |
+| Chart | `points` | (string * number) list | Each value drawn with its label, as a (label, value) pair (an unlabelled value has ""). |
 | Picker | `choice` | string | The option last picked. No value until one is picked. |
 | Picker | `options` | string list | The options, as a list of text. |
 | Flashcards | `cards` | number | Cards in the deck. |
@@ -463,15 +479,22 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Timeline | `done` | number | Milestones marked done. |
 | Timeline | `dates` | date list | The milestones' dates, in the order shown (milestones without a date are skipped). |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
+| Timeline | `milestones` | (date * string * bool) list | Each dated milestone as a (date, title, done) triple, in the order shown (milestones without a date are skipped; one without a title has ""). |
 | Text | `text` | string | The text, without its formatting (line breaks are kept). No value when it is empty. |
 | Heading | `text` | string | The heading. No value when it is empty. |
 | Quote | `text` | string | The quote, without its formatting (line breaks are kept). No value when it is empty. |
+| Quote | `author` | string | Who said it. No value when it is empty. |
 | Callout | `text` | string | The callout's text, without its formatting (line breaks are kept). No value when it is empty. |
+| Callout | `kind` | string | The callout's kind: "info", "tip", "warning", "danger" or "idea". |
 | Code block | `text` | string | The code, as typed. No value when it is empty. |
+| Code block | `language` | string | The language the code is coloured as: "plain", "javascript", "python", "java" or "cpp". |
+| Equation | `text` | string | The equation as typed, in LaTeX. No value when it is empty. |
 | List | `items` | string list | The items, as a list of text from top to bottom (empty lines are skipped). |
 | Checklist | `items` | string list | Every item's text, as a list from top to bottom (empty lines are skipped). |
 | Checklist | `done_items` | string list | The text of the items ticked off, from top to bottom. |
 | Checklist | `left_items` | string list | The text of the items not ticked off yet, from top to bottom. |
+| Checklist | `entries` | (string * bool) list | Every item as a (text, ticked) pair, from top to bottom (empty lines are skipped). |
+| Checklist | `progress` | number * number | Items ticked off and items in the list, as a (done, total) pair. |
 | Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number. |
 | Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use the numbers function to work with them as numbers. |
 
@@ -539,6 +562,8 @@ Accepts is the type the field takes, as FireScript writes it; the link editor sh
 | List | `items` | (number \| string) list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
 | Checklist | `items` | (number \| string) list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
 | Habit tracker | `history` | (date * bool * string) list | The whole habit: a list of (date, ticked, note) triples, one per day, such as [(date "2026-12-11", true, "5 km")]. Days not in the list are not ticked and have no note; a later triple for the same day wins. While linked, days can't be ticked or noted by hand. |
+| Time log | `sessions` | (date * number * string) list | The whole log: a list of (date, minutes, note) triples, one per session, such as [(date "2026-12-11", 25, "chapter 3")]. Sessions with 0 minutes or less are left out. While linked, the log can't be started, stopped or edited by hand. |
+| Toggle | `on` | bool | Whether the toggle is on: true or false. While linked, it can't be flipped by hand. |
 | Picker | `options` | (number \| string) list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
 | Every widget with a colour | `color` | string | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
 
@@ -1129,6 +1154,25 @@ ticked in Study is ticked here in its first two days, and a rest day is added wi
 
 ```expr
 let first_days = filter (fun d -> d < date "2026-12-03") {Study}.dates in map (fun d -> (d, true, "")) first_days + [(date "2026-12-05", false, "rest")]   → [(date "2026-12-01", true, ""); (date "2026-12-02", true, ""); (date "2026-12-05", false, "rest")]
+```
+
+**A habit ticked by a time log** (habit `history`). With a time log titled Study log, every day
+with 25 minutes or more is ticked: `map (fun (d, m) -> (d, true, "")) (filter (fun (d, m) -> m >= 25) {Study log}.days)`.
+`days` adds up a day's sessions, so two short sessions on one day count together.
+
+**A note that switches mode** (any field). With a toggle titled Exam week, a field can follow it:
+`if {Exam week}.on then {Exam}.days else {Chapters}.left`.
+
+**Checklist progress in words** (any text field). A pair unpacks with `let (a, b) = …`.
+
+```expr
+let (done, total) = {Chapters}.progress in concat done " of " total " done"   → "3 of 5 done"
+```
+
+**Time to the exam as the countdown shows it** (any text field).
+
+```expr
+let (days, hours, _, _) = {Exam}.left in concat days " days, " hours " hours"   → "13 days, 21 hours"
 ```
 
 **Rating from a habit** (rating `stars`).

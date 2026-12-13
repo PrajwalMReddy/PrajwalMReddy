@@ -13,6 +13,7 @@
 import { dateText, evaluate, isError, makeError, makeTuple, parseDateText, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
+import { sessionDay, timeLogDays, timeLogFromDays, timeLogMsSince, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs, toMinutes } from './noteTimeLog.js';
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
@@ -110,7 +111,52 @@ const clockTimes = (block, now) =>
         })
         .filter(Boolean);
 
+const CALLOUT_KINDS = ['info', 'tip', 'warning', 'danger', 'idea'];
 const trimmedText = (value) => String(value ?? '').trim() || null;
+
+// Each world clock as (name, hour, minute): its label, or the city its zone names.
+const clockRows = (block, now) =>
+    (Array.isArray(block.clocks) ? block.clocks : [])
+        .map((clock) => {
+            const [time] = clockTimes({ clocks: [clock] }, now);
+            const name = String(clock?.label ?? '').trim() || String(clock?.zone || '').split('/').pop().replace(/_/g, ' ');
+            return time ? makeTuple([name, time.hour, time.minute]) : null;
+        })
+        .filter(Boolean);
+
+// The time left until a countdown's moment, split as the widget shows it: whole days, then the
+// hours, minutes and seconds past them. All 0 once it has passed; null with no date.
+const countdownParts = (block, now) => {
+    const target = block.dateTime ? new Date(block.dateTime).getTime() : NaN;
+    if (Number.isNaN(target)) return null;
+    let left = Math.max(0, Math.floor((target - now) / SECOND_MS));
+    const parts = [86400, 3600, 60, 1].map((size) => {
+        const part = Math.floor(left / size);
+        left -= part * size;
+        return part;
+    });
+    return makeTuple(parts);
+};
+
+// The longest run of days ticked in a row, in any month.
+const longestRun = (keys) => {
+    let best = 0;
+    let run = 0;
+    let previous = null;
+    keys.forEach((key) => {
+        const day = new Date(`${key}T12:00:00`);
+        run = previous !== null && Math.round((day - previous) / DAY_MS) === 1 ? run + 1 : 1;
+        best = Math.max(best, run);
+        previous = day;
+    });
+    return best;
+};
+
+// A map's pins as (label, latitude, longitude), in the order they were dropped.
+const mapPins = (block) =>
+    (Array.isArray(block.pins) ? block.pins : [])
+        .filter((pin) => pin && Number.isFinite(Number(pin.lat)) && Number.isFinite(Number(pin.lng)))
+        .map((pin) => makeTuple([String(pin.label ?? '').trim(), Number(pin.lat), Number(pin.lng)]));
 
 // A label as a chart stores it: text, with commas (which separate labels) turned to spaces.
 const chartLabelText = (item) => (typeof item === 'number' ? chartNumber(item) : String(item)).replace(/,/g, ' ').trim();
@@ -130,6 +176,14 @@ const habitHistory = (block) => {
         .filter(([date]) => date)
         .map(([date, day]) => makeTuple([date, Boolean(day.done), String(day.note ?? '').trim()]));
 };
+
+// Every stored session of a time log as a (date, minutes, note) triple, earliest first.
+const timeLogTriples = (block) =>
+    timeLogSessions(block).map((s) => makeTuple([storedDate(sessionDay(s)), toMinutes(s.ms), s.note.trim()]));
+
+// A list of (date, number, string) triples, as a time log's sessions take it.
+const isSessionList = (value) =>
+    value.every((item) => item?.kind === 'tuple' && item.items.length === 3 && typeOf(item.items[0]) === 'date' && typeof item.items[1] === 'number' && typeof item.items[2] === 'string');
 
 // A list of (date, bool, string) triples, as a habit's history takes it.
 const isHabitHistory = (value) =>
@@ -163,12 +217,18 @@ export const WIDGET_OUTPUTS = {
     },
     quote: {
         text: { type: 'text', description: 'The quote, without its formatting (line breaks are kept). No value when it is empty.', input: 'text', get: (block) => richPlainText(block.text) },
+        author: { type: 'text', description: 'Who said it. No value when it is empty.', get: (block) => trimmedText(block.author) },
     },
     callout: {
         text: { type: 'text', description: 'The callout\'s text, without its formatting (line breaks are kept). No value when it is empty.', input: 'text', get: (block) => richPlainText(block.text) },
+        kind: { type: 'text', description: 'The callout\'s kind: "info", "tip", "warning", "danger" or "idea".', get: (block) => (CALLOUT_KINDS.includes(block.calloutType) ? block.calloutType : 'info') },
     },
     code: {
         text: { type: 'text', description: 'The code, as typed. No value when it is empty.', input: 'text', get: (block) => (String(block.text ?? '').trim() ? String(block.text) : null) },
+        language: { type: 'text', description: 'The language the code is coloured as: "plain", "javascript", "python", "java" or "cpp".', get: (block) => block.language || 'plain' },
+    },
+    equation: {
+        text: { type: 'text', description: 'The equation as typed, in LaTeX. No value when it is empty.', get: (block) => trimmedText(block.text) },
     },
     list: {
         items: { type: 'list', item: 'text', description: 'The items, as a list of text from top to bottom (empty lines are skipped).', input: 'items', get: (block) => listItems(block) },
@@ -189,6 +249,22 @@ export const WIDGET_OUTPUTS = {
         items: { type: 'list', item: 'text', description: 'Every item\'s text, as a list from top to bottom (empty lines are skipped).', input: 'items', get: (block) => todoTexts(block) },
         done_items: { type: 'list', item: 'text', description: 'The text of the items ticked off, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => item.checked) },
         left_items: { type: 'list', item: 'text', description: 'The text of the items not ticked off yet, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => !item.checked) },
+        entries: {
+            type: 'list',
+            item: ['text', 'boolean'],
+            description: 'Every item as a (text, ticked) pair, from top to bottom (empty lines are skipped).',
+            input: 'items',
+            get: (block) => todoItems(block).filter((item) => String(item.text ?? '').trim()).map((item) => makeTuple([String(item.text).trim(), Boolean(item.checked)])),
+        },
+        progress: {
+            type: ['number', 'number'],
+            description: 'Items ticked off and items in the list, as a (done, total) pair.',
+            input: 'items',
+            get: (block) => {
+                const items = todoItems(block);
+                return makeTuple([items.filter((item) => item.checked).length, items.length]);
+            },
+        },
     },
     habit: {
         days: {
@@ -222,6 +298,8 @@ export const WIDGET_OUTPUTS = {
             input: 'history',
             get: (block) => habitDoneKeys(habitDays(block)).length,
         },
+        today: { type: 'boolean', description: 'Whether today is ticked.', input: 'history', get: (block, { now }) => Boolean(habitDays(block)[dayKey(new Date(now))]?.done) },
+        best_streak: { type: 'number', description: 'The most days ever ticked in a row, in any month.', input: 'history', get: (block) => longestRun(habitDoneKeys(habitDays(block))) },
         dates: { type: 'list', item: 'date', description: 'Every day ticked, as a list of dates, earliest first.', input: 'history', get: (block) => habitDates(block) },
         last: {
             type: 'date',
@@ -239,6 +317,30 @@ export const WIDGET_OUTPUTS = {
             input: 'history',
             get: (block) => habitHistory(block),
         },
+    },
+    time_log: {
+        running: { type: 'boolean', description: 'Whether a session is running now.', input: 'sessions', get: (block) => Boolean(timeLogStartedAt(block)) },
+        elapsed: { type: 'number', description: 'Seconds in the running session; 0 when none is running.', input: 'sessions', get: (block, { now }) => Math.floor(timeLogRunningMs(block, now) / SECOND_MS) },
+        today: { type: 'number', description: 'Minutes logged today, the running session included, to 1 decimal place.', input: 'sessions', get: (block, { now }) => toMinutes(timeLogTodayMs(block, now)) },
+        week: { type: 'number', description: 'Minutes logged in the last 7 days (today included), the running session included, to 1 decimal place.', input: 'sessions', get: (block, { now }) => toMinutes(timeLogWeekMs(block, now)) },
+        total: { type: 'number', description: 'Minutes logged in every session, the running one included, to 1 decimal place.', input: 'sessions', get: (block, { now }) => toMinutes(timeLogMsSince(block, now)) },
+        sessions: {
+            type: 'list',
+            item: ['date', 'number', 'text'],
+            description: 'Every finished session as a (date, minutes, note) triple, earliest first; a session counts on the day it began, and one without a note has "".',
+            input: 'sessions',
+            get: (block) => timeLogTriples(block),
+        },
+        days: {
+            type: 'list',
+            item: ['date', 'number'],
+            description: 'Minutes logged on each day that has any, as (date, minutes) pairs, earliest first; the running session included.',
+            input: 'sessions',
+            get: (block, { now }) => timeLogDays(block, now).map(({ day, ms }) => makeTuple([storedDate(day), toMinutes(ms)])),
+        },
+    },
+    toggle: {
+        on: { type: 'boolean', description: 'Whether the toggle is on.', input: 'on', get: (block) => Boolean(block.toggleOn) },
     },
     countdown: {
         date: { type: 'date', description: 'The day counted down to. No value until a date is set.', input: 'date', get: (block) => storedDate(block.dateTime) },
@@ -266,10 +368,39 @@ export const WIDGET_OUTPUTS = {
             input: 'date',
             get: (block, { now }) => countdownLeft(block, now, SECOND_MS),
         },
+        left: {
+            type: ['number', 'number', 'number', 'number'],
+            description: 'The time left as the widget shows it, as (days, hours, minutes, seconds): whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set.',
+            input: 'date',
+            get: (block, { now }) => countdownParts(block, now),
+        },
+        passed: {
+            type: 'boolean',
+            description: 'Whether the moment has passed. No value until a date is set.',
+            input: 'date',
+            get: (block, { now }) => {
+                const target = block.dateTime ? new Date(block.dateTime).getTime() : NaN;
+                return Number.isNaN(target) ? null : target <= now;
+            },
+        },
     },
     world_clock: {
         hours: { type: 'list', item: 'number', description: 'The hour now (0–23) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.hour) },
         minutes: { type: 'list', item: 'number', description: 'The minute now (0–59) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.minute) },
+        times: {
+            type: 'list',
+            item: ['text', 'number', 'number'],
+            description: 'Each clock as a (name, hour, minute) triple, in the order shown: its label, or the city its zone names when it has none.',
+            get: (block, { now }) => clockRows(block, now),
+        },
+    },
+    map: {
+        pins: {
+            type: 'list',
+            item: ['text', 'number', 'number'],
+            description: 'Each pin as a (label, latitude, longitude) triple, in the order dropped; a pin without a label has "".',
+            get: (block) => mapPins(block),
+        },
     },
     voice: {
         seconds: { type: 'number', description: 'The recording\'s length in whole seconds. No value until something is recorded.', get: (block) => (voiceSeconds(block) === null ? null : Math.round(voiceSeconds(block))) },
@@ -285,6 +416,7 @@ export const WIDGET_OUTPUTS = {
     },
     counter: {
         value: { type: 'number', description: 'The count shown.', input: 'value', get: (block) => Number(block.counterValue) || 0 },
+        step: { type: 'number', description: 'How much + and − change the count.', get: (block) => Number(block.counterStep) || 1 },
     },
     progress: {
         percent: { type: 'number', description: 'The bar\'s percentage, 0–100.', input: 'percent', get: (block) => Math.max(0, Math.min(100, Number(block.value) || 0)) },
@@ -300,6 +432,13 @@ export const WIDGET_OUTPUTS = {
         labels: { type: 'list', item: 'text', description: 'The label of each value drawn, as a list of text (an unlabelled value gives "").', input: 'labels', get: (block) => chartLabels(block) },
         total: { type: 'number', description: 'The sum of the values drawn.', input: 'values', get: (block) => chartValues(block).reduce((sum, n) => sum + n, 0) },
         target: { type: 'number', description: 'The target line\'s value. No value until a target is set.', input: 'target', get: (block) => chartTarget(block) },
+        points: {
+            type: 'list',
+            item: ['text', 'number'],
+            description: 'Each value drawn with its label, as a (label, value) pair (an unlabelled value has "").',
+            input: 'values',
+            get: (block) => chartPoints(block).map((point) => makeTuple([point.label, point.value])),
+        },
     },
     picker: {
         choice: { type: 'text', description: 'The option last picked. No value until one is picked.', get: (block) => String(block.pickerChoice ?? '').trim() || null },
@@ -321,6 +460,16 @@ export const WIDGET_OUTPUTS = {
         total: { type: 'number', description: 'Milestones in the timeline.', get: (block) => timelineEvents(block).length },
         done: { type: 'number', description: 'Milestones marked done.', get: (block) => timelineEvents(block).filter((ev) => ev.status === 'completed').length },
         dates: { type: 'list', item: 'date', description: 'The milestones\' dates, in the order shown (milestones without a date are skipped).', get: (block) => timelineEvents(block).map((ev) => storedDate(ev.date)).filter(Boolean) },
+        milestones: {
+            type: 'list',
+            item: ['date', 'text', 'boolean'],
+            description: 'Each dated milestone as a (date, title, done) triple, in the order shown (milestones without a date are skipped; one without a title has "").',
+            get: (block) =>
+                timelineEvents(block)
+                    .map((ev) => [storedDate(ev.date), String(ev.title ?? '').trim(), ev.status === 'completed'])
+                    .filter(([date]) => date)
+                    .map(makeTuple),
+        },
         next: {
             type: 'date',
             description: 'The earliest date of a milestone not done yet. No value when every dated milestone is done.',
@@ -464,6 +613,24 @@ export const LINKABLE_INPUTS = {
                 return { ...habitDaysChanges(days), habitMonth: block.habitMonth };
             },
             check: isHabitHistory,
+        },
+    },
+    time_log: {
+        sessions: {
+            accepts: 'list',
+            itemType: ['date', 'number', 'text'],
+            description: 'The whole log: a list of (date, minutes, note) triples, one per session, such as [(date "2026-12-11", 25, "chapter 3")]. Sessions with 0 minutes or less are left out. While linked, the log can\'t be started, stopped or edited by hand.',
+            read: (block) => timeLogTriples(block),
+            apply: (value) => timeLogFromDays(value.map(({ items: [date, minutes, note] }) => ({ day: dateText(date), minutes, note }))),
+            check: isSessionList,
+        },
+    },
+    toggle: {
+        on: {
+            accepts: 'boolean',
+            description: 'Whether the toggle is on: true or false. While linked, it can\'t be flipped by hand.',
+            read: (block) => Boolean(block.toggleOn),
+            apply: (value) => ({ toggleOn: value }),
         },
     },
     picker: {
@@ -739,7 +906,7 @@ export const linkFieldLabel = (t, input) =>
         ? t('admin.notesSection.links.cellField', { address: input })
         : t(`admin.notesSection.links.inputs.${input}`);
 
-const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', date: 'date', cell: 'cell', header: 'header' };
+const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', boolean: 'boolean', date: 'date', cell: 'cell', header: 'header' };
 const ACCEPTS_ANY = { cell: ['number', 'text'], header: ['number', 'text', 'list'] };
 // Widgets name their types text and boolean; FireScript writes them string and bool.
 const SCRIPT_TYPE = { text: 'string', boolean: 'bool', number: 'number', date: 'date' };
@@ -748,13 +915,14 @@ const scriptName = (type) => SCRIPT_TYPE[type] || type;
 /** The type an output gives, as FireScript writes it: "number", "string list", "(date * bool * string) list". */
 export const outputType = (spec) => {
     if (!spec) return null;
+    if (Array.isArray(spec.type)) return spec.type.map(scriptName).join(' * ');
     if (!spec.item) return scriptName(spec.type);
     const item = Array.isArray(spec.item) ? `(${spec.item.map(scriptName).join(' * ')})` : scriptName(spec.item);
     return `${item} ${spec.type}`;
 };
 
 // The type a field takes, as FireScript writes it: "number", "(date * bool * string) list".
-const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', date: 'date', cell: 'number | string', header: 'number | string | list' };
+const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', boolean: 'bool', date: 'date', cell: 'number | string', header: 'number | string | list' };
 export const fieldType = (spec) => {
     if (!spec) return 'number';
     if (spec.accepts !== 'list') return FIELD_TYPE[spec.accepts] || spec.accepts;

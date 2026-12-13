@@ -118,6 +118,8 @@ const WIDGET_NAMES = {
     'Code block': 'code',
     List: 'list',
     'Habit tracker': 'habit',
+    'Time log': 'time_log',
+    Toggle: 'toggle',
     Countdown: 'countdown',
     Counter: 'counter',
     'Progress bar': 'progress',
@@ -131,6 +133,8 @@ const WIDGET_NAMES = {
     Timeline: 'timeline',
     'World clock': 'world_clock',
     'Voice memo': 'voice',
+    Equation: 'equation',
+    Map: 'map',
     Link: 'link',
     Image: 'image',
     'Every widget with a colour': '*',
@@ -775,6 +779,81 @@ check('fields name their types as FireScript writes them', [['habit', 'history',
     .every(([widget, input, type]) => fieldType(LINKABLE_INPUTS[widget][input]) === type));
 check('outputs name their types as FireScript writes them', outputType(WIDGET_OUTPUTS.habit.history) === '(date * bool * string) list' && outputType(WIDGET_OUTPUTS.todo.items) === 'string list' && outputType(TABLE_COLUMN_OUTPUT) === 'string list');
 check('a habit link must be (date, bool, string) triples', linkedHabit.results.bad.history.error?.code === 'typeMismatch' && linkedHabit.results.bad2.history.error?.code === 'typeMismatch');
+
+
+// time log and toggle widgets
+const at = (day, h, m = 0) => { const [y, mo, d] = day.split('-').map(Number); return new Date(y, mo - 1, d, h, m).getTime(); };
+const logBlock = {
+    id: 'tl', type: 'time_log', label: 'Log',
+    timeLog: { startedAt: NOW - 10 * 60000, sessions: [{ start: at('2026-12-10', 9), ms: 30 * 60000, note: ' ch 1 ' }, { start: at('2026-12-11', 8), ms: 20 * 60000, note: '' }, { start: at('2026-12-01', 8), ms: 15 * 60000, note: 'old' }] },
+};
+const logRun = (src) => evaluateInNote([logBlock], src, { now: NOW });
+check('time log running and elapsed', logRun('{Log}.running').value === true && logRun('{Log}.elapsed').value === 600);
+check('time log today counts the running session', logRun('{Log}.today').value === 30, JSON.stringify(logRun('{Log}.today')));
+check('time log week covers the last 7 days', logRun('{Log}.week').value === 60 && logRun('{Log}.total').value === 75);
+check('time log sessions are (date, minutes, note), earliest first', formatValue(logRun('{Log}.sessions').value) === '[(date "2026-12-01", 15, "old"); (date "2026-12-10", 30, "ch 1"); (date "2026-12-11", 20, "")]', formatValue(logRun('{Log}.sessions').value));
+check('time log days add up each day', formatValue(logRun('{Log}.days').value) === '[(date "2026-12-01", 15); (date "2026-12-10", 30); (date "2026-12-11", 30)]', formatValue(logRun('{Log}.days').value));
+check('time log types', links.typeInNote([logBlock], '{Log}.sessions').type === '(date * number * string) list' && links.typeInNote([logBlock], '{Log}.days').type === '(date * number) list');
+const { startTimeLog, stopTimeLog, timeLogSessions: sessionsOf } = await load('src/components/admin/notes/noteTimeLog.js');
+const started = { ...logBlock, ...startTimeLog({ timeLog: { sessions: [] } }, 1000) };
+const stopped = { ...started, ...stopTimeLog(started, 1000 + 25 * 60000) };
+check('start then stop keeps one session', stopped.timeLog.startedAt === null && sessionsOf(stopped).length === 1 && sessionsOf(stopped)[0].ms === 25 * 60000);
+check('a session under a second is dropped', sessionsOf({ ...started, ...stopTimeLog(started, 1500) }).length === 0);
+const linkedLog = resolveNoteLinks([logBlock, { id: 'll', type: 'time_log', label: 'LL', timeLog: { startedAt: 5, sessions: [] }, links: { sessions: 'filter (fun (d, m, n) -> m >= 20) {Log}.sessions + [(date "2026-12-12", 0, "none")]' } }, { id: 'lk', type: 'counter', label: 'LK', links: { value: '{LL}.total' } }], { now: NOW });
+const ll = linkedLog.blocks.find((b) => b.id === 'll');
+check('a linked time log takes its whole set of sessions, stopped', ll.timeLog.startedAt === null && sessionsOf(ll).length === 2 && linkedLog.results.lk.value.value === 50, JSON.stringify(linkedLog.results.lk));
+check('a time log link must be (date, number, string) triples', resolveNoteLinks([{ id: 'b', type: 'time_log', links: { sessions: '[(date "2026-12-01", "25", "")]' } }], { now: NOW }).results.b.sessions.error?.code === 'typeMismatch');
+check('a habit can follow a time log', formatValue(resolveNoteLinks([logBlock, { id: 'h2', type: 'habit', label: 'H2', habitMonth: '2026-12', links: { history: 'map (fun (d, m) -> (d, true, "")) (filter (fun (d, m) -> m >= 25) {Log}.days)' } }, { id: 'h2c', type: 'counter', label: 'C', links: { value: '{H2}.total' } }], { now: NOW }).results.h2c.value.value) === '2');
+const toggles = resolveNoteLinks([{ id: 'tg', type: 'toggle', label: 'Holiday', toggleOn: true }, { id: 'tg2', type: 'toggle', label: 'T2', links: { on: '!{Holiday}.on' } }, { id: 'tc', type: 'counter', label: 'TC', links: { value: 'if {T2}.on then 1 else 2' } }, { id: 'tb', type: 'toggle', label: 'TB', links: { on: '1' } }], { now: NOW });
+check('toggle on is a bool and can be linked', toggles.blocks.find((b) => b.id === 'tg2').toggleOn === false && toggles.results.tc.value.value === 2);
+check('a toggle link must be a bool', toggles.results.tb.on.error?.code === 'typeMismatch' && toggles.results.tb.on.error.expected === 'bool', JSON.stringify(toggles.results.tb.on.error));
+
+
+// outputs that give tuples, and outputs that read more of a widget's data
+const rich = [
+    { id: 'q', type: 'quote', label: 'Q', text: '<p>Hi</p>', author: ' Ada ' },
+    { id: 'c', type: 'callout', label: 'C', text: 'x', calloutType: 'tip' },
+    { id: 'c2', type: 'callout', label: 'C2', text: 'x', calloutType: 'odd' },
+    { id: 'k', type: 'code', label: 'K', text: 'x', language: 'python' },
+    { id: 'e', type: 'equation', label: 'E', text: ' x^2 ' },
+    { id: 't', type: 'todo', label: 'T', todos: [{ text: 'a', checked: true }, { text: 'b', checked: false }, { text: ' ', checked: false }] },
+    { id: 'h', type: 'habit', label: 'H', habitMonth: '2026-12', habitDays: Object.fromEntries(['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-10', '2026-12-11'].map((d) => [d, { done: true }])) },
+    { id: 'cd', type: 'countdown', label: 'CD', dateTime: '2026-12-13T15:30' },
+    { id: 'cp', type: 'countdown', label: 'CP', dateTime: '2026-12-01T00:00' },
+    { id: 'w', type: 'world_clock', label: 'W', clocks: [{ zone: 'Asia/Kolkata', label: '' }, { zone: 'America/New_York', label: 'Home' }] },
+    { id: 'm', type: 'map', label: 'M', pins: [{ label: 'Cafe', lat: 12.97, lng: 77.59 }, { lat: 1, lng: 2 }, { lat: 'x', lng: 2 }] },
+    { id: 'n', type: 'counter', label: 'N', counterValue: 3, counterStep: 0.5 },
+    { id: 'ch', type: 'chart', label: 'CH', chartValues: '1, 2', chartLabels: 'Mon' },
+    { id: 'tl', type: 'timeline', label: 'TL', timelineEvents: [{ date: '2026-12-01', title: 'Outline', status: 'completed' }, { date: '', title: 'x' }, { date: '2026-12-20', title: '' }] },
+];
+const shows = (source, expected, type) => {
+    const { value, error } = evaluateInNote(rich, source, { now: NOW });
+    const got = error ? `error ${error.code}` : formatValue(value);
+    const typed = links.typeInNote(rich, source).type;
+    check(`${source} gives ${expected} : ${type}`, got === expected && typed === type, `got ${got} : ${typed}`);
+};
+shows('{Q}.author', '"Ada"', 'string');
+shows('{C}.kind', '"tip"', 'string');
+shows('{C2}.kind', '"info"', 'string');
+shows('{K}.language', '"python"', 'string');
+shows('{E}.text', '"x^2"', 'string');
+shows('{T}.entries', '[("a", true); ("b", false)]', '(string * bool) list');
+shows('{T}.progress', '(1, 2)', 'number * number');
+shows('let (done, total) = {T}.progress in done / total', '0.5', 'number');
+shows('{H}.today', 'true', 'bool');
+shows('{H}.best_streak', '4', 'number');
+shows('{CD}.left', '(2, 3, 30, 0)', 'number * number * number * number');
+shows('{CP}.left', '(0, 0, 0, 0)', 'number * number * number * number');
+shows('{CD}.passed', 'false', 'bool');
+shows('{CP}.passed', 'true', 'bool');
+shows('{W}.times', '[("Kolkata", 22, 30); ("Home", 12, 0)]', '(string * number * number) list');
+shows('{M}.pins', '[("Cafe", 12.97, 77.59); ("", 1, 2)]', '(string * number * number) list');
+shows('{N}.step', '0.5', 'number');
+shows('{CH}.points', '[("Mon", 1); ("", 2)]', '(string * number) list');
+shows('{TL}.milestones', '[(date "2026-12-01", "Outline", true); (date "2026-12-20", "", false)]', '(date * string * bool) list');
+shows('let (d, h, _, _) = {CD}.left in d * 24 + h', '51', 'number');
+const noDate = evaluateInNote([{ id: 'z', type: 'countdown', label: 'Z', dateTime: '' }], '{Z}.left', { now: NOW });
+check('a countdown without a date has no time left', noDate.error?.code === 'noValue');
 
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);
