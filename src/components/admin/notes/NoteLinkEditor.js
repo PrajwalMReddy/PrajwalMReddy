@@ -32,6 +32,7 @@ const ERROR_KEYS = {
     wrongArgs: 'wrongArgs',
     stepLimit: 'stepLimit',
     notCallable: 'notCallable',
+    unknownField: 'unknownField',
 };
 
 /** The short message a field shows for an error, in the reader's language. */
@@ -46,6 +47,10 @@ export const linkErrorText = (t, error) => {
     }
     if (error.code === 'unknownName') params.name = error.name || '';
     if (error.code === 'unknownOutput') params.name = error.output || '';
+    if (error.code === 'unknownField') {
+        params.name = error.name || '';
+        params.found = typeName(error.found || 'none');
+    }
     return t(`admin.notesSection.links.errors.${key}`, params);
 };
 
@@ -88,7 +93,7 @@ const quoteOutput = (name) => (IDENT.test(name) ? name : JSON.stringify(name));
 
 /* ---------- autocomplete ---------- */
 
-const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false'];
+const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false', 'with'];
 
 const suggestionsAt = (text, caret, noteBlocks) => {
     const before = text.slice(0, caret);

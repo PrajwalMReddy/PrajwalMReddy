@@ -121,7 +121,7 @@ export const adminNotes = {
                 fields: 'Field',
                 linked: 'linked',
                 expression: 'Expression',
-                expressionPlaceholder: 'let (done, total) = {Chapters}.progress in done / total * 100',
+                expressionPlaceholder: '{Chapters}.progress.done / {Chapters}.progress.total * 100',
                 suggestions: 'Suggestions',
                 previewEmpty: 'Write an expression; type { to pick a widget.',
                 allowed: 'Allowed',
@@ -161,6 +161,7 @@ export const adminNotes = {
                     wrongArgs: 'Wrong number of values given',
                     stepLimit: 'Too much to work out',
                     notCallable: 'Only a function can be called',
+                    unknownField: 'No field {name} in {found}',
                 },
             },
             widgetColors: {
@@ -539,7 +540,7 @@ export const adminNotes = {
                 fields: 'ಬಾಗ',
                 linked: 'ಕೊಂಡಿಯಾಗಿದೆ',
                 expression: 'ಸೂತ್ರ',
-                expressionPlaceholder: 'let (done, total) = {Chapters}.progress in done / total * 100',
+                expressionPlaceholder: '{Chapters}.progress.done / {Chapters}.progress.total * 100',
                 suggestions: 'ಸಲಹೆಗಳು',
                 previewEmpty: 'ಸೂತ್ರವನ್ನು ಬರೆಯಿರಿ; ತುಣುಕನ್ನು ಆಯ್ಕೆಮಾಡಲು { ಒತ್ತಿ.',
                 allowed: 'ಸರಿಯಾದ ಬೆಲೆಗಳು',
@@ -579,6 +580,7 @@ export const adminNotes = {
                     wrongArgs: 'ಕೊಟ್ಟ ಬೆಲೆಗಳ ಎಣಿಕೆ ತಪ್ಪು',
                     stepLimit: 'ಲೆಕ್ಕ ತುಂಬಾ ದೊಡ್ಡದು',
                     notCallable: 'ಕಾರ್ಯವನ್ನು ಮಾತ್ರ ಕರೆಯಬಹುದು',
+                    unknownField: '{found} ಇದರಲ್ಲಿ {name} ಎಂಬ ಬೆಲೆ ಇಲ್ಲ',
                 },
             },
             widgetColors: {

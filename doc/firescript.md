@@ -229,7 +229,8 @@ needed.
 `let name = value in body` gives a value a name, visible only in the body. Each `let` names one
 thing; nest them for more (`let a = 1 in let b = a + 1 in …`), and a later one can use an earlier
 one. A plain `let` is not recursive: a name can't be used in its own value. `let _ = …` works the
-value out and names nothing. Tuples can be unpacked directly: `let (a, b) = p in …`.
+value out and names nothing. Tuples and structs can be unpacked directly: `let (a, b) = p in …`,
+`let (done = d) = s in …`.
 
 ```expr
 let x = 4 in x * x                         → 16
@@ -246,8 +247,8 @@ let x = 1 in let x = 5 in x                → 5
 Functions are values like any other.
 
 **Writing one.** `fun x -> body` is a function of `x`; `fun x y -> body` takes two values,
-`fun () -> body` takes `()`, `fun _ -> body` takes anything and ignores it, and `fun (a, b) -> body`
-unpacks a tuple. `let f x y = body in …` names one: it is short for `let f = fun x y -> body in …`.
+`fun () -> body` takes `()`, `fun _ -> body` takes anything and ignores it, `fun (a, b) -> body`
+unpacks a tuple and `fun (city = c) -> body` a struct's field. `let f x y = body in …` names one: it is short for `let f = fun x y -> body in …`.
 
 **Applying one.** A function is applied by writing the values after it, separated by spaces:
 `f x y`. Application binds tighter than any operator, so `f x + 1` is `(f x) + 1`; put an
@@ -311,9 +312,43 @@ abs < abs                                 → error: typeMismatch
 5 1                                       → error: notCallable
 ```
 
+### Structs
+
+A struct holds named values, its fields: `(name = "Ada", age = 36)`. It is written like a tuple
+with each value named, each field once, in any order. `s.field` reads a field, and
+`(s with field = value, …)` is a copy with those fields changed (a field keeps its type, and `with`
+can't add one). A pattern `(field = p, …)` unpacks the fields it names, in a `let` or a `fun`,
+and ignores the rest. Many widget outputs are structs: `{Chapters}.progress.done`.
+
+```expr
+(name = "Ada", age = 36)                               → (name = "Ada", age = 36)
+(name = "Ada", age = 36).age + 1                       → 37
+let p = (name = "Ada", age = 36) in (p with age = 37)  → (name = "Ada", age = 37)
+let (age = a) = (name = "Ada", age = 36) in a * 2      → 72
+(a = 1, b = 2) == (b = 2, a = 1)                       → true
+{Chapters}.progress                                    → (done = 3, total = 5)
+{Chapters}.progress.total - {Chapters}.progress.done   → 2
+map (fun card -> card.front) {Words}.pairs             → ["a"; "c"; "e"]
+(a = 1).b                                              → error: unknownField
+(a = 1, a = 2)                                         → error: syntax
+let p = (a = 1) in (p with b = 2)                      → error: unknownField
+let p = (a = 1) in (p with a = "x")                    → error: typeMismatch
+[(a = 1); (a = 1, b = 2)]                              → error: unknownField
+```
+
+A struct's type lists its fields: `(name : string, age : number)`. Two structs have the same type
+when they have the same fields with the same types, whatever their order, so every struct in a
+list has the same fields. A function that reads a field takes any struct that has it:
+`fun r -> r.city` has type `(city : 'a, ..) -> 'a`, where `..` stands for any other fields.
+
+```expr
+let city r = r.city in [city (city = "Pune"); city (city = "Goa", pin = 403001)]   → ["Pune"; "Goa"]
+let city r = r.city in city (town = "Pune")                                       → error: unknownField
+```
+
 ## Types
 
-Every value is a **number**, **string**, **bool**, **unit**, **date**, **tuple**, **list** or **function**,
+Every value is a **number**, **string**, **bool**, **unit**, **date**, **tuple**, **struct**, **list** or **function**,
 and every expression has one type that is worked out from the expression itself
 **before** anything runs. An expression whose types don't fit together is rejected at the place
 they disagree, even in a branch that would never run, and nothing is worked out. The link editor
@@ -352,6 +387,7 @@ Types are written like this:
 | `number`, `string`, `bool`, `unit`, `date` | one value of that type |
 | `number list` | a list of numbers; `number list list` is a list of lists |
 | `number * string` | a pair (tuple) of a number and a string; `(number * string) list` is a list of pairs |
+| `(name : string, age : number)` | a struct with those fields; `(city : string, ..)` is any struct with a `city` field |
 | `number -> string` | a function from a number to a string |
 | `number -> number -> number` | a function that takes two numbers, one at a time: `number -> (number -> number)`, so it can be given both at once or one and then the other |
 | `'a`, `'b` | any type, the same one wherever the same letter appears: `'a -> 'a` gives back the type it is given |
@@ -399,7 +435,7 @@ Why FireScript is the way it is:
 | No `char` type: `s.[i]` is a one-character string | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
 | `if` always has an `else` | Nothing has side effects, so an `if` without `else` could only give `()`. |
 | `==` and `!=` are equality on every type, functions included: data by what it holds, a built-in or an operator in brackets by its name and the values already given to it, any other function only with itself | Equality should work on every type, functions too. Values have no place in memory here, so data is compared by what it holds. |
-| A tuple always needs its brackets: `(1, 2)` | Keeps `,` from being mistaken for something else in a one-line formula. |
+| A tuple or struct always needs its brackets: `(1, 2)`, `(a = 1)` | Keeps `,` from being mistaken for something else in a one-line formula. |
 | Each `let` names one thing: there is no `let … and … in`, so functions can't call each other, and `and` is an ordinary name | A formula is one line; nesting `let`s says the same thing, one name at a time. |
 | `let rec` names only functions | There are no cyclic values here; every list is finite. |
 | Ordering two functions with `<` is a type error before anything runs | Errors are found as early as they can be; `==` compares functions instead. |
@@ -411,7 +447,8 @@ Why FireScript is the way it is:
 | The operators are Python's: `==` and `!=` for equality, `+` adds numbers and joins strings or lists (single items go in with the `append` function), `//` divides rounding down, `%` is the remainder with the divisor's sign (`-1 % 7` is 6), `**` binds tighter than a minus on its left (`-2 ** 2` is -4), and `!` is not. `&&` and `\|\|` are and and or. `=` only names things | Python's operators are the ones most people already know. Words like `and` and `in` would clash with `let … in`, so and/or are written `&&` and `\|\|`. |
 | An answer that is a function is a type mismatch | A field shows a value. |
 | Text is written in `"…"` or curly quotes `“…”` | Phone keyboards type curly quotes. |
-| Not in FireScript: pattern matching, records, variants, exceptions, mutation, loops, statements, modules, type annotations | Formulas are short, pure and give one value; the language stays small. |
+| Structs are written `(name = …, age = …)`, read with `s.name`, and typed by their fields: no declaration, and a function that reads `s.city` takes any struct with a `city` | `{…}` already reads a widget, so a struct borrows the tuple's brackets; inside them `=` can only name a field, since equality is `==`. Widgets give structs of many shapes, and a formula should use them without declaring each one. |
+| Not in FireScript: pattern matching beyond `let` and `fun` patterns, variants, exceptions, mutation, loops, statements, modules, type annotations | Formulas are short, pure and give one value; the language stays small. |
 | Errors are values shown in the field; work stops after 100,000 steps | A formula must never hang or crash the note. |
 | Names, built-ins included, are snake_case | One spelling for every name keeps formulas easy to read and to type on a phone. |
 
@@ -438,8 +475,8 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Checklist | `items` | string list | Every item's text, as a list from top to bottom (empty lines are skipped). |
 | Checklist | `done_items` | string list | The text of the items ticked off, from top to bottom. |
 | Checklist | `left_items` | string list | The text of the items not ticked off yet, from top to bottom. |
-| Checklist | `entries` | (string * bool) list | Every item as a (text, ticked) pair, from top to bottom (empty lines are skipped). |
-| Checklist | `progress` | number * number | Items ticked off and items in the list, as a (done, total) pair. |
+| Checklist | `entries` | (text : string, done : bool) list | Every item as a struct: its text, and whether it is ticked off (done). From top to bottom; empty lines are skipped. |
+| Checklist | `progress` | (done : number, total : number) | How far along the list is: items ticked off (done) and items in it (total). |
 | Habit tracker | `days` | number | Days ticked in the month the widget shows. |
 | Habit tracker | `streak` | number | Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet). |
 | Habit tracker | `total` | number | Days ticked in every month. |
@@ -448,14 +485,14 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Habit tracker | `best_streak` | number | The most days ever ticked in a row, in any month. |
 | Habit tracker | `dates` | date list | Every day ticked, as a list of dates, earliest first. |
 | Habit tracker | `last` | date | The last day ticked. No value until a day is ticked. |
-| Habit tracker | `history` | (date * bool * string) list | Every day that is ticked or has a note, as a (date, ticked, note) triple, earliest first; a day without a note has "". |
+| Habit tracker | `history` | (date : date, done : bool, note : string) list | Every day that is ticked or has a note, as a struct: the date, whether it is ticked (done) and its note ("" when it has none). Earliest first. |
 | Time log | `running` | bool | Whether a session is running now. |
 | Time log | `elapsed` | number | Seconds in the running session; 0 when none is running. |
 | Time log | `today` | number | Minutes logged today, the running session included, to 1 decimal place. |
 | Time log | `week` | number | Minutes logged in the last 7 days (today included), the running session included, to 1 decimal place. |
 | Time log | `total` | number | Minutes logged in every session, the running one included, to 1 decimal place. |
-| Time log | `sessions` | (date * number * string) list | Every finished session as a (date, minutes, note) triple, earliest first; a session counts on the day it began, and one without a note has "". |
-| Time log | `days` | (date * number) list | Minutes logged on each day that has any, as (date, minutes) pairs, earliest first; the running session included. |
+| Time log | `sessions` | (date : date, minutes : number, note : string) list | Every finished session as a struct: the day it began (date), its length in minutes and its note ("" when it has none). Earliest first. |
+| Time log | `days` | (date : date, minutes : number) list | Each day that has time logged, as a struct: the date and the minutes logged that day, the running session included. Earliest first. |
 | Toggle | `on` | bool | Whether the toggle is on. |
 | Toggle | `state` | string | The name of the state the toggle is in: what it was renamed to, else "On" or "Off". |
 | Countdown | `date` | date | The day counted down to. No value until a date is set. |
@@ -463,11 +500,11 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `minutes` | number | Whole minutes left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `seconds` | number | Whole seconds left until the date and time; negative once it has passed. No value until a date is set. |
-| Countdown | `time` | number * number | The time of day counted down to, as (hour, minute), hour 0–23. No value until a date is set. |
-| Countdown | `left` | number * number * number * number | The time left as the widget shows it, as (days, hours, minutes, seconds): whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set. |
+| Countdown | `time` | (hour : number, minute : number) | The time of day counted down to, as a struct of hour (0–23) and minute. No value until a date is set. |
+| Countdown | `left` | (days : number, hours : number, minutes : number, seconds : number) | The time left as the widget shows it, as a struct: whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set. |
 | Countdown | `passed` | bool | Whether the moment has passed. No value until a date is set. |
-| World clock | `times` | (string * string * number * number * date) list | Each clock as (label, city, hour, minute, date), in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23) and the date there now. |
-| Map | `pins` | (string * number * number * string) list | Each pin as (label, latitude, longitude, address), in the order dropped: a pin without a label has "", and the address opens the place on OpenStreetMap. |
+| World clock | `times` | (label : string, city : string, hour : number, minute : number, date : date) list | Each clock as a struct, in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23, minute) and the date there now. |
+| Map | `pins` | (label : string, latitude : number, longitude : number, url : string) list | Each pin as a struct, in the order dropped: its label ("" when it has none), latitude, longitude, and a url that opens the place on OpenStreetMap. |
 | Voice memo | `recorded` | date | The day it was recorded. No value until something is recorded. |
 | Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
 | Voice memo | `minutes` | number | The recording's length in minutes (1.5 is a minute and a half). No value until something is recorded. |
@@ -482,31 +519,35 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Status | `state` | string | The status: "Not started", "In progress", "Blocked" or "Done". |
 | Chart | `total` | number | The sum of the values drawn. |
 | Chart | `target` | number | The target line's value. No value until a target is set. |
-| Chart | `axes` | string * string | The axis titles, as (across, up); a missing title is "". |
-| Chart | `points` | (string * number) list | Each value drawn with its label, as a (label, value) pair (an unlabelled value has ""). |
+| Chart | `axes` | (x : string, y : string) | The axis titles, as a struct: x across, y up ("" when missing). |
+| Chart | `points` | (label : string, value : number) list | Each value drawn, as a struct of its label ("" when it has none) and value. |
 | Picker | `choice` | string | The option last picked. No value until one is picked. |
 | Picker | `options` | string list | The options, as a list of text. |
 | Flashcards | `cards` | number | Cards in the deck. |
-| Flashcards | `pairs` | (string * string) list | Each card as a (front, back) pair, as a list of pairs (blank cards are skipped). |
-| Flashcards | `current` | string * string | The card showing now, as a (front, back) pair. No value when the deck is empty. |
+| Flashcards | `pairs` | (front : string, back : string) list | Each card as a struct of its front and back (blank cards are skipped). |
+| Flashcards | `current` | (front : string, back : string) | The card showing now, as a struct of its front and back. No value when the deck is empty. |
 | Date | `date` | date | The date shown. No value until a date is set. |
 | Timeline | `total` | number | Milestones in the timeline. |
 | Timeline | `done` | number | Milestones marked done. |
-| Timeline | `milestones` | (date * string * string * string) list | Each dated milestone as (date, title, description, status), in the order shown; the status is "Not started", "In progress" or "Done", as a status widget writes it. Milestones without a date are skipped; a missing title or description is "". |
+| Timeline | `milestones` | (date : date, title : string, description : string, status : string) list | Each dated milestone as a struct, in the order shown: its date, title, description ("" when missing) and status ("Not started", "In progress" or "Done", as a status widget writes it). Milestones without a date are skipped. |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
 | Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use the numbers function to work with them as numbers. |
 | Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number. |
 
-Some outputs were replaced by tuple outputs that carry the same data, and the built-ins `fst`, `snd`
-and `first` by patterns and positions. A formula saved with one of them keeps working: it is rewritten to the new form when it is worked out, and opens in that form
-in the editor.
+Some outputs were replaced by struct outputs that carry the same data, and the built-ins `fst`,
+`snd` and `first` by patterns and positions. A formula saved with one of them keeps working: it is
+rewritten to the new form when it is worked out, and opens in that form in the editor.
+
+Outputs that are structs gave tuples, with the same values in the same order, for a short while.
+A formula written for those (`let (done, total) = {C}.progress in …`) keeps working: when it only
+fits the tuples, it is worked out against them.
 
 | Was | Is now |
 |---|---|
-| Checklist `done`, `total` | `let (done, total) = {C}.progress in …` |
-| World clock `hours`, `minutes` | `map (fun (_, _, hour, _, _) -> hour) {W}.times`, `map (fun (_, _, _, minute, _) -> minute) {W}.times` |
-| Chart `values`, `labels` | `map (fun (_, value) -> value) {C}.points`, `map (fun (label, _) -> label) {C}.points` |
-| Timeline `dates` | `map (fun (day, _, _, _) -> day) {T}.milestones` |
+| Checklist `done`, `total` | `{C}.progress.done`, `{C}.progress.total` |
+| World clock `hours`, `minutes` | `map (fun clock -> clock.hour) {W}.times`, `map (fun clock -> clock.minute) {W}.times` |
+| Chart `values`, `labels` | `map (fun point -> point.value) {C}.points`, `map (fun point -> point.label) {C}.points` |
+| Timeline `dates` | `map (fun milestone -> milestone.date) {T}.milestones` |
 | `fst p`, `snd p` | `let (a, b) = p in …`, or `(fun (a, _) -> a) p` and `(fun (_, b) -> b) p` |
 | `first xs` | `xs[0]` |
 
@@ -573,8 +614,8 @@ Accepts is the type the field takes, as FireScript writes it; the link editor sh
 | Code block | `text` | string | The code: any text, shown as written. While linked, it can't be typed in. |
 | List | `items` | (number \| string) list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
 | Checklist | `items` | (number \| string) list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
-| Habit tracker | `history` | (date * bool * string) list | The whole habit: a list of (date, ticked, note) triples, one per day, such as [(date "2026-12-11", true, "5 km")]. Days not in the list are not ticked and have no note; a later triple for the same day wins. While linked, days can't be ticked or noted by hand. |
-| Time log | `sessions` | (date * number * string) list | The whole log: a list of (date, minutes, note) triples, one per session, such as [(date "2026-12-11", 25, "chapter 3")]. Sessions with 0 minutes or less are left out. While linked, the log can't be started, stopped or edited by hand. |
+| Habit tracker | `history` | (date : date, done : bool, note : string) list | The whole habit: a list of structs, one per day, such as [(date = date "2026-12-11", done = true, note = "5 km")]; the note may be left out. Days not in the list are not ticked and have no note; a later entry for the same day wins. While linked, days can't be ticked or noted by hand. |
+| Time log | `sessions` | (date : date, minutes : number, note : string) list | The whole log: a list of structs, one per session, such as [(date = date "2026-12-11", minutes = 25, note = "chapter 3")]; the note may be left out. Sessions with 0 minutes or less are left out. While linked, the log can't be started, stopped or edited by hand. |
 | Toggle | `on` | bool | Whether the toggle is on: true or false. While linked, it can't be flipped by hand. |
 | Picker | `options` | (number \| string) list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
 | Every widget with a colour | `color` | string | The widget's colour: "default", "red", "amber", "green", "blue" or "violet". |
@@ -1029,10 +1070,11 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `typeMismatch` | Type mismatch: expected …, found … | Types that don't fit together, found before anything is worked out: text in arithmetic, a number as an `if` condition, branches or list items of different types. A value that only turns out wrong once worked out, such as a string list given to a number field, shows the same message with both types. | Convert or pick a value of the right type: `text 3`, `number "3"`. |
 | `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options, or a function was given a value it can't use (`number "abc"`, `sqrt (-1)`). | Use one of the options listed above. |
 | `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
-| `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `let (done, total) = {X}.progress in if total == 0 then 0 else done / total`. |
+| `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `let p = {X}.progress in if p.total == 0 then 0 else p.done / p.total`. |
 | `wrongArgs` | Wrong number of values given | A function was called with too few or too many arguments. | Check the signature above. |
 | `stepLimit` | Too much to work out | The expression took more than 100,000 steps, called functions more than 1,000 deep (usually a `let rec` that never stops), or is written more than 100 levels deep. | Simplify it, or check that a recursive function reaches its stopping case. |
 | `notCallable` | Only a function can be called | A call of something that isn't a function: `5(1)`, or a name given a number or text. | Call a function, or drop the brackets after the value. |
+| `unknownField` | No field … in … | Reading a field a struct doesn't have, such as `{Chapters}.progress.left`, or a `with` that names a new field. | Check the field's name in the struct's type. |
 
 ```expr
 {Nowhere}.value          → error: sourceMissing
@@ -1082,14 +1124,14 @@ out.
 
 ```expr
 {Chapters}.percent                                → 60
-let (done, total) = {Chapters}.progress in done / total * 100   → 60
+{Chapters}.progress.done / {Chapters}.progress.total * 100   → 60
 ```
 
 **Status Done when the checklist is complete** (status `state`).
 
 ```expr
 if {Chapters}.percent == 100 then "Done" else "In progress"    → "In progress"
-let (done, _) = {Chapters}.progress in if done == 0 then "Not started" else if {Chapters}.percent == 100 then "Done" else "In progress"   → "In progress"
+if {Chapters}.progress.done == 0 then "Not started" else if {Chapters}.percent == 100 then "Done" else "In progress"   → "In progress"
 ```
 
 **Colour red when a deadline is near** (any widget's `color`).
@@ -1136,33 +1178,33 @@ let left = 300 - {Pages}.value in round (left / max {Exam}.days 1) 1       → 1
 **Days noted but not ticked** (any number field).
 
 ```expr
-length (filter (fun (d, done, note) -> !done && note != "") {Study}.history)   → 1
+length (filter (fun day -> !day.done && day.note != "") {Study}.history)   → 1
 ```
 
 **A habit that follows another** (habit `history`). The whole habit is set at once: every day
 ticked in Study is ticked here in its first two days, and a rest day is added with a note.
 
 ```expr
-let first_days = filter (fun d -> d < date "2026-12-03") {Study}.dates in map (fun d -> (d, true, "")) first_days + [(date "2026-12-05", false, "rest")]   → [(date "2026-12-01", true, ""); (date "2026-12-02", true, ""); (date "2026-12-05", false, "rest")]
+let first_days = filter (fun d -> d < date "2026-12-03") {Study}.dates in map (fun d -> (date = d, done = true, note = "")) first_days + [(date = date "2026-12-05", done = false, note = "rest")]   → [(date = date "2026-12-01", done = true, note = ""); (date = date "2026-12-02", done = true, note = ""); (date = date "2026-12-05", done = false, note = "rest")]
 ```
 
 **A habit ticked by a time log** (habit `history`). With a time log titled Study log, every day
-with 25 minutes or more is ticked: `map (fun (d, m) -> (d, true, "")) (filter (fun (d, m) -> m >= 25) {Study log}.days)`.
+with 25 minutes or more is ticked: `map (fun day -> (date = day.date, done = true, note = "")) (filter (fun day -> day.minutes >= 25) {Study log}.days)`.
 `days` adds up a day's sessions, so two short sessions on one day count together.
 
 **A note that switches mode** (any field). With a toggle titled Exam week, a field can follow it:
 `if {Exam week}.on then {Exam}.days else {Chapters}.left`.
 
-**Checklist progress in words** (any text field). A pair unpacks with `let (a, b) = …`.
+**Checklist progress in words** (any text field). A struct's fields are read with a dot.
 
 ```expr
-let (done, total) = {Chapters}.progress in concat done " of " total " done"   → "3 of 5 done"
+let p = {Chapters}.progress in concat p.done " of " p.total " done"   → "3 of 5 done"
 ```
 
 **Time to the exam as the countdown shows it** (any text field).
 
 ```expr
-let (days, hours, _, _) = {Exam}.left in concat days " days, " hours " hours"   → "13 days, 21 hours"
+let left = {Exam}.left in concat left.days " days, " left.hours " hours"   → "13 days, 21 hours"
 ```
 
 **Rating from a habit** (rating `stars`).
@@ -1187,13 +1229,13 @@ round ({Chapters}.left / max {Exam}.days 1) 2            → 0.15
 **Every clock as a line of text** (a list's `items`). A clock without a label shows its city.
 
 ```
-map (fun (label, city, hour, minute, _) -> concat (if label == "" then city else label) " " hour ":" minute) {Clocks}.times
+map (fun clock -> concat (if clock.label == "" then clock.city else clock.label) " " clock.hour ":" clock.minute) {Clocks}.times
 ```
 
 **Milestones still open, with their titles** (a list's `items`).
 
 ```
-map (fun (_, title, _, _) -> title) (filter (fun (_, _, _, status) -> status != "Done") {Plan}.milestones)
+map (fun m -> m.title) (filter (fun m -> m.status != "Done") {Plan}.milestones)
 ```
 
 **A widget's first word, in capitals** (status `state` or colour).

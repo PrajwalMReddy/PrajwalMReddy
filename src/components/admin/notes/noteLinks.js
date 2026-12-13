@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isError, makeError, makeTuple, parseDateText, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
+import { dateText, evaluate, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parseDateText, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 import { sessionDay, timeLogDays, timeLogFromDays, timeLogMsSince, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs, toMinutes } from './noteTimeLog.js';
@@ -116,14 +116,14 @@ const CALLOUT_KINDS = ['info', 'tip', 'warning', 'danger', 'idea'];
 const MILESTONE_STATUS = { pending: 'Not started', 'in-progress': 'In progress', completed: 'Done' };
 const trimmedText = (value) => String(value ?? '').trim() || null;
 
-// Each world clock as (label, city, hour, minute, date): its label ("" when it has none), the city
+// Each world clock as (label, city, hour, minute, date) fields: its label ("" when it has none), the city
 // its zone names, the time there now and the date there now.
 const clockRows = (block, now) =>
     (Array.isArray(block.clocks) ? block.clocks : [])
         .map((clock) => {
             const [time] = clockTimes({ clocks: [clock] }, now);
             const city = String(clock?.zone || '').split('/').pop().replace(/_/g, ' ');
-            return time ? makeTuple([String(clock?.label ?? '').trim(), city, time.hour, time.minute, storedDate(time.day)]) : null;
+            return time ? makeRecord({ label: String(clock?.label ?? '').trim(), city, hour: time.hour, minute: time.minute, date: storedDate(time.day) }) : null;
         })
         .filter(Boolean);
 
@@ -138,7 +138,8 @@ const countdownParts = (block, now) => {
         left -= part * size;
         return part;
     });
-    return makeTuple(parts);
+    const [days, hours, minutes, seconds] = parts;
+    return makeRecord({ days, hours, minutes, seconds });
 };
 
 // The longest run of days ticked in a row, in any month.
@@ -155,14 +156,14 @@ const longestRun = (keys) => {
     return best;
 };
 
-// A map's pins as (label, latitude, longitude, address), in the order they were dropped. The
-// address opens the place on OpenStreetMap, as the widget's own link does.
+// A map's pins as (label, latitude, longitude, url) structs, in the order they were dropped. The
+// url opens the place on OpenStreetMap, as the widget's own link does.
 const mapPins = (block) =>
     (Array.isArray(block.pins) ? block.pins : [])
         .filter((pin) => pin && Number.isFinite(Number(pin.lat)) && Number.isFinite(Number(pin.lng)))
         .map((pin) => {
             const [lat, lng] = [Number(pin.lat), Number(pin.lng)];
-            return makeTuple([String(pin.label ?? '').trim(), lat, lng, `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`]);
+            return makeRecord({ label: String(pin.label ?? '').trim(), latitude: lat, longitude: lng, url: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}` });
         });
 
 // A label as a chart stores it: text, with commas (which separate labels) turned to spaces.
@@ -174,27 +175,36 @@ const storedDate = (text) => parseDateText(String(text ?? '').trim().slice(0, 10
 
 const habitDates = (block) => habitDoneKeys(habitDays(block)).map(storedDate).filter(Boolean);
 
-// Every kept day of a habit as a (date, ticked, note) triple, earliest first.
+// Every kept day of a habit as a (date, done, note) struct, earliest first.
 const habitHistory = (block) => {
     const days = habitDays(block);
     return Object.keys(days)
         .sort()
         .map((key) => [storedDate(key), days[key]])
         .filter(([date]) => date)
-        .map(([date, day]) => makeTuple([date, Boolean(day.done), String(day.note ?? '').trim()]));
+        .map(([date, day]) => makeRecord({ date, done: Boolean(day.done), note: String(day.note ?? '').trim() }));
 };
 
-// Every stored session of a time log as a (date, minutes, note) triple, earliest first.
-const timeLogTriples = (block) =>
-    timeLogSessions(block).map((s) => makeTuple([storedDate(sessionDay(s)), toMinutes(s.ms), s.note.trim()]));
+// Every stored session of a time log as a (date, minutes, note) struct, earliest first.
+const timeLogEntries = (block) =>
+    timeLogSessions(block).map((s) => makeRecord({ date: storedDate(sessionDay(s)), minutes: toMinutes(s.ms), note: s.note.trim() }));
 
-// A list of (date, number, string) triples, as a time log's sessions take it.
-const isSessionList = (value) =>
-    value.every((item) => item?.kind === 'tuple' && item.items.length === 3 && typeOf(item.items[0]) === 'date' && typeof item.items[1] === 'number' && typeof item.items[2] === 'string');
+// A struct taken by an input, as { field: value }: its fields, with a missing note as "". A
+// (date, x, note) triple, the shape these inputs took before structs, is read the same way.
+const entryOf = (item, second) => {
+    if (isTuple(item) && item.items.length === 3) return { date: item.items[0], [second]: item.items[1], note: item.items[2] };
+    if (isRecord(item)) return { note: '', ...item.fields };
+    return null;
+};
+const entriesOf = (value, second) => value.map((item) => entryOf(item, second));
+const isEntryList = (value, second, kind) =>
+    entriesOf(value, second).every((entry) => entry && typeOf(entry.date) === 'date' && typeof entry[second] === kind && typeof entry.note === 'string');
 
-// A list of (date, bool, string) triples, as a habit's history takes it.
-const isHabitHistory = (value) =>
-    value.every((item) => item?.kind === 'tuple' && item.items.length === 3 && typeOf(item.items[0]) === 'date' && typeof item.items[1] === 'boolean' && typeof item.items[2] === 'string');
+// A list of (date, minutes, note) structs, as a time log's sessions take it (the note may be left out).
+const isSessionList = (value) => isEntryList(value, 'minutes', 'number');
+
+// A list of (date, done, note) structs, as a habit's history takes it (the note may be left out).
+const isHabitHistory = (value) => isEntryList(value, 'done', 'boolean');
 
 const timelineEvents = (block) => (Array.isArray(block.timelineEvents) ? block.timelineEvents : []).filter((ev) => ev && (String(ev.title || '').trim() || ev.date || String(ev.desc || '').trim()));
 
@@ -211,7 +221,7 @@ const flashcardPairs = (block) =>
     (Array.isArray(block.cards) ? block.cards : [])
         .map((card) => [String(card?.front ?? '').trim(), String(card?.back ?? '').trim()])
         .filter(([front, back]) => front || back)
-        .map(([front, back]) => makeTuple([front, back]));
+        .map(([front, back]) => makeRecord({ front, back }));
 
 /* ---------- outputs: what a widget offers ---------- */
 
@@ -256,18 +266,18 @@ export const WIDGET_OUTPUTS = {
         left_items: { type: 'list', item: 'text', description: 'The text of the items not ticked off yet, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => !item.checked) },
         entries: {
             type: 'list',
-            item: ['text', 'boolean'],
-            description: 'Every item as a (text, ticked) pair, from top to bottom (empty lines are skipped).',
+            item: { text: 'text', done: 'boolean' },
+            description: 'Every item as a struct: its text, and whether it is ticked off (done). From top to bottom; empty lines are skipped.',
             input: 'items',
-            get: (block) => todoItems(block).filter((item) => String(item.text ?? '').trim()).map((item) => makeTuple([String(item.text).trim(), Boolean(item.checked)])),
+            get: (block) => todoItems(block).filter((item) => String(item.text ?? '').trim()).map((item) => makeRecord({ text: String(item.text).trim(), done: Boolean(item.checked) })),
         },
         progress: {
-            type: ['number', 'number'],
-            description: 'Items ticked off and items in the list, as a (done, total) pair.',
+            type: { done: 'number', total: 'number' },
+            description: 'How far along the list is: items ticked off (done) and items in it (total).',
             input: 'items',
             get: (block) => {
                 const items = todoItems(block);
-                return makeTuple([items.filter((item) => item.checked).length, items.length]);
+                return makeRecord({ done: items.filter((item) => item.checked).length, total: items.length });
             },
         },
     },
@@ -318,8 +328,8 @@ export const WIDGET_OUTPUTS = {
         },
         history: {
             type: 'list',
-            item: ['date', 'boolean', 'text'],
-            description: 'Every day that is ticked or has a note, as a (date, ticked, note) triple, earliest first; a day without a note has "".',
+            item: { date: 'date', done: 'boolean', note: 'text' },
+            description: 'Every day that is ticked or has a note, as a struct: the date, whether it is ticked (done) and its note ("" when it has none). Earliest first.',
             input: 'history',
             get: (block) => habitHistory(block),
         },
@@ -332,17 +342,17 @@ export const WIDGET_OUTPUTS = {
         total: { type: 'number', description: 'Minutes logged in every session, the running one included, to 1 decimal place.', input: 'sessions', get: (block, { now }) => toMinutes(timeLogMsSince(block, now)) },
         sessions: {
             type: 'list',
-            item: ['date', 'number', 'text'],
-            description: 'Every finished session as a (date, minutes, note) triple, earliest first; a session counts on the day it began, and one without a note has "".',
+            item: { date: 'date', minutes: 'number', note: 'text' },
+            description: 'Every finished session as a struct: the day it began (date), its length in minutes and its note ("" when it has none). Earliest first.',
             input: 'sessions',
-            get: (block) => timeLogTriples(block),
+            get: (block) => timeLogEntries(block),
         },
         days: {
             type: 'list',
-            item: ['date', 'number'],
-            description: 'Minutes logged on each day that has any, as (date, minutes) pairs, earliest first; the running session included.',
+            item: { date: 'date', minutes: 'number' },
+            description: 'Each day that has time logged, as a struct: the date and the minutes logged that day, the running session included. Earliest first.',
             input: 'sessions',
-            get: (block, { now }) => timeLogDays(block, now).map(({ day, ms }) => makeTuple([storedDate(day), toMinutes(ms)])),
+            get: (block, { now }) => timeLogDays(block, now).map(({ day, ms }) => makeRecord({ date: storedDate(day), minutes: toMinutes(ms) })),
         },
     },
     toggle: {
@@ -381,18 +391,18 @@ export const WIDGET_OUTPUTS = {
             get: (block, { now }) => countdownLeft(block, now, SECOND_MS),
         },
         time: {
-            type: ['number', 'number'],
-            description: 'The time of day counted down to, as (hour, minute), hour 0–23. No value until a date is set.',
+            type: { hour: 'number', minute: 'number' },
+            description: 'The time of day counted down to, as a struct of hour (0–23) and minute. No value until a date is set.',
             input: 'date',
             get: (block) => {
                 const match = /T(\d{1,2}):(\d{2})/.exec(String(block.dateTime ?? ''));
                 if (!storedDate(block.dateTime)) return null;
-                return makeTuple(match ? [Number(match[1]), Number(match[2])] : [0, 0]);
+                return makeRecord(match ? { hour: Number(match[1]), minute: Number(match[2]) } : { hour: 0, minute: 0 });
             },
         },
         left: {
-            type: ['number', 'number', 'number', 'number'],
-            description: 'The time left as the widget shows it, as (days, hours, minutes, seconds): whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set.',
+            type: { days: 'number', hours: 'number', minutes: 'number', seconds: 'number' },
+            description: 'The time left as the widget shows it, as a struct: whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set.',
             input: 'date',
             get: (block, { now }) => countdownParts(block, now),
         },
@@ -409,16 +419,16 @@ export const WIDGET_OUTPUTS = {
     world_clock: {
         times: {
             type: 'list',
-            item: ['text', 'text', 'number', 'number', 'date'],
-            description: 'Each clock as (label, city, hour, minute, date), in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23) and the date there now.',
+            item: { label: 'text', city: 'text', hour: 'number', minute: 'number', date: 'date' },
+            description: 'Each clock as a struct, in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23, minute) and the date there now.',
             get: (block, { now }) => clockRows(block, now),
         },
     },
     map: {
         pins: {
             type: 'list',
-            item: ['text', 'number', 'number', 'text'],
-            description: 'Each pin as (label, latitude, longitude, address), in the order dropped: a pin without a label has "", and the address opens the place on OpenStreetMap.',
+            item: { label: 'text', latitude: 'number', longitude: 'number', url: 'text' },
+            description: 'Each pin as a struct, in the order dropped: its label ("" when it has none), latitude, longitude, and a url that opens the place on OpenStreetMap.',
             get: (block) => mapPins(block),
         },
     },
@@ -452,16 +462,16 @@ export const WIDGET_OUTPUTS = {
         total: { type: 'number', description: 'The sum of the values drawn.', input: 'values', get: (block) => chartValues(block).reduce((sum, n) => sum + n, 0) },
         target: { type: 'number', description: 'The target line\'s value. No value until a target is set.', input: 'target', get: (block) => chartTarget(block) },
         axes: {
-            type: ['text', 'text'],
-            description: 'The axis titles, as (across, up); a missing title is "".',
-            get: (block) => makeTuple([String(block.chartXAxis ?? '').trim(), String(block.chartYAxis ?? '').trim()]),
+            type: { x: 'text', y: 'text' },
+            description: 'The axis titles, as a struct: x across, y up ("" when missing).',
+            get: (block) => makeRecord({ x: String(block.chartXAxis ?? '').trim(), y: String(block.chartYAxis ?? '').trim() }),
         },
         points: {
             type: 'list',
-            item: ['text', 'number'],
-            description: 'Each value drawn with its label, as a (label, value) pair (an unlabelled value has "").',
+            item: { label: 'text', value: 'number' },
+            description: 'Each value drawn, as a struct of its label ("" when it has none) and value.',
             input: 'values',
-            get: (block) => chartPoints(block).map((point) => makeTuple([point.label, point.value])),
+            get: (block) => chartPoints(block).map((point) => makeRecord({ label: point.label, value: point.value })),
         },
     },
     picker: {
@@ -472,17 +482,17 @@ export const WIDGET_OUTPUTS = {
         cards: { type: 'number', description: 'Cards in the deck.', get: (block) => (Array.isArray(block.cards) ? block.cards.length : 0) },
         pairs: {
             type: 'list',
-            item: ['text', 'text'],
-            description: 'Each card as a (front, back) pair, as a list of pairs (blank cards are skipped).',
+            item: { front: 'text', back: 'text' },
+            description: 'Each card as a struct of its front and back (blank cards are skipped).',
             get: (block) => flashcardPairs(block),
         },
         current: {
-            type: ['text', 'text'],
-            description: 'The card showing now, as a (front, back) pair. No value when the deck is empty.',
+            type: { front: 'text', back: 'text' },
+            description: 'The card showing now, as a struct of its front and back. No value when the deck is empty.',
             get: (block) => {
                 const cards = Array.isArray(block.cards) ? block.cards : [];
                 const card = cards[Math.max(0, Math.min(cards.length - 1, Number(block.cardIndex) || 0))];
-                return card ? makeTuple([String(card.front ?? '').trim(), String(card.back ?? '').trim()]) : null;
+                return card ? makeRecord({ front: String(card.front ?? '').trim(), back: String(card.back ?? '').trim() }) : null;
             },
         },
     },
@@ -494,13 +504,13 @@ export const WIDGET_OUTPUTS = {
         done: { type: 'number', description: 'Milestones marked done.', get: (block) => timelineEvents(block).filter((ev) => ev.status === 'completed').length },
         milestones: {
             type: 'list',
-            item: ['date', 'text', 'text', 'text'],
-            description: 'Each dated milestone as (date, title, description, status), in the order shown; the status is "Not started", "In progress" or "Done", as a status widget writes it. Milestones without a date are skipped; a missing title or description is "".',
+            item: { date: 'date', title: 'text', description: 'text', status: 'text' },
+            description: 'Each dated milestone as a struct, in the order shown: its date, title, description ("" when missing) and status ("Not started", "In progress" or "Done", as a status widget writes it). Milestones without a date are skipped.',
             get: (block) =>
                 timelineEvents(block)
-                    .map((ev) => [storedDate(ev.date), String(ev.title ?? '').trim(), String(ev.desc ?? '').trim(), MILESTONE_STATUS[ev.status] || 'Not started'])
-                    .filter(([date]) => date)
-                    .map(makeTuple),
+                    .map((ev) => ({ date: storedDate(ev.date), title: String(ev.title ?? '').trim(), description: String(ev.desc ?? '').trim(), status: MILESTONE_STATUS[ev.status] || 'Not started' }))
+                    .filter(({ date }) => date)
+                    .map(makeRecord),
         },
         next: {
             type: 'date',
@@ -634,12 +644,12 @@ export const LINKABLE_INPUTS = {
     habit: {
         history: {
             accepts: 'list',
-            itemType: ['date', 'boolean', 'text'],
-            description: 'The whole habit: a list of (date, ticked, note) triples, one per day, such as [(date "2026-12-11", true, "5 km")]. Days not in the list are not ticked and have no note; a later triple for the same day wins. While linked, days can\'t be ticked or noted by hand.',
+            itemType: { date: 'date', done: 'boolean', note: 'text' },
+            description: 'The whole habit: a list of structs, one per day, such as [(date = date "2026-12-11", done = true, note = "5 km")]; the note may be left out. Days not in the list are not ticked and have no note; a later entry for the same day wins. While linked, days can\'t be ticked or noted by hand.',
             read: (block) => habitHistory(block),
             apply: (value, block) => {
                 const days = {};
-                value.forEach(({ items: [date, done, note] }) => {
+                entriesOf(value, 'done').forEach(({ date, done, note }) => {
                     days[dateText(date)] = { done, note };
                 });
                 return { ...habitDaysChanges(days), habitMonth: block.habitMonth };
@@ -650,10 +660,10 @@ export const LINKABLE_INPUTS = {
     time_log: {
         sessions: {
             accepts: 'list',
-            itemType: ['date', 'number', 'text'],
-            description: 'The whole log: a list of (date, minutes, note) triples, one per session, such as [(date "2026-12-11", 25, "chapter 3")]. Sessions with 0 minutes or less are left out. While linked, the log can\'t be started, stopped or edited by hand.',
-            read: (block) => timeLogTriples(block),
-            apply: (value) => timeLogFromDays(value.map(({ items: [date, minutes, note] }) => ({ day: dateText(date), minutes, note }))),
+            itemType: { date: 'date', minutes: 'number', note: 'text' },
+            description: 'The whole log: a list of structs, one per session, such as [(date = date "2026-12-11", minutes = 25, note = "chapter 3")]; the note may be left out. Sessions with 0 minutes or less are left out. While linked, the log can\'t be started, stopped or edited by hand.',
+            read: (block) => timeLogEntries(block),
+            apply: (value) => timeLogFromDays(entriesOf(value, 'minutes').map(({ date, minutes, note }) => ({ day: dateText(date), minutes, note }))),
             check: isSessionList,
         },
     },
@@ -944,13 +954,18 @@ const ACCEPTS_ANY = { cell: ['number', 'text'], header: ['number', 'text', 'list
 const SCRIPT_TYPE = { text: 'string', boolean: 'bool', number: 'number', date: 'date' };
 const scriptName = (type) => SCRIPT_TYPE[type] || type;
 
-/** The type an output gives, as FireScript writes it: "number", "string list", "(date * bool * string) list". */
+// A widget type as FireScript writes it: an array is a tuple, an object a struct.
+const shapeName = (type, inner = false) => {
+    if (Array.isArray(type)) return inner ? `(${type.map((t) => shapeName(t, true)).join(' * ')})` : type.map((t) => shapeName(t, true)).join(' * ');
+    if (type && typeof type === 'object') return `(${Object.entries(type).map(([field, t]) => `${field} : ${shapeName(t)}`).join(', ')})`;
+    return scriptName(type);
+};
+
+/** The type an output gives, as FireScript writes it: "number", "string list", "(date : date, done : bool, note : string) list". */
 export const outputType = (spec) => {
     if (!spec) return null;
-    if (Array.isArray(spec.type)) return spec.type.map(scriptName).join(' * ');
-    if (!spec.item) return scriptName(spec.type);
-    const item = Array.isArray(spec.item) ? `(${spec.item.map(scriptName).join(' * ')})` : scriptName(spec.item);
-    return `${item} ${spec.type}`;
+    if (!spec.item) return shapeName(spec.type);
+    return `${shapeName(spec.item, true)} ${spec.type}`;
 };
 
 // The type a field takes, as FireScript writes it: "number", "(date * bool * string) list".
@@ -958,7 +973,7 @@ const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', boolean
 export const fieldType = (spec) => {
     if (!spec) return 'number';
     if (spec.accepts !== 'list') return FIELD_TYPE[spec.accepts] || spec.accepts;
-    if (Array.isArray(spec.itemType)) return `(${spec.itemType.map(scriptName).join(' * ')}) list`;
+    if (spec.itemType && typeof spec.itemType === 'object') return `${shapeName(spec.itemType, true)} list`;
     if (spec.itemType === 'text') return '(number | string) list';
     return spec.itemType ? `${scriptName(spec.itemType)} list` : 'list';
 };
@@ -1005,10 +1020,10 @@ const rewriteRefs = (blocks, expression, toText) => {
 // formula that still names one is rewritten to the equivalent (see upgradeExpression), so links
 // saved before the change keep working. {} stands for the reference.
 const RETIRED_OUTPUTS = {
-    todo: { done: '(fun (done, _) -> done) {}.progress', total: '(fun (_, total) -> total) {}.progress' },
-    world_clock: { hours: 'map (fun (_, _, hour, _, _) -> hour) {}.times', minutes: 'map (fun (_, _, _, minute, _) -> minute) {}.times' },
-    chart: { values: 'map (fun (_, value) -> value) {}.points', labels: 'map (fun (label, _) -> label) {}.points' },
-    timeline: { dates: 'map (fun (day, _, _, _) -> day) {}.milestones' },
+    todo: { done: '{}.progress.done', total: '{}.progress.total' },
+    world_clock: { hours: 'map (fun clock -> clock.hour) {}.times', minutes: 'map (fun clock -> clock.minute) {}.times' },
+    chart: { values: 'map (fun point -> point.value) {}.points', labels: 'map (fun point -> point.label) {}.points' },
+    timeline: { dates: 'map (fun milestone -> milestone.date) {}.milestones' },
 };
 
 // Built-ins that were removed, and the function each call is rewritten to.
@@ -1047,7 +1062,7 @@ const upgradeBuiltins = (text) => {
 
 /**
  * A formula with every removed output and built-in rewritten to what replaced it:
- * {Clock}.hours becomes (map (fun (_, _, hour, _, _) -> hour) {Clock}.times), and fst becomes
+ * {Clock}.hours becomes (map (fun clock -> clock.hour) {Clock}.times), and fst becomes
  * (fun (a, _) -> a). Anything else is left as it is.
  */
 export const upgradeExpression = (blocks, expression) => upgradeBuiltins(upgradeOutputs(blocks, expression));
@@ -1088,9 +1103,52 @@ export const outputTypeIn = (blocks) => (source, output) => {
     return spec ? { type: spec.type, item: spec.item } : null;
 };
 
+/* ---------- formulas written for tuple outputs ---------- */
+// Outputs that are structs now gave tuples for a short while, with the fields in the same order. A
+// formula written then (let (done, total) = {List}.progress in …) doesn't type-check against the
+// structs; it is worked out against the tuple shapes instead, so it keeps working.
+
+const asTupleType = (type) => {
+    if (Array.isArray(type)) return type.map(asTupleType);
+    if (type && typeof type === 'object') return Object.values(type).map(asTupleType);
+    return type;
+};
+const asTupleValue = (value) => {
+    if (Array.isArray(value)) return value.map(asTupleValue);
+    if (isRecord(value)) return makeTuple(Object.values(value.fields).map(asTupleValue));
+    return value;
+};
+// A type error the tuple shapes might not have: one found before anything was worked out.
+const mayBeTupleFormula = (error) => Boolean(error?.static && (error.code === 'typeMismatch' || error.code === 'unknownField'));
+
+const evaluateLinked = (expression, options) => {
+    const result = evaluate(expression, options);
+    if (!mayBeTupleFormula(result.error)) return result;
+    const legacy = evaluate(expression, {
+        ...options,
+        typeOfRef: (source, output) => {
+            const spec = options.typeOfRef(source, output);
+            return spec && { type: asTupleType(spec.type), item: asTupleType(spec.item) };
+        },
+        resolveRef: (source, output, node) => asTupleValue(options.resolveRef(source, output, node)),
+    });
+    return legacy.error ? result : legacy;
+};
+
 /** An expression's FireScript type in a note ("number list"), or { error }. */
-export const typeInNote = (sourceBlocks, expression) =>
-    typeOfExpression(expression, { typeOfRef: outputTypeIn(Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : []) });
+export const typeInNote = (sourceBlocks, expression) => {
+    const typeOfRef = outputTypeIn(Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : []);
+    const typed = typeOfExpression(expression, { typeOfRef });
+    if (!mayBeTupleFormula(typed.error)) return typed;
+    // A formula written for the tuple outputs: its type against those shapes.
+    const legacy = typeOfExpression(expression, {
+        typeOfRef: (source, output) => {
+            const spec = typeOfRef(source, output);
+            return spec && { type: asTupleType(spec.type), item: asTupleType(spec.item) };
+        },
+    });
+    return legacy.error ? typed : legacy;
+};
 
 /* ---------- resolving a note ---------- */
 
@@ -1115,7 +1173,7 @@ const createNoteResolver = (blocks, now) => {
         if (!expression || !spec) return null;
 
         state.set(key, 'visiting');
-        const { value, error } = evaluate(expression, {
+        const { value, error } = evaluateLinked(expression, {
             resolveRef: (source, output, node) => outputValue(source, output, node),
             typeOfRef,
             now,
@@ -1213,7 +1271,7 @@ const createNoteResolver = (blocks, now) => {
 export const evaluateInNote = (sourceBlocks, expression, { now = Date.now() } = {}) => {
     const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
     const { outputValue, typeOfRef } = createNoteResolver(blocks, now);
-    return evaluate(upgradeExpression(blocks, expression), { resolveRef: outputValue, typeOfRef, now });
+    return evaluateLinked(upgradeExpression(blocks, expression), { resolveRef: outputValue, typeOfRef, now });
 };
 
 export const resolveNoteLinks = (sourceBlocks, { now = Date.now() } = {}) => {

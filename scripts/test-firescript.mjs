@@ -85,6 +85,7 @@ exampleBlocks.forEach((block) =>
             exampleCount += 1;
             const { value, error } = run(source);
             if (links.upgradeExpression(sample, source) !== source) check(`doc example uses no removed output: ${source}`, false);
+            if (!expected.startsWith('error') && typeOfExpression(source, { typeOfRef: links.outputTypeIn(sample) }).error) check(`doc example fits the struct outputs, not only the old tuples: ${source}`, false);
             if (expected.startsWith('error:')) {
                 const code = expected.slice('error:'.length).trim();
                 check(`doc example: ${source}`, error && error.code === code, `expected error ${code}, got ${error ? `error ${error.code}` : formatValue(value)}`);
@@ -742,18 +743,18 @@ fails('fun (x, x) -> x', 'syntax', 'x');
 fails('(1, 2,)', 'syntax');
 fails('1, 2', 'syntax', ',');
 check('tuples in different seeds produce distinct randoms', ev('random (today (), 1)').value !== ev('random ("2026-12-11", 1)').value);
-check('flashcards pairs gives (front, back) tuple list', formatValue(run('{Words}.pairs').value) === '[("a", "b"); ("c", "d"); ("e", "f")]');
-check('flashcards pairs has type (string * string) list', links.typeInNote(sample, '{Words}.pairs').type === '(string * string) list');
-check('flashcards pairs skips blank cards', formatValue(evaluateInNote([{ id: 'w', type: 'flashcards', label: 'W', cards: [{ front: 'q', back: '' }, { front: '  ', back: '' }] }], '{W}.pairs').value) === '[("q", "")]');
+check('flashcards pairs gives (front, back) structs', formatValue(run('{Words}.pairs').value) === '[(front = "a", back = "b"); (front = "c", back = "d"); (front = "e", back = "f")]');
+check('flashcards pairs has a struct list type', links.typeInNote(sample, '{Words}.pairs').type === '(front : string, back : string) list');
+check('flashcards pairs skips blank cards', formatValue(evaluateInNote([{ id: 'w', type: 'flashcards', label: 'W', cards: [{ front: 'q', back: '' }, { front: '  ', back: '' }] }], '{W}.pairs').value) === '[(front = "q", back = "")]');
 
 // habits: one map of days, the old two maps still read, and the whole habit linkable
 const habitOf = (fields) => [{ id: 'h', type: 'habit', label: 'H', habitMonth: '2026-12', ...fields }];
-check('habit history gives (date, ticked, note) triples, earliest first, notes trimmed',
+check('habit history gives (date, done, note) structs, earliest first, notes trimmed',
     formatValue(evaluateInNote(habitOf({ habitDays: { '2026-12-12': { note: ' 45 min ' }, '2026-12-02': { done: true, note: '30 min' }, '2026-12-05': { note: '   ' }, '2026-12-03': { done: true } } }), '{H}.history').value)
-        === '[(date "2026-12-02", true, "30 min"); (date "2026-12-03", true, ""); (date "2026-12-12", false, "45 min")]');
-check('habit history has type (date * bool * string) list', links.typeInNote(habitOf({}), '{H}.history').type === '(date * bool * string) list');
+        === '[(date = date "2026-12-02", done = true, note = "30 min"); (date = date "2026-12-03", done = true, note = ""); (date = date "2026-12-12", done = false, note = "45 min")]');
+check('habit history has a struct list type', links.typeInNote(habitOf({}), '{H}.history').type === '(date : date, done : bool, note : string) list');
 check('a habit saved in the old shape still reads', formatValue(evaluateInNote(habitOf({ habitCompletions: { '2026-12-01': true, '2026-12-02': false }, habitNotes: { '2026-12-02': 'rest' } }), '{H}.history').value)
-    === '[(date "2026-12-01", true, ""); (date "2026-12-02", false, "rest")]');
+    === '[(date = date "2026-12-01", done = true, note = ""); (date = date "2026-12-02", done = false, note = "rest")]');
 check('the old shape counts days', evaluateInNote(habitOf({ habitCompletions: { '2026-12-01': true, '2026-12-02': true } }), '{H}.days').value === 2);
 check('habitDays wins over the old maps', habitDays({ habitCompletions: { '2026-12-01': true }, habitDays: { '2026-12-01': { note: 'x' } } })['2026-12-01'].done === undefined);
 const ticked = withHabitDay({ habitCompletions: { '2026-12-01': true }, habitNotes: { '2026-12-01': 'a' } }, '2026-12-02', { done: true });
@@ -761,23 +762,26 @@ check('changing a day writes the new shape', JSON.stringify(ticked.habitDays) ==
 check('a day unticked with no note is dropped', Object.keys(withHabitDay({ habitDays: { '2026-12-01': { done: true } } }, '2026-12-01', { done: false }).habitDays).length === 0);
 const linkedHabit = resolveNoteLinks([
     ...sample,
-    { id: 'lh', type: 'habit', label: 'LH', habitMonth: '2026-12', habitDays: { '2026-12-01': { done: true, note: 'old' } }, links: { history: 'map (fun d -> (d, true, "")) {Study}.dates + [(date "2026-12-04", false, "rest")]' } },
+    { id: 'lh', type: 'habit', label: 'LH', habitMonth: '2026-12', habitDays: { '2026-12-01': { done: true, note: 'old' } }, links: { history: 'map (fun d -> (date = d, done = true, note = "")) {Study}.dates + [(date = date "2026-12-04", done = false, note = "rest")]' } },
+    { id: 'lt', type: 'habit', label: 'LT', habitMonth: '2026-12', links: { history: '[(date "2026-12-04", false, "rest")]' } },
     { id: 'lc', type: 'counter', label: 'LC', links: { value: '{LH}.days' } },
-    { id: 'bad', type: 'habit', label: 'Bad', links: { history: '[(date "2026-12-04", 1, "x")]' } },
+    { id: 'bad', type: 'habit', label: 'Bad', links: { history: '[(date = date "2026-12-04", done = 1)]' } },
+    { id: 'bad3', type: 'habit', label: 'Bad3', links: { history: '[(date = date "2026-12-04")]' } },
     { id: 'bad2', type: 'habit', label: 'Bad2', links: { history: '{Study}.dates' } },
 ], { now: NOW });
 const lh = linkedHabit.blocks.find((b) => b.id === 'lh');
 check('a linked habit takes its whole set of days', Object.keys(lh.habitDays).length === 8 && lh.habitDays['2026-12-04'].note === 'rest' && !lh.habitDays['2026-12-04'].done && !lh.habitDays['2026-12-01'].note);
 check('a linked habit keeps its month', lh.habitMonth === '2026-12');
+check('a habit linked with the triples it took before structs still reads them', linkedHabit.blocks.find((b) => b.id === 'lt').habitDays['2026-12-04']?.note === 'rest', JSON.stringify(linkedHabit.results.lt));
 check('a linked habit\'s outputs give its linked days', linkedHabit.results.lc.value.value === 7);
-const forgotUnit = resolveNoteLinks([{ id: 'fh', type: 'habit', label: 'FH', links: { history: '[(today, true, "")]' } }], { now: NOW }).results.fh.history.error;
-check('a function in a habit link names the type the field takes', forgotUnit?.code === 'typeMismatch' && forgotUnit.expected === '(date * bool * string) list' && forgotUnit.found === '((unit -> date) * bool * string) list', JSON.stringify(forgotUnit));
+const forgotUnit = resolveNoteLinks([{ id: 'fh', type: 'habit', label: 'FH', links: { history: '[(date = today, done = true)]' } }], { now: NOW }).results.fh.history.error;
+check('a function in a habit link names the type the field takes', forgotUnit?.code === 'typeMismatch' && forgotUnit.expected === '(date : date, done : bool, note : string) list' && forgotUnit.found === '(date : unit -> date, done : bool) list', JSON.stringify(forgotUnit));
 const fnInCounter = resolveNoteLinks([{ id: 'fc', type: 'counter', label: 'FC', links: { value: 'today' } }], { now: NOW }).results.fc.value.error;
 check('a function in a number field still expects a number', fnInCounter?.expected === 'number' && fnInCounter.found === 'unit -> date', JSON.stringify(fnInCounter));
-check('fields name their types as FireScript writes them', [['habit', 'history', '(date * bool * string) list'], ['todo', 'items', '(number | string) list'], ['counter', 'value', 'number'], ['text', 'text', 'string'], ['date', 'date', 'date'], ['status', 'state', 'string']]
+check('fields name their types as FireScript writes them', [['habit', 'history', '(date : date, done : bool, note : string) list'], ['time_log', 'sessions', '(date : date, minutes : number, note : string) list'], ['todo', 'items', '(number | string) list'], ['counter', 'value', 'number'], ['text', 'text', 'string'], ['date', 'date', 'date'], ['status', 'state', 'string']]
     .every(([widget, input, type]) => fieldType(LINKABLE_INPUTS[widget][input]) === type));
-check('outputs name their types as FireScript writes them', outputType(WIDGET_OUTPUTS.habit.history) === '(date * bool * string) list' && outputType(WIDGET_OUTPUTS.todo.items) === 'string list' && outputType(TABLE_COLUMN_OUTPUT) === 'string list');
-check('a habit link must be (date, bool, string) triples', linkedHabit.results.bad.history.error?.code === 'typeMismatch' && linkedHabit.results.bad2.history.error?.code === 'typeMismatch');
+check('outputs name their types as FireScript writes them', outputType(WIDGET_OUTPUTS.habit.history) === '(date : date, done : bool, note : string) list' && outputType(WIDGET_OUTPUTS.todo.progress) === '(done : number, total : number)' && outputType(WIDGET_OUTPUTS.todo.items) === 'string list' && outputType(TABLE_COLUMN_OUTPUT) === 'string list');
+check('a habit link must be (date, done, note) structs', ['bad', 'bad2', 'bad3'].every((id) => linkedHabit.results[id].history.error?.code === 'typeMismatch'), JSON.stringify(linkedHabit.results.bad3));
 
 
 // time log and toggle widgets
@@ -790,9 +794,9 @@ const logRun = (src) => evaluateInNote([logBlock], src, { now: NOW });
 check('time log running and elapsed', logRun('{Log}.running').value === true && logRun('{Log}.elapsed').value === 600);
 check('time log today counts the running session', logRun('{Log}.today').value === 30, JSON.stringify(logRun('{Log}.today')));
 check('time log week covers the last 7 days', logRun('{Log}.week').value === 60 && logRun('{Log}.total').value === 75);
-check('time log sessions are (date, minutes, note), earliest first', formatValue(logRun('{Log}.sessions').value) === '[(date "2026-12-01", 15, "old"); (date "2026-12-10", 30, "ch 1"); (date "2026-12-11", 20, "")]', formatValue(logRun('{Log}.sessions').value));
-check('time log days add up each day', formatValue(logRun('{Log}.days').value) === '[(date "2026-12-01", 15); (date "2026-12-10", 30); (date "2026-12-11", 30)]', formatValue(logRun('{Log}.days').value));
-check('time log types', links.typeInNote([logBlock], '{Log}.sessions').type === '(date * number * string) list' && links.typeInNote([logBlock], '{Log}.days').type === '(date * number) list');
+check('time log sessions are (date, minutes, note) structs, earliest first', formatValue(logRun('{Log}.sessions').value) === '[(date = date "2026-12-01", minutes = 15, note = "old"); (date = date "2026-12-10", minutes = 30, note = "ch 1"); (date = date "2026-12-11", minutes = 20, note = "")]', formatValue(logRun('{Log}.sessions').value));
+check('time log days add up each day', formatValue(logRun('{Log}.days').value) === '[(date = date "2026-12-01", minutes = 15); (date = date "2026-12-10", minutes = 30); (date = date "2026-12-11", minutes = 30)]', formatValue(logRun('{Log}.days').value));
+check('time log types', links.typeInNote([logBlock], '{Log}.sessions').type === '(date : date, minutes : number, note : string) list' && links.typeInNote([logBlock], '{Log}.days').type === '(date : date, minutes : number) list');
 const { startTimeLog, stopTimeLog, timeLogSessions: sessionsOf } = await load('src/components/admin/notes/noteTimeLog.js');
 const started = { ...logBlock, ...startTimeLog({ timeLog: { sessions: [] } }, 1000) };
 const stopped = { ...started, ...stopTimeLog(started, 1000 + 25 * 60000) };
@@ -838,26 +842,30 @@ shows('{C}.kind', '"tip"', 'string');
 shows('{C2}.kind', '"info"', 'string');
 shows('{K}.language', '"python"', 'string');
 shows('{E}.text', '"x^2"', 'string');
-shows('{T}.entries', '[("a", true); ("b", false)]', '(string * bool) list');
-shows('{T}.progress', '(1, 2)', 'number * number');
+shows('{T}.entries', '[(text = "a", done = true); (text = "b", done = false)]', '(text : string, done : bool) list');
+shows('{T}.progress', '(done = 1, total = 2)', '(done : number, total : number)');
+shows('{T}.progress.done / {T}.progress.total', '0.5', 'number');
+shows('let (done = d, total = t) = {T}.progress in d / t', '0.5', 'number');
 shows('let (done, total) = {T}.progress in done / total', '0.5', 'number');
+shows('map (fun e -> e.text) (filter (fun e -> !e.done) {T}.entries)', '["b"]', 'string list');
 shows('{H}.today', 'true', 'bool');
 shows('{H}.best_streak', '4', 'number');
-shows('{CD}.left', '(2, 3, 30, 0)', 'number * number * number * number');
-shows('{CP}.left', '(0, 0, 0, 0)', 'number * number * number * number');
+shows('{CD}.left', '(days = 2, hours = 3, minutes = 30, seconds = 0)', '(days : number, hours : number, minutes : number, seconds : number)');
+shows('{CP}.left', '(days = 0, hours = 0, minutes = 0, seconds = 0)', '(days : number, hours : number, minutes : number, seconds : number)');
 shows('{CD}.passed', 'false', 'bool');
 shows('{CP}.passed', 'true', 'bool');
-shows('{W}.times', '[("", "Kolkata", 22, 30, date "2026-12-11"); ("Home", "New York", 12, 0, date "2026-12-11")]', '(string * string * number * number * date) list');
-shows('let (label, city, _, _, _) = {W}.times[1] in concat label " in " city', '"Home in New York"', 'string');
-shows('{M}.pins', '[("Cafe", 12.97, 77.59, "https://www.openstreetmap.org/?mlat=12.97&mlon=77.59#map=15/12.97/77.59"); ("", 1, 2, "https://www.openstreetmap.org/?mlat=1&mlon=2#map=15/1/2")]', '(string * number * number * string) list');
+shows('{W}.times', '[(label = "", city = "Kolkata", hour = 22, minute = 30, date = date "2026-12-11"); (label = "Home", city = "New York", hour = 12, minute = 0, date = date "2026-12-11")]', '(label : string, city : string, hour : number, minute : number, date : date) list');
+shows('let clock = {W}.times[1] in concat clock.label " in " clock.city', '"Home in New York"', 'string');
+shows('{M}.pins', '[(label = "Cafe", latitude = 12.97, longitude = 77.59, url = "https://www.openstreetmap.org/?mlat=12.97&mlon=77.59#map=15/12.97/77.59"); (label = "", latitude = 1, longitude = 2, url = "https://www.openstreetmap.org/?mlat=1&mlon=2#map=15/1/2")]', '(label : string, latitude : number, longitude : number, url : string) list');
 shows('{N}.step', '0.5', 'number');
-shows('{CH}.points', '[("Mon", 1); ("", 2)]', '(string * number) list');
-shows('{TL}.milestones', '[(date "2026-12-01", "Outline", "First pass", "Done"); (date "2026-12-20", "", "", "In progress")]', '(date * string * string * string) list');
-shows('{CD}.time', '(15, 30)', 'number * number');
+shows('{CH}.points', '[(label = "Mon", value = 1); (label = "", value = 2)]', '(label : string, value : number) list');
+shows('{TL}.milestones', '[(date = date "2026-12-01", title = "Outline", description = "First pass", status = "Done"); (date = date "2026-12-20", title = "", description = "", status = "In progress")]', '(date : date, title : string, description : string, status : string) list');
+shows('{CD}.time', '(hour = 15, minute = 30)', '(hour : number, minute : number)');
 shows('{H}.month', 'date "2026-12-01"', 'date');
-shows('{CH}.axes', '("Day", "")', 'string * string');
-shows('{F}.current', '("c", "d")', 'string * string');
+shows('{CH}.axes', '(x = "Day", y = "")', '(x : string, y : string)');
+shows('{F}.current', '(front = "c", back = "d")', '(front : string, back : string)');
 shows('{V}.recorded', 'date "2026-12-03"', 'date');
+shows('{CD}.left.days * 24 + {CD}.left.hours', '51', 'number');
 shows('let (d, h, _, _) = {CD}.left in d * 24 + h', '51', 'number');
 const noDate = evaluateInNote([{ id: 'z', type: 'countdown', label: 'Z', dateTime: '' }], '{Z}.left', { now: NOW });
 check('a countdown without a date has no time left', noDate.error?.code === 'noValue');
@@ -870,7 +878,7 @@ const retired = [
     { id: 'tl', type: 'timeline', label: 'TL', timelineEvents: [{ date: '2026-12-01', title: 'A' }] },
     { id: 'h', type: 'habit', label: 'H', habitDays: { '2026-12-01': { done: true } } },
 ];
-check('a removed output is rewritten to its replacement', links.upgradeExpression(retired, '{T}.done / {#t}.total') === '((fun (done, _) -> done) {T}.progress) / ((fun (_, total) -> total) {#t}.progress)');
+check('a removed output is rewritten to its replacement', links.upgradeExpression(retired, '{T}.done / {#t}.total') === '({T}.progress.done) / ({#t}.progress.total)');
 check('outputs still offered are left alone', links.upgradeExpression(retired, '{H}.total + {H}.dates[0] + {T}.left') === '{H}.total + {H}.dates[0] + {T}.left');
 check('references inside text are left alone', links.upgradeExpression(retired, '"{T}.done"') === '"{T}.done"');
 check('removed outputs are not offered', ['done', 'total'].every((o) => !WIDGET_OUTPUTS.todo[o]) && !WIDGET_OUTPUTS.world_clock.hours && !WIDGET_OUTPUTS.chart.values && !WIDGET_OUTPUTS.timeline.dates);

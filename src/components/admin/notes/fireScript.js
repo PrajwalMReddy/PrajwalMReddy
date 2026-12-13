@@ -39,6 +39,7 @@ export const ERROR_CODES = [
     'wrongArgs',
     'stepLimit',
     'notCallable',
+    'unknownField',
 ];
 
 export const makeError = (code, node, extra = {}) => ({
@@ -54,6 +55,9 @@ const isFn = (value) => Boolean(value && typeof value === 'object' && value.kind
 export const isDate = (value) => Boolean(value && typeof value === 'object' && value.kind === 'date');
 export const isTuple = (value) => Boolean(value && typeof value === 'object' && value.kind === 'tuple');
 export const makeTuple = (items) => ({ kind: 'tuple', items });
+// A struct: named fields, kept in the order they were written. fields is a plain object.
+export const isRecord = (value) => Boolean(value && typeof value === 'object' && value.kind === 'record');
+export const makeRecord = (fields) => ({ kind: 'record', fields });
 // (), the one value of type unit.
 export const UNIT = Object.freeze({ kind: 'unit' });
 const isUnit = (value) => value === UNIT;
@@ -114,6 +118,7 @@ export const typeOf = (value) => {
     if (typeof value === 'boolean') return 'boolean';
     if (Array.isArray(value)) return 'list';
     if (isTuple(value)) return 'tuple';
+    if (isRecord(value)) return 'struct';
     if (isFn(value)) return 'function';
     if (isDate(value)) return 'date';
     if (isUnit(value)) return 'unit';
@@ -134,6 +139,7 @@ export const valueType = (value) => {
     const inner = (item) => (isTuple(item) || isFn(item) ? `(${valueType(item)})` : valueType(item));
     if (Array.isArray(value)) return value.length ? `${inner(value[0])} list` : "'a list";
     if (isTuple(value)) return value.items.map(inner).join(' * ');
+    if (isRecord(value)) return `(${Object.entries(value.fields).map(([name, item]) => `${name} : ${valueType(item)}`).join(', ')})`;
     return typeName(typeOf(value));
 };
 
@@ -149,7 +155,7 @@ const fail = (code, node, extra) => {
 
 /* ---------- tokenizer ---------- */
 
-const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false']);
+const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false', 'with']);
 // FireScript's operators and punctuation, longest first.
 const SYMBOLS = [
     ['->', '->'],
@@ -310,7 +316,7 @@ export const tokenize = (source, { comments = false } = {}) => {
 /* ---------- parser ---------- */
 // Precedence and grouping, tightest first.
 // + joins two strings or two lists; single items go into a list with the append function:
-//   xs[i]  s.[i]  {Widget}.output           positions and references
+//   xs[i]  s.[i]  r.field  {Widget}.output  positions, fields and references
 //   f x y                                   application (left)
 //   **                                      power (right; -2 ** 2 is -(2 ** 2), and 2 ** -1 works)
 //   -x  !x                                  negation, not
@@ -358,7 +364,11 @@ export const parse = (source) => {
     // An operator's last operand may be an if, let or fun, which then reaches as far right as it can.
     const operand = (parseSide) => (STARTS_OWN.has(peek().type) ? parseExpression() : parseSide());
 
-    // Patterns: names, _ (binds nothing), () (takes unit), and tuples (p1, p2, ...).
+    // Whether a ( starts a struct: its first field is a name followed by =.
+    const startsStruct = () => peek().type === 'name' && peek(1).type === '=';
+
+    // Patterns: names, _ (binds nothing), () (takes unit), tuples (p1, p2, ...) and structs
+    // (field = p, ...), which name only the fields they take: (city = c) takes any struct with a city.
     const parsePattern = (seen, allowBare = true) => {
         const token = peek();
         if (token.type === 'name' && allowBare) {
@@ -377,6 +387,15 @@ export const parse = (source) => {
                 const close = next();
                 return { kind: 'unit', start: open.start, end: close.end };
             }
+            if (startsStruct()) {
+                const fields = parseFields(() => {
+                    const pattern = parsePattern(seen, true);
+                    if (!pattern) fail('syntax', peek(), { detail: 'expected', expected: 'name', found: found(peek()) });
+                    return pattern;
+                });
+                const close = expect(')');
+                return { kind: 'record', fields, start: open.start, end: close.end };
+            }
             const first = parsePattern(seen, true);
             if (!first) fail('syntax', peek(), { detail: 'expected', expected: 'name', found: found(peek()) });
             if (peek().type === ',') {
@@ -394,6 +413,21 @@ export const parse = (source) => {
             return { ...first, start: open.start, end: close.end };
         }
         return null;
+    };
+
+    // field = part, field = part, …: a struct's fields, each named once, up to the closing bracket.
+    const parseFields = (parsePart) => {
+        const fields = [];
+        const names = new Set();
+        for (;;) {
+            const nameToken = snake(expect('name'));
+            if (names.has(nameToken.value)) fail('syntax', nameToken, { detail: 'fieldTwice', name: nameToken.value });
+            names.add(nameToken.value);
+            expect('=');
+            fields.push({ name: nameToken.value, value: parsePart(), start: nameToken.start, end: nameToken.end });
+            if (peek().type !== ',') return fields;
+            next();
+        }
     };
 
     // Parameters: patterns stopped at = or ->.
@@ -509,7 +543,15 @@ export const parse = (source) => {
         // A [ only reads a position when it touches what comes before it: xs[0] is a position, while
         // f [0] passes the list [0] to f.
         const touching = () => peek().type === '[' && peek().start === tokens[pos - 1].end;
-        while (touching() || peek().type === '.[') {
+        // r.field reads a field of a struct.
+        const field = () => peek().type === '.' && peek(1).type === 'name';
+        while (touching() || peek().type === '.[' || field()) {
+            if (field()) {
+                next();
+                const name = snake(next());
+                node = { type: 'field', target: node, name: name.value, start: node.start, end: name.end, nameStart: name.start };
+                continue;
+            }
             const open = next();
             const position = parseExpression();
             const close = expect(']');
@@ -604,7 +646,20 @@ export const parse = (source) => {
                     const param = (name) => ({ kind: 'name', name, ...at });
                     return { type: 'lambda', params: [param('%a'), param('%b')], body: binaryNode(op, side('%a'), side('%b')), name: `(${op.value})`, operator: op.type, ...at };
                 }
+                // (name = "Ada", age = 36) is a struct.
+                if (startsStruct()) {
+                    const fields = parseFields(parseExpression);
+                    const close = expect(')');
+                    return { type: 'record', fields, start: token.start, end: close.end };
+                }
                 const inner = parseExpression();
+                // (r with age = 37) is r with those fields changed.
+                if (peek().type === 'with') {
+                    next();
+                    const fields = parseFields(parseExpression);
+                    const close = expect(')');
+                    return { type: 'with', target: inner, fields, start: token.start, end: close.end };
+                }
                 if (peek().type === ',') {
                     const items = [inner];
                     while (peek().type === ',') {
@@ -665,12 +720,14 @@ const looseNumber = (text) => {
 const holdsFunction = (value) =>
     isFn(value) ||
     (Array.isArray(value) && value.some(holdsFunction)) ||
-    (isTuple(value) && value.items.some(holdsFunction));
+    (isTuple(value) && value.items.some(holdsFunction)) ||
+    (isRecord(value) && Object.values(value.fields).some(holdsFunction));
 
 const toText = (value, node) => {
     if (isFn(value)) fail('typeMismatch', node, { expected: 'text', found: 'function' });
     if (Array.isArray(value)) return value.map((item) => toText(item, node)).join(', ');
     if (isTuple(value)) return `(${value.items.map((item) => toText(item, node)).join(', ')})`;
+    if (isRecord(value)) return `(${Object.entries(value.fields).map(([name, item]) => `${name} = ${toText(item, node)}`).join(', ')})`;
     if (isDate(value)) return dateText(value);
     if (typeof value === 'number') return String(Math.round(value * 1e9) / 1e9);
     return String(value);
@@ -687,6 +744,7 @@ const wantSeed = (value, node) => {
 const seedOf = (value) => {
     if (isDate(value)) return { date: dateText(value) };
     if (isTuple(value)) return { tuple: value.items.map(seedOf) };
+    if (isRecord(value)) return { struct: Object.keys(value.fields).sort().map((name) => [name, seedOf(value.fields[name])]) };
     if (Array.isArray(value)) return value.map(seedOf);
     return value;
 };
@@ -1313,6 +1371,15 @@ const compareValues = (a, b, node) => {
         }
         return Math.sign(a.items.length - b.items.length);
     }
+    // Structs have the same fields (the checker sees to that); they compare field by field, in
+    // the order of the fields' names.
+    if (isRecord(a) && isRecord(b)) {
+        for (const name of Object.keys(a.fields).sort()) {
+            const c = compareValues(a.fields[name], b.fields[name], node);
+            if (c) return c;
+        }
+        return 0;
+    }
     if (a === b) return 0;
     return a < b ? -1 : 1;
 };
@@ -1329,6 +1396,10 @@ const sameValue = (a, b) => {
     }
     if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, i) => sameValue(item, b[i]));
     if (isTuple(a) && isTuple(b)) return a.items.length === b.items.length && a.items.every((item, i) => sameValue(item, b.items[i]));
+    if (isRecord(a) && isRecord(b)) {
+        const names = Object.keys(a.fields);
+        return names.length === Object.keys(b.fields).length && names.every((name) => name in b.fields && sameValue(a.fields[name], b.fields[name]));
+    }
     return compareValues(a, b, null) === 0;
 };
 
@@ -1360,6 +1431,14 @@ export const evaluate = (
             }
             pattern.items.forEach((sub, i) => bindPattern(sub, value.items[i], scope, node));
         }
+        if (pattern.kind === 'record') {
+            pattern.fields.forEach((field) => bindPattern(field.value, fieldOf(value, field.name, node), scope, node));
+        }
+    };
+
+    const fieldOf = (value, name, node) => {
+        if (!isRecord(value) || !(name in value.fields)) fail('unknownField', node, { name, found: valueType(value) });
+        return value.fields[name];
     };
 
     const callFn = (fn, given, node) => {
@@ -1412,6 +1491,19 @@ export const evaluate = (
                 return node.items.map((item) => run(item, scope));
             case 'tuple':
                 return makeTuple(node.items.map((item) => run(item, scope)));
+            case 'record':
+                return makeRecord(Object.fromEntries(node.fields.map((field) => [field.name, run(field.value, scope)])));
+            case 'field':
+                return fieldOf(run(node.target, scope), node.name, node);
+            case 'with': {
+                const target = run(node.target, scope);
+                const fields = { ...target.fields };
+                node.fields.forEach((field) => {
+                    fieldOf(target, field.name, field);
+                    fields[field.name] = run(field.value, scope);
+                });
+                return makeRecord(fields);
+            }
             case 'name': {
                 if (scope.has(node.name)) return scope.get(node.name);
                 const builtin = BUILTIN_ALIASES[node.name] || node.name;
@@ -1529,6 +1621,7 @@ export const formatValue = (value) => {
     // As it would be written: [1; 2; 3], date "2026-12-25".
     if (Array.isArray(value)) return `[${value.map(formatValue).join('; ')}]`;
     if (isTuple(value)) return `(${value.items.map(formatValue).join(', ')})`;
+    if (isRecord(value)) return `(${Object.entries(value.fields).map(([name, item]) => `${name} = ${formatValue(item)}`).join(', ')})`;
     if (isDate(value)) return `date ${JSON.stringify(dateText(value))}`;
     if (isFn(value)) return value.builtin || value.name || 'function';
     if (isUnit(value)) return '()';

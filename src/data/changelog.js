@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: FireScript has structs, named values written (name = "Ada", age = 36). s.age reads a field, (s with age = 37) is a copy with a field changed, and let (age = a) = s in … unpacks one. A function that reads a field takes any struct that has it. Widget outputs that held several values now give structs: {Chapters}.progress.done, a world clock\'s times with clock.city, a timeline\'s milestones with m.status, and the rest. A habit\'s history and a time log\'s sessions take lists of structs, and the note may be left out. Formulas written for the earlier tuple outputs keep working.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: FireScript ನಲ್ಲಿ ಈಗ ರಚನೆಗಳಿವೆ, (name = "Ada", age = 36) ಎಂದು ಬರೆಯುವ ಹೆಸರಿಸಿದ ಬೆಲೆಗಳು. s.age ಒಂದು ಬೆಲೆಯನ್ನು ಓದುತ್ತದೆ, (s with age = 37) ಒಂದು ಬೆಲೆ ಬದಲಾದ ನಕಲು, ಮತ್ತು let (age = a) = s in … ಅದನ್ನು ಬಿಡಿಸುತ್ತದೆ. ಒಂದು ಬೆಲೆಯನ್ನು ಓದುವ ಕಾರ್ಯವು ಅದಿರುವ ಯಾವುದೇ ರಚನೆಯನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ. ಹಲವು ಬೆಲೆಗಳನ್ನು ಕೊಡುತ್ತಿದ್ದ ಪರಿಕರಗಳು ಈಗ ರಚನೆಗಳನ್ನು ಕೊಡುತ್ತವೆ: {Chapters}.progress.done, ಜಗದ ಗಡಿಯಾರದ times ನಲ್ಲಿ clock.city, ಕಾಲರೇಕೆಯ milestones ನಲ್ಲಿ m.status, ಇತ್ಯಾದಿ. ಅಬ್ಯಾಸದ history ಮತ್ತು ಸಮಯದ ದಾಕಲೆಯ sessions ರಚನೆಗಳ ಪಟ್ಟಿಯನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ, ಟಿಪ್ಪಣಿಯನ್ನು ಬಿಡಬಹುದು. ಹಿಂದಿನ ಜೋಡಿ ಬೆಲೆಗಳಿಗೆ ಬರೆದ ಸೂತ್ರಗಳು ಕೆಲಸ ಮಾಡುತ್ತಲೇ ಇರುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes: an image\'s edit button no longer covers the widget\'s colour and link buttons, and in a narrow widget the header controls wrap onto another line instead of running under them.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಚಿತ್ರದ ತಿದ್ದುವ ಗುಂಡಿ ಈಗ ಪರಿಕರದ ಬಣ್ಣದ ಮತ್ತು ಕೊಂಡಿಯ ಗುಂಡಿಗಳನ್ನು ಮುಚ್ಚುವುದಿಲ್ಲ; ಕಿರಿದಾದ ಪರಿಕರದಲ್ಲಿ ಮೇಲಿನ ಗುಂಡಿಗಳು ಅವುಗಳ ಕೆಳಗೆ ಹೋಗದೆ ಮುಂದಿನ ಸಾಲಿಗೆ ಇಳಿಯುತ್ತವೆ.',
     },

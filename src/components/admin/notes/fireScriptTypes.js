@@ -9,7 +9,14 @@
  *   t list                                    { k: 'list', of }
  *   a * b                                     { k: 'tuple', items }
  *   a -> b                                    { k: 'fn', from, to }   (curried: a -> b -> c)
+ *   (name : string, age : number)             { k: 'record', fields: Map, rest }
  *   'a                                        { k: 'var', id, ref, cls }
+ *
+ * Structs are typed by their fields, whatever their order. A struct type may be open: rest is then
+ * a row variable standing for any further fields, written `..`. `fun r -> r.city` has type
+ * (city : 'a, ..) -> 'a, so it takes any struct with a city. A row variable is bound to a struct
+ * type holding the fields it turned out to have (and its own rest), or to the empty struct when it
+ * has no more.
  *
  * A few built-ins (and the + operator) take more than one type (length takes a string or a list). They
  * are typed with a class on a type variable: 'a can only become one of the types listed
@@ -42,6 +49,22 @@ const UNIT = con('unit');
 const listOf = (of) => ({ k: 'list', of });
 const tupleOf = (items) => ({ k: 'tuple', items });
 const fnOf = (from, to) => ({ k: 'fn', from, to });
+const recordOf = (fields, rest = null) => ({ k: 'record', fields, rest });
+
+// A struct type with its row variables followed: every field it is known to have, and the row
+// variable still standing for the rest (null when it has no more).
+const flatten = (t) => {
+    const fields = new Map();
+    let rest = t.rest;
+    t.fields.forEach((type, name) => fields.set(name, type));
+    for (;;) {
+        const r = rest && prune(rest);
+        if (r && r.k === 'record') {
+            r.fields.forEach((type, name) => fields.set(name, type));
+            rest = r.rest;
+        } else return { fields, rest: r || null };
+    }
+};
 
 const prune = (t) => {
     while (t.k === 'var' && t.ref) t = t.ref;
@@ -49,7 +72,7 @@ const prune = (t) => {
 };
 
 // The head of a type, as a class lists it: number, string, bool, date, unit, list or fn.
-const headOf = (t) => (t.k === 'con' ? t.name : t.k);
+const headOf = (t) => (t.k === 'con' ? t.name : t.k === 'record' ? 'struct' : t.k);
 
 /**
  * Writes a type: ('a -> 'b) -> 'a list -> 'b list. A limited variable is named and
@@ -94,6 +117,12 @@ export const formatType = (type, names = new Map(), elems = new Map()) => {
                 })
                 .join(' * ');
         }
+        if (t.k === 'record') {
+            const { fields, rest } = flatten(t);
+            const parts = [...fields].map(([field, type]) => `${field} : ${write(type, 'top')}`);
+            if (rest) parts.push('..');
+            return `(${parts.join(', ')})`;
+        }
         const text = `${write(t.from, 'arrowLeft')} -> ${write(t.to, 'top')}`;
         return mode === 'arrowLeft' ? `(${text})` : text;
     };
@@ -123,6 +152,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         if (t.k === 'list') return occurs(v, t.of);
         if (t.k === 'tuple') return t.items.some((item) => occurs(v, item));
         if (t.k === 'fn') return occurs(v, t.from) || occurs(v, t.to);
+        if (t.k === 'record') return [...t.fields.values()].some((item) => occurs(v, item)) || Boolean(t.rest && occurs(v, t.rest));
         return false;
     };
 
@@ -164,7 +194,50 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             unifyInner(a.to, b.to, expected, found, node);
             return;
         }
+        if (a.k === 'record' && b.k === 'record') return unifyRecords(a, b, expected, found, node);
         mismatch(expected, found, node);
+    };
+
+    // Two struct types agree when their shared fields agree and each one's row variable can take
+    // the fields only the other has. A field one side can't have is reported by name.
+    const unifyRecords = (a, b, expected, found, node) => {
+        const fa = flatten(a);
+        const fb = flatten(b);
+        fa.fields.forEach((type, name) => {
+            if (fb.fields.has(name)) unifyInner(type, fb.fields.get(name), expected, found, node);
+        });
+        const only = (x, y) => new Map([...x.fields].filter(([name]) => !y.fields.has(name)));
+        const onlyA = only(fa, fb);
+        const onlyB = only(fb, fa);
+        const missing = (fields, other) => {
+            const names = new Map();
+            failAt('unknownField', node, { name: [...fields.keys()][0], found: formatType(recordOf(other.fields, other.rest), names, elemMap()), static: true });
+        };
+        if (onlyB.size && !fa.rest) missing(onlyB, fa);
+        if (onlyA.size && !fb.rest) missing(onlyA, fb);
+        if (fa.rest && fb.rest) {
+            if (fa.rest === fb.rest) {
+                if (onlyA.size || onlyB.size) mismatch(expected, found, node);
+                return;
+            }
+            const rest = fresh();
+            rest.row = true;
+            bindRow(fa.rest, recordOf(onlyB, rest), expected, found, node);
+            bindRow(fb.rest, recordOf(onlyA, rest), expected, found, node);
+        } else if (fa.rest) bindRow(fa.rest, recordOf(onlyB, null), expected, found, node);
+        else if (fb.rest) bindRow(fb.rest, recordOf(onlyA, null), expected, found, node);
+    };
+
+    const bindRow = (v, t, expected, found, node) => {
+        if (occurs(v, t)) mismatch(expected, found, node);
+        v.ref = t;
+    };
+
+    // An open struct type with these fields: any struct that has them, and maybe more.
+    const openRecord = (fields) => {
+        const rest = fresh();
+        rest.row = true;
+        return recordOf(fields, rest);
     };
 
     // Solves the elem constraints whose sequence is known by now.
@@ -212,6 +285,9 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         else if (t.k === 'fn') {
             freeVars(t.from, out);
             freeVars(t.to, out);
+        } else if (t.k === 'record') {
+            t.fields.forEach((item) => freeVars(item, out));
+            if (t.rest) freeVars(t.rest, out);
         }
         return out;
     };
@@ -258,9 +334,14 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             t = prune(t);
             if (t.k === 'var') {
                 if (!scheme.vars.has(t)) return t;
-                if (!map.has(t)) map.set(t, fresh(t.cls ? new Set(t.cls) : null));
+                if (!map.has(t)) {
+                    const v = fresh(t.cls ? new Set(t.cls) : null);
+                    if (t.row) v.row = true;
+                    map.set(t, v);
+                }
                 return map.get(t);
             }
+            if (t.k === 'record') return recordOf(new Map([...t.fields].map(([name, item]) => [name, copy(item)])), t.rest ? copy(t.rest) : null);
             if (t.k === 'list') return listOf(copy(t.of));
             if (t.k === 'tuple') return tupleOf(t.items.map(copy));
             if (t.k === 'fn') return fnOf(copy(t.from), copy(t.to));
@@ -342,9 +423,11 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 
     const refType = (node) => {
         const spec = typeOfRef(node.source, node.output);
-        // Widgets name their types number, text, boolean and date (or an array for a tuple).
+        // Widgets name their types number, text, boolean and date (an array for a tuple, an object
+        // of field types for a struct).
         const base = (name) => {
             if (Array.isArray(name)) return tupleOf(name.map(base));
+            if (name && typeof name === 'object') return recordOf(new Map(Object.entries(name).map(([field, type]) => [field, base(type)])));
             return name === 'number' ? NUMBER : name === 'text' ? TEXT : name === 'boolean' ? BOOLEAN : name === 'date' ? DATE : fresh();
         };
         if (!spec || !spec.type) return fresh();
@@ -358,7 +441,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     // so a non-function here means the call gave too many values.
     const apply = (fnType, argNode, argType, node, extra = false) => {
         const f = prune(fnType);
-        if (f.k === 'con' || f.k === 'list' || f.k === 'tuple') {
+        if (f.k === 'con' || f.k === 'list' || f.k === 'tuple' || f.k === 'record') {
             if (extra) failAt('wrongArgs', node, { name: node.callee.type === 'name' ? node.callee.name : 'function', found: node.args.length });
             failAt('notCallable', node.callee, { found: formatType(f), static: true });
         }
@@ -380,7 +463,19 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             targetEnv.set(pattern.name, mono(t));
             return t;
         }
+        if (pattern.kind === 'record') return openRecord(new Map(pattern.fields.map((field) => [field.name, inferPattern(field.value, targetEnv)])));
         return tupleOf(pattern.items.map((item) => inferPattern(item, targetEnv)));
+    };
+
+    // The target must be a struct with this field, of type item. A target known not to be a
+    // struct is a type mismatch; a struct without the field is reported by the field's name.
+    const unifyField = (target, name, item, node) => {
+        const t = prune(target);
+        if (t.k !== 'var' && t.k !== 'record') {
+            const names = new Map();
+            failAt('unknownField', node, { name, found: formatType(t, names, elemMap()), static: true });
+        }
+        unify(openRecord(new Map([[name, item]])), t, node);
     };
 
     const infer = (node, env) => {
@@ -404,6 +499,23 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             }
             case 'tuple':
                 return tupleOf(node.items.map((child) => infer(child, env)));
+            case 'record':
+                return recordOf(new Map(node.fields.map((field) => [field.name, infer(field.value, env)])));
+            case 'field': {
+                const item = fresh();
+                unifyField(infer(node.target, env), node.name, item, node);
+                return item;
+            }
+            case 'with': {
+                // The fields keep their types: (r with age = 37) has r's type.
+                const target = infer(node.target, env);
+                node.fields.forEach((field) => {
+                    const item = fresh();
+                    unifyField(target, field.name, item, field);
+                    unify(item, infer(field.value, env), field.value);
+                });
+                return target;
+            }
             case 'lambda': {
                 const inner = new Map(env);
                 const params = node.params.map((param) => inferPattern(param, inner));
@@ -493,7 +605,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         const type = infer(root, new Map());
         const holdsFn = (t) => {
             t = prune(t);
-            return t.k === 'fn' || (t.k === 'list' && holdsFn(t.of)) || (t.k === 'tuple' && t.items.some(holdsFn));
+            return t.k === 'fn' || (t.k === 'list' && holdsFn(t.of)) || (t.k === 'tuple' && t.items.some(holdsFn)) || (t.k === 'record' && [...flatten(t).fields.values()].some(holdsFn));
         };
         // A field shows a value: an answer that is a function can't be shown.
         if (!allowFunction && holdsFn(type)) failAt('typeMismatch', root, { expected: expects, found: formatType(type), static: true });
