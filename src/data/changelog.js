@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes: the definitions dialog\'s Cancel and Apply buttons match the rest of the editor, and its introduction is shorter.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹೆಸರುಗಳ ಕಿಟಕಿಯ ರದ್ದುಮಾಡಿ ಮತ್ತು ಅಳವಡಿಸಿ ಗುಂಡಿಗಳು ಈಗ ಸಂಪಾದಕದ ಉಳಿದ ಗುಂಡಿಗಳಂತೆಯೇ ಕಾಣುತ್ತವೆ, ಮತ್ತು ಅದರ ಪರಿಚಯ ಚಿಕ್ಕದಾಗಿದೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: a note has definitions, opened from Definitions in its Options bar and kept with the note. Each line is a let without in (let goal = 300, let half x = x / 2) or a named struct, struct person = (name : string, age : number), made with person (name = "Ada", age = 36). Every linked field of the note can use them, and the link editor suggests them. As in C, named structs are closed and never mix with another. The editor checks the definitions as they are typed and lists each name\'s type; a definition that fails breaks only the fields that use it, and their error names it. The MCP connector reads and changes a note\'s definitions too.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಟಿಪ್ಪಣಿಗೆ ಈಗ ಹೆಸರುಗಳಿವೆ, ಆಯ್ಕೆಗಳ ಸಾಲಿನ ಹೆಸರುಗಳು ಗುಂಡಿಯಿಂದ ತೆರೆಯುತ್ತವೆ ಮತ್ತು ಟಿಪ್ಪಣಿಯೊಂದಿಗೆ ಉಳಿಯುತ್ತವೆ. ಪ್ರತಿ ಸಾಲು in ಇಲ್ಲದ let (let goal = 300, let half x = x / 2) ಅಥವಾ ಹೆಸರಿಟ್ಟ ರಚನೆ, struct person = (name : string, age : number), ಅದನ್ನು person (name = "Ada", age = 36) ಎಂದು ಕಟ್ಟಬಹುದು. ಟಿಪ್ಪಣಿಯ ಕೊಂಡಿಯಾದ ಎಲ್ಲಾ ಬಾಗಗಳು ಅವನ್ನು ಬಳಸಬಹುದು, ಮತ್ತು ಕೊಂಡಿಯ ಸಂಪಾದಕ ಅವನ್ನು ಸಲಹೆ ಮಾಡುತ್ತದೆ. C ಯಲ್ಲಿರುವಂತೆ ಹೆಸರಿಟ್ಟ ರಚನೆಗಳು ಮುಚ್ಚಿದವು, ಬೇರೊಂದರೊಂದಿಗೆ ಬೆರೆಯುವುದಿಲ್ಲ. ಬರೆಯುತ್ತಿರುವಾಗಲೇ ಸಂಪಾದಕ ಹೆಸರುಗಳನ್ನು ಒರೆಹಚ್ಚಿ ಪ್ರತಿಯೊಂದರ ಬಗೆಯನ್ನು ತೋರಿಸುತ್ತದೆ; ತಪ್ಪಾದ ಹೆಸರು ಅದನ್ನು ಬಳಸುವ ಬಾಗಗಳನ್ನು ಮಾತ್ರ ಮುರಿಯುತ್ತದೆ, ಮತ್ತು ಅವುಗಳ ತಪ್ಪು ಅದರ ಹೆಸರನ್ನು ಹೇಳುತ್ತದೆ. MCP ಮೂಲಕವೂ ಟಿಪ್ಪಣಿಯ ಹೆಸರುಗಳನ್ನು ಓದಬಹುದು ಮತ್ತು ಮಾರ್ಪಾಡಿಸಬಹುದು.',
     },

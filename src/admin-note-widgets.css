@@ -3189,7 +3189,7 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
 
 .admin-nle .admin-nw-select,
 .admin-nle .admin-nw-input,
-.admin-nle .admin-nw-btn {
+:is(.admin-nle, .admin-ndef) .admin-nw-btn {
     height: 28px;
     margin: 0;
     padding: 0 0.5rem;
@@ -3215,42 +3215,42 @@ body.dark-mode .admin-note-block .admin-note-block-color.is-linked[class*=' is-'
     text-align: right;
 }
 
-.admin-nle .admin-nw-btn {
+:is(.admin-nle, .admin-ndef) .admin-nw-btn {
     display: inline-flex;
     align-items: center;
     font-weight: 600;
     cursor: pointer;
 }
 
-.admin-nle .admin-nw-btn.is-quiet {
+:is(.admin-nle, .admin-ndef) .admin-nw-btn.is-quiet {
     border-color: transparent;
     background: transparent;
     color: var(--ui-text-muted);
 }
 
-.admin-nle .admin-nw-btn.is-quiet:hover {
+:is(.admin-nle, .admin-ndef) .admin-nw-btn.is-quiet:hover {
     color: var(--ui-text-strong);
 }
 
-.admin-nle .admin-nw-btn.is-primary {
+:is(.admin-nle, .admin-ndef) .admin-nw-btn.is-primary {
     border-color: var(--ui-accent);
     background: var(--ui-accent);
     color: var(--ui-on-fill);
 }
 
-body.dark-mode .admin-nle .admin-nw-btn.is-primary {
+body.dark-mode :is(.admin-nle, .admin-ndef) .admin-nw-btn.is-primary {
     color: var(--g-bg);
 }
 
-.admin-nle .admin-nw-btn:disabled {
+:is(.admin-nle, .admin-ndef) .admin-nw-btn:disabled {
     opacity: 0.45;
     cursor: default;
 }
 
 .admin-nle .admin-nw-select:focus-visible,
 .admin-nle .admin-nw-input:focus,
-.admin-nle .admin-nw-btn:focus-visible,
-.admin-nle textarea:focus {
+:is(.admin-nle, .admin-ndef) .admin-nw-btn:focus-visible,
+:is(.admin-nle, .admin-ndef) textarea:focus {
     outline: none;
     border-color: var(--ui-accent-text);
     box-shadow: 0 0 0 3px var(--ui-focus-ring);
@@ -3625,7 +3625,7 @@ code.admin-nle-out,
     }
 }
 
-.admin-nle .admin-nw-btn.is-quiet.is-danger:hover {
+:is(.admin-nle, .admin-ndef) .admin-nw-btn.is-quiet.is-danger:hover {
     color: var(--ui-danger);
 }
 
