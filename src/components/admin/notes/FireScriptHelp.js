@@ -30,6 +30,7 @@ const SYNTAX = [
     ['tuple', 'let (a, b) = (1, "x") in a'],
     ['struct', 'let p = (name = "Ada", age = 36) in (name = p.name, age = p.age + 1)'],
     ['field', '{Chapters}.progress.total - {Chapters}.progress.done'],
+    ['definitions', 'struct person = (name : string, age : number)'],
     ['text', '"Week " + text 3'],
     ['date', 'days_between (today ()) {Exam}.date'],
     ['lambda', 'let double x = x * 2 in map double [1; 2; 3]'],

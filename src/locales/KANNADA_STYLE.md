@@ -101,3 +101,5 @@ hardcoded text in either language (a missing key shows the key, never English).
 | forecast | ಮುನ್ಸೂಚನೆ |
 | idea | ಯೋಚನೆ |
 | summary | ಸಾರಾಂಶ |
+| struct (FireScript) | ರಚನೆ |
+| definitions (FireScript, a note's) | ಹೆಸರುಗಳು |

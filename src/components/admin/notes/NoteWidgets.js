@@ -253,9 +253,9 @@ export const isTimeDependentBlock = (block) =>
 
 // Lays a note's widgets out for a read-only view (the pinned note on the dashboard, the PDF):
 // empty widgets are left out and the grid rows they leave empty are closed up. The note is not changed.
-export const layoutReadOnlyBlocks = (sourceBlocks, { now = Date.now() } = {}) => {
+export const layoutReadOnlyBlocks = (sourceBlocks, { now = Date.now(), definitions = '' } = {}) => {
     // Linked fields show their computed values; a broken link shows its error instead.
-    const { blocks: linkedBlocks, results: linkResults } = resolveNoteLinks(sourceBlocks || [], { now });
+    const { blocks: linkedBlocks, results: linkResults } = resolveNoteLinks(sourceBlocks || [], { now, definitions });
     const placed = linkedBlocks
         .map((b, index) => ({
             ...b,
@@ -387,6 +387,7 @@ export const NoteBlock = ({
     // Linked fields: this widget's link results, and the note's (stored) widgets to pick from.
     linkResults = null,
     noteBlocks = [],
+    noteDefinitions = '',
 }) => {
     const { t, formatNumber, formatDate, formatTime, language } = useContent();
     const localTimerRef = React.useRef(null);
@@ -2943,6 +2944,7 @@ export const NoteBlock = ({
                     onSwitchInput={(name) => openLinkEditor(name, linkEditor.anchor)}
                     anchorEl={linkEditor.anchor}
                     noteBlocks={noteBlocks}
+                    noteDefinitions={noteDefinitions}
                     currentTime={currentTime}
                     t={t}
                     formatNumber={formatNumber}

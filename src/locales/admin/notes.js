@@ -112,6 +112,18 @@ export const adminNotes = {
                 danger: 'Danger',
                 idea: 'Idea',
             },
+            definitions: {
+                button: 'Definitions',
+                open: 'Definitions for the whole note',
+                title: 'Note definitions',
+                close: 'Close',
+                intro: 'Names defined here can be used in every linked field of this note. Write one per line: a value (let goal = 300), a function (let half x = x / 2) or a named struct (struct person = (name : string, age : number)), made with person (name = "Ada", age = 36). A name defined in a field hides one of the same name here.',
+                placeholder: 'let goal = 300\nstruct person = (name : string, age : number)\nlet ada = person (name = "Ada", age = 36)',
+                defined: 'Defined',
+                empty: 'Nothing defined yet.',
+                apply: 'Apply',
+                keys: { apply: 'apply' },
+            },
             links: {
                 editorLabel: 'Link for {field}',
                 linkWidget: 'Link fields to other widgets',
@@ -162,6 +174,7 @@ export const adminNotes = {
                     stepLimit: 'Too much to work out',
                     notCallable: 'Only a function can be called',
                     unknownField: 'No field {name} in {found}',
+                    inDefinition: '{message} (in {name})',
                 },
             },
             widgetColors: {
@@ -531,6 +544,18 @@ export const adminNotes = {
                 danger: 'ಅಪಾಯ',
                 idea: 'ಯೋಚನೆ',
             },
+            definitions: {
+                button: 'ಹೆಸರುಗಳು',
+                open: 'ಇಡೀ ಟಿಪ್ಪಣಿಗೆ ಹೆಸರುಗಳು',
+                title: 'ಟಿಪ್ಪಣಿಯ ಹೆಸರುಗಳು',
+                close: 'ಮುಚ್ಚಿ',
+                intro: 'ಇಲ್ಲಿ ಹೆಸರಿಟ್ಟದ್ದನ್ನು ಈ ಟಿಪ್ಪಣಿಯ ಕೊಂಡಿಯಾದ ಎಲ್ಲಾ ಬಾಗಗಳಲ್ಲಿ ಬಳಸಬಹುದು. ಸಾಲಿಗೆ ಒಂದನ್ನು ಬರೆಯಿರಿ: ಬೆಲೆ (let goal = 300), ಕಾರ್ಯ (let half x = x / 2) ಅಥವಾ ಹೆಸರಿಟ್ಟ ರಚನೆ (struct person = (name : string, age : number)), ಅದನ್ನು person (name = "Ada", age = 36) ಎಂದು ಕಟ್ಟಿ. ಬಾಗದಲ್ಲೇ ಇಟ್ಟ ಹೆಸರು ಇಲ್ಲಿನ ಅದೇ ಹೆಸರನ್ನು ಮರೆಮಾಡುತ್ತದೆ.',
+                placeholder: 'let goal = 300\nstruct person = (name : string, age : number)\nlet ada = person (name = "Ada", age = 36)',
+                defined: 'ಹೆಸರಿಟ್ಟವು',
+                empty: 'ಇನ್ನೂ ಯಾವುದಕ್ಕೂ ಹೆಸರಿಟ್ಟಿಲ್ಲ.',
+                apply: 'ಅಳವಡಿಸಿ',
+                keys: { apply: 'ಅಳವಡಿಸಿ' },
+            },
             links: {
                 editorLabel: '{field} ಗಾಗಿ ಕೊಂಡಿ',
                 linkWidget: 'ಬಾಗಗಳಿಗೆ ಬೇರೆ ತುಣುಕುಗಳಿಂದ ಕೊಂಡಿ ಹಾಕಿ',
@@ -581,6 +606,7 @@ export const adminNotes = {
                     stepLimit: 'ಲೆಕ್ಕ ತುಂಬಾ ದೊಡ್ಡದು',
                     notCallable: 'ಕಾರ್ಯವನ್ನು ಮಾತ್ರ ಕರೆಯಬಹುದು',
                     unknownField: '{found} ಇದರಲ್ಲಿ {name} ಎಂಬ ಬೆಲೆ ಇಲ್ಲ',
+                    inDefinition: '{message} ({name} ಇದರಲ್ಲಿ)',
                 },
             },
             widgetColors: {

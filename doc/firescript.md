@@ -44,6 +44,10 @@ icon: a linked field shows its value as usual, with the expression on hover, and
 dot can't be clicked to change colour.
 Opening the editor briefly outlines the widgets the link reads.
 
+**Definitions** in the note's Options bar opens the note's definitions: names, functions and
+structs every linked field of the note can use ([Note definitions](#note-definitions)). They are
+checked as you type, with each name's type listed below, and kept with the note.
+
 ## Syntax
 
 A FireScript formula is one expression that gives one value. Functions are values, `let` names
@@ -66,7 +70,7 @@ is the way it is.
 Comments are written `(* … *)`, and they nest. Names are snake_case: small letters, digits and
 `_`, not starting with a digit (`total`, `total_2`, `days_left`); `_` alone binds nothing. A
 name with a capital letter (`Total`, `daysLeft`) is a syntax error. The keywords `if`, `then`,
-`else`, `let`, `rec`, `in`, `fun`, `true` and `false` can't be names. Every built-in is
+`else`, `let`, `rec`, `in`, `fun`, `true`, `false` and `struct` can't be names. Every built-in is
 snake_case too (`days_between`, `random_int`). An output after a widget reference is not a
 name and keeps the widget's own spelling (`{Hours}.B3`).
 
@@ -345,6 +349,53 @@ let city r = r.city in [city (city = "Pune"); city (city = "Goa", pin = 403001)]
 let city r = r.city in city (town = "Pune")                                       → error: unknownField
 ```
 
+### Note definitions
+
+A note can define names once for all its linked fields, in **Definitions** on the note's Options
+bar. Each line is a `let` without `in`, or a `struct`:
+
+- `let name = value` names a value; `let name x y = …` a function; `let rec` one that calls itself.
+- `struct name = (field : type, …)` declares a named struct. The struct's name is also a function
+  that makes one from a struct with exactly those fields: `person (name = "Ada", age = 36)`.
+  Field types are `number`, `string`, `bool`, `date`, `unit`, a struct declared above, and
+  `t list`, `a * b` and `a -> b` made from them.
+
+A definition can use the ones above it and read widgets. A name is defined once; a name a
+field defines itself (`let goal = 1 in …`) hides the note's. A definition is worked out only when
+a field uses it, so one that fails (a widget it reads is gone) breaks only the fields that use it,
+and their error names it: "Division by zero (in zero)". One that can't be typed is listed in the
+editor and can't be used until it is fixed; so is one that can't be read (a bracket left open),
+and reading goes on at the next line starting with `let` or `struct`. The others still work.
+
+```definitions
+(* reading targets *)
+struct person = (name : string, age : number)
+struct pet = (name : string, age : number)
+let goal = 300
+let left = goal - {Pages}.value
+let ada = person (name = "Ada", age = 36)
+let older p = person (name = p.name, age = p.age + 1)
+let rec fact n = if n <= 1 then 1 else n * fact (n - 1)
+```
+
+```expr
+left                                                   → 180
+left / goal * 100                                      → 60
+ada                                                    → person (name = "Ada", age = 36)
+(older ada).age                                        → 37
+fact 5                                                 → 120
+map person [(name = "Bo", age = 9)]                    → [person (name = "Bo", age = 9)]
+let goal = 150 in goal - {Pages}.value                 → 30
+older (pet (name = "Rex", age = 3))                    → person (name = "Rex", age = 4)
+pet (name = "Rex", age = 3) == ada                     → error: typeMismatch
+person (name = "Bo")                                   → error: unknownField
+```
+
+A declared struct's type is its name, `person`, and it is closed: it has exactly its fields. Two
+named structs never mix, even with the same fields, as in C. A function that reads fields still
+takes any struct that has them, so `older` above takes a `pet` too. A struct without a name
+(`(name = "Ada", age = 36)`) is given to `person` to make one.
+
 ## Types
 
 Every value is a **number**, **string**, **bool**, **unit**, **date**, **tuple**, **struct**, **list** or **function**,
@@ -387,6 +438,7 @@ Types are written like this:
 | `number list` | a list of numbers; `number list list` is a list of lists |
 | `number * string` | a pair (tuple) of a number and a string; `(number * string) list` is a list of pairs |
 | `(name : string, age : number)` | a struct with those fields; `(city : string, ..)` is any struct with a `city` field |
+| `person` | a struct declared in the note's definitions (`struct person = (…)`), by its name |
 | `number -> string` | a function from a number to a string |
 | `number -> number -> number` | a function that takes two numbers, one at a time: `number -> (number -> number)`, so it can be given both at once or one and then the other |
 | `'a`, `'b` | any type, the same one wherever the same letter appears: `'a -> 'a` gives back the type it is given |
@@ -447,7 +499,9 @@ Why FireScript is the way it is:
 | An answer that is a function is a type mismatch | A field shows a value. |
 | Text is written in `"…"` or curly quotes `“…”` | Phone keyboards type curly quotes. |
 | Structs are written `(name = …, age = …)`, read with `s.name`, and typed by their fields: no declaration, and a function that reads `s.city` takes any struct with a `city` | `{…}` already reads a widget, so a struct borrows the tuple's brackets; inside them `=` can only name a field, since equality is `==`. Widgets give structs of many shapes, and a formula should use them without declaring each one. As in C, a struct is built whole and read field by field; there is no syntax for a changed copy. |
-| Not in FireScript: pattern matching beyond `let` and `fun` patterns, variants, exceptions, mutation, loops, statements, modules, type annotations | Formulas are short, pure and give one value; the language stays small. |
+| A note's definitions are kept with the note, written once in its Options, not in a widget | They belong to the whole note, as a widget's settings belong to it; a widget would take room on the page and could be deleted with the formulas still using it. |
+| `struct name = (field : type, …)` declares a named struct; its name makes one from a struct with exactly those fields | Named structs are C's: closed, with a type of their own that never mixes with another. Building one goes through the name, so a typo in a field is caught where it is made. |
+| Not in FireScript: pattern matching beyond `let` and `fun` patterns, variants, exceptions, mutation, loops, statements, modules, type annotations in a formula | Formulas are short, pure and give one value; the language stays small. |
 | Errors are values shown in the field; work stops after 100,000 steps | A formula must never hang or crash the note. |
 | Names, built-ins included, are snake_case | One spelling for every name keeps formulas easy to read and to type on a phone. |
 

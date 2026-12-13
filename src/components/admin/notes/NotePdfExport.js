@@ -171,10 +171,10 @@ const NotePdfExport = ({ note, notes, onDone }) => {
 
     // The note is captured once, when the download starts.
     const [snapshot] = React.useState(note);
-    const { blocks, lowestRow, linkResults = {} } = useMemo(() => layoutReadOnlyBlocks(snapshot?.blocks), [snapshot]);
+    const { blocks, lowestRow, linkResults = {} } = useMemo(() => layoutReadOnlyBlocks(snapshot?.blocks, { definitions: snapshot?.definitions || '' }), [snapshot]);
     const markdown = useMemo(() => {
         if (blocks.length) return '';
-        if (Array.isArray(snapshot?.blocks) && snapshot.blocks.length) return generateNoteContent(snapshot.blocks);
+        if (Array.isArray(snapshot?.blocks) && snapshot.blocks.length) return generateNoteContent(snapshot.blocks, { definitions: snapshot.definitions || '' });
         return snapshot?.content || '';
     }, [blocks.length, snapshot]);
 

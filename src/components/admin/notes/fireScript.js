@@ -55,9 +55,10 @@ const isFn = (value) => Boolean(value && typeof value === 'object' && value.kind
 export const isDate = (value) => Boolean(value && typeof value === 'object' && value.kind === 'date');
 export const isTuple = (value) => Boolean(value && typeof value === 'object' && value.kind === 'tuple');
 export const makeTuple = (items) => ({ kind: 'tuple', items });
-// A struct: named fields, kept in the order they were written. fields is a plain object.
+// A struct: named fields, kept in the order they were written. fields is a plain object. A struct
+// made by a declared struct's name (person (name = "Ada")) carries that name.
 export const isRecord = (value) => Boolean(value && typeof value === 'object' && value.kind === 'record');
-export const makeRecord = (fields) => ({ kind: 'record', fields });
+export const makeRecord = (fields, name) => (name ? { kind: 'record', fields, name } : { kind: 'record', fields });
 // (), the one value of type unit.
 export const UNIT = Object.freeze({ kind: 'unit' });
 const isUnit = (value) => value === UNIT;
@@ -139,7 +140,7 @@ export const valueType = (value) => {
     const inner = (item) => (isTuple(item) || isFn(item) ? `(${valueType(item)})` : valueType(item));
     if (Array.isArray(value)) return value.length ? `${inner(value[0])} list` : "'a list";
     if (isTuple(value)) return value.items.map(inner).join(' * ');
-    if (isRecord(value)) return `(${Object.entries(value.fields).map(([name, item]) => `${name} : ${valueType(item)}`).join(', ')})`;
+    if (isRecord(value)) return value.name || `(${Object.entries(value.fields).map(([name, item]) => `${name} : ${valueType(item)}`).join(', ')})`;
     return typeName(typeOf(value));
 };
 
@@ -155,7 +156,7 @@ const fail = (code, node, extra) => {
 
 /* ---------- tokenizer ---------- */
 
-const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false']);
+const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false', 'struct']);
 // FireScript's operators and punctuation, longest first.
 const SYMBOLS = [
     ['->', '->'],
@@ -184,6 +185,8 @@ const SYMBOLS = [
     [']', ']'],
     [',', ','],
     [';', ';'],
+    // : only appears in a struct declaration: struct person = (name : string).
+    [':', ':'],
     ['.', '.'],
 ];
 
@@ -331,7 +334,14 @@ export const tokenize = (source, { comments = false } = {}) => {
 const SNAKE_CASE = /^[a-z_][a-z0-9_]*$/;
 const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', '//', '%', '**', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
 
-export const parse = (source) => {
+/**
+ * Parses an expression; with { definitions: true }, a note's definitions instead: a run of
+ * `let name … = value` (no `in`) and `struct name = (field : type, …)`, giving
+ * { items: [{ kind: 'let', binding, rec } | { kind: 'struct', name, fields }], errors }. A
+ * definition that can't be read is left out, its error in errors, and reading goes on at the next
+ * line that starts with let or struct, so one mistake doesn't lose the rest.
+ */
+export const parse = (source, { definitions = false } = {}) => {
     const tokens = tokenize(source);
     let pos = 0;
     let depth = 0;
@@ -456,7 +466,7 @@ export const parse = (source) => {
     // let x = 1 in …, or let f x = x + 1 in …, where `let f x = body` is short for
     // `let f = fun x -> body`. `let` is not recursive; `let rec` makes the name visible inside its
     // own value, which must be a function.
-    const parseLet = () => {
+    const parseLet = (open = false) => {
         const start = next().start;
         const rec = peek().type === 'rec';
         if (rec) next();
@@ -486,9 +496,97 @@ export const parse = (source) => {
                 bindings.push({ pattern, value, start: nameToken.start, end: nameToken.end });
             }
         }
+        // A definition has no `in`: what it names is seen by every formula in the note.
+        if (open) return { rec, binding: bindings[0], start, end: bindings[0].value.end };
         expect('in');
         const body = parseExpression();
         return { type: 'let', rec, bindings, body, start, end: body.end };
+    };
+
+    // A type in a struct declaration: number, string, bool, date, unit, a declared struct's name,
+    // t list, a * b and a -> b, with brackets for grouping.
+    const parseType = () => {
+        const parseAtom = () => {
+            const token = peek();
+            let t;
+            if (token.type === '(') {
+                next();
+                t = parseType();
+                expect(')');
+            } else {
+                snake(expect('name'));
+                t = { k: 'name', name: token.value, start: token.start, end: token.end };
+            }
+            while (peek().type === 'name' && peek().value === 'list') t = { k: 'list', of: t, start: t.start, end: next().end };
+            return t;
+        };
+        const parseProduct = () => {
+            const items = [parseAtom()];
+            while (peek().type === '*') {
+                next();
+                items.push(parseAtom());
+            }
+            return items.length > 1 ? { k: 'tuple', items, start: items[0].start, end: items[items.length - 1].end } : items[0];
+        };
+        const from = parseProduct();
+        if (peek().type !== '->') return from;
+        next();
+        const to = parseType();
+        return { k: 'fn', from, to, start: from.start, end: to.end };
+    };
+
+    // struct person = (name : string, age : number)
+    const parseStruct = () => {
+        const start = next().start;
+        const nameToken = snake(expect('name'));
+        expect('=');
+        expect('(');
+        const fields = [];
+        const names = new Set();
+        for (;;) {
+            const field = snake(expect('name'));
+            if (names.has(field.value)) fail('syntax', field, { detail: 'fieldTwice', name: field.value });
+            names.add(field.value);
+            expect(':');
+            fields.push({ name: field.value, type: parseType(), start: field.start, end: field.end });
+            if (peek().type !== ',') break;
+            next();
+        }
+        const close = expect(')');
+        return { kind: 'struct', name: nameToken.value, fields, start, end: close.end, nameStart: nameToken.start, nameEnd: nameToken.end };
+    };
+
+    const startsLine = (index) => index === 0 || source.slice(tokens[index - 1].end, tokens[index].start).includes('\n');
+    const parseDefinitions = () => {
+        const items = [];
+        const errors = [];
+        const names = new Set();
+        while (peek().type !== 'eof') {
+            const token = peek();
+            const at = pos;
+            try {
+                let item;
+                if (token.type === 'let') {
+                    const { rec, binding, start, end } = parseLet(true);
+                    if (binding.pattern.kind !== 'name') fail('syntax', binding.pattern, { detail: 'expected', expected: 'name', found: binding.pattern.kind });
+                    item = { kind: 'let', rec, binding, name: binding.pattern.name, start, end };
+                } else if (token.type === 'struct') item = parseStruct();
+                else fail('syntax', token, { detail: 'expected', expected: 'let', found: found(token) });
+                // A name is defined once; a later definition can use the earlier ones.
+                if (item.name) {
+                    if (names.has(item.name)) fail('syntax', item.kind === 'struct' ? { start: item.nameStart, end: item.nameEnd } : item.binding.pattern, { detail: 'boundTwice', name: item.name });
+                    names.add(item.name);
+                }
+                items.push(item);
+            } catch (err) {
+                if (!(err instanceof ExprError)) throw err;
+                errors.push({ error: err.error });
+                depth = 0;
+                pos = at + 1;
+                while (peek().type !== 'eof' && !((peek().type === 'let' || peek().type === 'struct') && startsLine(pos))) pos += 1;
+            }
+        }
+        return { items, errors };
     };
 
     // if c then a else b. There is no unit to give back, so the else part is always needed.
@@ -682,6 +780,7 @@ export const parse = (source) => {
         }
     };
 
+    if (definitions) return parseDefinitions();
     const root = parseExpression();
     if (peek().type !== 'eof') fail('syntax', peek(), { detail: 'unexpected', found: found(peek()) });
     return root;
@@ -1385,6 +1484,7 @@ const sameValue = (a, b) => {
         if (isFn(a) && isFn(b) && a.builtin && a.builtin === b.builtin) return sameValue(a.bound || [], b.bound || []);
         // An operator in brackets is the same as the same operator ((+) and (+.) alike), given the same values so far.
         if (isFn(a) && isFn(b) && a.operator && a.operator === b.operator) return sameValue(a.opArgs, b.opArgs);
+        if (isFn(a) && isFn(b) && a.struct && a.struct === b.struct) return true;
         return a === b;
     }
     if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((item, i) => sameValue(item, b[i]));
@@ -1403,7 +1503,7 @@ const sameValue = (a, b) => {
  */
 export const evaluate = (
     source,
-    { resolveRef = (s, o, node) => makeError('sourceMissing', node), typeOfRef = () => null, now = Date.now(), expects = 'number' } = {}
+    { resolveRef = (s, o, node) => makeError('sourceMissing', node), typeOfRef = () => null, now = Date.now(), expects = 'number', definitions = null } = {}
 ) => {
     let steps = 0;
     let depth = 0;
@@ -1435,6 +1535,12 @@ export const evaluate = (
     };
 
     const callFn = (fn, given, node) => {
+        // A declared struct's name makes that struct, its fields in the declared order.
+        if (fn.struct) {
+            if (given.length !== 1) fail('wrongArgs', node, { name: fn.struct, expected: 1, found: given.length });
+            const [value] = given;
+            return makeRecord(Object.fromEntries(fn.fieldNames.map((name) => [name, fieldOf(value, name, node)])), fn.struct);
+        }
         if (fn.builtin) {
             const spec = BUILTINS[fn.builtin];
             // A built-in of type unit -> t (today) is given ().
@@ -1463,6 +1569,36 @@ export const evaluate = (
         return callFn(result, args.slice(fn.params.length), node);
     };
 
+    // A definition is worked out the first time a formula uses it, and only then: one that fails
+    // (a missing widget, say) breaks only the formulas that use it. Its error shows at the name.
+    const force = (thunk, node) => {
+        if (thunk.state === 'done') return thunk.value;
+        if (thunk.state === 'failed') throw new ExprError({ ...thunk.error, start: node.start, end: node.end, definition: thunk.name });
+        try {
+            thunk.value = run(thunk.node, thunk.scope);
+            thunk.state = 'done';
+            return thunk.value;
+        } catch (err) {
+            if (!(err instanceof ExprError)) throw err;
+            thunk.state = 'failed';
+            thunk.error = err.error;
+            throw new ExprError({ ...err.error, start: node.start, end: node.end, definition: thunk.name });
+        }
+    };
+
+    // The scope a note's definitions make: each one sees the ones before it.
+    const definitionScope = (items) => {
+        let scope = new Map();
+        items.forEach((item) => {
+            const next = new Map(scope);
+            if (item.kind === 'struct') next.set(item.name, { kind: 'fn', struct: item.name, name: item.name, fieldNames: item.fields.map((field) => field.name) });
+            else if (item.rec) next.set(item.name, { kind: 'fn', name: item.name, params: item.binding.value.params, body: item.binding.value.body, scope: next });
+            else next.set(item.name, { kind: 'lazy', name: item.name, node: item.binding.value, scope, state: 'todo' });
+            scope = next;
+        });
+        return scope;
+    };
+
     const run = (node, scope) => {
         tick(node);
         depth += 1;
@@ -1489,7 +1625,10 @@ export const evaluate = (
             case 'field':
                 return fieldOf(run(node.target, scope), node.name, node);
             case 'name': {
-                if (scope.has(node.name)) return scope.get(node.name);
+                if (scope.has(node.name)) {
+                    const value = scope.get(node.name);
+                    return value?.kind === 'lazy' ? force(value, node) : value;
+                }
                 const builtin = BUILTIN_ALIASES[node.name] || node.name;
                 if (BUILTINS[builtin]) return { kind: 'fn', builtin };
                 return fail('unknownName', node, { name: node.name });
@@ -1572,9 +1711,9 @@ export const evaluate = (
     try {
         const tree = parse(source);
         // Types first: an expression that can't be typed is never worked out.
-        const typed = inferType(tree, { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef, expects });
+        const typed = inferType(tree, { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef, expects, prelude: definitions?.items || [] });
         if (typed.error) return { error: typed.error };
-        const value = run(tree, new Map());
+        const value = run(tree, definitionScope(typed.accepted));
         // A field shows a value, so a function (or a list holding one) can't be the answer.
         if (holdsFunction(value)) return { error: makeError('typeMismatch', tree, { expected: expects, found: valueType(value) }) };
         return { value };
@@ -1589,13 +1728,34 @@ export const evaluate = (
  * The FireScript type of an expression, such as "number list" or "'a -> text": { type } or
  * { error } (a syntax or type error). typeOfRef(source, output) gives a widget output's type.
  */
-export const typeOfExpression = (source, { typeOfRef = () => null } = {}) => {
+export const typeOfExpression = (source, { typeOfRef = () => null, definitions = null } = {}) => {
     try {
-        const typed = inferType(parse(source), { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef, allowFunction: true });
+        const typed = inferType(parse(source), { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef, allowFunction: true, prelude: definitions?.items || [] });
         return typed.error ? { error: typed.error } : { type: typed.text };
     } catch (err) {
         if (err instanceof ExprError) return { error: err.error };
         if (err instanceof RangeError) return { error: makeError('stepLimit', { start: 0, end: String(source).length }) };
+        throw err;
+    }
+};
+
+/**
+ * Reads a note's definitions: { items } to pass to evaluate and typeOfExpression as definitions,
+ * with errors (one per definition that can't be read or typed, its place in the definitions'
+ * text) and names ({ name, kind, type } for each one that can be used).
+ */
+export const readDefinitions = (source, { typeOfRef = () => null } = {}) => {
+    const text = String(source ?? '');
+    if (!text.trim()) return { items: [], errors: [], names: [] };
+    try {
+        const { items, errors } = parse(text, { definitions: true });
+        const typed = inferType({ type: 'unit', start: 0, end: 0 }, { builtins: BUILTINS, aliases: BUILTIN_ALIASES, typeOfRef, allowFunction: true, prelude: items });
+        // In the order they are written.
+        const all = [...errors, ...typed.preludeErrors].sort((a, b) => (a.error.start ?? 0) - (b.error.start ?? 0));
+        return { items: typed.accepted, errors: all, names: typed.preludeTypes };
+    } catch (err) {
+        if (err instanceof ExprError) return { items: [], errors: [{ error: err.error }], names: [] };
+        if (err instanceof RangeError) return { items: [], errors: [{ error: makeError('stepLimit', { start: 0, end: text.length }) }], names: [] };
         throw err;
     }
 };
@@ -1605,7 +1765,7 @@ export const formatValue = (value) => {
     // As it would be written: [1; 2; 3], date "2026-12-25".
     if (Array.isArray(value)) return `[${value.map(formatValue).join('; ')}]`;
     if (isTuple(value)) return `(${value.items.map(formatValue).join(', ')})`;
-    if (isRecord(value)) return `(${Object.entries(value.fields).map(([name, item]) => `${name} = ${formatValue(item)}`).join(', ')})`;
+    if (isRecord(value)) return `${value.name ? `${value.name} ` : ''}(${Object.entries(value.fields).map(([name, item]) => `${name} = ${formatValue(item)}`).join(', ')})`;
     if (isDate(value)) return `date ${JSON.stringify(dateText(value))}`;
     if (isFn(value)) return value.builtin || value.name || 'function';
     if (isUnit(value)) return '()';

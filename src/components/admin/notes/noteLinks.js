@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parseDateText, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
+import { dateText, evaluate, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 import { sessionDay, timeLogDays, timeLogFromDays, timeLogMsSince, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs, toMinutes } from './noteTimeLog.js';
@@ -510,7 +510,7 @@ export const WIDGET_OUTPUTS = {
                 timelineEvents(block)
                     .map((ev) => ({ date: storedDate(ev.date), title: String(ev.title ?? '').trim(), description: String(ev.desc ?? '').trim(), status: MILESTONE_STATUS[ev.status] || 'Not started' }))
                     .filter(({ date }) => date)
-                    .map(makeRecord),
+                    .map((fields) => makeRecord(fields)),
         },
         next: {
             type: 'date',
@@ -1136,12 +1136,15 @@ const evaluateLinked = (expression, options) => {
 };
 
 /** An expression's FireScript type in a note ("number list"), or { error }. */
-export const typeInNote = (sourceBlocks, expression) => {
-    const typeOfRef = outputTypeIn(Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : []);
-    const typed = typeOfExpression(expression, { typeOfRef });
+export const typeInNote = (sourceBlocks, expression, { definitions = '' } = {}) => {
+    const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
+    const typeOfRef = outputTypeIn(blocks);
+    const defs = noteDefinitions(blocks, definitions, typeOfRef);
+    const typed = typeOfExpression(expression, { typeOfRef, definitions: defs });
     if (!mayBeTupleFormula(typed.error)) return typed;
     // A formula written for the tuple outputs: its type against those shapes.
     const legacy = typeOfExpression(expression, {
+        definitions: defs,
         typeOfRef: (source, output) => {
             const spec = typeOfRef(source, output);
             return spec && { type: asTupleType(spec.type), item: asTupleType(spec.item) };
@@ -1158,9 +1161,29 @@ export const typeInNote = (sourceBlocks, expression) => {
  * computed values (errors keep the stored value), and results[blockId][input] is
  * { expression, value } or { expression, error }.
  */
-const createNoteResolver = (blocks, now) => {
+/* ---------- a note's definitions ---------- */
+// A note can define constants, functions and named structs once, for every formula in it:
+// `let goal = 300`, `struct person = (name : string, age : number)`. They are stored with the note
+// (note.definitions), written with widget references in their stored form, like links.
+
+// The definitions read for a note, removed outputs and built-ins rewritten as in a link.
+const noteDefinitions = (blocks, text, typeOfRef) => readDefinitions(upgradeExpression(blocks, text), { typeOfRef });
+
+/**
+ * Checks a note's definitions, for the editor: { errors, names }, where each error is
+ * { name?, error } with its place in the text and names lists what the formulas can use, each
+ * { name, kind: 'let' | 'struct', type }.
+ */
+export const checkNoteDefinitions = (sourceBlocks, text) => {
+    const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
+    const { errors, names } = noteDefinitions(blocks, text, outputTypeIn(blocks));
+    return { errors, names };
+};
+
+const createNoteResolver = (blocks, now, definitionsText = '') => {
     const results = {};
     const typeOfRef = outputTypeIn(blocks);
+    const definitions = noteDefinitions(blocks, definitionsText, typeOfRef);
     const state = new Map(); // "<id>:<input>" → 'visiting' | result
 
     const inputResult = (block, input) => {
@@ -1176,6 +1199,7 @@ const createNoteResolver = (blocks, now) => {
         const { value, error } = evaluateLinked(expression, {
             resolveRef: (source, output, node) => outputValue(source, output, node),
             typeOfRef,
+            definitions,
             now,
             expects: fieldType(spec),
         });
@@ -1264,22 +1288,22 @@ const createNoteResolver = (blocks, now) => {
         return value === null || value === undefined ? makeError('noValue', node) : value;
     };
 
-    return { results, inputResult, outputValue, typeOfRef };
+    return { results, inputResult, outputValue, typeOfRef, definitions };
 };
 
 /** Works out any expression against a note, as a link would: { value } or { error }. */
-export const evaluateInNote = (sourceBlocks, expression, { now = Date.now() } = {}) => {
+export const evaluateInNote = (sourceBlocks, expression, { now = Date.now(), definitions = '' } = {}) => {
     const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
-    const { outputValue, typeOfRef } = createNoteResolver(blocks, now);
-    return evaluateLinked(upgradeExpression(blocks, expression), { resolveRef: outputValue, typeOfRef, now });
+    const { outputValue, typeOfRef, definitions: defs } = createNoteResolver(blocks, now, definitions);
+    return evaluateLinked(upgradeExpression(blocks, expression), { resolveRef: outputValue, typeOfRef, definitions: defs, now });
 };
 
-export const resolveNoteLinks = (sourceBlocks, { now = Date.now() } = {}) => {
+export const resolveNoteLinks = (sourceBlocks, { now = Date.now(), definitions = '' } = {}) => {
     const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
     const hasLinks = blocks.some((block) => block.links && Object.keys(block.links).length);
     if (!hasLinks) return { blocks, results: {} };
 
-    const { results, inputResult } = createNoteResolver(blocks, now);
+    const { results, inputResult } = createNoteResolver(blocks, now, definitions);
     blocks.forEach((block) => {
         Object.keys(block.links || {}).forEach((input) => inputResult(block, input));
     });

@@ -564,3 +564,119 @@ body[data-admin-dialog] .admin-toast-stack {
 .admin-exh-arrow {
     color: var(--ui-text-muted);
 }
+
+/* ---------- a note's definitions (Options bar) ---------- */
+
+/* The definitions button and the FireScript help sit together at the end of the Options bar. */
+.admin-note-options-tools .admin-note-definitions-btn {
+    margin-left: auto;
+}
+
+.admin-note-options-tools .admin-note-definitions-btn + .admin-note-firescript-help-btn {
+    margin-left: 0;
+}
+
+/* Set definitions are marked, so a note that has them shows it. */
+.admin-note-options-tools .admin-note-definitions-btn.is-set {
+    color: var(--ui-accent-text);
+}
+
+.admin-ndef {
+    width: min(720px, 100%);
+}
+
+.admin-ndef-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.9rem 1.4rem 1rem;
+}
+
+.admin-ndef-intro {
+    margin: 0;
+    color: var(--ui-text-muted);
+    font-size: 0.84rem;
+    line-height: 1.5;
+}
+
+.admin-ndef-check {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.admin-ndef-check .admin-nle-preview {
+    margin: 0;
+}
+
+.admin-ndef-name {
+    font-family: var(--ui-font-mono);
+}
+
+.admin-ndef-label {
+    margin: 0.3rem 0 0;
+    color: var(--ui-text-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.admin-ndef-names {
+    margin: 0;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+}
+
+.admin-ndef-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0.6rem;
+    border-top: 1px solid var(--ui-border);
+}
+
+.admin-ndef-row:first-child {
+    border-top: 0;
+}
+
+.admin-ndef-row dt,
+.admin-ndef-row dd {
+    margin: 0;
+    min-width: 0;
+}
+
+.admin-ndef-row dt code {
+    font-family: var(--ui-font-mono);
+    font-size: 0.8rem;
+    color: var(--ui-text-strong);
+}
+
+.admin-ndef-row dt .is-keyword {
+    color: var(--ui-violet);
+    font-weight: 600;
+}
+
+.admin-ndef-row dd .admin-nle-type {
+    display: inline-block;
+    overflow-wrap: anywhere;
+}
+
+.admin-ndef-empty {
+    margin: 0;
+    color: var(--ui-text-muted);
+    font-size: 0.8rem;
+}
+
+.admin-ndef-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6rem 1.4rem;
+    border-top: 1px solid var(--ui-border);
+    background: var(--ui-surface-muted);
+}

@@ -37,6 +37,7 @@ import { resolveNoteLinks } from './notes/noteLinks';
 import NoteSidebar from './notes/NoteSidebar';
 import NotePdfExport from './notes/NotePdfExport';
 import FireScriptHelp from './notes/FireScriptHelp';
+import NoteDefinitions from './notes/NoteDefinitions';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import { confirmAction, notify } from '../../utils/adminDialog';
 
@@ -58,6 +59,9 @@ const NotesAdmin = () => {
     const [selectedId, setSelectedId] = useState(null);
     const [fireScriptHelpOpen, setFireScriptHelpOpen] = useState(false);
     const closeFireScriptHelp = useCallback(() => setFireScriptHelpOpen(false), []);
+    // The note's definitions (constants, functions, structs for its linked fields).
+    const [definitionsOpen, setDefinitionsOpen] = useState(false);
+    const closeDefinitions = useCallback(() => setDefinitionsOpen(false), []);
 
     useEffect(() => {
         document.title = t('pageTitles.adminNotes');
@@ -70,6 +74,7 @@ const NotesAdmin = () => {
         blocks: [],
         pinned: false,
         canvasRows: MIN_GRID_ROWS,
+        definitions: '',
     });
     const [search, setSearch] = useState('');
     const [noteView, setNoteView] = useState('active');
@@ -629,9 +634,9 @@ const NotesAdmin = () => {
 
     // Linked fields are worked out live from the note's other widgets; the draft keeps what was typed.
     const linkedNote = useMemo(() => {
-        const { blocks: linkedBlocks, results } = resolveNoteLinks(draft.blocks, { now: currentTime });
+        const { blocks: linkedBlocks, results } = resolveNoteLinks(draft.blocks, { now: currentTime, definitions: draft.definitions });
         return { byId: new Map(linkedBlocks.map((b) => [b.id, b])), results };
-    }, [draft.blocks, currentTime]);
+    }, [draft.blocks, draft.definitions, currentTime]);
     const renderWidgetButton = (blockType) => (
         <button type="button" key={blockType} onClick={() => addBlock(blockType)}>
             <b>
@@ -979,6 +984,7 @@ const NotesAdmin = () => {
                 pinned: Boolean(note.pinned),
                 blocks,
                 canvasRows: initialCanvasRows,
+                definitions: note.definitions || '',
             });
             setGroupedBlockIds(new Set());
             if (noteFolder) {
@@ -1015,6 +1021,7 @@ const NotesAdmin = () => {
             pinned: false,
             blocks: [],
             canvasRows: MIN_GRID_ROWS,
+            definitions: '',
         });
         setGroupedBlockIds(new Set());
         if (cleanFolder) {
@@ -1039,7 +1046,7 @@ const NotesAdmin = () => {
                 }
             } else if (selectedId !== null) {
                 setSelectedId(null);
-                setDraft({ title: '', content: '', folder: '', pinned: false, blocks: [] });
+                setDraft({ title: '', content: '', folder: '', pinned: false, blocks: [], definitions: '' });
                 setError('');
             }
         }
@@ -1055,7 +1062,7 @@ const NotesAdmin = () => {
         setSaving(true);
         setError('');
         try {
-            const content = generateNoteContent(draft.blocks);
+            const content = generateNoteContent(draft.blocks, { definitions: draft.definitions });
             const folderValue = normalizeFolder(draft.folder);
             const lowest = (draft.blocks || []).reduce((max, b) => {
                 const row = Number(b?.position?.row) || 1;
@@ -1109,6 +1116,7 @@ const NotesAdmin = () => {
                 pinned: Boolean(savedNote.pinned),
                 blocks: blocksFromNote(savedNote),
                 canvasRows: savedNote.canvasRows || currentEffectiveRows,
+                definitions: savedNote.definitions ?? draft.definitions ?? '',
             });
             if (savedNote.folder) {
                 setExpandedFolders((current) => new Set([...current, savedNote.folder]));
@@ -2872,6 +2880,20 @@ const NotesAdmin = () => {
                                                     <div className="admin-note-table-tools-slot" ref={setTableToolsSlot} />
                                                     <button
                                                         type="button"
+                                                        className={`admin-note-history-btn admin-note-definitions-btn${draft.definitions?.trim() ? ' is-set' : ''}`}
+                                                        onClick={() => setDefinitionsOpen(true)}
+                                                        title={t('admin.notesSection.definitions.open')}
+                                                        aria-label={t('admin.notesSection.definitions.open')}
+                                                        aria-haspopup="dialog"
+                                                    >
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                            <path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1" />
+                                                            <path d="M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1" />
+                                                        </svg>
+                                                        <span>{t('admin.notesSection.definitions.button')}</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
                                                         className="admin-note-history-btn admin-note-firescript-help-btn"
                                                         onClick={() => setFireScriptHelpOpen(true)}
                                                         title={t('admin.notesSection.fireScriptHelp.open')}
@@ -2885,6 +2907,21 @@ const NotesAdmin = () => {
                                                         </svg>
                                                     </button>
                                                     {fireScriptHelpOpen && <FireScriptHelp t={t} onClose={closeFireScriptHelp} />}
+                                                    {definitionsOpen && (
+                                                        <NoteDefinitions
+                                                            t={t}
+                                                            noteBlocks={draft.blocks}
+                                                            definitions={draft.definitions || ''}
+                                                            onApply={(text) => {
+                                                                const current = draftRef.current;
+                                                                if ((current.definitions || '') === text) return;
+                                                                const next = { ...current, definitions: text };
+                                                                setDraft(next);
+                                                                recordHistory(current, next, 'admin.notesSection.history.editDefinitions', selectedIdRef.current, current.title);
+                                                            }}
+                                                            onClose={closeDefinitions}
+                                                        />
+                                                    )}
                                                 </div>
                                             </>
                                         )}
@@ -2960,6 +2997,7 @@ const NotesAdmin = () => {
                                                 block={linkedNote.byId.get(block.id) || block}
                                                 linkResults={linkedNote.results[block.id]}
                                                 noteBlocks={draft.blocks}
+                                                noteDefinitions={draft.definitions || ''}
                                                 index={index}
                                                 updateBlock={updateBlock}
                                                 removeBlock={removeBlock}

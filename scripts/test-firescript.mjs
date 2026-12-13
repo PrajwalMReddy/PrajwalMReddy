@@ -74,18 +74,30 @@ const run = (source) => evaluateInNote(sample, source, { now: NOW });
 /* ---------- 1. every example in the doc ---------- */
 
 const doc = readFileSync(join(root, 'doc/firescript.md'), 'utf8');
-const exampleBlocks = [...doc.matchAll(/```expr\r?\n([\s\S]*?)```/g)].map((m) => m[1]);
+// A ```definitions block holds a note's definitions; the ```expr blocks after it, up to the next
+// heading, run with them.
+const exampleBlocks = [];
+let docDefinitions = '';
+doc.split(/^(?=#)/m).forEach((part) => {
+    docDefinitions = '';
+    [...part.matchAll(/```(expr|definitions)\r?\n([\s\S]*?)```/g)].forEach(([, kind, body]) => {
+        if (kind === 'definitions') docDefinitions = body;
+        else exampleBlocks.push({ body, definitions: docDefinitions });
+    });
+});
 let exampleCount = 0;
-exampleBlocks.forEach((block) =>
+let definitionsExampleCount = 0;
+exampleBlocks.forEach(({ body: block, definitions }) =>
     block
         .split(/\r?\n/)
         .filter((line) => line.trim())
         .forEach((line) => {
             const [source, expected] = line.split('→').map((part) => part.trim());
             exampleCount += 1;
-            const { value, error } = run(source);
+            if (definitions) definitionsExampleCount += 1;
+            const { value, error } = definitions ? evaluateInNote(sample, source, { now: NOW, definitions }) : run(source);
             if (links.upgradeExpression(sample, source) !== source) check(`doc example uses no removed output: ${source}`, false);
-            if (!expected.startsWith('error') && typeOfExpression(source, { typeOfRef: links.outputTypeIn(sample) }).error) check(`doc example fits the struct outputs, not only the old tuples: ${source}`, false);
+            if (!definitions && !expected.startsWith('error') && typeOfExpression(source, { typeOfRef: links.outputTypeIn(sample) }).error) check(`doc example fits the struct outputs, not only the old tuples: ${source}`, false);
             if (expected.startsWith('error:')) {
                 const code = expected.slice('error:'.length).trim();
                 check(`doc example: ${source}`, error && error.code === code, `expected error ${code}, got ${error ? `error ${error.code}` : formatValue(value)}`);
@@ -96,6 +108,11 @@ exampleBlocks.forEach((block) =>
         })
 );
 check('doc has examples', exampleCount > 60, `found ${exampleCount}`);
+check('doc has examples with definitions', definitionsExampleCount >= 8, `found ${definitionsExampleCount}`);
+[...doc.matchAll(/```definitions\r?\n([\s\S]*?)```/g)].forEach(([, body]) => {
+    const { errors } = links.checkNoteDefinitions(sample, body);
+    check('doc definitions have no errors', !errors.length, JSON.stringify(errors));
+});
 
 /* ---------- 2. the doc's tables match the code ---------- */
 
@@ -897,6 +914,81 @@ check('toggle state gives the state\'s name', evaluateInNote([{ id: 'n', type: '
 check('fst, snd and first are rewritten', links.upgradeExpression([], 'fst (1, 2) + snd (3, 4) + first [5]') === '(fun (a, _) -> a) (1, 2) + (fun (_, b) -> b) (3, 4) + (fun xs -> xs[0]) [5]');
 check('a formula\'s own first is left alone', links.upgradeExpression([], 'let first xs = xs[0] in first [5]') === 'let first xs = xs[0] in first [5]');
 check('a saved formula calling fst still works', evaluateInNote(sample, 'fst {Chapters}.progress + snd (1, 2)', { now: NOW }).value === 5);
+
+// a note's definitions: let and struct lines every linked field can use
+const DEFS = `(* shared *)
+struct person = (name : string, age : number)
+struct pet = (name : string, age : number)
+struct team = (lead : person, size : number)
+let goal = 300
+let left = goal - {Pages}.value
+let rec fact n = if n <= 1 then 1 else n * fact (n - 1)
+let ada = person (name = "Ada", age = 36)
+let older p = person (name = p.name, age = p.age + 1)
+let id x = x`;
+const withDefs = (source) => evaluateInNote(sample, source, { now: NOW, definitions: DEFS });
+const defShows = (source, want) => {
+    const got = withDefs(source);
+    check(`with definitions, ${source} gives ${want}`, !got.error && formatValue(got.value) === want, got.error ? JSON.stringify(got.error) : formatValue(got.value));
+};
+const defRefuses = (source, code) => {
+    const got = withDefs(source);
+    check(`with definitions, ${source} fails with ${code}`, got.error?.code === code, JSON.stringify(got.error || got.value));
+};
+defShows('goal * 2', '600');
+defShows('left', '180');
+defShows('fact 5', '120');
+defShows('ada', 'person (name = "Ada", age = 36)');
+defShows('older ada', 'person (name = "Ada", age = 37)');
+defShows('(older ada).age', '37');
+defShows('(team (lead = ada, size = 3)).lead.name', '"Ada"');
+defShows('[id 1; length (id "ab")]', '[1; 2]');
+defShows('map person [(name = "A", age = 1)]', '[person (name = "A", age = 1)]');
+defShows('let goal = 1 in goal', '1');
+defShows('older (pet (name = "Rex", age = 3))', 'person (name = "Rex", age = 4)');
+defShows('(fun p -> p.name) (pet (name = "Rex", age = 3))', '"Rex"');
+defRefuses('pet (name = "Rex", age = 3) == ada', 'typeMismatch');
+defRefuses('person (name = "Ada")', 'unknownField');
+defRefuses('person (name = "Ada", age = 1, extra = 2)', 'unknownField');
+check('a named struct\'s type is its name', links.typeInNote(sample, 'older ada', { definitions: DEFS }).type === 'person');
+check('a definition\'s type is shown', JSON.stringify(links.checkNoteDefinitions(sample, DEFS).names.find((n) => n.name === 'older')) === JSON.stringify({ name: 'older', kind: 'let', type: '(name : string, age : number, ..) -> person' }));
+check('a struct\'s fields are shown', links.checkNoteDefinitions(sample, DEFS).names[0].type === '(name : string, age : number)');
+check('definitions with no errors list none', links.checkNoteDefinitions(sample, DEFS).errors.length === 0);
+// a broken definition breaks only what uses it
+const broken = 'let good = 2\nlet bad = 1 + "x"\nlet zero = 1 / 0\nlet missing = {Nowhere}.value';
+const brokenCheck = links.checkNoteDefinitions(sample, broken);
+check('a definition that can\'t be typed is listed with its place', brokenCheck.errors.length === 1 && brokenCheck.errors[0].name === 'bad' && broken.slice(brokenCheck.errors[0].error.start, brokenCheck.errors[0].error.end) === '"x"', JSON.stringify(brokenCheck.errors));
+check('the others still work', evaluateInNote(sample, 'good * 3', { now: NOW, definitions: broken }).value === 6);
+check('a name that failed to type is unknown', evaluateInNote(sample, 'bad', { now: NOW, definitions: broken }).error?.code === 'unknownName');
+const zero = evaluateInNote(sample, 'zero + 1', { now: NOW, definitions: broken }).error;
+check('a definition that fails when worked out names itself', zero?.code === 'divideByZero' && zero.definition === 'zero' && zero.start === 0 && zero.end === 4, JSON.stringify(zero));
+check('a definition is only worked out when used', evaluateInNote(sample, 'good', { now: NOW, definitions: broken }).value === 2);
+check('a definition reading a missing widget fails where used', evaluateInNote(sample, 'missing', { now: NOW, definitions: broken }).error?.code === 'sourceMissing');
+// syntax
+const syntaxOf = (text) => links.checkNoteDefinitions(sample, text).errors[0]?.error;
+check('a definition has no in', syntaxOf('let a = 1 in a')?.code === 'syntax');
+check('a name is defined once', syntaxOf('let a = 1\nlet a = 2')?.detail === 'boundTwice');
+check('a struct\'s field is declared once', syntaxOf('struct p = (a : number, a : string)')?.detail === 'fieldTwice');
+check('a struct field\'s type must be known', syntaxOf('struct p = (a : colour)')?.code === 'unknownName');
+check('struct types can be lists, tuples and functions', links.checkNoteDefinitions(sample, 'struct p = (tags : string list, at : number * number, f : number -> bool)').names[0]?.type === '(tags : string list, at : number * number, f : number -> bool)');
+check('only lets and structs', syntaxOf('1 + 2')?.code === 'syntax');
+const halfBroken = 'let a = 1\nlet b = (2 +\nlet c = a + 1\nstruct p = (x number)\nlet d = c * 10';
+const halfChecked = links.checkNoteDefinitions(sample, halfBroken);
+check('a definition that can\'t be read leaves the others', halfChecked.errors.length === 2 && halfChecked.names.map((n) => n.name).join() === 'a,c,d' && evaluateInNote(sample, 'd', { now: NOW, definitions: halfBroken }).value === 20, JSON.stringify(halfChecked));
+check('errors are listed in the order written', halfChecked.errors[0].error.start < halfChecked.errors[1].error.start);
+check('a nested let in a definition is not a new definition', links.checkNoteDefinitions(sample, 'let a =\n  let b = 2 in b * 3\nlet c = a').names.map((n) => n.name).join() === 'a,c' && evaluateInNote(sample, 'c', { now: NOW, definitions: 'let a =\n  let b = 2 in b * 3\nlet c = a' }).value === 6);
+check('empty definitions are fine', links.checkNoteDefinitions(sample, '  \n').errors.length === 0 && evaluateInNote(sample, '1', { now: NOW, definitions: '' }).value === 1);
+check('struct is a keyword', evaluate('let struct = 1 in struct').error?.code === 'syntax');
+// definitions in the whole note: links, references, loops
+const defNote = [
+    { id: 'p', type: 'counter', label: 'P', counterValue: 10 },
+    { id: 'q', type: 'counter', label: 'Q', links: { value: 'target - {P}.value' } },
+    { id: 'r', type: 'counter', label: 'R', links: { value: 'loop' } },
+];
+const defResults = resolveNoteLinks(defNote, { now: NOW, definitions: 'let target = 25\nlet loop = {R}.value + 1' }).results;
+check('a link uses the note\'s definitions', defResults.q.value.value === 15, JSON.stringify(defResults.q));
+check('a definition reading the field that uses it is a loop', defResults.r.value.error?.code === 'circular', JSON.stringify(defResults.r));
+check('definitions stored with widget ids read by title', toDisplayExpression(defNote, 'let a = {#p}.value') === 'let a = {P}.value' && toStoredExpression(defNote, 'let a = {P}.value') === 'let a = {#p}.value');
 
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

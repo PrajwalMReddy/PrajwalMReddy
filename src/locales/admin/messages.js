@@ -75,6 +75,7 @@ export const adminMessages = {
             textSizesShort: { p: 'T', h6: 'H6', h5: 'H5', h4: 'H4', h3: 'H3', h2: 'H2', h1: 'H1' },
             history: {
                 editText: 'Edit text',
+                editDefinitions: 'Edit definitions',
                 changeTitle: 'Change title',
                 moveWidget: 'Move widget',
                 updateWidget: 'Update widget',
@@ -172,6 +173,7 @@ export const adminMessages = {
             textSizesShort: { p: 'ಬ', h6: 'ತ೬', h5: 'ತ೫', h4: 'ತ೪', h3: 'ತ೩', h2: 'ತ೨', h1: 'ತ೧' },
             history: {
                 editText: 'ಬರಹ ತಿದ್ದಲಾಗಿದೆ',
+                editDefinitions: 'ಹೆಸರುಗಳನ್ನು ತಿದ್ದಲಾಗಿದೆ',
                 changeTitle: 'ತಲೆಬರಹ ಮಾರ್ಪಾಡಿಸಲಾಗಿದೆ',
                 moveWidget: 'ತುಣುಕು ಸರಿಸಲಾಗಿದೆ',
                 updateWidget: 'ತುಣುಕು ಮಾರ್ಪಾಡಿಸಲಾಗಿದೆ',

@@ -68,14 +68,14 @@ const PinnedNotesDashboard = () => {
     }, [isLive]);
 
     const { blocks, lowestRow, linkResults = {} } = useMemo(
-        () => (activeNote ? layoutReadOnlyBlocks(sourceBlocks, { now: currentTime }) : { blocks: [], lowestRow: 1 }),
+        () => (activeNote ? layoutReadOnlyBlocks(sourceBlocks, { now: currentTime, definitions: activeNote.definitions || '' }) : { blocks: [], lowestRow: 1 }),
         [activeNote, sourceBlocks, currentTime]
     );
 
     const noteMarkdown = useMemo(() => {
         if (!activeNote) return '';
         if (Array.isArray(activeNote.blocks) && activeNote.blocks.length > 0) {
-            return generateNoteContent(activeNote.blocks);
+            return generateNoteContent(activeNote.blocks, { definitions: activeNote.definitions || '' });
         }
         return activeNote.content || '';
     }, [activeNote]);

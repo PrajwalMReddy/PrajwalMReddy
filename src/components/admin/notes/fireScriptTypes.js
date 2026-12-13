@@ -18,6 +18,10 @@
  * type holding the fields it turned out to have (and its own rest), or to the empty struct when it
  * has no more.
  *
+ * A struct declared in a note's definitions (struct person = (name : string)) is a named struct
+ * type: closed, with the declared fields, and written by its name. Two differently named structs
+ * never mix, even with the same fields, as in C; a function that reads a field still takes either.
+ *
  * A few built-ins (and the + operator) take more than one type (length takes a string or a list). They
  * are typed with a class on a type variable: 'a can only become one of the types listed
  * (string | list). contains also relates a sequence to its items: the item of a string is a
@@ -49,7 +53,7 @@ const UNIT = con('unit');
 const listOf = (of) => ({ k: 'list', of });
 const tupleOf = (items) => ({ k: 'tuple', items });
 const fnOf = (from, to) => ({ k: 'fn', from, to });
-const recordOf = (fields, rest = null) => ({ k: 'record', fields, rest });
+const recordOf = (fields, rest = null, name = null) => (name ? { k: 'record', fields, rest, name } : { k: 'record', fields, rest });
 
 // A struct type with its row variables followed: every field it is known to have, and the row
 // variable still standing for the rest (null when it has no more).
@@ -118,6 +122,7 @@ export const formatType = (type, names = new Map(), elems = new Map()) => {
                 .join(' * ');
         }
         if (t.k === 'record') {
+            if (t.name) return t.name;
             const { fields, rest } = flatten(t);
             const parts = [...fields].map(([field, type]) => `${field} : ${write(type, 'top')}`);
             if (rest) parts.push('..');
@@ -140,7 +145,10 @@ export const formatType = (type, names = new Map(), elems = new Map()) => {
  */
 // expects names the type the field takes ("(date * bool * string) list"), for the error shown when
 // an answer holds a function.
-export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null, allowFunction = false, expects = 'number' }) => {
+// prelude: a note's definitions (parse(…, { definitions: true }).items). Each is typed in order
+// before the expression and seen by it; one that can't be typed is left out (the expression then
+// can't use its name) and its error is listed in preludeErrors.
+export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null, allowFunction = false, expects = 'number', prelude = [] }) => {
     let nextId = 0;
     const fresh = (cls = null) => ({ k: 'var', id: (nextId += 1), ref: null, cls });
     // Pending `elem` constraints: the item of sequence s is e.
@@ -201,6 +209,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     // Two struct types agree when their shared fields agree and each one's row variable can take
     // the fields only the other has. A field one side can't have is reported by name.
     const unifyRecords = (a, b, expected, found, node) => {
+        if (a.name && b.name && a.name !== b.name) mismatch(expected, found, node);
         const fa = flatten(a);
         const fb = flatten(b);
         fa.fields.forEach((type, name) => {
@@ -341,7 +350,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 }
                 return map.get(t);
             }
-            if (t.k === 'record') return recordOf(new Map([...t.fields].map(([name, item]) => [name, copy(item)])), t.rest ? copy(t.rest) : null);
+            if (t.k === 'record') return recordOf(new Map([...t.fields].map(([name, item]) => [name, copy(item)])), t.rest ? copy(t.rest) : null, t.name);
             if (t.k === 'list') return listOf(copy(t.of));
             if (t.k === 'tuple') return tupleOf(t.items.map(copy));
             if (t.k === 'fn') return fnOf(copy(t.from), copy(t.to));
@@ -591,17 +600,60 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         }
     };
 
+    /* ----- a note's definitions ----- */
+
+    const structs = new Map();
+    const BASE_TYPES = { number: NUMBER, string: TEXT, bool: BOOLEAN, date: DATE, unit: UNIT };
+    const typeFromNode = (n) => {
+        if (n.k === 'list') return listOf(typeFromNode(n.of));
+        if (n.k === 'tuple') return tupleOf(n.items.map(typeFromNode));
+        if (n.k === 'fn') return fnOf(typeFromNode(n.from), typeFromNode(n.to));
+        if (BASE_TYPES[n.name]) return BASE_TYPES[n.name];
+        if (structs.has(n.name)) return structs.get(n.name);
+        return failAt('unknownName', n, { name: n.name });
+    };
+    const preludeEnv = new Map();
+    const preludeErrors = [];
+    const preludeTypes = [];
+    const accepted = [];
+    prelude.forEach((item) => {
+        try {
+            if (item.kind === 'struct') {
+                const fields = new Map(item.fields.map((field) => [field.name, typeFromNode(field.type)]));
+                const named = recordOf(fields, null, item.name);
+                structs.set(item.name, named);
+                // The struct's name makes one from a struct with exactly its fields.
+                preludeEnv.set(item.name, mono(fnOf(recordOf(fields, null), named)));
+            } else if (item.rec) {
+                const own = fresh();
+                const inner = new Map(preludeEnv);
+                inner.set(item.name, mono(own));
+                unify(own, infer(item.binding.value, inner), item.binding.value);
+                preludeEnv.set(item.name, generalize(preludeEnv, own));
+            } else {
+                preludeEnv.set(item.name, generalize(preludeEnv, infer(item.binding.value, preludeEnv)));
+            }
+            const scheme = preludeEnv.get(item.name);
+            preludeTypes.push({ name: item.name, kind: item.kind, type: item.kind === 'struct' ? `(${[...structs.get(item.name).fields].map(([field, t]) => `${field} : ${formatType(t)}`).join(', ')})` : formatType(scheme.type, new Map(), elemMap()) });
+            accepted.push(item);
+        } catch (err) {
+            if (!(err instanceof TypeFailure)) throw err;
+            pending = [];
+            preludeErrors.push({ name: item.name, error: err.error });
+        }
+    });
+
     try {
-        const type = infer(root, new Map());
+        const type = infer(root, preludeEnv);
         const holdsFn = (t) => {
             t = prune(t);
             return t.k === 'fn' || (t.k === 'list' && holdsFn(t.of)) || (t.k === 'tuple' && t.items.some(holdsFn)) || (t.k === 'record' && [...flatten(t).fields.values()].some(holdsFn));
         };
         // A field shows a value: an answer that is a function can't be shown.
         if (!allowFunction && holdsFn(type)) failAt('typeMismatch', root, { expected: expects, found: formatType(type), static: true });
-        return { type, text: formatType(type, new Map(), elemMap()) };
+        return { type, text: formatType(type, new Map(), elemMap()), accepted, preludeErrors, preludeTypes };
     } catch (err) {
-        if (err instanceof TypeFailure) return { error: err.error };
+        if (err instanceof TypeFailure) return { error: err.error, accepted, preludeErrors, preludeTypes };
         throw err;
     }
 };

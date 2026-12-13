@@ -576,7 +576,7 @@ export const convertBlockToMarkdown = (block) => {
 
 export const getNotePreview = (note) => {
     if (Array.isArray(note?.blocks) && note.blocks.length > 0) {
-        const textParts = resolveNoteLinks(note.blocks).blocks
+        const textParts = resolveNoteLinks(note.blocks, { definitions: note.definitions || '' }).blocks
             .map((block) => {
                 if (!block) return '';
                 if (block.type === 'table' && Array.isArray(block.rows)) {
@@ -632,9 +632,9 @@ export const sortBlocksTopLeft = (blocks = []) => {
 
 // Markdown of a note's widgets. Linked fields are written with their computed values, so search
 // and connected AI apps read what the note shows.
-export const generateNoteContent = (blocks, { now = Date.now() } = {}) => {
+export const generateNoteContent = (blocks, { now = Date.now(), definitions = '' } = {}) => {
     if (!Array.isArray(blocks) || !blocks.length) return '';
-    return sortBlocksTopLeft(resolveNoteLinks(blocks, { now }).blocks)
+    return sortBlocksTopLeft(resolveNoteLinks(blocks, { now, definitions }).blocks)
         .map((b) => convertBlockToMarkdown(b))
         .filter(Boolean)
         .join('\n\n');

@@ -15,6 +15,7 @@ import {
     upgradeExpression,
     toStoredExpression,
     linkFieldLabel,
+    checkNoteDefinitions,
 } from './noteLinks';
 
 /* ---------- shared helpers for linked fields ---------- */
@@ -51,7 +52,9 @@ export const linkErrorText = (t, error) => {
         params.name = error.name || '';
         params.found = typeName(error.found || 'none');
     }
-    return t(`admin.notesSection.links.errors.${key}`, params);
+    const message = t(`admin.notesSection.links.errors.${key}`, params);
+    // An error inside one of the note's definitions says which.
+    return error.definition ? t('admin.notesSection.links.errors.inDefinition', { message, name: error.definition }) : message;
 };
 
 /** Briefly outlines the widgets an expression reads from. */
@@ -95,7 +98,8 @@ const quoteOutput = (name) => (IDENT.test(name) ? name : JSON.stringify(name));
 
 const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false'];
 
-const suggestionsAt = (text, caret, noteBlocks) => {
+// defined: the note's definitions, { name, kind, type } each, offered before the built-ins.
+const suggestionsAt = (text, caret, noteBlocks, defined = []) => {
     const before = text.slice(0, caret);
     if ((before.match(/"/g) || []).length % 2 === 1) return null;
     let m = before.match(/\{([^{}]*)\}\.([A-Za-z0-9_]*)$/);
@@ -121,11 +125,16 @@ const suggestionsAt = (text, caret, noteBlocks) => {
     m = before.match(/(^|[^A-Za-z0-9_.}"])([A-Za-z_][A-Za-z0-9_]*)$/);
     if (m) {
         const prefix = m[2];
+        const own = defined
+            .filter(({ name }) => name.startsWith(prefix) && name !== prefix)
+            .map(({ name, kind, type }) => ({ label: name, detail: kind === 'struct' ? `struct ${type}` : type, insert: `${name} ` }));
+        // A definition hides a built-in of the same name.
+        const ownNames = new Set(defined.map(({ name }) => name));
         const names = [...Object.keys(BUILTINS), ...Object.keys(BUILTIN_ALIASES)]
-            .filter((name) => name.startsWith(prefix) && name !== prefix)
+            .filter((name) => name.startsWith(prefix) && name !== prefix && !ownNames.has(name))
             .map((name) => ({ label: name, detail: BUILTINS[BUILTIN_ALIASES[name] || name].signature.split('\n')[0], insert: `${name} ` }));
         const keywords = KEYWORD_SUGGESTIONS.filter((word) => word.startsWith(prefix) && word !== prefix).map((word) => ({ label: word, detail: '', insert: `${word} ` }));
-        const items = [...names, ...keywords];
+        const items = [...own, ...names, ...keywords];
         return items.length ? { from: caret - prefix.length, items } : null;
     }
     return null;
@@ -137,7 +146,7 @@ const POPOVER_WIDTH = 440;
 const MAX_ROWS = 8;
 // The type each linkable field takes, as the language names it.
 
-const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, currentTime, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
+const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, noteDefinitions = '', currentTime, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);
     const accepts = spec?.accepts || 'number';
     const options = accepts === 'option' ? (input === 'color' ? COLOR_OPTIONS : STATUS_OPTIONS) : [];
@@ -161,13 +170,15 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     const preview = React.useMemo(() => {
         if (!expression.trim()) return null;
         const trial = noteBlocks.map((b) => (b.id === block.id ? { ...b, links: { ...(b.links || {}), [input]: expression } } : b));
-        return resolveNoteLinks(trial, { now: currentTime || Date.now() }).results[block.id]?.[input] || null;
-    }, [expression, noteBlocks, block.id, input, currentTime]);
+        return resolveNoteLinks(trial, { now: currentTime || Date.now(), definitions: noteDefinitions }).results[block.id]?.[input] || null;
+    }, [expression, noteBlocks, noteDefinitions, block.id, input, currentTime]);
     // The expression's FireScript type ("number list"), shown beside its value.
     const inferredType = React.useMemo(() => {
         if (!expression.trim()) return null;
-        return typeInNote(noteBlocks, toStoredExpression(noteBlocks, expression)).type || null;
-    }, [expression, noteBlocks]);
+        return typeInNote(noteBlocks, toStoredExpression(noteBlocks, expression), { definitions: noteDefinitions }).type || null;
+    }, [expression, noteBlocks, noteDefinitions]);
+    // What the note's definitions name, for the suggestions.
+    const defined = React.useMemo(() => (noteDefinitions.trim() ? checkNoteDefinitions(noteBlocks, noteDefinitions).names : []), [noteBlocks, noteDefinitions]);
 
     const optionLabel = (option) =>
         input === 'color'
@@ -239,7 +250,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
 
     const updateSuggestions = (value, at) => {
         setCaret(at);
-        const found = suggestionsAt(value, at, noteBlocks);
+        const found = suggestionsAt(value, at, noteBlocks, defined);
         setSuggest(found);
         setActiveSuggestion(0);
     };
