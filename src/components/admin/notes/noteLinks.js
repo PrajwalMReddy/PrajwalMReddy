@@ -950,10 +950,38 @@ export const displayRef = (blocks, block) => {
     return refForBlock(block);
 };
 
+// Where each widget reference is, as the language reads the text: { start, end, source }, with
+// output (and outputEnd) when a name follows the dot. Inside an f-string's values too, and never
+// in plain text. null when the text can't be read yet (while it is being typed).
+const refsIn = (text) => {
+    let tokens;
+    try {
+        tokens = tokenize(text);
+    } catch (err) {
+        return null;
+    }
+    return tokens.flatMap((token, index) => {
+        if (token.type !== 'ref') return [];
+        const dot = tokens[index + 1];
+        const output = dot?.type === '.' && tokens[index + 2]?.type === 'name' ? tokens[index + 2] : null;
+        return [{ start: token.start, end: token.end, source: token.value, output: output?.value, outputEnd: output?.end }];
+    });
+};
+
 const rewriteRefs = (blocks, expression, toText) => {
     let out = '';
     let at = 0;
     const text = String(expression ?? '');
+    const refs = refsIn(text);
+    if (refs) {
+        refs.forEach(({ start, end, source }) => {
+            const block = findSourceBlock(blocks, source);
+            if (!block) return;
+            out += `${text.slice(at, start)}{${toText(block)}}`;
+            at = end;
+        });
+        return out + text.slice(at);
+    }
     const pattern = /\{([^}]*)\}/g;
     let match;
     // Skip braces inside text literals.
@@ -1044,6 +1072,19 @@ export const upgradeExpression = (blocks, expression) => upgradeBuiltins(upgrade
 
 const upgradeOutputs = (blocks, expression) => {
     const text = String(expression ?? '');
+    const refs = refsIn(text);
+    if (refs) {
+        let out = '';
+        let at = 0;
+        refs.forEach(({ start, source, output, outputEnd }) => {
+            const block = output && findSourceBlock(blocks, source);
+            const replacement = block && RETIRED_OUTPUTS[block.type]?.[output];
+            if (!replacement) return;
+            out += `${text.slice(at, start)}(${replacement.split('{}').join(`{${source}}`)})`;
+            at = outputEnd;
+        });
+        return out + text.slice(at);
+    }
     const inString = (index) => (text.slice(0, index).match(/"/g) || []).length % 2 === 1;
     return text.replace(/\{([^}]*)\}\.([A-Za-z_][A-Za-z0-9_]*)/g, (match, source, output, index) => {
         if (inString(index)) return match;

@@ -61,6 +61,7 @@ is the way it is.
 |---|---|
 | number | `3`, `2.5`, `2.`, `1_000`, `1e3`, `2.5e-3`, `0x1F`, `0o17`, `0b101` |
 | string | `"Done"`, `"say \"hi\""`, `"a\tb"` (escapes `\\ \" \n \t` and more; curly quotes “ ” work too) |
+| f-string | `f"Week {n} of {total}"` (text with values in it; see [f-strings](#f-strings)) |
 | bool | `true`, `false` |
 | unit | `()` |
 | list | `[1; 2; 3]`, `[]`, `["a"; "b"]` (items separated by `;`, a last `;` allowed) |
@@ -347,6 +348,31 @@ list has the same fields. A function that reads a field takes any struct that ha
 ```expr
 let city r = r.city in [city (city = "Pune"); city (city = "Goa", pin = 403001)]   → ["Pune"; "Goa"]
 let city r = r.city in city (town = "Pune")                                       → error: unknownField
+```
+
+### f-strings
+
+An f-string is text with values in it, as in Python: `f"Week {n} of {total}"`. Each `{…}` holds
+any expression, and its value is written into the text the way `concat` writes it, so numbers,
+dates, lists and structs all go in without `text`. It is the same as
+`concat "Week " (n) " of " (total) ""`, and its type is `string`.
+
+- `{{` and `}}` write a brace: `f"{{x}}"` is `"{x}"`.
+- A widget reference inside braces needs a space before it, as `{{` writes a brace:
+  `f"{ {Pages}.value } pages"`.
+- The `f` touches the quote. `f "x"`, with a space, applies a function named `f` to `"x"`.
+- An f-string can go inside another one's braces, and the usual escapes (`\n`, `\"`) work.
+- An f-string always uses the built-in `concat`, even in a formula that names something `concat`.
+
+```expr
+f"Week {3} of {52}"                                    → "Week 3 of 52"
+f"{ {Pages}.value } pages read"                        → "120 pages read"
+f"{ {Chapters}.progress.done } of { {Chapters}.progress.total } chapters"   → "3 of 5 chapters"
+f"Due { {Exam}.date }"                                 → "Due 2026-12-25"
+f"{{braces}} and {1 + 1}"                              → "{braces} and 2"
+let n = 2 in f"{n} item{if n == 1 then "" else "s"}"   → "2 items"
+f"{}"                                                  → error: syntax
+f"oops }"                                              → error: syntax
 ```
 
 ### Note definitions

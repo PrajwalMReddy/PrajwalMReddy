@@ -496,7 +496,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             case 'ref':
                 return refType(node);
             case 'name': {
-                if (env.has(node.name)) return instantiate(env.get(node.name), node);
+                if (env.has(node.name) && !node.builtin) return instantiate(env.get(node.name), node);
                 const name = builtinName(node.name);
                 if (name) return builtinValueType(name);
                 return failAt('unknownName', node, { name: node.name });
@@ -551,7 +551,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             }
             case 'call': {
                 const { callee, args } = node;
-                const name = callee.type === 'name' && !env.has(callee.name) ? builtinName(callee.name) : null;
+                const name = callee.type === 'name' && (callee.builtin || !env.has(callee.name)) ? builtinName(callee.name) : null;
                 if (name) return builtinCall(node, name, args, env);
                 let t = infer(callee, env);
                 args.forEach((arg, i) => {

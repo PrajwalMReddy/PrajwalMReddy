@@ -222,6 +222,60 @@ const readEscape = (text, j) => {
 };
 
 // Tokens of an expression. With { comments: true } comments come back too, as 'comment' tokens.
+const QUOTES = '"“”';
+
+// The pieces of an f-string starting at text[at] (the f): text pieces { kind: 'text', value,
+// start, end } and, between them, values { kind: 'value', start, end } (where the value's source
+// is). It always starts and ends with a text piece, which take in the quotes and the braces.
+const readFString = (text, at) => {
+    const parts = [];
+    let j = at + 2;
+    let value = '';
+    let from = at;
+    for (;;) {
+        if (j >= text.length) fail('syntax', { start: at, end: text.length }, { detail: 'unclosedText' });
+        const c = text[j];
+        if (QUOTES.includes(c)) break;
+        if (c === '\\' && j + 1 < text.length) {
+            const [piece, after] = readEscape(text, j);
+            value += piece;
+            j = after;
+        } else if ((c === '{' || c === '}') && text[j + 1] === c) {
+            value += c;
+            j += 2;
+        } else if (c === '}') {
+            fail('syntax', { start: j, end: j + 1 }, { detail: 'unexpectedCharacter', text: '}' });
+        } else if (c === '{') {
+            // The value runs to the matching }, past any text and widget references in it.
+            let k = j + 1;
+            let depth = 0;
+            while (k < text.length) {
+                const d = text[k];
+                if (QUOTES.includes(d)) {
+                    k += 1;
+                    while (k < text.length && !QUOTES.includes(text[k])) k += text[k] === '\\' ? 2 : 1;
+                } else if (d === '{') depth += 1;
+                else if (d === '}') {
+                    if (!depth) break;
+                    depth -= 1;
+                }
+                k += 1;
+            }
+            if (k >= text.length) fail('syntax', { start: j, end: text.length }, { detail: 'unclosedText' });
+            if (!text.slice(j + 1, k).trim()) fail('syntax', { start: j, end: k + 1 }, { detail: 'emptyValue' });
+            parts.push({ kind: 'text', value, start: from, end: j + 1 }, { kind: 'value', start: j + 1, end: k });
+            value = '';
+            from = k;
+            j = k + 1;
+        } else {
+            value += c;
+            j += 1;
+        }
+    }
+    parts.push({ kind: 'text', value, start: from, end: j + 1 });
+    return parts;
+};
+
 export const tokenize = (source, { comments = false } = {}) => {
     const text = String(source ?? '');
     const tokens = [];
@@ -263,6 +317,42 @@ export const tokenize = (source, { comments = false } = {}) => {
             if (/[A-Za-z_']/.test(text[j] || '')) fail('syntax', { start, end: j + 1 }, { detail: 'unexpectedCharacter', text: text[j] });
             tokens.push({ type: 'number', value: readNumber(written), start, end: j });
             i = j;
+            continue;
+        }
+        // f"Week {n} of {total}": text with values in it, as in Python. It is read as
+        // concat "Week " (n) " of " (total) "", so any value can go in, written as concat writes
+        // it. {{ and }} write a brace; a widget reference in braces needs a space before it:
+        // f"{ {Pages}.value } pages". The f touches the quote; f "x" applies f to "x".
+        if (ch === 'f' && i + 1 < text.length && QUOTES.includes(text[i + 1])) {
+            const parts = readFString(text, i);
+            const end = parts[parts.length - 1].end;
+            if (parts.length === 1) {
+                tokens.push({ type: 'string', value: parts[0].value, start, end });
+            } else {
+                // The brackets and concat it adds take no room in the text, so places stay true.
+                const added = (type, at, extra) => ({ type, start: at, end: at, ...extra });
+                tokens.push(added('(', start), added('name', start, { value: 'concat', builtin: true }));
+                parts.forEach((part) => {
+                    if (part.kind === 'text') {
+                        tokens.push({ type: 'string', value: part.value, start: part.start, end: part.end });
+                        return;
+                    }
+                    let inner;
+                    try {
+                        inner = tokenize(text.slice(part.start, part.end), { comments });
+                    } catch (err) {
+                        if (err instanceof ExprError) throw new ExprError({ ...err.error, start: err.error.start + part.start, end: err.error.end + part.start });
+                        throw err;
+                    }
+                    tokens.push(added('(', part.start));
+                    inner.forEach((token) => {
+                        if (token.type !== 'eof') tokens.push({ ...token, start: token.start + part.start, end: token.end + part.start });
+                    });
+                    tokens.push(added(')', part.end));
+                });
+                tokens.push(added(')', end));
+            }
+            i = end;
             continue;
         }
         // Text is written in double quotes; curly quotes, which phone keyboards type, work too.
@@ -719,6 +809,8 @@ export const parse = (source, { definitions = false } = {}) => {
                 return { type: 'literal', value: token.type === 'true', start: token.start, end: token.end };
             case 'name':
                 snake(next());
+                // An f-string's concat is always the built-in, whatever the formula names itself.
+                if (token.builtin) return { type: 'name', name: token.value, builtin: true, start: token.start, end: token.end };
                 return { type: 'name', name: token.value, start: token.start, end: token.end };
             case 'ref': {
                 next();
@@ -1625,7 +1717,7 @@ export const evaluate = (
             case 'field':
                 return fieldOf(run(node.target, scope), node.name, node);
             case 'name': {
-                if (scope.has(node.name)) {
+                if (scope.has(node.name) && !node.builtin) {
                     const value = scope.get(node.name);
                     return value?.kind === 'lazy' ? force(value, node) : value;
                 }

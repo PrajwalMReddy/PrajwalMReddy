@@ -32,6 +32,7 @@ const SYNTAX = [
     ['field', '{Chapters}.progress.total - {Chapters}.progress.done'],
     ['definitions', 'struct person = (name : string, age : number)'],
     ['text', '"Week " + text 3'],
+    ['fstring', 'f"Week {3}: { {Pages}.value } pages"'],
     ['date', 'days_between (today ()) {Exam}.date'],
     ['lambda', 'let double x = x * 2 in map double [1; 2; 3]'],
     ['apply', 'map (fun x -> x * 10) [1; 2; 3]'],

@@ -1011,5 +1011,18 @@ Object.entries(folded).forEach(([source, want]) => {
 check('a removed output is offered no more', ['left', 'percent', 'items', 'done_items', 'left_items'].every((o) => !WIDGET_OUTPUTS.todo[o]) && ['dates', 'total', 'last', 'today'].every((o) => !WIDGET_OUTPUTS.habit[o]) && ['days', 'hours', 'minutes'].every((o) => !WIDGET_OUTPUTS.countdown[o]) && !WIDGET_OUTPUTS.chart.total && ['total', 'done', 'next'].every((o) => !WIDGET_OUTPUTS.timeline[o]));
 check('a timeline\'s progress counts undated milestones too', JSON.stringify(evaluateInNote([{ id: 'tl', type: 'timeline', label: 'TL', timelineEvents: [{ title: 'a', status: 'completed' }, { date: '2026-12-01', title: 'b' }] }], '{TL}.progress', { now: NOW }).value.fields) === '{"done":1,"total":2,"percent":50}');
 
+// f-strings
+const fv = (source, blocks = sample) => { const r = evaluateInNote(blocks, source, { now: NOW }); return r.error ? `error ${r.error.code}` : formatValue(r.value); };
+check('an f-string uses the built-in concat even when the formula names one', fv('let concat = 5 in f"x{concat}"') === '"x5"' && fv('let concat a b = 0 in f"x{concat 1 2}y"') === '"x0y"');
+check('a name f at the end is not an f-string', fv('let f x = x in f == f') === 'true' && fv('let f = 2 in f') === '2');
+check('f with a space applies f', fv('let f s = upper s in f "x"') === '"X"');
+check('f-strings nest', fv('let x = "in" in f"a {f"<{x}>"} b"') === '"a <in> b"');
+check('an f-string\'s type is string', links.typeInNote(sample, 'f"{1}"').type === 'string');
+check('an unclosed f-string value is a syntax error at the value', (() => { const e = evaluateInNote(sample, 'f"open {1"').error; return e?.code === 'syntax' && e.start === 7; })());
+const fBlocks = [{ id: 'p', type: 'counter', label: 'Pages', counterValue: 120 }];
+check('references in an f-string are stored by id, braces in its text are not', toStoredExpression(fBlocks, 'f"{ {Pages}.value } and {{Pages}}"') === 'f"{ {#p}.value } and {{Pages}}"' && toDisplayExpression(fBlocks, 'f"{ {#p}.value }"') === 'f"{ {Pages}.value }"');
+check('a removed output in an f-string is rewritten', links.upgradeExpression([{ id: 't', type: 'todo', label: 'T', todos: [] }], 'f"{ {T}.percent }%"') === 'f"{ ({T}.progress.percent) }%"');
+check('an f-string is coloured as text with its values coloured as code', JSON.stringify(expr.highlightTokens('f"a {x} b"').filter((run) => run.text).map((run) => run.kind)) === '["text","name","text"]');
+
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

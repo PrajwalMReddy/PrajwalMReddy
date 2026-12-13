@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-13',
         area: 'notes',
+        en: 'Notes formulas: FireScript has f-strings, as in Python. f"Week {n} of {total}" writes each value into the text the way concat does, so numbers, dates and lists go in without text. {{ and }} write a brace, and a widget reference inside braces needs a space before it: f"{ {Pages}.value } pages". References in f-strings are stored by id like any other, so renaming a widget doesn\'t break them.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: FireScript ನಲ್ಲಿ ಈಗ Python ನಲ್ಲಿರುವಂತೆ f ಬರಹಗಳಿವೆ. f"Week {n} of {total}" ಪ್ರತಿ ಬೆಲೆಯನ್ನು concat ಬರೆಯುವಂತೆಯೇ ಬರಹದೊಳಗೆ ಬರೆಯುತ್ತದೆ, ಆದ್ದರಿಂದ ಸಂಕ್ಯೆಗಳು, ದಿನಾಂಕಗಳು ಮತ್ತು ಪಟ್ಟಿಗಳು text ಇಲ್ಲದೆಯೇ ಸೇರುತ್ತವೆ. {{ ಮತ್ತು }} ಆವರಣವನ್ನು ಬರೆಯುತ್ತವೆ, ಮತ್ತು ಆವರಣದೊಳಗೆ ತುಣುಕಿನ ಕೊಂಡಿಗೆ ಮೊದಲು ಒಂದು ಜಾಗ ಬೇಕು: f"{ {Pages}.value } pages". f ಬರಹಗಳಲ್ಲಿನ ಕೊಂಡಿಗಳೂ ಗುರುತಿನಿಂದ ಉಳಿಯುತ್ತವೆ, ಆದ್ದರಿಂದ ತುಣುಕಿನ ಹೆಸರು ಬದಲಿಸಿದರೂ ಅವು ಮುರಿಯುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-13',
+        area: 'notes',
         en: 'Notes formulas: each widget offers a value once. Outputs that repeated a struct output are gone: a checklist\'s left, percent and item lists (now {C}.progress.percent and {C}.entries), a habit\'s dates, total, last and today (from {H}.history), a countdown\'s days, hours and minutes (from {C}.seconds), a chart\'s total, and a timeline\'s total, done and next (a timeline now has progress, like a checklist). Saved formulas that use them are rewritten and give exactly the same values. An equation no longer shows a scrollbar beside a fraction.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಪ್ರತಿ ತುಣುಕು ಒಂದು ಬೆಲೆಯನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ಕೊಡುತ್ತದೆ. ರಚನೆಯೊಂದು ಈಗಾಗಲೇ ಕೊಡುತ್ತಿದ್ದ ಬೆಲೆಗಳನ್ನು ಮತ್ತೆ ಕೊಡುತ್ತಿದ್ದವುಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ: ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯ left, percent ಮತ್ತು ಅಂಶಗಳ ಪಟ್ಟಿಗಳು (ಈಗ {C}.progress.percent ಮತ್ತು {C}.entries), ಅಬ್ಯಾಸದ dates, total, last ಮತ್ತು today ({H}.history ಇಂದ), ಹಿನ್ನೆಣಿಕೆಯ days, hours ಮತ್ತು minutes ({C}.seconds ಇಂದ), ನಕ್ಶೆಯ total, ಮತ್ತು ಕಾಲರೇಕೆಯ total, done ಮತ್ತು next (ಕಾಲರೇಕೆಗೆ ಈಗ ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯಂತೆ progress ಇದೆ). ಅವನ್ನು ಬಳಸುವ ಉಳಿಸಿದ ಸೂತ್ರಗಳನ್ನು ಮತ್ತೆ ಬರೆಯಲಾಗುತ್ತದೆ, ಅವು ಹಿಂದಿನ ಬೆಲೆಗಳನ್ನೇ ಕೊಡುತ್ತವೆ. ಸಮೀಕರಣದಲ್ಲಿ ಬಿನ್ನರಾಶಿಯ ಪಕ್ಕದಲ್ಲಿ ಇನ್ನು ಸರಿಸುವ ಪಟ್ಟಿ ಕಾಣುವುದಿಲ್ಲ.',
     },
