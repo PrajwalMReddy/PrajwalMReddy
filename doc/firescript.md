@@ -80,7 +80,7 @@ let Total = 3 in Total      → error: syntax
 
 ### Widget references
 
-`{Title}.output` reads one value from a widget, named by its title: `{Chapters}.done`.
+`{Title}.output` reads one value from a widget, named by its title: `{Chapters}.percent`.
 Titles are matched without regard to case or extra spaces. A widget without a title, or whose
 title is shared with another widget, is written by its id: `{#todo-1765480000000-abcde}`; the
 editor offers these for you. Links are saved by id, so renaming a widget never breaks them.
@@ -423,8 +423,6 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 <!-- outputs-table: checked against WIDGET_OUTPUTS and TABLE_COLUMN_OUTPUT in noteLinks.js -->
 | Widget | Output | Type | Value |
 |---|---|---|---|
-| Checklist | `done` | number | Items ticked off. |
-| Checklist | `total` | number | Items in the list (empty lines are not counted). |
 | Checklist | `left` | number | Items not ticked off yet. |
 | Checklist | `percent` | number | Share of items ticked off, 0–100 (0 when the list is empty). |
 | Habit tracker | `days` | number | Days ticked in the month the widget shows. |
@@ -450,8 +448,6 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Countdown | `seconds` | number | Whole seconds left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `left` | number * number * number * number | The time left as the widget shows it, as (days, hours, minutes, seconds): whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set. |
 | Countdown | `passed` | bool | Whether the moment has passed. No value until a date is set. |
-| World clock | `hours` | number list | The hour now (0–23) on each clock, in the order shown. |
-| World clock | `minutes` | number list | The minute now (0–59) on each clock, in the order shown. |
 | World clock | `times` | (string * number * number) list | Each clock as a (name, hour, minute) triple, in the order shown: its label, or the city its zone names when it has none. |
 | Map | `pins` | (string * number * number) list | Each pin as a (label, latitude, longitude) triple, in the order dropped; a pin without a label has "". |
 | Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
@@ -465,8 +461,6 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Progress bar | `percent` | number | The bar's percentage, 0–100. |
 | Rating | `stars` | number | Stars given, 0–5. |
 | Status | `state` | string | The status: "Not started", "In progress", "Blocked" or "Done". |
-| Chart | `values` | number list | The values drawn, as a list of numbers (at most 24). |
-| Chart | `labels` | string list | The label of each value drawn, as a list of text (an unlabelled value gives ""). |
 | Chart | `total` | number | The sum of the values drawn. |
 | Chart | `target` | number | The target line's value. No value until a target is set. |
 | Chart | `points` | (string * number) list | Each value drawn with its label, as a (label, value) pair (an unlabelled value has ""). |
@@ -477,7 +471,6 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Date | `date` | date | The date shown. No value until a date is set. |
 | Timeline | `total` | number | Milestones in the timeline. |
 | Timeline | `done` | number | Milestones marked done. |
-| Timeline | `dates` | date list | The milestones' dates, in the order shown (milestones without a date are skipped). |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
 | Timeline | `milestones` | (date * string * bool) list | Each dated milestone as a (date, title, done) triple, in the order shown (milestones without a date are skipped; one without a title has ""). |
 | Text | `text` | string | The text, without its formatting (line breaks are kept). No value when it is empty. |
@@ -497,6 +490,17 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Checklist | `progress` | number * number | Items ticked off and items in the list, as a (done, total) pair. |
 | Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number. |
 | Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use the numbers function to work with them as numbers. |
+
+Some outputs were replaced by tuple outputs that carry the same data. A formula saved with one of
+them keeps working: it is rewritten to the new form when it is worked out, and opens in that form
+in the editor.
+
+| Was | Is now |
+|---|---|
+| Checklist `done`, `total` | `fst {C}.progress`, `snd {C}.progress` |
+| World clock `hours`, `minutes` | `map (fun (_, h, _) -> h) {W}.times`, `map (fun (_, _, m) -> m) {W}.times` |
+| Chart `values`, `labels` | `map snd {C}.points`, `map fst {C}.points` |
+| Timeline `dates` | `map (fun (d, _, _) -> d) {T}.milestones` |
 
 **Everything a table gives is text**, numbers included, so its values are always of one type: a
 column is always a list of text, never a mix of numbers and text that changes with what someone
@@ -1039,7 +1043,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `typeMismatch` | Type mismatch: expected …, found … | Types that don't fit together, found before anything is worked out: text in arithmetic, a number as an `if` condition, branches or list items of different types. A value that only turns out wrong once worked out, such as a string list given to a number field, shows the same message with both types. | Convert or pick a value of the right type: `text 3`, `number "3"`. |
 | `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options, or a function was given a value it can't use (`number "abc"`, `sqrt (-1)`). | Use one of the options listed above. |
 | `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
-| `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `if {X}.total == 0 then 0 else …`. |
+| `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `let (done, total) = {X}.progress in if total == 0 then 0 else done / total`. |
 | `wrongArgs` | Wrong number of values given | A function was called with too few or too many arguments. | Check the signature above. |
 | `stepLimit` | Too much to work out | The expression took more than 100,000 steps, called functions more than 1,000 deep (usually a `let rec` that never stops), or is written more than 100 levels deep. | Simplify it, or check that a recursive function reaches its stopping case. |
 | `notCallable` | Only a function can be called | A call of something that isn't a function: `5(1)`, or a name given a number or text. | Call a function, or drop the brackets after the value. |
@@ -1070,7 +1074,7 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 
 | Title | Widget | Contents | Outputs |
 |---|---|---|---|
-| Chapters | Checklist | Chapter 1 to Chapter 5, the first 3 ticked | `done` 3, `total` 5, `left` 2, `percent` 60, `left_items` ["Chapter 4"; "Chapter 5"] |
+| Chapters | Checklist | Chapter 1 to Chapter 5, the first 3 ticked | `progress` (3, 5), `left` 2, `percent` 60, `left_items` ["Chapter 4"; "Chapter 5"] |
 | Shopping | List | Milk, Eggs, Bread | `items` ["Milk"; "Eggs"; "Bread"] |
 | Week | Heading | Week 50 | `text` "Week 50" |
 | Study | Habit tracker | December 2026: 1–3 and 8–11 ticked, a note "ill" on the 5th | `days` 7, `streak` 4, `total` 7, `last` date "2026-12-11" |
@@ -1092,14 +1096,14 @@ out.
 
 ```expr
 {Chapters}.percent                                → 60
-{Chapters}.done / {Chapters}.total * 100          → 60
+let (done, total) = {Chapters}.progress in done / total * 100   → 60
 ```
 
 **Status Done when the checklist is complete** (status `state`).
 
 ```expr
 if {Chapters}.percent == 100 then "Done" else "In progress"    → "In progress"
-if {Chapters}.done == 0 then "Not started" else if {Chapters}.percent == 100 then "Done" else "In progress"   → "In progress"
+if fst {Chapters}.progress == 0 then "Not started" else if {Chapters}.percent == 100 then "Done" else "In progress"   → "In progress"
 ```
 
 **Colour red when a deadline is near** (any widget's `color`).

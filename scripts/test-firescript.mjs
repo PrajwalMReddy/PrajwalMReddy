@@ -84,6 +84,7 @@ exampleBlocks.forEach((block) =>
             const [source, expected] = line.split('→').map((part) => part.trim());
             exampleCount += 1;
             const { value, error } = run(source);
+            if (links.upgradeExpression(sample, source) !== source) check(`doc example uses no removed output: ${source}`, false);
             if (expected.startsWith('error:')) {
                 const code = expected.slice('error:'.length).trim();
                 check(`doc example: ${source}`, error && error.code === code, `expected error ${code}, got ${error ? `error ${error.code}` : formatValue(value)}`);
@@ -629,8 +630,8 @@ check('voice has no length before recording', evaluateInNote(voice(0), '{V}.minu
 
 const clocks = [{ id: 'w', type: 'world_clock', label: 'W', clocks: [{ zone: 'UTC' }, { zone: 'Asia/Kolkata' }, { zone: 'Not/AZone' }] }];
 const utc = new Date(NOW);
-check('world clock hours, one per readable clock', JSON.stringify(evaluateInNote(clocks, '{W}.hours', { now: NOW }).value) === JSON.stringify([utc.getUTCHours(), (utc.getUTCHours() + (utc.getUTCMinutes() + 30 >= 60 ? 6 : 5)) % 24]));
-check('world clock minutes', evaluateInNote(clocks, '{W}.minutes', { now: NOW }).value[1] === (utc.getUTCMinutes() + 30) % 60);
+check('world clock times, one per readable clock', JSON.stringify(evaluateInNote(clocks, 'map (fun (_, h, _) -> h) {W}.times', { now: NOW }).value) === JSON.stringify([utc.getUTCHours(), (utc.getUTCHours() + (utc.getUTCMinutes() + 30 >= 60 ? 6 : 5)) % 24]));
+check('world clock minutes', evaluateInNote(clocks, 'map (fun (_, _, m) -> m) {W}.times', { now: NOW }).value[1] === (utc.getUTCMinutes() + 30) % 60);
 
 const web = resolveNoteLinks(
     [
@@ -669,7 +670,7 @@ check('a quote\'s linked text is escaped, line breaks kept', wb.q.text === '<p>a
 check('a code block\'s linked text is kept as written', wb.k.text === 'x <b>');
 check('a list takes text, one item per line', wb.li.text === 'Alpha\nBeta\n3\ntwo lines');
 check('a linked checklist keeps ticks by text', JSON.stringify(wb.to.todos.map((t) => [t.text, t.checked])) === '[["Alpha",false],["Beta",true]]');
-check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, '[[text {To}.done; text {To}.total]; {To}.left_items]', { now: NOW }).value) === '[["1","2"],["Alpha"]]');
+check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, 'let (done, total) = {To}.progress in [[text done; text total]; {To}.left_items]', { now: NOW }).value) === '[["1","2"],["Alpha"]]');
 check('a picker takes its options; the choice stays', wb.pk.pickerOptions === 'Alpha\nBeta' && wb.pk.pickerChoice === 'Beta');
 check('list items must be text or numbers', results([{ id: 'l', type: 'list', label: 'L', links: { items: '[[1]]' } }]).l.items.error?.code === 'typeMismatch');
 check('a heading wants text, not a number', results([{ id: 'h', type: 'heading', label: 'H', links: { text: '5' } }]).h.text.error?.code === 'typeMismatch');
@@ -854,6 +855,26 @@ shows('{TL}.milestones', '[(date "2026-12-01", "Outline", true); (date "2026-12-
 shows('let (d, h, _, _) = {CD}.left in d * 24 + h', '51', 'number');
 const noDate = evaluateInNote([{ id: 'z', type: 'countdown', label: 'Z', dateTime: '' }], '{Z}.left', { now: NOW });
 check('a countdown without a date has no time left', noDate.error?.code === 'noValue');
+
+// removed outputs: saved formulas that name them are rewritten to the tuple outputs
+const retired = [
+    { id: 't', type: 'todo', label: 'T', todos: [{ text: 'a', checked: true }, { text: 'b', checked: false }] },
+    { id: 'w', type: 'world_clock', label: 'W', clocks: [{ zone: 'UTC' }] },
+    { id: 'ch', type: 'chart', label: 'CH', chartValues: '1, 2', chartLabels: 'Mon, Tue' },
+    { id: 'tl', type: 'timeline', label: 'TL', timelineEvents: [{ date: '2026-12-01', title: 'A' }] },
+    { id: 'h', type: 'habit', label: 'H', habitDays: { '2026-12-01': { done: true } } },
+];
+check('a removed output is rewritten to its replacement', links.upgradeExpression(retired, '{T}.done / {#t}.total') === '(fst {T}.progress) / (snd {#t}.progress)');
+check('outputs still offered are left alone', links.upgradeExpression(retired, '{H}.total + {H}.dates[0] + {T}.left') === '{H}.total + {H}.dates[0] + {T}.left');
+check('references inside text are left alone', links.upgradeExpression(retired, '"{T}.done"') === '"{T}.done"');
+check('removed outputs are not offered', ['done', 'total'].every((o) => !WIDGET_OUTPUTS.todo[o]) && !WIDGET_OUTPUTS.world_clock.hours && !WIDGET_OUTPUTS.chart.values && !WIDGET_OUTPUTS.timeline.dates);
+const oldLinks = resolveNoteLinks([...retired,
+    { id: 'c1', type: 'counter', label: 'C1', links: { value: '{T}.done * 10 + {T}.total' } },
+    { id: 'c2', type: 'counter', label: 'C2', links: { value: 'length {W}.hours + {W}.minutes[0] * 0' } },
+    { id: 'c3', type: 'counter', label: 'C3', links: { value: 'sum {CH}.values + length {CH}.labels' } },
+    { id: 'c4', type: 'counter', label: 'C4', links: { value: 'length {TL}.dates' } },
+], { now: NOW }).results;
+check('a saved formula naming removed outputs still works', oldLinks.c1.value.value === 12 && oldLinks.c2.value.value === 1 && oldLinks.c3.value.value === 5 && oldLinks.c4.value.value === 1, JSON.stringify(oldLinks));
 
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

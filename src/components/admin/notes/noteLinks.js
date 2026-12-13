@@ -234,8 +234,6 @@ export const WIDGET_OUTPUTS = {
         items: { type: 'list', item: 'text', description: 'The items, as a list of text from top to bottom (empty lines are skipped).', input: 'items', get: (block) => listItems(block) },
     },
     todo: {
-        done: { type: 'number', description: 'Items ticked off.', input: 'items', get: (block) => todoItems(block).filter((item) => item.checked).length },
-        total: { type: 'number', description: 'Items in the list (empty lines are not counted).', input: 'items', get: (block) => todoItems(block).length },
         left: { type: 'number', description: 'Items not ticked off yet.', input: 'items', get: (block) => todoItems(block).filter((item) => !item.checked).length },
         percent: {
             type: 'number',
@@ -385,8 +383,6 @@ export const WIDGET_OUTPUTS = {
         },
     },
     world_clock: {
-        hours: { type: 'list', item: 'number', description: 'The hour now (0–23) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.hour) },
-        minutes: { type: 'list', item: 'number', description: 'The minute now (0–59) on each clock, in the order shown.', get: (block, { now }) => clockTimes(block, now).map((time) => time.minute) },
         times: {
             type: 'list',
             item: ['text', 'number', 'number'],
@@ -428,8 +424,6 @@ export const WIDGET_OUTPUTS = {
         state: { type: 'text', description: 'The status: "Not started", "In progress", "Blocked" or "Done".', input: 'state', get: (block) => statusOf(block) },
     },
     chart: {
-        values: { type: 'list', item: 'number', description: `The values drawn, as a list of numbers (at most ${CHART_MAX_POINTS}).`, input: 'values', get: (block) => chartValues(block) },
-        labels: { type: 'list', item: 'text', description: 'The label of each value drawn, as a list of text (an unlabelled value gives "").', input: 'labels', get: (block) => chartLabels(block) },
         total: { type: 'number', description: 'The sum of the values drawn.', input: 'values', get: (block) => chartValues(block).reduce((sum, n) => sum + n, 0) },
         target: { type: 'number', description: 'The target line\'s value. No value until a target is set.', input: 'target', get: (block) => chartTarget(block) },
         points: {
@@ -459,7 +453,6 @@ export const WIDGET_OUTPUTS = {
     timeline: {
         total: { type: 'number', description: 'Milestones in the timeline.', get: (block) => timelineEvents(block).length },
         done: { type: 'number', description: 'Milestones marked done.', get: (block) => timelineEvents(block).filter((ev) => ev.status === 'completed').length },
-        dates: { type: 'list', item: 'date', description: 'The milestones\' dates, in the order shown (milestones without a date are skipped).', get: (block) => timelineEvents(block).map((ev) => storedDate(ev.date)).filter(Boolean) },
         milestones: {
             type: 'list',
             item: ['date', 'text', 'boolean'],
@@ -969,6 +962,31 @@ const rewriteRefs = (blocks, expression, toText) => {
     return out + text.slice(at);
 };
 
+// Outputs that were removed once a tuple output covered them, and what each one is now. A saved
+// formula that still names one is rewritten to the equivalent (see upgradeExpression), so links
+// saved before the change keep working. {} stands for the reference.
+const RETIRED_OUTPUTS = {
+    todo: { done: 'fst {}.progress', total: 'snd {}.progress' },
+    world_clock: { hours: 'map (fun (_, h, _) -> h) {}.times', minutes: 'map (fun (_, _, m) -> m) {}.times' },
+    chart: { values: 'map snd {}.points', labels: 'map fst {}.points' },
+    timeline: { dates: 'map (fun (d, _, _) -> d) {}.milestones' },
+};
+
+/**
+ * A formula with every removed output rewritten to what replaced it, in brackets:
+ * {Clock}.hours becomes (map (fun (_, h, _) -> h) {Clock}.times). Anything else is left as it is.
+ */
+export const upgradeExpression = (blocks, expression) => {
+    const text = String(expression ?? '');
+    const inString = (index) => (text.slice(0, index).match(/"/g) || []).length % 2 === 1;
+    return text.replace(/\{([^}]*)\}\.([A-Za-z_][A-Za-z0-9_]*)/g, (match, source, output, index) => {
+        if (inString(index)) return match;
+        const block = findSourceBlock(blocks, source);
+        const replacement = block && RETIRED_OUTPUTS[block.type]?.[output];
+        return replacement ? `(${replacement.replace('{}', `{${source}}`)})` : match;
+    });
+};
+
 /** Stored form: every reference by id, so renaming a widget never breaks a link. */
 export const toStoredExpression = (blocks, expression) => rewriteRefs(blocks, expression, refForBlock);
 
@@ -1016,7 +1034,7 @@ const createNoteResolver = (blocks, now) => {
         const known = state.get(key);
         if (known === 'visiting') return { error: makeError('circular', null) };
         if (known) return known;
-        const expression = block.links?.[input];
+        const expression = block.links?.[input] ? upgradeExpression(blocks, block.links[input]) : block.links?.[input];
         const spec = getInputSpec(block, input);
         if (!expression || !spec) return null;
 
@@ -1119,7 +1137,7 @@ const createNoteResolver = (blocks, now) => {
 export const evaluateInNote = (sourceBlocks, expression, { now = Date.now() } = {}) => {
     const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
     const { outputValue, typeOfRef } = createNoteResolver(blocks, now);
-    return evaluate(expression, { resolveRef: outputValue, typeOfRef, now });
+    return evaluate(upgradeExpression(blocks, expression), { resolveRef: outputValue, typeOfRef, now });
 };
 
 export const resolveNoteLinks = (sourceBlocks, { now = Date.now() } = {}) => {

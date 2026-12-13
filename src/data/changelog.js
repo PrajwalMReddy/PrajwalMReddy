@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: outputs that a tuple output now covers are gone: a checklist\'s done and total (use progress), a world clock\'s hours and minutes (use times), a chart\'s values and labels (use points) and a timeline\'s dates (use milestones). Formulas saved with them keep working: they are rewritten to the new form when worked out and open in that form in the editor.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಜೋಡಿ ಬೆಲೆಗಳು ಈಗ ಒಳಗೊಳ್ಳುವ ಹಳೆಯ ಬೆಲೆಗಳು ಇಲ್ಲ: ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯ done ಮತ್ತು total (progress ಬಳಸಿ), ಜಗದ ಗಡಿಯಾರದ hours ಮತ್ತು minutes (times ಬಳಸಿ), ನಕ್ಶೆಯ values ಮತ್ತು labels (points ಬಳಸಿ) ಮತ್ತು ಕಾಲರೇಕೆಯ dates (milestones ಬಳಸಿ). ಇವುಗಳಿಂದ ಉಳಿಸಿದ ಸೂತ್ರಗಳು ಕೆಲಸ ಮಾಡುತ್ತಲೇ ಇರುತ್ತವೆ: ಲೆಕ್ಕ ಹಾಕುವಾಗ ಹೊಸ ರೂಪಕ್ಕೆ ಬದಲಾಗುತ್ತವೆ ಮತ್ತು ಸಂಪಾದಕದಲ್ಲಿ ಅದೇ ರೂಪದಲ್ಲಿ ತೆರೆಯುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: more widget outputs, several as tuples that unpack with let (a, b) = …. A checklist gives entries, (text, ticked) for each item, and progress, (done, total); a countdown gives left, (days, hours, minutes, seconds) as shown, and passed; a habit gives today and best_streak; a world clock gives times, (name, hour, minute); a chart gives points, (label, value); a timeline gives milestones, (date, title, done); a map gives pins, (label, latitude, longitude). Quotes give author, callouts kind, code blocks language, equations text and counters step.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ತುಣುಕುಗಳಿಂದ ಹೆಚ್ಚು ಬೆಲೆಗಳು, ಅವುಗಳಲ್ಲಿ ಹಲವು let (a, b) = … ಇಂದ ಬಿಡಿಸಬಹುದಾದ ಜೋಡಿಗಳು. ಪರಿಶೀಲನಾ ಪಟ್ಟಿ entries (ಪ್ರತಿ ಅಂಶಕ್ಕೆ ಬರಹ ಮತ್ತು ಗುರುತು) ಮತ್ತು progress (ಮುಗಿದವು, ಒಟ್ಟು) ಕೊಡುತ್ತದೆ; ಹಿನ್ನೆಣಿಕೆ left (ತೋರಿಸುವಂತೆ ದಿನಗಳು, ಗಂಟೆಗಳು, ನಿಮಿಶಗಳು, ಸೆಕೆಂಡುಗಳು) ಮತ್ತು passed ಕೊಡುತ್ತದೆ; ಅಬ್ಯಾಸ today ಮತ್ತು best_streak; ಜಗದ ಗಡಿಯಾರ times (ಹೆಸರು, ಗಂಟೆ, ನಿಮಿಶ); ನಕ್ಶೆ points (ಹೆಸರು, ಬೆಲೆ); ಕಾಲರೇಕೆ milestones (ದಿನಾಂಕ, ತಲೆಬರಹ, ಮುಗಿದಿದೆಯೇ); ಬೂಪಟ pins (ಹೆಸರು, ಅಕ್ಶಾಂಶ, ರೇಕಾಂಶ). ಉಲ್ಲೇಖ author, ಸೂಚನಾ ಪೆಟ್ಟಿಗೆ kind, ಸಂಕೇತದ ತುಣುಕು language, ಸಮೀಕರಣ text ಮತ್ತು ಎಣಿಕೆ step ಕೊಡುತ್ತವೆ.',
     },

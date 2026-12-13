@@ -18,7 +18,7 @@ export const BUILTIN_GROUPS = {
 };
 
 const SYNTAX = [
-    ['ref', '{Chapters}.done'],
+    ['ref', '{Chapters}.percent'],
     ['arithmetic', '{Pages}.value * 2 - 1'],
     ['compare', '{Exam}.days < 7'],
     ['cons', 'append ([1; 2] + [3]) 4'],
@@ -27,7 +27,7 @@ const SYNTAX = [
     ['ifThen', 'if {Chapters}.left == 0 then "Done" else "In progress"'],
     ['let', 'let left = {Chapters}.left in left * 2'],
     ['list', '[1; 2; 3]'],
-    ['tuple', 'let (a, b) = (1, "x") in a'],
+    ['tuple', 'let (done, total) = {Chapters}.progress in total - done'],
     ['text', '"Week " + text 3'],
     ['date', 'days_between (today ()) {Exam}.date'],
     ['lambda', 'let double x = x * 2 in map double [1; 2; 3]'],

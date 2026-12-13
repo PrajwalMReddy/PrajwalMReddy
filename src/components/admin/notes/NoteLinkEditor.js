@@ -12,6 +12,7 @@ import {
     resolveNoteLinks,
     typeInNote,
     toDisplayExpression,
+    upgradeExpression,
     toStoredExpression,
     linkFieldLabel,
 } from './noteLinks';
@@ -136,7 +137,8 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     const accepts = spec?.accepts || 'number';
     const options = accepts === 'option' ? (input === 'color' ? COLOR_OPTIONS : STATUS_OPTIONS) : [];
     const stored = block.links?.[input] || '';
-    const initialText = toDisplayExpression(noteBlocks, stored);
+    // A saved formula naming a removed output opens in its current form.
+    const initialText = toDisplayExpression(noteBlocks, upgradeExpression(noteBlocks, stored));
     const [text, setText] = React.useState(initialText);
     const [caret, setCaret] = React.useState(initialText.length);
     const [suggest, setSuggest] = React.useState(null);
