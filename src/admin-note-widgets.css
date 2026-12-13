@@ -56,7 +56,7 @@ body .admin-note-block[class*='admin-note-color-'] {
    Widgets that have it get extra right padding so it never covers the header controls. */
 .admin-note-blocks .admin-note-block[data-block-id]:has(> .admin-note-block-color),
 .admin-note-blocks .admin-note-block[data-block-id]:has(> .admin-note-block-color-wrap) {
-    padding-right: 2.9rem;
+    padding-right: 3.15rem;
 }
 
 .admin-note-block .admin-note-block-color {
@@ -235,11 +235,15 @@ body.dark-mode .admin-note-blocks .admin-note-block-divider[data-block-id] {
     font-weight: 500;
 }
 
+/* In a narrow widget the controls wrap onto more lines rather than run past the edge, where the
+   colour and link buttons sit. */
 .admin-note-block .admin-nw-actions {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     align-items: center;
     gap: 0.3rem;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     margin-left: auto;
     min-width: 0;
 }
@@ -283,10 +287,11 @@ body.dark-mode .admin-note-blocks .admin-note-block-divider[data-block-id] {
 }
 
 /* Edit actions that only show on hover (image) float over the content. */
+/* Floating actions sit left of the colour button and the link button under it, never over them. */
 .admin-note-block .admin-nw.has-floating-actions .admin-nw-head {
     position: absolute;
     top: 0.5rem;
-    right: 1.9rem;
+    right: 3.15rem;
     z-index: 3;
     min-height: 0;
 }

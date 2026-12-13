@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes: an image\'s edit button no longer covers the widget\'s colour and link buttons, and in a narrow widget the header controls wrap onto another line instead of running under them.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಚಿತ್ರದ ತಿದ್ದುವ ಗುಂಡಿ ಈಗ ಪರಿಕರದ ಬಣ್ಣದ ಮತ್ತು ಕೊಂಡಿಯ ಗುಂಡಿಗಳನ್ನು ಮುಚ್ಚುವುದಿಲ್ಲ; ಕಿರಿದಾದ ಪರಿಕರದಲ್ಲಿ ಮೇಲಿನ ಗುಂಡಿಗಳು ಅವುಗಳ ಕೆಳಗೆ ಹೋಗದೆ ಮುಂದಿನ ಸಾಲಿಗೆ ಇಳಿಯುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes formulas: widget outputs carry more of what the widget holds. A world clock\'s times give each clock\'s label, city, hour, minute and date there; a map\'s pins add an OpenStreetMap address; a timeline\'s milestones give the date, title, description and status. New: a countdown\'s time, a habit\'s month, a voice memo\'s recorded date, a chart\'s axes and the flashcard showing now. The fst, snd and first functions are gone: use a pattern such as let (a, b) = pair in … or xs[0]. Saved formulas that use them keep working.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಪರಿಕರಗಳ ಬೆಲೆಗಳು ಅವುಗಳಲ್ಲಿರುವ ಹೆಚ್ಚಿನ ಮಾಹಿತಿಯನ್ನು ಕೊಡುತ್ತವೆ. ಜಗದ ಗಡಿಯಾರದ times ಪ್ರತಿ ಗಡಿಯಾರದ ಹೆಸರು, ನಗರ, ಗಂಟೆ, ನಿಮಿಶ ಮತ್ತು ಅಲ್ಲಿನ ದಿನಾಂಕವನ್ನು ಕೊಡುತ್ತದೆ; ಬೂಪಟದ pins ಗೆ OpenStreetMap ವಿಳಾಸ ಸೇರಿದೆ; ಕಾಲರೇಕೆಯ milestones ದಿನಾಂಕ, ತಲೆಬರಹ, ವಿವರ ಮತ್ತು ಸ್ತಿತಿಯನ್ನು ಕೊಡುತ್ತದೆ. ಹೊಸದು: ಹಿನ್ನೆಣಿಕೆಯ time, ಅಬ್ಯಾಸದ month, ದನಿ ಟಿಪ್ಪಣಿಯ recorded, ನಕ್ಶೆಯ axes ಮತ್ತು ಈಗ ತೋರುವ ಚೀಟಿಯ current. fst, snd ಮತ್ತು first ಕಾರ್ಯಗಳು ಇಲ್ಲ: let (a, b) = pair in … ಅಥವಾ xs[0] ಬಳಸಿ. ಅವುಗಳನ್ನು ಬಳಸುವ ಉಳಿಸಿದ ಸೂತ್ರಗಳು ಕೆಲಸ ಮಾಡುತ್ತಲೇ ಇರುತ್ತವೆ.',
     },
