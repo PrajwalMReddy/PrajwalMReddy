@@ -18,14 +18,14 @@ export const BUILTIN_GROUPS = {
 };
 
 const SYNTAX = [
-    ['ref', '{Chapters}.percent'],
+    ['ref', '{Chapters}.progress.percent'],
     ['arithmetic', '{Pages}.value * 2 - 1'],
-    ['compare', '{Exam}.days < 7'],
+    ['compare', '{Exam}.left.days < 7'],
     ['cons', 'append ([1; 2] + [3]) 4'],
     ['floor', '{Pages}.value // 7'],
     ['logic', '!({A}.value > 1 && {B}.value > 1)'],
-    ['ifThen', 'if {Chapters}.left == 0 then "Done" else "In progress"'],
-    ['let', 'let left = {Chapters}.left in left * 2'],
+    ['ifThen', 'if {Chapters}.progress.percent == 100 then "Done" else "In progress"'],
+    ['let', 'let p = {Chapters}.progress in p.total - p.done'],
     ['list', '[1; 2; 3]'],
     ['tuple', 'let (a, b) = (1, "x") in a'],
     ['struct', 'let p = (name = "Ada", age = 36) in (name = p.name, age = p.age + 1)'],
@@ -38,8 +38,8 @@ const SYNTAX = [
     ['operator', 'fold_left (+) 0 [1; 2; 3]'],
     ['types', 'fun x -> x + 1'],
     ['rec', 'let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5'],
-    ['index', '{Chapters}.left_items[0]'],
-    ['slice', 'slice {Chapters}.left_items 0 3'],
+    ['index', '{Chapters}.entries[0].text'],
+    ['slice', 'slice {Chapters}.entries 0 3'],
     ['comment', '(* hours a day *) {Hours}.value / 7'],
 ];
 

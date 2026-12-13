@@ -223,6 +223,9 @@ const flashcardPairs = (block) =>
         .filter(([front, back]) => front || back)
         .map(([front, back]) => makeRecord({ front, back }));
 
+// How far along a checklist or timeline is: done, total and the share done (0 when empty).
+const progressOf = (total, done) => makeRecord({ done, total, percent: total ? (done / total) * 100 : 0 });
+
 /* ---------- outputs: what a widget offers ---------- */
 
 export const WIDGET_OUTPUTS = {
@@ -251,19 +254,6 @@ export const WIDGET_OUTPUTS = {
         items: { type: 'list', item: 'text', description: 'The items, as a list of text from top to bottom (empty lines are skipped).', input: 'items', get: (block) => listItems(block) },
     },
     todo: {
-        left: { type: 'number', description: 'Items not ticked off yet.', input: 'items', get: (block) => todoItems(block).filter((item) => !item.checked).length },
-        percent: {
-            type: 'number',
-            description: 'Share of items ticked off, 0–100 (0 when the list is empty).',
-            input: 'items',
-            get: (block) => {
-                const items = todoItems(block);
-                return items.length ? (items.filter((item) => item.checked).length / items.length) * 100 : 0;
-            },
-        },
-        items: { type: 'list', item: 'text', description: 'Every item\'s text, as a list from top to bottom (empty lines are skipped).', input: 'items', get: (block) => todoTexts(block) },
-        done_items: { type: 'list', item: 'text', description: 'The text of the items ticked off, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => item.checked) },
-        left_items: { type: 'list', item: 'text', description: 'The text of the items not ticked off yet, from top to bottom.', input: 'items', get: (block) => todoTexts(block, (item) => !item.checked) },
         entries: {
             type: 'list',
             item: { text: 'text', done: 'boolean' },
@@ -272,13 +262,11 @@ export const WIDGET_OUTPUTS = {
             get: (block) => todoItems(block).filter((item) => String(item.text ?? '').trim()).map((item) => makeRecord({ text: String(item.text).trim(), done: Boolean(item.checked) })),
         },
         progress: {
-            type: { done: 'number', total: 'number' },
-            description: 'How far along the list is: items ticked off (done) and items in it (total).',
+            type: { done: 'number', total: 'number', percent: 'number' },
+            tuple: ['done', 'total'],
+            description: 'How far along the list is: items ticked off (done), items in it (total), and the share ticked off, 0–100 (percent; 0 when the list is empty).',
             input: 'items',
-            get: (block) => {
-                const items = todoItems(block);
-                return makeRecord({ done: items.filter((item) => item.checked).length, total: items.length });
-            },
+            get: (block) => progressOf(todoItems(block).length, todoItems(block).filter((item) => item.checked).length),
         },
     },
     habit: {
@@ -307,25 +295,8 @@ export const WIDGET_OUTPUTS = {
                 return streak;
             },
         },
-        total: {
-            type: 'number',
-            description: 'Days ticked in every month.',
-            input: 'history',
-            get: (block) => habitDoneKeys(habitDays(block)).length,
-        },
         month: { type: 'date', description: 'The first day of the month the widget shows.', get: (block, { now }) => storedDate(`${block.habitMonth || currentMonth(now)}-01`) },
-        today: { type: 'boolean', description: 'Whether today is ticked.', input: 'history', get: (block, { now }) => Boolean(habitDays(block)[dayKey(new Date(now))]?.done) },
         best_streak: { type: 'number', description: 'The most days ever ticked in a row, in any month.', input: 'history', get: (block) => longestRun(habitDoneKeys(habitDays(block))) },
-        dates: { type: 'list', item: 'date', description: 'Every day ticked, as a list of dates, earliest first.', input: 'history', get: (block) => habitDates(block) },
-        last: {
-            type: 'date',
-            description: 'The last day ticked. No value until a day is ticked.',
-            input: 'history',
-            get: (block) => {
-                const dates = habitDates(block);
-                return dates.length ? dates[dates.length - 1] : null;
-            },
-        },
         history: {
             type: 'list',
             item: { date: 'date', done: 'boolean', note: 'text' },
@@ -366,24 +337,6 @@ export const WIDGET_OUTPUTS = {
     },
     countdown: {
         date: { type: 'date', description: 'The day counted down to. No value until a date is set.', input: 'date', get: (block) => storedDate(block.dateTime) },
-        days: {
-            type: 'number',
-            description: 'Whole days left until the date; negative once it has passed. No value until a date is set.',
-            input: 'date',
-            get: (block, { now }) => countdownLeft(block, now, DAY_MS),
-        },
-        hours: {
-            type: 'number',
-            description: 'Whole hours left until the date and time; negative once it has passed. No value until a date is set.',
-            input: 'date',
-            get: (block, { now }) => countdownLeft(block, now, HOUR_MS),
-        },
-        minutes: {
-            type: 'number',
-            description: 'Whole minutes left until the date and time; negative once it has passed. No value until a date is set.',
-            input: 'date',
-            get: (block, { now }) => countdownLeft(block, now, MINUTE_MS),
-        },
         seconds: {
             type: 'number',
             description: 'Whole seconds left until the date and time; negative once it has passed. No value until a date is set.',
@@ -459,7 +412,6 @@ export const WIDGET_OUTPUTS = {
         state: { type: 'text', description: 'The status: "Not started", "In progress", "Blocked" or "Done".', input: 'state', get: (block) => statusOf(block) },
     },
     chart: {
-        total: { type: 'number', description: 'The sum of the values drawn.', input: 'values', get: (block) => chartValues(block).reduce((sum, n) => sum + n, 0) },
         target: { type: 'number', description: 'The target line\'s value. No value until a target is set.', input: 'target', get: (block) => chartTarget(block) },
         axes: {
             type: { x: 'text', y: 'text' },
@@ -500,8 +452,11 @@ export const WIDGET_OUTPUTS = {
         date: { type: 'date', description: 'The date shown. No value until a date is set.', input: 'date', get: (block) => storedDate(block.date) },
     },
     timeline: {
-        total: { type: 'number', description: 'Milestones in the timeline.', get: (block) => timelineEvents(block).length },
-        done: { type: 'number', description: 'Milestones marked done.', get: (block) => timelineEvents(block).filter((ev) => ev.status === 'completed').length },
+        progress: {
+            type: { done: 'number', total: 'number', percent: 'number' },
+            description: 'How far along the timeline is: milestones marked done (done), milestones in it, dated or not (total), and the share done, 0–100 (percent; 0 when it is empty).',
+            get: (block) => progressOf(timelineEvents(block).length, timelineEvents(block).filter((ev) => ev.status === 'completed').length),
+        },
         milestones: {
             type: 'list',
             item: { date: 'date', title: 'text', description: 'text', status: 'text' },
@@ -511,18 +466,6 @@ export const WIDGET_OUTPUTS = {
                     .map((ev) => ({ date: storedDate(ev.date), title: String(ev.title ?? '').trim(), description: String(ev.desc ?? '').trim(), status: MILESTONE_STATUS[ev.status] || 'Not started' }))
                     .filter(({ date }) => date)
                     .map((fields) => makeRecord(fields)),
-        },
-        next: {
-            type: 'date',
-            description: 'The earliest date of a milestone not done yet. No value when every dated milestone is done.',
-            get: (block) => {
-                const open = timelineEvents(block)
-                    .filter((ev) => ev.status !== 'completed')
-                    .map((ev) => storedDate(ev.date))
-                    .filter(Boolean)
-                    .sort((a, b) => a.ms - b.ms);
-                return open[0] || null;
-            },
         },
     },
 };
@@ -1028,10 +971,34 @@ const rewriteRefs = (blocks, expression, toText) => {
 // formula that still names one is rewritten to the equivalent (see upgradeExpression), so links
 // saved before the change keep working. {} stands for the reference.
 const RETIRED_OUTPUTS = {
-    todo: { done: '{}.progress.done', total: '{}.progress.total' },
+    todo: {
+        done: '{}.progress.done',
+        total: '{}.progress.total',
+        left: '{}.progress.total - {}.progress.done',
+        percent: '{}.progress.percent',
+        items: 'map (fun item -> item.text) {}.entries',
+        done_items: 'map (fun item -> item.text) (filter (fun item -> item.done) {}.entries)',
+        left_items: 'map (fun item -> item.text) (filter (fun item -> !item.done) {}.entries)',
+    },
+    habit: {
+        dates: 'map (fun day -> day.date) (filter (fun day -> day.done) {}.history)',
+        total: 'length (filter (fun day -> day.done) {}.history)',
+        last: 'last (map (fun day -> day.date) (filter (fun day -> day.done) {}.history))',
+        today: 'exists (fun day -> day.done && day.date == today ()) {}.history',
+    },
+    countdown: { days: '{}.seconds // 86400', hours: '{}.seconds // 3600', minutes: '{}.seconds // 60' },
     world_clock: { hours: 'map (fun clock -> clock.hour) {}.times', minutes: 'map (fun clock -> clock.minute) {}.times' },
-    chart: { values: 'map (fun point -> point.value) {}.points', labels: 'map (fun point -> point.label) {}.points' },
-    timeline: { dates: 'map (fun milestone -> milestone.date) {}.milestones' },
+    chart: {
+        values: 'map (fun point -> point.value) {}.points',
+        labels: 'map (fun point -> point.label) {}.points',
+        total: 'sum (map (fun point -> point.value) {}.points)',
+    },
+    timeline: {
+        dates: 'map (fun milestone -> milestone.date) {}.milestones',
+        total: '{}.progress.total',
+        done: '{}.progress.done',
+        next: '(sort (map (fun milestone -> milestone.date) (filter (fun milestone -> milestone.status != "Done") {}.milestones)))[0]',
+    },
 };
 
 // Built-ins that were removed, and the function each call is rewritten to.
@@ -1082,7 +1049,7 @@ const upgradeOutputs = (blocks, expression) => {
         if (inString(index)) return match;
         const block = findSourceBlock(blocks, source);
         const replacement = block && RETIRED_OUTPUTS[block.type]?.[output];
-        return replacement ? `(${replacement.replace('{}', `{${source}}`)})` : match;
+        return replacement ? `(${replacement.split('{}').join(`{${source}}`)})` : match;
     });
 };
 
@@ -1108,7 +1075,7 @@ export const outputTypeIn = (blocks) => (source, output) => {
             : { type: TABLE_COLUMN_OUTPUT.type, item: TABLE_COLUMN_OUTPUT.item };
     }
     const spec = WIDGET_OUTPUTS[block.type]?.[output];
-    return spec ? { type: spec.type, item: spec.item } : null;
+    return spec ? { type: spec.type, item: spec.item, tuple: spec.tuple } : null;
 };
 
 /* ---------- formulas written for tuple outputs ---------- */
@@ -1116,16 +1083,19 @@ export const outputTypeIn = (blocks) => (source, output) => {
 // formula written then (let (done, total) = {List}.progress in …) doesn't type-check against the
 // structs; it is worked out against the tuple shapes instead, so it keeps working.
 
-const asTupleType = (type) => {
-    if (Array.isArray(type)) return type.map(asTupleType);
-    if (type && typeof type === 'object') return Object.values(type).map(asTupleType);
+// An output whose struct has gained fields since (a checklist's progress) names the fields its
+// tuple had, in spec.tuple.
+const asTupleType = (type, fields) => {
+    if (Array.isArray(type)) return type.map((item) => asTupleType(item));
+    if (type && typeof type === 'object') return (fields || Object.keys(type)).map((name) => asTupleType(type[name]));
     return type;
 };
-const asTupleValue = (value) => {
-    if (Array.isArray(value)) return value.map(asTupleValue);
-    if (isRecord(value)) return makeTuple(Object.values(value.fields).map(asTupleValue));
+const asTupleValue = (value, fields) => {
+    if (Array.isArray(value)) return value.map((item) => asTupleValue(item));
+    if (isRecord(value)) return makeTuple((fields || Object.keys(value.fields)).map((name) => asTupleValue(value.fields[name])));
     return value;
 };
+const asTupleRef = (spec) => spec && { type: asTupleType(spec.type, spec.tuple), item: asTupleType(spec.item) };
 // A type error the tuple shapes might not have: one found before anything was worked out.
 const mayBeTupleFormula = (error) => Boolean(error?.static && (error.code === 'typeMismatch' || error.code === 'unknownField'));
 
@@ -1135,10 +1105,9 @@ const evaluateLinked = (expression, options) => {
     const legacy = evaluate(expression, {
         ...options,
         typeOfRef: (source, output) => {
-            const spec = options.typeOfRef(source, output);
-            return spec && { type: asTupleType(spec.type), item: asTupleType(spec.item) };
+            return asTupleRef(options.typeOfRef(source, output));
         },
-        resolveRef: (source, output, node) => asTupleValue(options.resolveRef(source, output, node)),
+        resolveRef: (source, output, node) => asTupleValue(options.resolveRef(source, output, node), options.typeOfRef(source, output)?.tuple),
     });
     return legacy.error ? result : legacy;
 };
@@ -1154,8 +1123,7 @@ export const typeInNote = (sourceBlocks, expression, { definitions = '' } = {}) 
     const legacy = typeOfExpression(expression, {
         definitions: defs,
         typeOfRef: (source, output) => {
-            const spec = typeOfRef(source, output);
-            return spec && { type: asTupleType(spec.type), item: asTupleType(spec.item) };
+            return asTupleRef(typeOfRef(source, output));
         },
     });
     return legacy.error ? typed : legacy;

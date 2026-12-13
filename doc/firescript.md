@@ -84,7 +84,7 @@ let Total = 3 in Total      → error: syntax
 
 ### Widget references
 
-`{Title}.output` reads one value from a widget, named by its title: `{Chapters}.percent`.
+`{Title}.output` reads one value from a widget, named by its title: `{Chapters}.progress.percent`.
 Titles are matched without regard to case or extra spaces. A widget without a title, or whose
 title is shared with another widget, is written by its id: `{#todo-1765480000000-abcde}`; the
 editor offers these for you. Links are saved by id, so renaming a widget never breaks them.
@@ -330,7 +330,7 @@ and ignores the rest. Many widget outputs are structs: `{Chapters}.progress.done
 let p = (name = "Ada", age = 36) in (name = p.name, age = p.age + 1)   → (name = "Ada", age = 37)
 let (age = a) = (name = "Ada", age = 36) in a * 2      → 72
 (a = 1, b = 2) == (b = 2, a = 1)                       → true
-{Chapters}.progress                                    → (done = 3, total = 5)
+{Chapters}.progress                                    → (done = 3, total = 5, percent = 60)
 {Chapters}.progress.total - {Chapters}.progress.done   → 2
 map (fun card -> card.front) {Words}.pairs             → ["a"; "c"; "e"]
 (a = 1).b                                              → error: unknownField
@@ -523,21 +523,12 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Code block | `language` | string | The language the code is coloured as: "plain", "javascript", "python", "java" or "cpp". |
 | Equation | `text` | string | The equation as typed, in LaTeX. No value when it is empty. |
 | List | `items` | string list | The items, as a list of text from top to bottom (empty lines are skipped). |
-| Checklist | `left` | number | Items not ticked off yet. |
-| Checklist | `percent` | number | Share of items ticked off, 0–100 (0 when the list is empty). |
-| Checklist | `items` | string list | Every item's text, as a list from top to bottom (empty lines are skipped). |
-| Checklist | `done_items` | string list | The text of the items ticked off, from top to bottom. |
-| Checklist | `left_items` | string list | The text of the items not ticked off yet, from top to bottom. |
 | Checklist | `entries` | (text : string, done : bool) list | Every item as a struct: its text, and whether it is ticked off (done). From top to bottom; empty lines are skipped. |
-| Checklist | `progress` | (done : number, total : number) | How far along the list is: items ticked off (done) and items in it (total). |
+| Checklist | `progress` | (done : number, total : number, percent : number) | How far along the list is: items ticked off (done), items in it (total), and the share ticked off, 0–100 (percent; 0 when the list is empty). |
 | Habit tracker | `days` | number | Days ticked in the month the widget shows. |
 | Habit tracker | `streak` | number | Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet). |
-| Habit tracker | `total` | number | Days ticked in every month. |
 | Habit tracker | `month` | date | The first day of the month the widget shows. |
-| Habit tracker | `today` | bool | Whether today is ticked. |
 | Habit tracker | `best_streak` | number | The most days ever ticked in a row, in any month. |
-| Habit tracker | `dates` | date list | Every day ticked, as a list of dates, earliest first. |
-| Habit tracker | `last` | date | The last day ticked. No value until a day is ticked. |
 | Habit tracker | `history` | (date : date, done : bool, note : string) list | Every day that is ticked or has a note, as a struct: the date, whether it is ticked (done) and its note ("" when it has none). Earliest first. |
 | Time log | `running` | bool | Whether a session is running now. |
 | Time log | `elapsed` | number | Seconds in the running session; 0 when none is running. |
@@ -549,9 +540,6 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Toggle | `on` | bool | Whether the toggle is on. |
 | Toggle | `state` | string | The name of the state the toggle is in: what it was renamed to, else "On" or "Off". |
 | Countdown | `date` | date | The day counted down to. No value until a date is set. |
-| Countdown | `days` | number | Whole days left until the date; negative once it has passed. No value until a date is set. |
-| Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
-| Countdown | `minutes` | number | Whole minutes left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `seconds` | number | Whole seconds left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `time` | (hour : number, minute : number) | The time of day counted down to, as a struct of hour (0–23) and minute. No value until a date is set. |
 | Countdown | `left` | (days : number, hours : number, minutes : number, seconds : number) | The time left as the widget shows it, as a struct: whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set. |
@@ -570,7 +558,6 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Progress bar | `percent` | number | The bar's percentage, 0–100. |
 | Rating | `stars` | number | Stars given, 0–5. |
 | Status | `state` | string | The status: "Not started", "In progress", "Blocked" or "Done". |
-| Chart | `total` | number | The sum of the values drawn. |
 | Chart | `target` | number | The target line's value. No value until a target is set. |
 | Chart | `axes` | (x : string, y : string) | The axis titles, as a struct: x across, y up ("" when missing). |
 | Chart | `points` | (label : string, value : number) list | Each value drawn, as a struct of its label ("" when it has none) and value. |
@@ -580,16 +567,16 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Flashcards | `pairs` | (front : string, back : string) list | Each card as a struct of its front and back (blank cards are skipped). |
 | Flashcards | `current` | (front : string, back : string) | The card showing now, as a struct of its front and back. No value when the deck is empty. |
 | Date | `date` | date | The date shown. No value until a date is set. |
-| Timeline | `total` | number | Milestones in the timeline. |
-| Timeline | `done` | number | Milestones marked done. |
+| Timeline | `progress` | (done : number, total : number, percent : number) | How far along the timeline is: milestones marked done (done), milestones in it, dated or not (total), and the share done, 0–100 (percent; 0 when it is empty). |
 | Timeline | `milestones` | (date : date, title : string, description : string, status : string) list | Each dated milestone as a struct, in the order shown: its date, title, description ("" when missing) and status ("Not started", "In progress" or "Done", as a status widget writes it). Milestones without a date are skipped. |
-| Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
 | Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use the numbers function to work with them as numbers. |
 | Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number. |
 
-Some outputs were replaced by struct outputs that carry the same data, and the built-ins `fst`,
-`snd` and `first` by patterns and positions. A formula saved with one of them keeps working: it is
-rewritten to the new form when it is worked out, and opens in that form in the editor.
+Each widget offers a value once. Outputs that only repeated another (a count, a list or a share
+that a struct output already holds) were removed, and the built-ins `fst`, `snd` and `first`
+replaced by patterns and positions. A formula saved with one of them keeps working and gives the
+same value as before: it is rewritten to the new form when it is worked out, and opens in that form
+in the editor.
 
 Outputs that are structs gave tuples, with the same values in the same order, for a short while.
 A formula written for those (`let (done, total) = {C}.progress in …`) keeps working: when it only
@@ -597,10 +584,21 @@ fits the tuples, it is worked out against them.
 
 | Was | Is now |
 |---|---|
-| Checklist `done`, `total` | `{C}.progress.done`, `{C}.progress.total` |
+| Checklist `done`, `total`, `percent` | `{C}.progress.done`, `{C}.progress.total`, `{C}.progress.percent` |
+| Checklist `left` | `{C}.progress.total - {C}.progress.done` |
+| Checklist `items` | `map (fun item -> item.text) {C}.entries` |
+| Checklist `done_items`, `left_items` | `map (fun item -> item.text) (filter (fun item -> item.done) {C}.entries)`, and `!item.done` for the items left |
+| Habit `dates` | `map (fun day -> day.date) (filter (fun day -> day.done) {H}.history)` |
+| Habit `total` | `length (filter (fun day -> day.done) {H}.history)` |
+| Habit `last` | `last (map (fun day -> day.date) (filter (fun day -> day.done) {H}.history))` |
+| Habit `today` | `exists (fun day -> day.done && day.date == today ()) {H}.history` |
+| Countdown `days`, `hours`, `minutes` | `{C}.seconds // 86400`, `{C}.seconds // 3600`, `{C}.seconds // 60` (before the date, `{C}.left.days` is the same as the days) |
 | World clock `hours`, `minutes` | `map (fun clock -> clock.hour) {W}.times`, `map (fun clock -> clock.minute) {W}.times` |
 | Chart `values`, `labels` | `map (fun point -> point.value) {C}.points`, `map (fun point -> point.label) {C}.points` |
 | Timeline `dates` | `map (fun milestone -> milestone.date) {T}.milestones` |
+| Chart `total` | `sum (map (fun point -> point.value) {C}.points)` |
+| Timeline `total`, `done` | `{T}.progress.total`, `{T}.progress.done` |
+| Timeline `next` | `(sort (map (fun m -> m.date) (filter (fun m -> m.status != "Done") {T}.milestones)))[0]` |
 | `fst p`, `snd p` | `let (a, b) = p in …`, or `(fun (a, _) -> a) p` and `(fun (_, b) -> b) p` |
 | `first xs` | `xs[0]` |
 
@@ -679,8 +677,8 @@ checklist or picker its items. A checklist keeps each item's tick with the item'
 works while it is linked, and an item keeps its tick as long as it stays in the list:
 
 ```expr
-{Chapters}.left_items                         → ["Chapter 4"; "Chapter 5"]
-concat "Next up: " {Chapters}.left_items[0]   → "Next up: Chapter 4"
+map (fun item -> item.text) (filter (fun item -> !item.done) {Chapters}.entries)   → ["Chapter 4"; "Chapter 5"]
+concat "Next up: " (filter (fun item -> !item.done) {Chapters}.entries)[0].text   → "Next up: Chapter 4"
 map (fun item -> upper item) {Shopping}.items  → ["MILK"; "EGGS"; "BREAD"]
 {Week}.text                                   → "Week 50"
 ```
@@ -1066,7 +1064,7 @@ add_months (date "2026-01-31") 1  → date "2026-02-28"
 `days_between : date -> date -> number`: whole calendar days from the first date to the second; negative when the second is earlier.
 ```expr
 days_between (today ()) {Exam}.date  → 14
-days_between (today ()) {Plan}.next  → 9
+days_between (today ()) {Plan}.milestones[1].date  → 9
 ```
 
 ### Random
@@ -1177,21 +1175,21 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 out.
 
 ```expr
-{Chapters}.percent                                → 60
+{Chapters}.progress.percent                       → 60
 {Chapters}.progress.done / {Chapters}.progress.total * 100   → 60
 ```
 
 **Status Done when the checklist is complete** (status `state`).
 
 ```expr
-if {Chapters}.percent == 100 then "Done" else "In progress"    → "In progress"
-if {Chapters}.progress.done == 0 then "Not started" else if {Chapters}.percent == 100 then "Done" else "In progress"   → "In progress"
+if {Chapters}.progress.percent == 100 then "Done" else "In progress"    → "In progress"
+if {Chapters}.progress.done == 0 then "Not started" else if {Chapters}.progress.percent == 100 then "Done" else "In progress"   → "In progress"
 ```
 
 **Colour red when a deadline is near** (any widget's `color`).
 
 ```expr
-if {Exam}.days < 3 then "red" else if {Exam}.days < 14 then "amber" else "default"    → "amber"
+if {Exam}.left.days < 3 then "red" else if {Exam}.left.days < 14 then "amber" else "default"    → "amber"
 ```
 
 **A chart from a table column** (chart `values`).
@@ -1220,13 +1218,13 @@ sum (map (fun h -> h * 60) (numbers {Hours}.Hours))               → 630
 **Weeks left, to one decimal place** (counter `value`).
 
 ```expr
-round ({Exam}.days / 7) 1              → 1.9
+round ({Exam}.left.days / 7) 1         → 1.9
 ```
 
 **Pages per day still needed** (counter `value`).
 
 ```expr
-let left = 300 - {Pages}.value in round (left / max {Exam}.days 1) 1       → 13.8
+let left = 300 - {Pages}.value in round (left / max {Exam}.left.days 1) 1       → 13.8
 ```
 
 **Days noted but not ticked** (any number field).
@@ -1239,7 +1237,7 @@ length (filter (fun day -> !day.done && day.note != "") {Study}.history)   → 1
 ticked in Study is ticked here in its first two days, and a rest day is added with a note.
 
 ```expr
-let first_days = filter (fun d -> d < date "2026-12-03") {Study}.dates in map (fun d -> (date = d, done = true, note = "")) first_days + [(date = date "2026-12-05", done = false, note = "rest")]   → [(date = date "2026-12-01", done = true, note = ""); (date = date "2026-12-02", done = true, note = ""); (date = date "2026-12-05", done = false, note = "rest")]
+let first_days = filter (fun day -> day.done && day.date < date "2026-12-03") {Study}.history in first_days + [(date = date "2026-12-05", done = false, note = "rest")]   → [(date = date "2026-12-01", done = true, note = ""); (date = date "2026-12-02", done = true, note = ""); (date = date "2026-12-05", done = false, note = "rest")]
 ```
 
 **A habit ticked by a time log** (habit `history`). With a time log titled Study log, every day
@@ -1247,7 +1245,7 @@ with 25 minutes or more is ticked: `map (fun day -> (date = day.date, done = tru
 `days` adds up a day's sessions, so two short sessions on one day count together.
 
 **A note that switches mode** (any field). With a toggle titled Exam week, a field can follow it:
-`if {Exam week}.on then {Exam}.days else {Chapters}.left`.
+`if {Exam week}.on then {Exam}.left.days else {Chapters}.progress.done`.
 
 **Checklist progress in words** (any text field). A struct's fields are read with a dot.
 
@@ -1276,8 +1274,8 @@ if {Stage}.state == "Blocked" then "red" else "default"  → "red"
 **Hours left, and items left per day** (counter `value`).
 
 ```expr
-{Exam}.hours                                             → 333
-round ({Chapters}.left / max {Exam}.days 1) 2            → 0.15
+{Exam}.seconds // 3600                                   → 333
+round (({Chapters}.progress.total - {Chapters}.progress.done) / max {Exam}.left.days 1) 2   → 0.15
 ```
 
 **Every clock as a line of text** (a list's `items`). A clock without a label shows its city.
@@ -1302,8 +1300,8 @@ upper (split {Stage}.state)[0]                                  → "BLOCKED"
 **A countdown to the next milestone** (countdown `date`), and **days of the week studied** (counter `value`).
 
 ```expr
-{Plan}.next                                              → date "2026-12-20"
-count (filter (fun d -> weekday d <= 5) {Study}.dates)   → 7
+(sort (map (fun m -> m.date) (filter (fun m -> m.status != "Done") {Plan}.milestones)))[0]   → date "2026-12-20"
+length (filter (fun day -> day.done && weekday day.date <= 5) {Study}.history)   → 7
 ```
 
 **A cell worked out from its row** (a table cell, say D2 in a "Pages per hour" column).

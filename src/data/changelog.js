@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-13',
         area: 'notes',
+        en: 'Notes formulas: each widget offers a value once. Outputs that repeated a struct output are gone: a checklist\'s left, percent and item lists (now {C}.progress.percent and {C}.entries), a habit\'s dates, total, last and today (from {H}.history), a countdown\'s days, hours and minutes (from {C}.seconds), a chart\'s total, and a timeline\'s total, done and next (a timeline now has progress, like a checklist). Saved formulas that use them are rewritten and give exactly the same values. An equation no longer shows a scrollbar beside a fraction.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಪ್ರತಿ ತುಣುಕು ಒಂದು ಬೆಲೆಯನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ಕೊಡುತ್ತದೆ. ರಚನೆಯೊಂದು ಈಗಾಗಲೇ ಕೊಡುತ್ತಿದ್ದ ಬೆಲೆಗಳನ್ನು ಮತ್ತೆ ಕೊಡುತ್ತಿದ್ದವುಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ: ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯ left, percent ಮತ್ತು ಅಂಶಗಳ ಪಟ್ಟಿಗಳು (ಈಗ {C}.progress.percent ಮತ್ತು {C}.entries), ಅಬ್ಯಾಸದ dates, total, last ಮತ್ತು today ({H}.history ಇಂದ), ಹಿನ್ನೆಣಿಕೆಯ days, hours ಮತ್ತು minutes ({C}.seconds ಇಂದ), ನಕ್ಶೆಯ total, ಮತ್ತು ಕಾಲರೇಕೆಯ total, done ಮತ್ತು next (ಕಾಲರೇಕೆಗೆ ಈಗ ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯಂತೆ progress ಇದೆ). ಅವನ್ನು ಬಳಸುವ ಉಳಿಸಿದ ಸೂತ್ರಗಳನ್ನು ಮತ್ತೆ ಬರೆಯಲಾಗುತ್ತದೆ, ಅವು ಹಿಂದಿನ ಬೆಲೆಗಳನ್ನೇ ಕೊಡುತ್ತವೆ. ಸಮೀಕರಣದಲ್ಲಿ ಬಿನ್ನರಾಶಿಯ ಪಕ್ಕದಲ್ಲಿ ಇನ್ನು ಸರಿಸುವ ಪಟ್ಟಿ ಕಾಣುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-13',
+        area: 'notes',
         en: 'Notes: an equation\'s LaTeX can be linked, so another widget\'s formula can write it ({Euler}.text already reads it). While linked, the equation shows what the link gives and can\'t be typed in. The link editor\'s example now fits the field (a colour example for a colour), and an empty box no longer scrolls to show it.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಸಮೀಕರಣದ LaTeX ಗೆ ಈಗ ಕೊಂಡಿ ಹಾಕಬಹುದು, ಆದ್ದರಿಂದ ಬೇರೆ ತುಣುಕಿನ ಸೂತ್ರ ಅದನ್ನು ಬರೆಯಬಹುದು ({Euler}.text ಅದನ್ನು ಈಗಾಗಲೇ ಓದುತ್ತದೆ). ಕೊಂಡಿಯಾಗಿರುವಾಗ ಸಮೀಕರಣ ಕೊಂಡಿ ಕೊಡುವುದನ್ನು ತೋರಿಸುತ್ತದೆ, ಅದರಲ್ಲಿ ಬರೆಯಲಾಗುವುದಿಲ್ಲ. ಕೊಂಡಿಯ ಸಂಪಾದಕದ ಮಾದರಿ ಈಗ ಬಾಗಕ್ಕೆ ಹೊಂದುತ್ತದೆ (ಬಣ್ಣಕ್ಕೆ ಬಣ್ಣದ ಮಾದರಿ), ಮತ್ತು ಕಾಲಿ ಪೆಟ್ಟಿಗೆ ಅದನ್ನು ತೋರಿಸಲು ಸರಿಯುವುದಿಲ್ಲ.',
     },

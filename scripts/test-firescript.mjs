@@ -688,7 +688,7 @@ check('a quote\'s linked text is escaped, line breaks kept', wb.q.text === '<p>a
 check('a code block\'s linked text is kept as written', wb.k.text === 'x <b>');
 check('a list takes text, one item per line', wb.li.text === 'Alpha\nBeta\n3\ntwo lines');
 check('a linked checklist keeps ticks by text', JSON.stringify(wb.to.todos.map((t) => [t.text, t.checked])) === '[["Alpha",false],["Beta",true]]');
-check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, 'let (done, total) = {To}.progress in [[text done; text total]; {To}.left_items]', { now: NOW }).value) === '[["1","2"],["Alpha"]]');
+check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, 'let (done, total) = {To}.progress in [text done; text total]', { now: NOW }).value) === '["1","2"]' && JSON.stringify(evaluateInNote(words.blocks, '{To}.left_items', { now: NOW }).value) === '["Alpha"]');
 check('a picker takes its options; the choice stays', wb.pk.pickerOptions === 'Alpha\nBeta' && wb.pk.pickerChoice === 'Beta');
 check('list items must be text or numbers', results([{ id: 'l', type: 'list', label: 'L', links: { items: '[[1]]' } }]).l.items.error?.code === 'typeMismatch');
 check('a heading wants text, not a number', results([{ id: 'h', type: 'heading', label: 'H', links: { text: '5' } }]).h.text.error?.code === 'typeMismatch');
@@ -797,7 +797,7 @@ const fnInCounter = resolveNoteLinks([{ id: 'fc', type: 'counter', label: 'FC', 
 check('a function in a number field still expects a number', fnInCounter?.expected === 'number' && fnInCounter.found === 'unit -> date', JSON.stringify(fnInCounter));
 check('fields name their types as FireScript writes them', [['habit', 'history', '(date : date, done : bool, note : string) list'], ['time_log', 'sessions', '(date : date, minutes : number, note : string) list'], ['todo', 'items', '(number | string) list'], ['counter', 'value', 'number'], ['text', 'text', 'string'], ['date', 'date', 'date'], ['status', 'state', 'string']]
     .every(([widget, input, type]) => fieldType(LINKABLE_INPUTS[widget][input]) === type));
-check('outputs name their types as FireScript writes them', outputType(WIDGET_OUTPUTS.habit.history) === '(date : date, done : bool, note : string) list' && outputType(WIDGET_OUTPUTS.todo.progress) === '(done : number, total : number)' && outputType(WIDGET_OUTPUTS.todo.items) === 'string list' && outputType(TABLE_COLUMN_OUTPUT) === 'string list');
+check('outputs name their types as FireScript writes them', outputType(WIDGET_OUTPUTS.habit.history) === '(date : date, done : bool, note : string) list' && outputType(WIDGET_OUTPUTS.todo.progress) === '(done : number, total : number, percent : number)' && outputType(WIDGET_OUTPUTS.list.items) === 'string list' && outputType(TABLE_COLUMN_OUTPUT) === 'string list');
 check('a habit link must be (date, done, note) structs', ['bad', 'bad2', 'bad3'].every((id) => linkedHabit.results[id].history.error?.code === 'typeMismatch'), JSON.stringify(linkedHabit.results.bad3));
 
 
@@ -860,14 +860,14 @@ shows('{C2}.kind', '"info"', 'string');
 shows('{K}.language', '"python"', 'string');
 shows('{E}.text', '"x^2"', 'string');
 shows('{T}.entries', '[(text = "a", done = true); (text = "b", done = false)]', '(text : string, done : bool) list');
-shows('{T}.progress', '(done = 1, total = 2)', '(done : number, total : number)');
+shows('{T}.progress', '(done = 1, total = 2, percent = 50)', '(done : number, total : number, percent : number)');
 shows('{T}.progress.done / {T}.progress.total', '0.5', 'number');
 shows('let (done = d, total = t) = {T}.progress in d / t', '0.5', 'number');
 fails('let p = (a = 1) in (p with a = 2)', 'syntax');
 is('let with = 2 in with * 3', '6');
 shows('let (done, total) = {T}.progress in done / total', '0.5', 'number');
 shows('map (fun e -> e.text) (filter (fun e -> !e.done) {T}.entries)', '["b"]', 'string list');
-shows('{H}.today', 'true', 'bool');
+shows('exists (fun day -> day.done && day.date == today ()) {H}.history', 'true', 'bool');
 shows('{H}.best_streak', '4', 'number');
 shows('{CD}.left', '(days = 2, hours = 3, minutes = 30, seconds = 0)', '(days : number, hours : number, minutes : number, seconds : number)');
 shows('{CP}.left', '(days = 0, hours = 0, minutes = 0, seconds = 0)', '(days : number, hours : number, minutes : number, seconds : number)');
@@ -898,7 +898,7 @@ const retired = [
     { id: 'h', type: 'habit', label: 'H', habitDays: { '2026-12-01': { done: true } } },
 ];
 check('a removed output is rewritten to its replacement', links.upgradeExpression(retired, '{T}.done / {#t}.total') === '({T}.progress.done) / ({#t}.progress.total)');
-check('outputs still offered are left alone', links.upgradeExpression(retired, '{H}.total + {H}.dates[0] + {T}.left') === '{H}.total + {H}.dates[0] + {T}.left');
+check('outputs still offered are left alone', links.upgradeExpression(retired, '{H}.streak + {H}.days + {T}.progress.done') === '{H}.streak + {H}.days + {T}.progress.done');
 check('references inside text are left alone', links.upgradeExpression(retired, '"{T}.done"') === '"{T}.done"');
 check('removed outputs are not offered', ['done', 'total'].every((o) => !WIDGET_OUTPUTS.todo[o]) && !WIDGET_OUTPUTS.world_clock.hours && !WIDGET_OUTPUTS.chart.values && !WIDGET_OUTPUTS.timeline.dates);
 const oldLinks = resolveNoteLinks([...retired,
@@ -997,6 +997,19 @@ const eqNote = resolveNoteLinks([
 ], { now: NOW });
 check('an equation can be linked from another equation', eqNote.blocks[1].text === 'a^2 + b^2 = c^2' && !eqNote.results.e2.text.error, JSON.stringify(eqNote.results));
 check('a linked equation must be text', resolveNoteLinks([{ id: 'e', type: 'equation', label: 'E', links: { text: '42' } }], { now: NOW }).results.e.text.error?.code === 'typeMismatch');
+
+// the outputs folded into structs: each one written the old way gives what it gave
+const folded = {
+    '{Chapters}.left': 2, '{Chapters}.percent': 60, '{Chapters}.items': '["Chapter 1","Chapter 2","Chapter 3","Chapter 4","Chapter 5"]',
+    '{Chapters}.done_items': '["Chapter 1","Chapter 2","Chapter 3"]', '{Chapters}.left_items': '["Chapter 4","Chapter 5"]',
+    '{Study}.total': 7, '{Study}.today': true, '{Exam}.days': 13, '{Exam}.hours': 333, '{Exam}.minutes': 19980,
+};
+Object.entries(folded).forEach(([source, want]) => {
+    const got = evaluateInNote(sample, source, { now: NOW });
+    check(`${source} still gives ${want}`, !got.error && (typeof want === 'string' ? JSON.stringify(got.value) === want : got.value === want), JSON.stringify(got));
+});
+check('a removed output is offered no more', ['left', 'percent', 'items', 'done_items', 'left_items'].every((o) => !WIDGET_OUTPUTS.todo[o]) && ['dates', 'total', 'last', 'today'].every((o) => !WIDGET_OUTPUTS.habit[o]) && ['days', 'hours', 'minutes'].every((o) => !WIDGET_OUTPUTS.countdown[o]) && !WIDGET_OUTPUTS.chart.total && ['total', 'done', 'next'].every((o) => !WIDGET_OUTPUTS.timeline[o]));
+check('a timeline\'s progress counts undated milestones too', JSON.stringify(evaluateInNote([{ id: 'tl', type: 'timeline', label: 'TL', timelineEvents: [{ title: 'a', status: 'completed' }, { date: '2026-12-01', title: 'b' }] }], '{TL}.progress', { now: NOW }).value.fields) === '{"done":1,"total":2,"percent":50}');
 
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

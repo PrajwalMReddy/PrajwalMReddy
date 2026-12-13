@@ -1681,11 +1681,22 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-stars button.is-part {
     border-color: var(--nw-line);
 }
 
-.admin-note-block .admin-nw-equation,
+/* A wide equation scrolls sideways; nothing scrolls up and down. overflow-x alone would make the
+   other direction scroll too, so a fraction's few pixels of overhang showed a scrollbar: the
+   padding gives them room, and the vertical overflow is clipped. */
+.admin-note-block .admin-nw-equation {
+    display: block;
+    max-width: 100%;
+    padding-block: 0.2em;
+    overflow-x: auto;
+    overflow-y: hidden;
+    color: var(--nw-text);
+    scrollbar-width: thin;
+}
+
 .admin-note-block .admin-nw-equation .katex {
     color: var(--nw-text);
-    max-width: 100%;
-    overflow-x: auto;
+    overflow: visible;
 }
 
 .admin-note-block .admin-nw-equation .katex-display {
