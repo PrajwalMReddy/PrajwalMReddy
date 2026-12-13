@@ -542,6 +542,156 @@ body.dark-mode .admin-note-block .admin-nw .admin-nw-btn.is-primary {
     line-height: 1.4;
 }
 
+/* ---------- Time log ---------- */
+
+.admin-note-block .admin-nw-timelog {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-height: 0;
+}
+
+.admin-note-block .admin-nw-timelog-now {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.admin-note-block .admin-nw-timelog-clock {
+    color: var(--nw-text);
+    font-size: 1.8rem;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-note-block .admin-nw-timelog-clock.is-running {
+    color: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-timelog-now .admin-nw-btn {
+    margin-left: auto;
+}
+
+.admin-note-block .admin-nw-timelog-sessions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+}
+
+.admin-note-block .admin-nw-timelog-sessions li {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+}
+
+.admin-note-block .admin-nw-timelog-day {
+    color: var(--nw-muted);
+    font-weight: 600;
+}
+
+.admin-note-block .admin-nw-timelog-length {
+    color: var(--nw-text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.admin-note-block .admin-nw .admin-nw-timelog-note {
+    min-width: 0;
+    height: 24px;
+    margin: 0;
+    padding: 0 0.4rem;
+    overflow: hidden;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    font-size: 0.78rem;
+    line-height: 24px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.admin-note-block .admin-nw input.admin-nw-timelog-note:hover,
+.admin-note-block .admin-nw input.admin-nw-timelog-note:focus {
+    border-color: var(--nw-line);
+    background: var(--nw-field);
+    outline: none;
+}
+
+.admin-note-block .admin-nw input.admin-nw-timelog-note::placeholder {
+    color: var(--nw-faint);
+}
+
+.admin-note-block .admin-nw-timelog-sessions li > span.admin-nw-timelog-note {
+    grid-column: 3 / 5;
+}
+
+/* ---------- Toggle ---------- */
+
+.admin-note-block .admin-nw .admin-nw-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0.25rem;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--nw-text);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.admin-note-block .admin-nw .admin-nw-toggle:disabled {
+    cursor: default;
+}
+
+.admin-note-block .admin-nw .admin-nw-toggle:focus-visible {
+    outline: 2px solid var(--nw-focus);
+    outline-offset: 2px;
+}
+
+.admin-note-block .admin-nw-toggle-track {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border: 1px solid var(--nw-line);
+    border-radius: 999px;
+    background: var(--nw-field);
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-note-block .admin-nw-toggle-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--nw-muted);
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.admin-note-block .admin-nw-toggle.is-on .admin-nw-toggle-track {
+    border-color: var(--nw-accent);
+    background: var(--nw-accent);
+}
+
+.admin-note-block .admin-nw-toggle.is-on .admin-nw-toggle-knob {
+    background: var(--nw-on-accent);
+    transform: translateX(20px);
+}
+
 /* ---------- Counter ---------- */
 
 .admin-note-block .admin-nw-counter {

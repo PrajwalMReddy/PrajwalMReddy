@@ -26,6 +26,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: more widget outputs, several as tuples that unpack with let (a, b) = …. A checklist gives entries, (text, ticked) for each item, and progress, (done, total); a countdown gives left, (days, hours, minutes, seconds) as shown, and passed; a habit gives today and best_streak; a world clock gives times, (name, hour, minute); a chart gives points, (label, value); a timeline gives milestones, (date, title, done); a map gives pins, (label, latitude, longitude). Quotes give author, callouts kind, code blocks language, equations text and counters step.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ತುಣುಕುಗಳಿಂದ ಹೆಚ್ಚು ಬೆಲೆಗಳು, ಅವುಗಳಲ್ಲಿ ಹಲವು let (a, b) = … ಇಂದ ಬಿಡಿಸಬಹುದಾದ ಜೋಡಿಗಳು. ಪರಿಶೀಲನಾ ಪಟ್ಟಿ entries (ಪ್ರತಿ ಅಂಶಕ್ಕೆ ಬರಹ ಮತ್ತು ಗುರುತು) ಮತ್ತು progress (ಮುಗಿದವು, ಒಟ್ಟು) ಕೊಡುತ್ತದೆ; ಹಿನ್ನೆಣಿಕೆ left (ತೋರಿಸುವಂತೆ ದಿನಗಳು, ಗಂಟೆಗಳು, ನಿಮಿಶಗಳು, ಸೆಕೆಂಡುಗಳು) ಮತ್ತು passed ಕೊಡುತ್ತದೆ; ಅಬ್ಯಾಸ today ಮತ್ತು best_streak; ಜಗದ ಗಡಿಯಾರ times (ಹೆಸರು, ಗಂಟೆ, ನಿಮಿಶ); ನಕ್ಶೆ points (ಹೆಸರು, ಬೆಲೆ); ಕಾಲರೇಕೆ milestones (ದಿನಾಂಕ, ತಲೆಬರಹ, ಮುಗಿದಿದೆಯೇ); ಬೂಪಟ pins (ಹೆಸರು, ಅಕ್ಶಾಂಶ, ರೇಕಾಂಶ). ಉಲ್ಲೇಖ author, ಸೂಚನಾ ಪೆಟ್ಟಿಗೆ kind, ಸಂಕೇತದ ತುಣುಕು language, ಸಮೀಕರಣ text ಮತ್ತು ಎಣಿಕೆ step ಕೊಡುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
+        en: 'Notes: two new widgets. A time log has Start and Stop and keeps each session with a short note; it shows today\'s time and the last 7 days, and keeps running across reloads and devices. Formulas read its running, elapsed, today, week, total, sessions and days, and its sessions can be linked as a whole. A toggle is one on/off switch: formulas read it as {Name}.on, and it can be linked to a true or false formula.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಎರಡು ಹೊಸ ತುಣುಕುಗಳು. ಸಮಯದ ದಾಕಲೆಯಲ್ಲಿ ಆರಂಬಿಸಿ ಮತ್ತು ನಿಲ್ಲಿಸಿ ಗುಂಡಿಗಳಿವೆ; ಪ್ರತಿ ಅವದಿಯನ್ನು ಚಿಕ್ಕ ಟಿಪ್ಪಣಿಯೊಂದಿಗೆ ಇಡುತ್ತದೆ, ಇಂದಿನ ಮತ್ತು ಕಳೆದ ೭ ದಿನಗಳ ಸಮಯ ತೋರಿಸುತ್ತದೆ, ಮತ್ತು ಪುಟ ಮತ್ತೆ ತೆರೆದರೂ ಬೇರೆ ಸಾದನದಲ್ಲೂ ನಡೆಯುತ್ತಲೇ ಇರುತ್ತದೆ. ಸೂತ್ರಗಳು ಅದರ running, elapsed, today, week, total, sessions ಮತ್ತು days ಓದಬಹುದು, ಮತ್ತು ಅದರ ಅವದಿಗಳಿಗೆ ಒಟ್ಟಿಗೆ ಕೊಂಡಿ ಹಾಕಬಹುದು. ಹೌದು ಅಥವಾ ಇಲ್ಲ ಗುಂಡಿ ಒಂದೇ ಬದಲಿಸುವ ಗುಂಡಿ: ಸೂತ್ರಗಳು ಅದನ್ನು {Name}.on ಆಗಿ ಓದುತ್ತವೆ, ಮತ್ತು ಅದಕ್ಕೆ true ಅಥವಾ false ಕೊಡುವ ಸೂತ್ರವನ್ನು ಕೊಂಡಿ ಹಾಕಬಹುದು.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'FireScript reads the same everywhere: the reference, the link editor\'s suggestions and the guide write every type as FireScript does (string, bool, string list, (date * bool * string) list) instead of text, boolean or a bare list, and every type mismatch says both what was expected and what was found. Help texts no longer write calls like number(); it is the number function.',
         kn: 'FireScript ಎಲ್ಲಾ ಕಡೆ ಒಂದೇ ರೀತಿ ಓದುತ್ತದೆ: ಕೈಪಿಡಿ, ಕೊಂಡಿಯ ಸಂಪಾದಕದ ಸಲಹೆಗಳು ಮತ್ತು ವಿವರಣೆ ಪ್ರತಿಯೊಂದು ಬಗೆಯನ್ನು FireScript ಬರೆಯುವಂತೆಯೇ ಬರೆಯುತ್ತವೆ (string, bool, string list, (date * bool * string) list), ಮತ್ತು ಬಗೆ ಹೊಂದದಿದ್ದಾಗ ಏನು ಬೇಕಿತ್ತು ಮತ್ತು ಏನು ಸಿಕ್ಕಿತು ಎರಡನ್ನೂ ಹೇಳುತ್ತದೆ. ಸಹಾಯದ ಬರಹಗಳು number() ಎಂದು ಬರೆಯುವುದಿಲ್ಲ; ಅದು number ಕಾರ್ಯ.',
     },

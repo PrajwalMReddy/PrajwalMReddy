@@ -27,6 +27,7 @@ import { MapWidget, SketchWidget, VoiceMemoWidget, WorldClockWidget } from './No
 import NoteLinkEditor, { LinkGlyph, WarnGlyph, flashSources, linkErrorText } from './NoteLinkEditor';
 import { CHART_MAX_POINTS, chartHtml, chartPoints, chartStyle, chartSummary, splitChartList } from './noteChart';
 import { habitDays, habitDoneKeys, habitNote, isHabitDone, withHabitDay } from './noteHabits';
+import { clockText, removeSession, sessionDay, setSessionNote, startTimeLog, stopTimeLog, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs } from './noteTimeLog';
 import { MAX_TABLE_COLUMNS, MAX_TABLE_ROWS, MIN_TABLE_ROWS, cellColor, changeTableShape, columnFormat, formatCellNumber } from './noteTables';
 import { cellAddress, getInputSpec, isColumnFilled, linkFieldLabel, listInputs, parseCellAddress, resolveNoteLinks, tableCellInput, tableRows, toDisplayExpression } from './noteLinks';
 
@@ -190,6 +191,10 @@ export const isWidgetEmpty = (block) => {
             return !(block.timelineEvents || []).some((ev) => ev && (hasText(ev.title) || hasText(ev.date) || hasText(ev.desc)));
         case 'habit':
             return !hasText(block.label) && !Object.keys(habitDays(block)).length;
+        case 'time_log':
+            return !hasText(block.label) && !timeLogSessions(block).length && !timeLogStartedAt(block);
+        case 'toggle':
+            return !hasText(block.label) && !block.toggleOn;
         case 'progress':
             return !hasText(block.label) && !Number(block.value);
         case 'counter':
@@ -241,8 +246,8 @@ const getHostLabel = (url) => {
 };
 
 // Widgets whose look changes as time passes, with no edit: they show the time (countdown,
-// world clock, the habit tracker's today) or have linked values, which may read it.
-const TIME_WIDGET_TYPES = new Set(['countdown', 'world_clock', 'habit']);
+// world clock, the habit tracker's today, a running time log) or have linked values, which may read it.
+const TIME_WIDGET_TYPES = new Set(['countdown', 'world_clock', 'habit', 'time_log']);
 export const isTimeDependentBlock = (block) =>
     Boolean(block) && (TIME_WIDGET_TYPES.has(block.type) || (block.links && Object.keys(block.links).length > 0));
 
@@ -1195,6 +1200,99 @@ export const NoteBlock = ({
                 </ul>
             ) : null),
             bodyClassName: 'is-scroll',
+        });
+    };
+
+    // A time log: Start and Stop add sessions; each keeps a short note. A linked log shows the
+    // sessions its link gives and can't be started, stopped or edited by hand.
+    const renderTimeLog = () => {
+        const fixed = readOnly || isLinked('sessions');
+        const running = Boolean(timeLogStartedAt(block));
+        const sessions = timeLogSessions(block);
+        const shownMs = running ? timeLogRunningMs(block, currentTime) : timeLogTodayMs(block, currentTime);
+        const recent = sessions.map((session, index) => ({ session, index })).slice(-5).reverse();
+        const detail = (key, params) => t(`admin.notesSection.widgetsDetail.${key}`, params);
+        return renderShell({
+            title: renderTitle(blockPlaceholder),
+            body: linkError('sessions') || (
+                <div className="admin-nw-timelog" title={lockedTitle('sessions')}>
+                    <div className="admin-nw-timelog-now">
+                        <span className={`admin-nw-timelog-clock${running ? ' is-running' : ''}`} aria-live="off">
+                            {formatNumber(clockText(shownMs))}
+                        </span>
+                        <span className="admin-nw-meta">{detail(running ? 'timeLogRunning' : 'timeLogToday')}</span>
+                        {!fixed && (
+                            <button
+                                type="button"
+                                className={`admin-nw-btn${running ? '' : ' is-primary'}`}
+                                aria-pressed={running}
+                                onClick={() => set(running ? stopTimeLog(block, Date.now()) : startTimeLog(block, Date.now()))}
+                            >
+                                {detail(running ? 'timeLogStop' : 'timeLogStart')}
+                            </button>
+                        )}
+                    </div>
+                    {recent.length ? (
+                        <ul className="admin-nw-timelog-sessions" aria-label={detail('timeLogSessions')}>
+                            {recent.map(({ session, index }) => (
+                                <li key={`${session.start}-${index}`}>
+                                    <span className="admin-nw-timelog-day">{formatDate(sessionDay(session), { year: false, month: 'short' })}</span>
+                                    <span className="admin-nw-timelog-length">{formatNumber(clockText(session.ms))}</span>
+                                    {fixed ? (
+                                        <span className="admin-nw-timelog-note" title={session.note}>{session.note}</span>
+                                    ) : (
+                                        <>
+                                            <input
+                                                type="text"
+                                                className="admin-nw-timelog-note"
+                                                value={session.note}
+                                                maxLength={120}
+                                                placeholder={detail('timeLogNotePlaceholder')}
+                                                aria-label={`${formatDate(sessionDay(session), { month: 'long' })}, ${clockText(session.ms)}: ${detail('timeLogNotePlaceholder')}`}
+                                                onChange={(event) => set(setSessionNote(block, index, event.target.value))}
+                                            />
+                                            {iconButton(detail('timeLogRemove'), '×', () => set(removeSession(block, index)), { className: 'is-quiet' })}
+                                        </>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        !running && emptyHint(detail('timeLogEmpty'))
+                    )}
+                </div>
+            ),
+            footer: (
+                <span className="admin-nw-meta admin-nw-timelog-week">
+                    {detail('timeLogWeek', { time: formatNumber(clockText(timeLogWeekMs(block, currentTime))) })}
+                </span>
+            ),
+        });
+    };
+
+    // A toggle: one switch, on or off. While linked, it shows the linked value and can't be flipped.
+    const renderToggle = () => {
+        const on = Boolean(block.toggleOn);
+        const fixed = readOnly || isLinked('on');
+        const stateText = t(`admin.notesSection.widgetsDetail.${on ? 'toggleOn' : 'toggleOff'}`);
+        return renderShell({
+            title: renderTitle(blockPlaceholder),
+            body: renderLinkable(
+                'on',
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    aria-label={String(block.label || '').trim() || t('admin.notesSection.blockTypes.toggle')}
+                    className={`admin-nw-toggle${on ? ' is-on' : ''}`}
+                    disabled={fixed}
+                    onClick={() => set({ toggleOn: !on })}
+                >
+                    <span className="admin-nw-toggle-track" aria-hidden="true"><span className="admin-nw-toggle-knob" /></span>
+                    <span className="admin-nw-toggle-text">{stateText}</span>
+                </button>
+            ),
+            bodyClassName: 'is-centered',
         });
     };
 
@@ -2635,6 +2733,8 @@ export const NoteBlock = ({
         list: renderList,
         todo: renderTodo,
         habit: renderHabit,
+        time_log: renderTimeLog,
+        toggle: renderToggle,
         status: renderStatus,
         countdown: renderCountdown,
         rating: renderRating,

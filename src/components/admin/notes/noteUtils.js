@@ -11,6 +11,7 @@ import { renderMarkdownWithFootnotes } from '../../../utils/markdownUtils';
 import { tStatic } from '../../../locales';
 import { cityFromZone, getLocalTimeZone, osmLink } from './NoteMediaWidgets';
 import { habitDays, habitDoneKeys } from './noteHabits';
+import { clockText, sessionDay, timeLogSessions, timeLogTodayMs, timeLogWeekMs } from './noteTimeLog';
 import { resolveNoteLinks } from './noteLinks';
 import { columnFormat, formatCellNumber } from './noteTables';
 
@@ -68,6 +69,8 @@ export const BLOCK_TYPES = {
     equation: { icon: 'Σ', span: 4, height: 3 },
     divider: { icon: '-', span: 12, height: 1 },
     habit: { icon: '✓︎', span: 6, height: 6 },
+    time_log: { icon: '⏱︎', span: 6, height: 6 },
+    toggle: { icon: '◐', span: 4, height: 2 },
     note_link: { icon: '⧉', span: 4, height: 2 },
     timeline: { icon: '⫶', span: 12, height: 6, initialHeight: 5 },
     world_clock: { icon: '◔', span: 4, height: 4, initialHeight: 5 },
@@ -176,6 +179,8 @@ export const createBlock = (type = 'text') => {
         chartStyle: type === 'chart' ? 'bar' : undefined,
         habitMonth: type === 'habit' ? getCurrentMonthValue() : undefined,
         habitDays: type === 'habit' ? {} : undefined,
+        timeLog: type === 'time_log' ? { startedAt: null, sessions: [] } : undefined,
+        toggleOn: type === 'toggle' ? false : undefined,
         linkedNote: type === 'note_link' ? '' : undefined,
         calloutType: type === 'callout' ? 'info' : undefined,
         timelineEvents: type === 'timeline' ? [
@@ -483,6 +488,19 @@ export const convertBlockToMarkdown = (block) => {
                 .sort()
                 .map((dateKey) => `- ${dateKey}: ${days[dateKey].note.trim()}`);
             return monthNotes.length ? `**${habitLabel}:** ${summary}\n${monthNotes.join('\n')}` : `**${habitLabel}:** ${summary}`;
+        }
+        case 'time_log': {
+            const label = (block.label || '').trim() || tStatic('admin.notesSection.blockTypes.time_log');
+            const now = Date.now();
+            const summary = tStatic('admin.notesSection.export.timeLogSummary', { today: clockText(timeLogTodayMs(block, now)), week: clockText(timeLogWeekMs(block, now)) });
+            const lines = timeLogSessions(block)
+                .slice(-10)
+                .map((s) => `- ${sessionDay(s)}: ${clockText(s.ms)}${s.note.trim() ? ` (${s.note.trim()})` : ''}`);
+            return lines.length ? `**${label}:** ${summary}\n${lines.join('\n')}` : `**${label}:** ${summary}`;
+        }
+        case 'toggle': {
+            const label = (block.label || '').trim() || tStatic('admin.notesSection.blockTypes.toggle');
+            return `**${label}:** ${tStatic(block.toggleOn ? 'admin.notesSection.widgetsDetail.toggleOn' : 'admin.notesSection.widgetsDetail.toggleOff')}`;
         }
         case 'chart':
             return renderChartHtml(block);

@@ -46,7 +46,7 @@ const WIDGET_ORDER = [
     'text', 'heading', 'list', 'todo', 'quote', 'callout', 'code', 'equation',
     'table', 'divider',
     'link', 'note_link', 'image', 'sketch', 'voice', 'map', 'chart',
-    'date', 'countdown', 'world_clock', 'timeline', 'status', 'progress', 'counter', 'rating', 'habit',
+    'date', 'countdown', 'world_clock', 'timeline', 'status', 'toggle', 'progress', 'counter', 'rating', 'habit', 'time_log',
     'flashcards', 'picker',
 ];
 

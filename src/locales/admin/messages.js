@@ -66,6 +66,7 @@ export const adminMessages = {
             export: {
                 optionCount: '{count} options',
                 habitDaysThisMonth: '{count} days completed this month',
+                timeLogSummary: '{today} today, {week} in the last 7 days',
                 voiceMemo: '{duration} voice memo',
                 sketchStrokes: 'sketch of {count} strokes',
             },
@@ -162,6 +163,7 @@ export const adminMessages = {
             export: {
                 optionCount: '{count} ಆಯ್ಕೆಗಳು',
                 habitDaysThisMonth: 'ಈ ತಿಂಗಳು {count} ದಿನ ಮುಗಿದಿದೆ',
+                timeLogSummary: 'ಇಂದು {today}, ಕಳೆದ ೭ ದಿನಗಳಲ್ಲಿ {week}',
                 voiceMemo: '{duration} ದನಿ ಟಿಪ್ಪಣಿ',
                 sketchStrokes: '{count} ಗೆರೆಗಳ ರೇಕಾಚಿತ್ರ',
             },
