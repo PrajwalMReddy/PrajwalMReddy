@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes: the time log lists every session, newest first (the list scrolls past five), and its clock ticks a whole second after Start instead of whenever the note\'s clock next ticked, so the first second no longer runs long.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಸಮಯದ ದಾಕಲೆ ಎಲ್ಲಾ ಅವದಿಗಳನ್ನು ತೋರಿಸುತ್ತದೆ, ಹೊಸದು ಮೊದಲು (ಐದರ ನಂತರ ಪಟ್ಟಿ ಸರಿಯುತ್ತದೆ), ಮತ್ತು ಅದರ ಗಡಿಯಾರ ಆರಂಬಿಸಿದ ಸರಿಯಾಗಿ ಒಂದು ಸೆಕೆಂಡಿಗೆ ಮುಂದೆ ಸಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಮೊದಲ ಸೆಕೆಂಡು ಇನ್ನು ಉದ್ದವೆನಿಸುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes: the time log is smaller and clearer. A round play/stop button, the clock, and today\'s and the week\'s time share one row; sessions sit on slim lines with remove on hover; a running log shows a beating dot. A new log starts two rows tall and grows as sessions are added. The toggle shows a name on each side, Off and On unless renamed (Home / Away, say); formulas read the current name as {Name}.state.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಸಮಯದ ದಾಕಲೆ ಚಿಕ್ಕದಾಗಿ, ಸ್ಪಶ್ಟವಾಗಿದೆ. ದುಂಡು ಆರಂಬ/ನಿಲ್ಲಿಸು ಗುಂಡಿ, ಗಡಿಯಾರ, ಮತ್ತು ಇಂದಿನ ಹಾಗೂ ವಾರದ ಸಮಯ ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ; ಅವದಿಗಳು ತೆಳು ಸಾಲುಗಳಲ್ಲಿವೆ, ಅಳಿಸುವ ಗುಂಡಿ ಮೇಲೆ ಸರಿಸಿದಾಗ ಕಾಣುತ್ತದೆ; ನಡೆಯುತ್ತಿರುವ ದಾಕಲೆಯಲ್ಲಿ ಮಿಡಿಯುವ ಚುಕ್ಕೆ ಕಾಣುತ್ತದೆ. ಹೊಸ ದಾಕಲೆ ಎರಡು ಸಾಲು ಎತ್ತರದಲ್ಲಿ ಆರಂಬವಾಗಿ ಅವದಿಗಳು ಸೇರಿದಂತೆ ಬೆಳೆಯುತ್ತದೆ. ಹೌದು ಅಥವಾ ಇಲ್ಲ ಗುಂಡಿಯ ಎರಡೂ ಬದಿಗಳಲ್ಲಿ ಹೆಸರುಗಳಿವೆ, ಬದಲಿಸದಿದ್ದರೆ ಇಲ್ಲ ಮತ್ತು ಹೌದು (ಉದಾಹರಣೆಗೆ ಮನೆ / ಹೊರಗೆ); ಸೂತ್ರಗಳು ಈಗಿನ ಹೆಸರನ್ನು {Name}.state ಆಗಿ ಓದುತ್ತವೆ.',
     },

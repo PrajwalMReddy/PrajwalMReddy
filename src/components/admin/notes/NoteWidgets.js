@@ -400,6 +400,21 @@ export const NoteBlock = ({
     // The day a habit widget shows the note of (clicking a day selects it; Shift- or Alt-click
     // selects it without ticking it).
     const [selectedHabitDay, setSelectedHabitDay] = React.useState('');
+    // A running time log ticks on its own, each tick on a whole second since Start, so the clock
+    // turns over exactly a second after Start instead of whenever the note's shared clock ticks.
+    const timeLogStart = block.type === 'time_log' ? timeLogStartedAt(block) : null;
+    const [timeLogNow, setTimeLogNow] = React.useState(() => Date.now());
+    React.useEffect(() => {
+        if (!timeLogStart) return undefined;
+        let timer;
+        const tick = () => {
+            const now = Date.now();
+            setTimeLogNow(now);
+            timer = window.setTimeout(tick, 1000 - ((now - timeLogStart) % 1000) + 5);
+        };
+        tick();
+        return () => window.clearTimeout(timer);
+    }, [timeLogStart]);
     // A chart is drawn at the size of its box, in pixels, so its text keeps one size however big
     // the widget is. (clientWidth ignores the canvas zoom, which scales the drawing as a whole.)
     const [chartSize, setChartSize] = React.useState(null);
@@ -1210,8 +1225,10 @@ export const NoteBlock = ({
         const fixed = readOnly || isLinked('sessions');
         const running = Boolean(timeLogStartedAt(block));
         const sessions = timeLogSessions(block);
-        const shownMs = running ? timeLogRunningMs(block, currentTime) : timeLogTodayMs(block, currentTime);
-        const recent = sessions.map((session, index) => ({ session, index })).slice(-8).reverse();
+        const clockNow = running ? Math.max(timeLogNow, timeLogStartedAt(block)) : currentTime;
+        const shownMs = running ? timeLogRunningMs(block, clockNow) : timeLogTodayMs(block, clockNow);
+        // Every session, newest first; past five the list scrolls.
+        const recent = sessions.map((session, index) => ({ session, index })).reverse();
         const detail = (key, params) => t(`admin.notesSection.widgetsDetail.${key}`, params);
         const toggleLabel = detail(running ? 'timeLogStop' : 'timeLogStart');
         // A new log is two rows tall. Stopping grows it, like a table gaining a row, until five
@@ -1245,7 +1262,7 @@ export const NoteBlock = ({
                         <span className="admin-nw-timelog-clock">{formatNumber(clockText(shownMs))}</span>
                         <span className="admin-nw-timelog-caption">
                             <span className="admin-nw-timelog-state">{detail(running ? 'timeLogRunning' : 'timeLogToday')}</span>
-                            <span>{detail('timeLogWeek', { time: formatNumber(clockText(timeLogWeekMs(block, currentTime))) })}</span>
+                            <span>{detail('timeLogWeek', { time: formatNumber(clockText(timeLogWeekMs(block, clockNow))) })}</span>
                         </span>
                     </div>
                     {recent.length > 0 && (
