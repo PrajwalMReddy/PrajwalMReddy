@@ -405,7 +405,7 @@ Why FireScript is the way it is:
 | Ordering two functions with `<` is a type error before anything runs | Errors are found as early as they can be; `==` compares functions instead. |
 | `sort` puts numbers, strings or dates in their natural order | The lists widgets give only need ordering one way; `reverse` gives the other. |
 | `round x 1` rounds to a number of decimal places; `text` and `number` convert any value | One number type, and a field usually wants a tidy figure or a piece of text. |
-| `find`, `first`, `last` and positions out of range give `-1` or a `noValue` error | There are no exceptions to catch. |
+| `find`, `last` and positions out of range give `-1` or a `noValue` error | There are no exceptions to catch. |
 | `random seed` gives the same number for the same seed | A formula must give the same answer each time the note is drawn, so a seed (often `today ()`) picks the value. |
 | A built-in with an optional last value (`round`, `split`, `join`, `slice`) runs as soon as it has the values it needs | So `round 2.5` is a number, not a function waiting for more. Write `fun x -> round x 1` to keep the second value. |
 | The operators are Python's: `==` and `!=` for equality, `+` adds numbers and joins strings or lists (single items go in with the `append` function), `//` divides rounding down, `%` is the remainder with the divisor's sign (`-1 % 7` is 6), `**` binds tighter than a minus on its left (`-2 ** 2` is -4), and `!` is not. `&&` and `\|\|` are and and or. `=` only names things | Python's operators are the ones most people already know. Words like `and` and `in` would clash with `let … in`, so and/or are written `&&` and `\|\|`. |
@@ -423,16 +423,32 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 <!-- outputs-table: checked against WIDGET_OUTPUTS and TABLE_COLUMN_OUTPUT in noteLinks.js -->
 | Widget | Output | Type | Value |
 |---|---|---|---|
+| Text | `text` | string | The text, without its formatting (line breaks are kept). No value when it is empty. |
+| Heading | `text` | string | The heading. No value when it is empty. |
+| Quote | `text` | string | The quote, without its formatting (line breaks are kept). No value when it is empty. |
+| Quote | `author` | string | Who said it. No value when it is empty. |
+| Callout | `text` | string | The callout's text, without its formatting (line breaks are kept). No value when it is empty. |
+| Callout | `kind` | string | The callout's kind: "info", "tip", "warning", "danger" or "idea". |
+| Code block | `text` | string | The code, as typed. No value when it is empty. |
+| Code block | `language` | string | The language the code is coloured as: "plain", "javascript", "python", "java" or "cpp". |
+| Equation | `text` | string | The equation as typed, in LaTeX. No value when it is empty. |
+| List | `items` | string list | The items, as a list of text from top to bottom (empty lines are skipped). |
 | Checklist | `left` | number | Items not ticked off yet. |
 | Checklist | `percent` | number | Share of items ticked off, 0–100 (0 when the list is empty). |
+| Checklist | `items` | string list | Every item's text, as a list from top to bottom (empty lines are skipped). |
+| Checklist | `done_items` | string list | The text of the items ticked off, from top to bottom. |
+| Checklist | `left_items` | string list | The text of the items not ticked off yet, from top to bottom. |
+| Checklist | `entries` | (string * bool) list | Every item as a (text, ticked) pair, from top to bottom (empty lines are skipped). |
+| Checklist | `progress` | number * number | Items ticked off and items in the list, as a (done, total) pair. |
 | Habit tracker | `days` | number | Days ticked in the month the widget shows. |
 | Habit tracker | `streak` | number | Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet). |
 | Habit tracker | `total` | number | Days ticked in every month. |
+| Habit tracker | `month` | date | The first day of the month the widget shows. |
+| Habit tracker | `today` | bool | Whether today is ticked. |
+| Habit tracker | `best_streak` | number | The most days ever ticked in a row, in any month. |
 | Habit tracker | `dates` | date list | Every day ticked, as a list of dates, earliest first. |
 | Habit tracker | `last` | date | The last day ticked. No value until a day is ticked. |
 | Habit tracker | `history` | (date * bool * string) list | Every day that is ticked or has a note, as a (date, ticked, note) triple, earliest first; a day without a note has "". |
-| Habit tracker | `today` | bool | Whether today is ticked. |
-| Habit tracker | `best_streak` | number | The most days ever ticked in a row, in any month. |
 | Time log | `running` | bool | Whether a session is running now. |
 | Time log | `elapsed` | number | Seconds in the running session; 0 when none is running. |
 | Time log | `today` | number | Minutes logged today, the running session included, to 1 decimal place. |
@@ -447,10 +463,12 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Countdown | `hours` | number | Whole hours left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `minutes` | number | Whole minutes left until the date and time; negative once it has passed. No value until a date is set. |
 | Countdown | `seconds` | number | Whole seconds left until the date and time; negative once it has passed. No value until a date is set. |
+| Countdown | `time` | number * number | The time of day counted down to, as (hour, minute), hour 0–23. No value until a date is set. |
 | Countdown | `left` | number * number * number * number | The time left as the widget shows it, as (days, hours, minutes, seconds): whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set. |
 | Countdown | `passed` | bool | Whether the moment has passed. No value until a date is set. |
-| World clock | `times` | (string * number * number) list | Each clock as a (name, hour, minute) triple, in the order shown: its label, or the city its zone names when it has none. |
-| Map | `pins` | (string * number * number) list | Each pin as a (label, latitude, longitude) triple, in the order dropped; a pin without a label has "". |
+| World clock | `times` | (string * string * number * number * date) list | Each clock as (label, city, hour, minute, date), in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23) and the date there now. |
+| Map | `pins` | (string * number * number * string) list | Each pin as (label, latitude, longitude, address), in the order dropped: a pin without a label has "", and the address opens the place on OpenStreetMap. |
+| Voice memo | `recorded` | date | The day it was recorded. No value until something is recorded. |
 | Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
 | Voice memo | `minutes` | number | The recording's length in minutes (1.5 is a minute and a half). No value until something is recorded. |
 | Link | `text` | string | The link's text. No value when it has none. |
@@ -464,44 +482,33 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Status | `state` | string | The status: "Not started", "In progress", "Blocked" or "Done". |
 | Chart | `total` | number | The sum of the values drawn. |
 | Chart | `target` | number | The target line's value. No value until a target is set. |
+| Chart | `axes` | string * string | The axis titles, as (across, up); a missing title is "". |
 | Chart | `points` | (string * number) list | Each value drawn with its label, as a (label, value) pair (an unlabelled value has ""). |
 | Picker | `choice` | string | The option last picked. No value until one is picked. |
 | Picker | `options` | string list | The options, as a list of text. |
 | Flashcards | `cards` | number | Cards in the deck. |
 | Flashcards | `pairs` | (string * string) list | Each card as a (front, back) pair, as a list of pairs (blank cards are skipped). |
+| Flashcards | `current` | string * string | The card showing now, as a (front, back) pair. No value when the deck is empty. |
 | Date | `date` | date | The date shown. No value until a date is set. |
 | Timeline | `total` | number | Milestones in the timeline. |
 | Timeline | `done` | number | Milestones marked done. |
+| Timeline | `milestones` | (date * string * string * string) list | Each dated milestone as (date, title, description, status), in the order shown; the status is "Not started", "In progress" or "Done", as a status widget writes it. Milestones without a date are skipped; a missing title or description is "". |
 | Timeline | `next` | date | The earliest date of a milestone not done yet. No value when every dated milestone is done. |
-| Timeline | `milestones` | (date * string * bool) list | Each dated milestone as a (date, title, done) triple, in the order shown (milestones without a date are skipped; one without a title has ""). |
-| Text | `text` | string | The text, without its formatting (line breaks are kept). No value when it is empty. |
-| Heading | `text` | string | The heading. No value when it is empty. |
-| Quote | `text` | string | The quote, without its formatting (line breaks are kept). No value when it is empty. |
-| Quote | `author` | string | Who said it. No value when it is empty. |
-| Callout | `text` | string | The callout's text, without its formatting (line breaks are kept). No value when it is empty. |
-| Callout | `kind` | string | The callout's kind: "info", "tip", "warning", "danger" or "idea". |
-| Code block | `text` | string | The code, as typed. No value when it is empty. |
-| Code block | `language` | string | The language the code is coloured as: "plain", "javascript", "python", "java" or "cpp". |
-| Equation | `text` | string | The equation as typed, in LaTeX. No value when it is empty. |
-| List | `items` | string list | The items, as a list of text from top to bottom (empty lines are skipped). |
-| Checklist | `items` | string list | Every item's text, as a list from top to bottom (empty lines are skipped). |
-| Checklist | `done_items` | string list | The text of the items ticked off, from top to bottom. |
-| Checklist | `left_items` | string list | The text of the items not ticked off yet, from top to bottom. |
-| Checklist | `entries` | (string * bool) list | Every item as a (text, ticked) pair, from top to bottom (empty lines are skipped). |
-| Checklist | `progress` | number * number | Items ticked off and items in the list, as a (done, total) pair. |
-| Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number. |
 | Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use the numbers function to work with them as numbers. |
+| Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number. |
 
-Some outputs were replaced by tuple outputs that carry the same data. A formula saved with one of
-them keeps working: it is rewritten to the new form when it is worked out, and opens in that form
+Some outputs were replaced by tuple outputs that carry the same data, and the built-ins `fst`, `snd`
+and `first` by patterns and positions. A formula saved with one of them keeps working: it is rewritten to the new form when it is worked out, and opens in that form
 in the editor.
 
 | Was | Is now |
 |---|---|
-| Checklist `done`, `total` | `fst {C}.progress`, `snd {C}.progress` |
-| World clock `hours`, `minutes` | `map (fun (_, h, _) -> h) {W}.times`, `map (fun (_, _, m) -> m) {W}.times` |
-| Chart `values`, `labels` | `map snd {C}.points`, `map fst {C}.points` |
-| Timeline `dates` | `map (fun (d, _, _) -> d) {T}.milestones` |
+| Checklist `done`, `total` | `let (done, total) = {C}.progress in …` |
+| World clock `hours`, `minutes` | `map (fun (_, _, hour, _, _) -> hour) {W}.times`, `map (fun (_, _, _, minute, _) -> minute) {W}.times` |
+| Chart `values`, `labels` | `map (fun (_, value) -> value) {C}.points`, `map (fun (label, _) -> label) {C}.points` |
+| Timeline `dates` | `map (fun (day, _, _, _) -> day) {T}.milestones` |
+| `fst p`, `snd p` | `let (a, b) = p in …`, or `(fun (a, _) -> a) p` and `(fun (_, b) -> b) p` |
+| `first xs` | `xs[0]` |
 
 **Everything a table gives is text**, numbers included, so its values are always of one type: a
 column is always a list of text, never a mix of numbers and text that changes with what someone
@@ -753,31 +760,10 @@ reverse [1; 2; 3]                → [3; 2; 1]
 last (sort (numbers {Hours}.Pages))       → 30
 ```
 
-#### `first`
-`first : 'a list -> 'a`: the first item. An empty list has none.
-```expr
-first [4; 8; 15]         → 4
-first []                 → error: noValue
-```
-
 #### `last`
 `last : 'a list -> 'a`: the last item. An empty list has none.
 ```expr
 last [4; 8; 15]          → 15
-```
-
-#### `fst`
-`fst : 'a * 'b -> 'a`: the first value of a pair.
-```expr
-fst (1, "a")             → 1
-map fst {Words}.pairs    → ["a"; "c"; "e"]
-```
-
-#### `snd`
-`snd : 'a * 'b -> 'b`: the second value of a pair.
-```expr
-snd (1, "a")             → "a"
-map snd {Words}.pairs    → ["b"; "d"; "f"]
 ```
 
 #### `append`
@@ -927,7 +913,6 @@ find "Done" "x"                          → -1
 repeat "★" 3                             → "★★★"
 repeat "ab" 600                          → error: stepLimit
 ```
-
 
 ### Dates
 
@@ -1104,7 +1089,7 @@ let (done, total) = {Chapters}.progress in done / total * 100   → 60
 
 ```expr
 if {Chapters}.percent == 100 then "Done" else "In progress"    → "In progress"
-if fst {Chapters}.progress == 0 then "Not started" else if {Chapters}.percent == 100 then "Done" else "In progress"   → "In progress"
+let (done, _) = {Chapters}.progress in if done == 0 then "Not started" else if {Chapters}.percent == 100 then "Done" else "In progress"   → "In progress"
 ```
 
 **Colour red when a deadline is near** (any widget's `color`).
@@ -1199,11 +1184,23 @@ if {Stage}.state == "Blocked" then "red" else "default"  → "red"
 round ({Chapters}.left / max {Exam}.days 1) 2            → 0.15
 ```
 
+**Every clock as a line of text** (a list's `items`). A clock without a label shows its city.
+
+```
+map (fun (label, city, hour, minute, _) -> concat (if label == "" then city else label) " " hour ":" minute) {Clocks}.times
+```
+
+**Milestones still open, with their titles** (a list's `items`).
+
+```
+map (fun (_, title, _, _) -> title) (filter (fun (_, _, _, status) -> status != "Done") {Plan}.milestones)
+```
+
 **A widget's first word, in capitals** (status `state` or colour).
 
 ```expr
 if starts_with {Lunch}.choice "c" then "amber" else "default"       → "amber"
-upper (first (split {Stage}.state))                             → "BLOCKED"
+upper (split {Stage}.state)[0]                                  → "BLOCKED"
 ```
 
 **A countdown to the next milestone** (countdown `date`), and **days of the week studied** (counter `value`).

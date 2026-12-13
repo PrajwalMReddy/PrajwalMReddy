@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isError, makeError, makeTuple, parseDateText, typeOf, typeOfExpression, valueType } from './fireScript.js';
+import { dateText, evaluate, isError, makeError, makeTuple, parseDateText, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 import { sessionDay, timeLogDays, timeLogFromDays, timeLogMsSince, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs, toMinutes } from './noteTimeLog.js';
@@ -102,9 +102,9 @@ const clockTimes = (block, now) =>
     (Array.isArray(block.clocks) ? block.clocks : [])
         .map((clock) => {
             try {
-                const parts = new Intl.DateTimeFormat('en-US', { timeZone: clock?.zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
-                const get = (type) => Number(parts.find((part) => part.type === type)?.value);
-                return clock?.zone ? { hour: get('hour') % 24, minute: get('minute') } : null;
+                const parts = new Intl.DateTimeFormat('en-US', { timeZone: clock?.zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+                const get = (type) => parts.find((part) => part.type === type)?.value;
+                return clock?.zone ? { hour: Number(get('hour')) % 24, minute: Number(get('minute')), day: `${get('year')}-${get('month')}-${get('day')}` } : null;
             } catch (error) {
                 return null;
             }
@@ -112,15 +112,18 @@ const clockTimes = (block, now) =>
         .filter(Boolean);
 
 const CALLOUT_KINDS = ['info', 'tip', 'warning', 'danger', 'idea'];
+// A milestone's stored status, as a status widget writes it.
+const MILESTONE_STATUS = { pending: 'Not started', 'in-progress': 'In progress', completed: 'Done' };
 const trimmedText = (value) => String(value ?? '').trim() || null;
 
-// Each world clock as (name, hour, minute): its label, or the city its zone names.
+// Each world clock as (label, city, hour, minute, date): its label ("" when it has none), the city
+// its zone names, the time there now and the date there now.
 const clockRows = (block, now) =>
     (Array.isArray(block.clocks) ? block.clocks : [])
         .map((clock) => {
             const [time] = clockTimes({ clocks: [clock] }, now);
-            const name = String(clock?.label ?? '').trim() || String(clock?.zone || '').split('/').pop().replace(/_/g, ' ');
-            return time ? makeTuple([name, time.hour, time.minute]) : null;
+            const city = String(clock?.zone || '').split('/').pop().replace(/_/g, ' ');
+            return time ? makeTuple([String(clock?.label ?? '').trim(), city, time.hour, time.minute, storedDate(time.day)]) : null;
         })
         .filter(Boolean);
 
@@ -152,11 +155,15 @@ const longestRun = (keys) => {
     return best;
 };
 
-// A map's pins as (label, latitude, longitude), in the order they were dropped.
+// A map's pins as (label, latitude, longitude, address), in the order they were dropped. The
+// address opens the place on OpenStreetMap, as the widget's own link does.
 const mapPins = (block) =>
     (Array.isArray(block.pins) ? block.pins : [])
         .filter((pin) => pin && Number.isFinite(Number(pin.lat)) && Number.isFinite(Number(pin.lng)))
-        .map((pin) => makeTuple([String(pin.label ?? '').trim(), Number(pin.lat), Number(pin.lng)]));
+        .map((pin) => {
+            const [lat, lng] = [Number(pin.lat), Number(pin.lng)];
+            return makeTuple([String(pin.label ?? '').trim(), lat, lng, `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`]);
+        });
 
 // A label as a chart stores it: text, with commas (which separate labels) turned to spaces.
 const chartLabelText = (item) => (typeof item === 'number' ? chartNumber(item) : String(item)).replace(/,/g, ' ').trim();
@@ -296,6 +303,7 @@ export const WIDGET_OUTPUTS = {
             input: 'history',
             get: (block) => habitDoneKeys(habitDays(block)).length,
         },
+        month: { type: 'date', description: 'The first day of the month the widget shows.', get: (block, { now }) => storedDate(`${block.habitMonth || currentMonth(now)}-01`) },
         today: { type: 'boolean', description: 'Whether today is ticked.', input: 'history', get: (block, { now }) => Boolean(habitDays(block)[dayKey(new Date(now))]?.done) },
         best_streak: { type: 'number', description: 'The most days ever ticked in a row, in any month.', input: 'history', get: (block) => longestRun(habitDoneKeys(habitDays(block))) },
         dates: { type: 'list', item: 'date', description: 'Every day ticked, as a list of dates, earliest first.', input: 'history', get: (block) => habitDates(block) },
@@ -372,6 +380,16 @@ export const WIDGET_OUTPUTS = {
             input: 'date',
             get: (block, { now }) => countdownLeft(block, now, SECOND_MS),
         },
+        time: {
+            type: ['number', 'number'],
+            description: 'The time of day counted down to, as (hour, minute), hour 0–23. No value until a date is set.',
+            input: 'date',
+            get: (block) => {
+                const match = /T(\d{1,2}):(\d{2})/.exec(String(block.dateTime ?? ''));
+                if (!storedDate(block.dateTime)) return null;
+                return makeTuple(match ? [Number(match[1]), Number(match[2])] : [0, 0]);
+            },
+        },
         left: {
             type: ['number', 'number', 'number', 'number'],
             description: 'The time left as the widget shows it, as (days, hours, minutes, seconds): whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set.',
@@ -391,20 +409,21 @@ export const WIDGET_OUTPUTS = {
     world_clock: {
         times: {
             type: 'list',
-            item: ['text', 'number', 'number'],
-            description: 'Each clock as a (name, hour, minute) triple, in the order shown: its label, or the city its zone names when it has none.',
+            item: ['text', 'text', 'number', 'number', 'date'],
+            description: 'Each clock as (label, city, hour, minute, date), in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23) and the date there now.',
             get: (block, { now }) => clockRows(block, now),
         },
     },
     map: {
         pins: {
             type: 'list',
-            item: ['text', 'number', 'number'],
-            description: 'Each pin as a (label, latitude, longitude) triple, in the order dropped; a pin without a label has "".',
+            item: ['text', 'number', 'number', 'text'],
+            description: 'Each pin as (label, latitude, longitude, address), in the order dropped: a pin without a label has "", and the address opens the place on OpenStreetMap.',
             get: (block) => mapPins(block),
         },
     },
     voice: {
+        recorded: { type: 'date', description: 'The day it was recorded. No value until something is recorded.', get: (block) => (voiceSeconds(block) === null ? null : storedDate(block.recordedAt)) },
         seconds: { type: 'number', description: 'The recording\'s length in whole seconds. No value until something is recorded.', get: (block) => (voiceSeconds(block) === null ? null : Math.round(voiceSeconds(block))) },
         minutes: { type: 'number', description: 'The recording\'s length in minutes (1.5 is a minute and a half). No value until something is recorded.', get: (block) => (voiceSeconds(block) === null ? null : Math.round((voiceSeconds(block) / 60) * 100) / 100) },
     },
@@ -432,6 +451,11 @@ export const WIDGET_OUTPUTS = {
     chart: {
         total: { type: 'number', description: 'The sum of the values drawn.', input: 'values', get: (block) => chartValues(block).reduce((sum, n) => sum + n, 0) },
         target: { type: 'number', description: 'The target line\'s value. No value until a target is set.', input: 'target', get: (block) => chartTarget(block) },
+        axes: {
+            type: ['text', 'text'],
+            description: 'The axis titles, as (across, up); a missing title is "".',
+            get: (block) => makeTuple([String(block.chartXAxis ?? '').trim(), String(block.chartYAxis ?? '').trim()]),
+        },
         points: {
             type: 'list',
             item: ['text', 'number'],
@@ -452,6 +476,15 @@ export const WIDGET_OUTPUTS = {
             description: 'Each card as a (front, back) pair, as a list of pairs (blank cards are skipped).',
             get: (block) => flashcardPairs(block),
         },
+        current: {
+            type: ['text', 'text'],
+            description: 'The card showing now, as a (front, back) pair. No value when the deck is empty.',
+            get: (block) => {
+                const cards = Array.isArray(block.cards) ? block.cards : [];
+                const card = cards[Math.max(0, Math.min(cards.length - 1, Number(block.cardIndex) || 0))];
+                return card ? makeTuple([String(card.front ?? '').trim(), String(card.back ?? '').trim()]) : null;
+            },
+        },
     },
     date: {
         date: { type: 'date', description: 'The date shown. No value until a date is set.', input: 'date', get: (block) => storedDate(block.date) },
@@ -461,11 +494,11 @@ export const WIDGET_OUTPUTS = {
         done: { type: 'number', description: 'Milestones marked done.', get: (block) => timelineEvents(block).filter((ev) => ev.status === 'completed').length },
         milestones: {
             type: 'list',
-            item: ['date', 'text', 'boolean'],
-            description: 'Each dated milestone as a (date, title, done) triple, in the order shown (milestones without a date are skipped; one without a title has "").',
+            item: ['date', 'text', 'text', 'text'],
+            description: 'Each dated milestone as (date, title, description, status), in the order shown; the status is "Not started", "In progress" or "Done", as a status widget writes it. Milestones without a date are skipped; a missing title or description is "".',
             get: (block) =>
                 timelineEvents(block)
-                    .map((ev) => [storedDate(ev.date), String(ev.title ?? '').trim(), ev.status === 'completed'])
+                    .map((ev) => [storedDate(ev.date), String(ev.title ?? '').trim(), String(ev.desc ?? '').trim(), MILESTONE_STATUS[ev.status] || 'Not started'])
                     .filter(([date]) => date)
                     .map(makeTuple),
         },
@@ -972,17 +1005,54 @@ const rewriteRefs = (blocks, expression, toText) => {
 // formula that still names one is rewritten to the equivalent (see upgradeExpression), so links
 // saved before the change keep working. {} stands for the reference.
 const RETIRED_OUTPUTS = {
-    todo: { done: 'fst {}.progress', total: 'snd {}.progress' },
-    world_clock: { hours: 'map (fun (_, h, _) -> h) {}.times', minutes: 'map (fun (_, _, m) -> m) {}.times' },
-    chart: { values: 'map snd {}.points', labels: 'map fst {}.points' },
-    timeline: { dates: 'map (fun (d, _, _) -> d) {}.milestones' },
+    todo: { done: '(fun (done, _) -> done) {}.progress', total: '(fun (_, total) -> total) {}.progress' },
+    world_clock: { hours: 'map (fun (_, _, hour, _, _) -> hour) {}.times', minutes: 'map (fun (_, _, _, minute, _) -> minute) {}.times' },
+    chart: { values: 'map (fun (_, value) -> value) {}.points', labels: 'map (fun (label, _) -> label) {}.points' },
+    timeline: { dates: 'map (fun (day, _, _, _) -> day) {}.milestones' },
+};
+
+// Built-ins that were removed, and the function each call is rewritten to.
+const RETIRED_BUILTINS = {
+    fst: '(fun (a, _) -> a)',
+    snd: '(fun (_, b) -> b)',
+    first: '(fun xs -> xs[0])',
+};
+
+// Rewrites calls of removed built-ins. A name the formula binds itself (let first xs = … or
+// fun first -> …) is its own and is left alone, and so is an output written after a dot.
+const upgradeBuiltins = (text) => {
+    let tokens;
+    try {
+        tokens = tokenize(text);
+    } catch (err) {
+        return text;
+    }
+    const bound = new Set();
+    let binding = null;
+    tokens.forEach((token) => {
+        if (token.type === 'let' || token.type === 'fun') binding = token.type;
+        else if ((binding === 'let' && token.type === '=') || (binding === 'fun' && token.type === '->')) binding = null;
+        else if (binding && token.type === 'name') bound.add(token.value);
+    });
+    let out = '';
+    let at = 0;
+    tokens.forEach((token, index) => {
+        const replacement = token.type === 'name' && RETIRED_BUILTINS[token.value];
+        if (!replacement || bound.has(token.value) || tokens[index - 1]?.type === '.') return;
+        out += text.slice(at, token.start) + replacement;
+        at = token.end;
+    });
+    return out + text.slice(at);
 };
 
 /**
- * A formula with every removed output rewritten to what replaced it, in brackets:
- * {Clock}.hours becomes (map (fun (_, h, _) -> h) {Clock}.times). Anything else is left as it is.
+ * A formula with every removed output and built-in rewritten to what replaced it:
+ * {Clock}.hours becomes (map (fun (_, _, hour, _, _) -> hour) {Clock}.times), and fst becomes
+ * (fun (a, _) -> a). Anything else is left as it is.
  */
-export const upgradeExpression = (blocks, expression) => {
+export const upgradeExpression = (blocks, expression) => upgradeBuiltins(upgradeOutputs(blocks, expression));
+
+const upgradeOutputs = (blocks, expression) => {
     const text = String(expression ?? '');
     const inString = (index) => (text.slice(0, index).match(/"/g) || []).length % 2 === 1;
     return text.replace(/\{([^}]*)\}\.([A-Za-z_][A-Za-z0-9_]*)/g, (match, source, output, index) => {

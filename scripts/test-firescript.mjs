@@ -630,8 +630,8 @@ check('voice has no length before recording', evaluateInNote(voice(0), '{V}.minu
 
 const clocks = [{ id: 'w', type: 'world_clock', label: 'W', clocks: [{ zone: 'UTC' }, { zone: 'Asia/Kolkata' }, { zone: 'Not/AZone' }] }];
 const utc = new Date(NOW);
-check('world clock times, one per readable clock', JSON.stringify(evaluateInNote(clocks, 'map (fun (_, h, _) -> h) {W}.times', { now: NOW }).value) === JSON.stringify([utc.getUTCHours(), (utc.getUTCHours() + (utc.getUTCMinutes() + 30 >= 60 ? 6 : 5)) % 24]));
-check('world clock minutes', evaluateInNote(clocks, 'map (fun (_, _, m) -> m) {W}.times', { now: NOW }).value[1] === (utc.getUTCMinutes() + 30) % 60);
+check('world clock times, one per readable clock', JSON.stringify(evaluateInNote(clocks, 'map (fun (_, _, hour, _, _) -> hour) {W}.times', { now: NOW }).value) === JSON.stringify([utc.getUTCHours(), (utc.getUTCHours() + (utc.getUTCMinutes() + 30 >= 60 ? 6 : 5)) % 24]));
+check('world clock minutes', evaluateInNote(clocks, 'map (fun (_, _, _, minute, _) -> minute) {W}.times', { now: NOW }).value[1] === (utc.getUTCMinutes() + 30) % 60);
 
 const web = resolveNoteLinks(
     [
@@ -716,8 +716,9 @@ check('pick of an empty list has no value', ev('pick [] 1').error?.code === 'noV
 is('(1, "a")', '(1, "a")');
 is('(1, 2, 3)', '(1, 2, 3)');
 is('((1, 2), "x")', '((1, 2), "x")');
-is('fst (1, "a")', '1');
-is('snd (1, "a")', '"a"');
+fails('fst (1, "a")', 'unknownName', 'fst');
+fails('snd (1, "a")', 'unknownName', 'snd');
+fails('first [1]', 'unknownName', 'first');
 is('let (a, b) = (2, "ok") in concat b ": " a', '"ok: 2"');
 is('let (a, (b, _)) = (10, (20, 30)) in a + b', '30');
 is('let (id, n) = (fun x -> x, 5) in concat (id "n=") (id n)', '"n=5"');
@@ -731,13 +732,10 @@ is('text (1, "a")', '"(1, a)"');
 typeIs('(1, "a")', 'number * string');
 typeIs('[(1, "a")]', '(number * string) list');
 typeIs('((1, 2), "a")', '(number * number) * string');
-typeIs('fst', "'a * 'b -> 'a");
-typeIs('snd', "'a * 'b -> 'b");
 typeIs('fun (a, b) -> a - b', 'number * number -> number');
 typeIs('fun a b -> a + b', "'a -> 'a -> 'a where 'a : number | string | list");
 typeIs('fun s -> s + "!"', 'string -> string');
 fails('(1, 2) == (1, 2, 3)', 'typeMismatch');
-fails('fst (1, 2, 3)', 'typeMismatch');
 fails('(1, abs)', 'typeMismatch');
 fails('let (x, x) = (1, 2) in x', 'syntax', 'x');
 fails('fun (x, x) -> x', 'syntax', 'x');
@@ -824,8 +822,10 @@ const rich = [
     { id: 'w', type: 'world_clock', label: 'W', clocks: [{ zone: 'Asia/Kolkata', label: '' }, { zone: 'America/New_York', label: 'Home' }] },
     { id: 'm', type: 'map', label: 'M', pins: [{ label: 'Cafe', lat: 12.97, lng: 77.59 }, { lat: 1, lng: 2 }, { lat: 'x', lng: 2 }] },
     { id: 'n', type: 'counter', label: 'N', counterValue: 3, counterStep: 0.5 },
-    { id: 'ch', type: 'chart', label: 'CH', chartValues: '1, 2', chartLabels: 'Mon' },
-    { id: 'tl', type: 'timeline', label: 'TL', timelineEvents: [{ date: '2026-12-01', title: 'Outline', status: 'completed' }, { date: '', title: 'x' }, { date: '2026-12-20', title: '' }] },
+    { id: 'ch', type: 'chart', label: 'CH', chartValues: '1, 2', chartLabels: 'Mon', chartXAxis: ' Day ' },
+    { id: 'tl', type: 'timeline', label: 'TL', timelineEvents: [{ date: '2026-12-01', title: 'Outline', desc: ' First pass ', status: 'completed' }, { date: '', title: 'x' }, { date: '2026-12-20', title: '', status: 'in-progress' }] },
+    { id: 'f', type: 'flashcards', label: 'F', cardIndex: 1, cards: [{ front: 'a', back: 'b' }, { front: 'c', back: 'd' }] },
+    { id: 'v', type: 'voice', label: 'V', duration: 12, recordedAt: '2026-12-03T10:00:00.000Z' },
 ];
 const shows = (source, expected, type) => {
     const { value, error } = evaluateInNote(rich, source, { now: NOW });
@@ -847,11 +847,17 @@ shows('{CD}.left', '(2, 3, 30, 0)', 'number * number * number * number');
 shows('{CP}.left', '(0, 0, 0, 0)', 'number * number * number * number');
 shows('{CD}.passed', 'false', 'bool');
 shows('{CP}.passed', 'true', 'bool');
-shows('{W}.times', '[("Kolkata", 22, 30); ("Home", 12, 0)]', '(string * number * number) list');
-shows('{M}.pins', '[("Cafe", 12.97, 77.59); ("", 1, 2)]', '(string * number * number) list');
+shows('{W}.times', '[("", "Kolkata", 22, 30, date "2026-12-11"); ("Home", "New York", 12, 0, date "2026-12-11")]', '(string * string * number * number * date) list');
+shows('let (label, city, _, _, _) = {W}.times[1] in concat label " in " city', '"Home in New York"', 'string');
+shows('{M}.pins', '[("Cafe", 12.97, 77.59, "https://www.openstreetmap.org/?mlat=12.97&mlon=77.59#map=15/12.97/77.59"); ("", 1, 2, "https://www.openstreetmap.org/?mlat=1&mlon=2#map=15/1/2")]', '(string * number * number * string) list');
 shows('{N}.step', '0.5', 'number');
 shows('{CH}.points', '[("Mon", 1); ("", 2)]', '(string * number) list');
-shows('{TL}.milestones', '[(date "2026-12-01", "Outline", true); (date "2026-12-20", "", false)]', '(date * string * bool) list');
+shows('{TL}.milestones', '[(date "2026-12-01", "Outline", "First pass", "Done"); (date "2026-12-20", "", "", "In progress")]', '(date * string * string * string) list');
+shows('{CD}.time', '(15, 30)', 'number * number');
+shows('{H}.month', 'date "2026-12-01"', 'date');
+shows('{CH}.axes', '("Day", "")', 'string * string');
+shows('{F}.current', '("c", "d")', 'string * string');
+shows('{V}.recorded', 'date "2026-12-03"', 'date');
 shows('let (d, h, _, _) = {CD}.left in d * 24 + h', '51', 'number');
 const noDate = evaluateInNote([{ id: 'z', type: 'countdown', label: 'Z', dateTime: '' }], '{Z}.left', { now: NOW });
 check('a countdown without a date has no time left', noDate.error?.code === 'noValue');
@@ -864,7 +870,7 @@ const retired = [
     { id: 'tl', type: 'timeline', label: 'TL', timelineEvents: [{ date: '2026-12-01', title: 'A' }] },
     { id: 'h', type: 'habit', label: 'H', habitDays: { '2026-12-01': { done: true } } },
 ];
-check('a removed output is rewritten to its replacement', links.upgradeExpression(retired, '{T}.done / {#t}.total') === '(fst {T}.progress) / (snd {#t}.progress)');
+check('a removed output is rewritten to its replacement', links.upgradeExpression(retired, '{T}.done / {#t}.total') === '((fun (done, _) -> done) {T}.progress) / ((fun (_, total) -> total) {#t}.progress)');
 check('outputs still offered are left alone', links.upgradeExpression(retired, '{H}.total + {H}.dates[0] + {T}.left') === '{H}.total + {H}.dates[0] + {T}.left');
 check('references inside text are left alone', links.upgradeExpression(retired, '"{T}.done"') === '"{T}.done"');
 check('removed outputs are not offered', ['done', 'total'].every((o) => !WIDGET_OUTPUTS.todo[o]) && !WIDGET_OUTPUTS.world_clock.hours && !WIDGET_OUTPUTS.chart.values && !WIDGET_OUTPUTS.timeline.dates);
@@ -877,5 +883,10 @@ const oldLinks = resolveNoteLinks([...retired,
 check('a saved formula naming removed outputs still works', oldLinks.c1.value.value === 12 && oldLinks.c2.value.value === 1 && oldLinks.c3.value.value === 5 && oldLinks.c4.value.value === 1, JSON.stringify(oldLinks));
 
 check('toggle state gives the state\'s name', evaluateInNote([{ id: 'n', type: 'toggle', label: 'Mode', toggleOn: true, toggleOnLabel: ' Away ', toggleOffLabel: 'Home' }], '{Mode}.state').value === 'Away' && evaluateInNote([{ id: 'n', type: 'toggle', label: 'Mode' }], '{Mode}.state').value === 'Off');
+// removed built-ins: saved formulas that call them are rewritten
+check('fst, snd and first are rewritten', links.upgradeExpression([], 'fst (1, 2) + snd (3, 4) + first [5]') === '(fun (a, _) -> a) (1, 2) + (fun (_, b) -> b) (3, 4) + (fun xs -> xs[0]) [5]');
+check('a formula\'s own first is left alone', links.upgradeExpression([], 'let first xs = xs[0] in first [5]') === 'let first xs = xs[0] in first [5]');
+check('a saved formula calling fst still works', evaluateInNote(sample, 'fst {Chapters}.progress + snd (1, 2)', { now: NOW }).value === 5);
+
 console.log(`firescript: ${passed} passed, ${failed} failed (${exampleCount} doc examples)`);
 if (failed) process.exit(1);

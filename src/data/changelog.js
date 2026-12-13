@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-12',
         area: 'notes',
+        en: 'Notes formulas: widget outputs carry more of what the widget holds. A world clock\'s times give each clock\'s label, city, hour, minute and date there; a map\'s pins add an OpenStreetMap address; a timeline\'s milestones give the date, title, description and status. New: a countdown\'s time, a habit\'s month, a voice memo\'s recorded date, a chart\'s axes and the flashcard showing now. The fst, snd and first functions are gone: use a pattern such as let (a, b) = pair in … or xs[0]. Saved formulas that use them keep working.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಪರಿಕರಗಳ ಬೆಲೆಗಳು ಅವುಗಳಲ್ಲಿರುವ ಹೆಚ್ಚಿನ ಮಾಹಿತಿಯನ್ನು ಕೊಡುತ್ತವೆ. ಜಗದ ಗಡಿಯಾರದ times ಪ್ರತಿ ಗಡಿಯಾರದ ಹೆಸರು, ನಗರ, ಗಂಟೆ, ನಿಮಿಶ ಮತ್ತು ಅಲ್ಲಿನ ದಿನಾಂಕವನ್ನು ಕೊಡುತ್ತದೆ; ಬೂಪಟದ pins ಗೆ OpenStreetMap ವಿಳಾಸ ಸೇರಿದೆ; ಕಾಲರೇಕೆಯ milestones ದಿನಾಂಕ, ತಲೆಬರಹ, ವಿವರ ಮತ್ತು ಸ್ತಿತಿಯನ್ನು ಕೊಡುತ್ತದೆ. ಹೊಸದು: ಹಿನ್ನೆಣಿಕೆಯ time, ಅಬ್ಯಾಸದ month, ದನಿ ಟಿಪ್ಪಣಿಯ recorded, ನಕ್ಶೆಯ axes ಮತ್ತು ಈಗ ತೋರುವ ಚೀಟಿಯ current. fst, snd ಮತ್ತು first ಕಾರ್ಯಗಳು ಇಲ್ಲ: let (a, b) = pair in … ಅಥವಾ xs[0] ಬಳಸಿ. ಅವುಗಳನ್ನು ಬಳಸುವ ಉಳಿಸಿದ ಸೂತ್ರಗಳು ಕೆಲಸ ಮಾಡುತ್ತಲೇ ಇರುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-12',
+        area: 'notes',
         en: 'Notes: the time log lists every session, newest first (the list scrolls past five), and its clock ticks a whole second after Start instead of whenever the note\'s clock next ticked, so the first second no longer runs long.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಸಮಯದ ದಾಕಲೆ ಎಲ್ಲಾ ಅವದಿಗಳನ್ನು ತೋರಿಸುತ್ತದೆ, ಹೊಸದು ಮೊದಲು (ಐದರ ನಂತರ ಪಟ್ಟಿ ಸರಿಯುತ್ತದೆ), ಮತ್ತು ಅದರ ಗಡಿಯಾರ ಆರಂಬಿಸಿದ ಸರಿಯಾಗಿ ಒಂದು ಸೆಕೆಂಡಿಗೆ ಮುಂದೆ ಸಾಗುತ್ತದೆ, ಹಾಗಾಗಿ ಮೊದಲ ಸೆಕೆಂಡು ಇನ್ನು ಉದ್ದವೆನಿಸುವುದಿಲ್ಲ.',
     },

@@ -920,18 +920,6 @@ export const BUILTINS = {
         arity: [1, 1],
         run: ([list], { node }) => [...want(list, 'list', node)].reverse(),
     },
-    first: {
-        types: ['\'a list -> \'a'],
-        description: 'The first item. An empty list has none.',
-        example: 'first [4; 8; 15]',
-        result: '4',
-        arity: [1, 1],
-        run: ([list], { node }) => {
-            const items = want(list, 'list', node);
-            if (!items.length) fail('noValue', node);
-            return items[0];
-        },
-    },
     last: {
         types: ['\'a list -> \'a'],
         description: 'The last item. An empty list has none.',
@@ -942,28 +930,6 @@ export const BUILTINS = {
             const items = want(list, 'list', node);
             if (!items.length) fail('noValue', node);
             return items[items.length - 1];
-        },
-    },
-    fst: {
-        types: ['\'a * \'b -> \'a'],
-        description: 'The first value of a pair.',
-        example: 'fst (1, "a")',
-        result: '1',
-        arity: [1, 1],
-        run: ([pair], { node }) => {
-            if (!isTuple(pair) || pair.items.length !== 2) fail('typeMismatch', node, { expected: 'tuple', found: typeOf(pair) });
-            return pair.items[0];
-        },
-    },
-    snd: {
-        types: ['\'a * \'b -> \'b'],
-        description: 'The second value of a pair.',
-        example: 'snd (1, "a")',
-        result: '"a"',
-        arity: [1, 1],
-        run: ([pair], { node }) => {
-            if (!isTuple(pair) || pair.items.length !== 2) fail('typeMismatch', node, { expected: 'tuple', found: typeOf(pair) });
-            return pair.items[1];
         },
     },
     range: {
