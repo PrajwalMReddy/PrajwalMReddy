@@ -506,16 +506,6 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 unifyField(infer(node.target, env), node.name, item, node);
                 return item;
             }
-            case 'with': {
-                // The fields keep their types: (r with age = 37) has r's type.
-                const target = infer(node.target, env);
-                node.fields.forEach((field) => {
-                    const item = fresh();
-                    unifyField(target, field.name, item, field);
-                    unify(item, infer(field.value, env), field.value);
-                });
-                return target;
-            }
             case 'lambda': {
                 const inner = new Map(env);
                 const params = node.params.map((param) => inferPattern(param, inner));

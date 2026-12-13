@@ -846,6 +846,8 @@ shows('{T}.entries', '[(text = "a", done = true); (text = "b", done = false)]', 
 shows('{T}.progress', '(done = 1, total = 2)', '(done : number, total : number)');
 shows('{T}.progress.done / {T}.progress.total', '0.5', 'number');
 shows('let (done = d, total = t) = {T}.progress in d / t', '0.5', 'number');
+fails('let p = (a = 1) in (p with a = 2)', 'syntax');
+is('let with = 2 in with * 3', '6');
 shows('let (done, total) = {T}.progress in done / total', '0.5', 'number');
 shows('map (fun e -> e.text) (filter (fun e -> !e.done) {T}.entries)', '["b"]', 'string list');
 shows('{H}.today', 'true', 'bool');

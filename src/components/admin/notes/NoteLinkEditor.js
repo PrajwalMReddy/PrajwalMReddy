@@ -93,7 +93,7 @@ const quoteOutput = (name) => (IDENT.test(name) ? name : JSON.stringify(name));
 
 /* ---------- autocomplete ---------- */
 
-const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false', 'with'];
+const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false'];
 
 const suggestionsAt = (text, caret, noteBlocks) => {
     const before = text.slice(0, caret);

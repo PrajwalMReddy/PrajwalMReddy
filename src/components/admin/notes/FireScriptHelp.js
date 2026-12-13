@@ -28,7 +28,7 @@ const SYNTAX = [
     ['let', 'let left = {Chapters}.left in left * 2'],
     ['list', '[1; 2; 3]'],
     ['tuple', 'let (a, b) = (1, "x") in a'],
-    ['struct', 'let p = (name = "Ada", age = 36) in (p with age = p.age + 1)'],
+    ['struct', 'let p = (name = "Ada", age = 36) in (name = p.name, age = p.age + 1)'],
     ['field', '{Chapters}.progress.total - {Chapters}.progress.done'],
     ['text', '"Week " + text 3'],
     ['date', 'days_between (today ()) {Exam}.date'],

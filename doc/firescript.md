@@ -315,15 +315,15 @@ abs < abs                                 → error: typeMismatch
 ### Structs
 
 A struct holds named values, its fields: `(name = "Ada", age = 36)`. It is written like a tuple
-with each value named, each field once, in any order. `s.field` reads a field, and
-`(s with field = value, …)` is a copy with those fields changed (a field keeps its type, and `with`
-can't add one). A pattern `(field = p, …)` unpacks the fields it names, in a `let` or a `fun`,
+with each value named, each field once, in any order. `s.field` reads a field. Structs never
+change, as nothing in FireScript does: for a struct with a changed value, build a new one from the
+old one's fields. A pattern `(field = p, …)` unpacks the fields it names, in a `let` or a `fun`,
 and ignores the rest. Many widget outputs are structs: `{Chapters}.progress.done`.
 
 ```expr
 (name = "Ada", age = 36)                               → (name = "Ada", age = 36)
 (name = "Ada", age = 36).age + 1                       → 37
-let p = (name = "Ada", age = 36) in (p with age = 37)  → (name = "Ada", age = 37)
+let p = (name = "Ada", age = 36) in (name = p.name, age = p.age + 1)   → (name = "Ada", age = 37)
 let (age = a) = (name = "Ada", age = 36) in a * 2      → 72
 (a = 1, b = 2) == (b = 2, a = 1)                       → true
 {Chapters}.progress                                    → (done = 3, total = 5)
@@ -331,8 +331,7 @@ let (age = a) = (name = "Ada", age = 36) in a * 2      → 72
 map (fun card -> card.front) {Words}.pairs             → ["a"; "c"; "e"]
 (a = 1).b                                              → error: unknownField
 (a = 1, a = 2)                                         → error: syntax
-let p = (a = 1) in (p with b = 2)                      → error: unknownField
-let p = (a = 1) in (p with a = "x")                    → error: typeMismatch
+let p = (a = 1) in (p with a = 2)                      → error: syntax
 [(a = 1); (a = 1, b = 2)]                              → error: unknownField
 ```
 
@@ -447,7 +446,7 @@ Why FireScript is the way it is:
 | The operators are Python's: `==` and `!=` for equality, `+` adds numbers and joins strings or lists (single items go in with the `append` function), `//` divides rounding down, `%` is the remainder with the divisor's sign (`-1 % 7` is 6), `**` binds tighter than a minus on its left (`-2 ** 2` is -4), and `!` is not. `&&` and `\|\|` are and and or. `=` only names things | Python's operators are the ones most people already know. Words like `and` and `in` would clash with `let … in`, so and/or are written `&&` and `\|\|`. |
 | An answer that is a function is a type mismatch | A field shows a value. |
 | Text is written in `"…"` or curly quotes `“…”` | Phone keyboards type curly quotes. |
-| Structs are written `(name = …, age = …)`, read with `s.name`, and typed by their fields: no declaration, and a function that reads `s.city` takes any struct with a `city` | `{…}` already reads a widget, so a struct borrows the tuple's brackets; inside them `=` can only name a field, since equality is `==`. Widgets give structs of many shapes, and a formula should use them without declaring each one. |
+| Structs are written `(name = …, age = …)`, read with `s.name`, and typed by their fields: no declaration, and a function that reads `s.city` takes any struct with a `city` | `{…}` already reads a widget, so a struct borrows the tuple's brackets; inside them `=` can only name a field, since equality is `==`. Widgets give structs of many shapes, and a formula should use them without declaring each one. As in C, a struct is built whole and read field by field; there is no syntax for a changed copy. |
 | Not in FireScript: pattern matching beyond `let` and `fun` patterns, variants, exceptions, mutation, loops, statements, modules, type annotations | Formulas are short, pure and give one value; the language stays small. |
 | Errors are values shown in the field; work stops after 100,000 steps | A formula must never hang or crash the note. |
 | Names, built-ins included, are snake_case | One spelling for every name keeps formulas easy to read and to type on a phone. |
@@ -1074,7 +1073,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `wrongArgs` | Wrong number of values given | A function was called with too few or too many arguments. | Check the signature above. |
 | `stepLimit` | Too much to work out | The expression took more than 100,000 steps, called functions more than 1,000 deep (usually a `let rec` that never stops), or is written more than 100 levels deep. | Simplify it, or check that a recursive function reaches its stopping case. |
 | `notCallable` | Only a function can be called | A call of something that isn't a function: `5(1)`, or a name given a number or text. | Call a function, or drop the brackets after the value. |
-| `unknownField` | No field … in … | Reading a field a struct doesn't have, such as `{Chapters}.progress.left`, or a `with` that names a new field. | Check the field's name in the struct's type. |
+| `unknownField` | No field … in … | Reading a field a struct doesn't have, such as `{Chapters}.progress.left`. | Check the field's name in the struct's type. |
 
 ```expr
 {Nowhere}.value          → error: sourceMissing

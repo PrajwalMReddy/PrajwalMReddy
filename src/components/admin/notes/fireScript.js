@@ -155,7 +155,7 @@ const fail = (code, node, extra) => {
 
 /* ---------- tokenizer ---------- */
 
-const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false', 'with']);
+const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false']);
 // FireScript's operators and punctuation, longest first.
 const SYMBOLS = [
     ['->', '->'],
@@ -653,13 +653,6 @@ export const parse = (source) => {
                     return { type: 'record', fields, start: token.start, end: close.end };
                 }
                 const inner = parseExpression();
-                // (r with age = 37) is r with those fields changed.
-                if (peek().type === 'with') {
-                    next();
-                    const fields = parseFields(parseExpression);
-                    const close = expect(')');
-                    return { type: 'with', target: inner, fields, start: token.start, end: close.end };
-                }
                 if (peek().type === ',') {
                     const items = [inner];
                     while (peek().type === ',') {
@@ -1495,15 +1488,6 @@ export const evaluate = (
                 return makeRecord(Object.fromEntries(node.fields.map((field) => [field.name, run(field.value, scope)])));
             case 'field':
                 return fieldOf(run(node.target, scope), node.name, node);
-            case 'with': {
-                const target = run(node.target, scope);
-                const fields = { ...target.fields };
-                node.fields.forEach((field) => {
-                    fieldOf(target, field.name, field);
-                    fields[field.name] = run(field.value, scope);
-                });
-                return makeRecord(fields);
-            }
             case 'name': {
                 if (scope.has(node.name)) return scope.get(node.name);
                 const builtin = BUILTIN_ALIASES[node.name] || node.name;
