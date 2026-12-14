@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { BUILTINS, BUILTIN_ALIASES, formatValue, highlightTokens, typeName, valueType } from './fireScript';
+import { BUILTINS, BUILTIN_ALIASES, BUILTIN_ENUMS, formatValue, highlightTokens, typeName, valueType } from './fireScript';
 import { 
     COLOR_OPTIONS,
     STATUS_OPTIONS,
@@ -34,6 +34,8 @@ const ERROR_KEYS = {
     stepLimit: 'stepLimit',
     notCallable: 'notCallable',
     unknownField: 'unknownField',
+    ambiguous: 'ambiguous',
+    noMatch: 'noMatch',
 };
 
 /** The short message a field shows for an error, in the reader's language. */
@@ -46,7 +48,8 @@ export const linkErrorText = (t, error) => {
         params.expected = typeName(error.expected || 'number');
         params.found = typeName(error.found || 'none');
     }
-    if (error.code === 'unknownName') params.name = error.name || '';
+    if (error.code === 'unknownName' || error.code === 'ambiguous') params.name = error.name || '';
+    if (error.code === 'noMatch') params.found = error.found || '';
     if (error.code === 'unknownOutput') params.name = error.output || '';
     if (error.code === 'unknownField') {
         params.name = error.name || '';
@@ -96,7 +99,7 @@ const quoteOutput = (name) => (IDENT.test(name) ? name : JSON.stringify(name));
 
 /* ---------- autocomplete ---------- */
 
-const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false'];
+const KEYWORD_SUGGESTIONS = ['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false', 'match', 'with'];
 
 // defined: the note's definitions, { name, kind, type } each, offered before the built-ins.
 const suggestionsAt = (text, caret, noteBlocks, defined = []) => {
@@ -127,11 +130,10 @@ const suggestionsAt = (text, caret, noteBlocks, defined = []) => {
         const prefix = m[2];
         const own = defined
             .filter(({ name }) => name.startsWith(prefix) && name !== prefix)
-            .map(({ name, kind, type }) => ({ label: name, detail: kind === 'struct' ? `struct ${type}` : type, insert: `${name} ` }));
-        // A definition hides a built-in of the same name.
-        const ownNames = new Set(defined.map(({ name }) => name));
+            .map(({ name, kind, type }) => ({ label: name, detail: ['struct', 'enum', 'type'].includes(kind) ? `${kind} ${type}` : type, insert: `${name} ` }));
+        // A function of the note's with a built-in's name is an overload of it: both are offered.
         const names = [...Object.keys(BUILTINS), ...Object.keys(BUILTIN_ALIASES)]
-            .filter((name) => name.startsWith(prefix) && name !== prefix && !ownNames.has(name))
+            .filter((name) => name.startsWith(prefix) && name !== prefix)
             .map((name) => ({ label: name, detail: BUILTINS[BUILTIN_ALIASES[name] || name].signature.split('\n')[0], insert: `${name} ` }));
         const keywords = KEYWORD_SUGGESTIONS.filter((word) => word.startsWith(prefix) && word !== prefix).map((word) => ({ label: word, detail: '', insert: `${word} ` }));
         const items = [...own, ...names, ...keywords];
@@ -149,10 +151,10 @@ const MAX_ROWS = 8;
 const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, noteDefinitions = '', currentTime, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);
     const accepts = spec?.accepts || 'number';
-    const options = accepts === 'option' ? (input === 'color' ? COLOR_OPTIONS : STATUS_OPTIONS) : [];
+    const options = accepts === 'option' ? STATUS_OPTIONS.map((option) => JSON.stringify(option)) : accepts === 'color' ? BUILTIN_ENUMS.color.map((name) => `color.${name}`) : [];
     const stored = block.links?.[input] || '';
     // A saved formula naming a removed output opens in its current form.
-    const initialText = toDisplayExpression(noteBlocks, upgradeExpression(noteBlocks, stored));
+    const initialText = toDisplayExpression(noteBlocks, upgradeExpression(noteBlocks, stored, input));
     const [text, setText] = React.useState(initialText);
     const [caret, setCaret] = React.useState(initialText.length);
     const [suggest, setSuggest] = React.useState(null);
@@ -407,14 +409,15 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
 
     const previewValue = (value) => {
         if (typeof value === 'number') return formatNumber(Math.round(value * 100) / 100);
-        if (accepts === 'option') return optionLabel(input === 'color' ? COLOR_OPTIONS.find((o) => o === String(value).toLowerCase()) || value : STATUS_OPTIONS.find((o) => o.toLowerCase() === String(value).toLowerCase()) || value);
+        if (accepts === 'color' && value?.kind === 'enum') return optionLabel(value.name.toLowerCase());
+        if (accepts === 'option') return optionLabel(STATUS_OPTIONS.find((o) => o.toLowerCase() === String(value).toLowerCase()) || value);
         if (Array.isArray(value)) return `[${value.map((v) => (typeof v === 'number' ? formatNumber(Math.round(v * 100) / 100) : formatValue(v))).join(', ')}]`;
         return formatValue(value);
     };
 
     const fieldName = linkFieldLabel(t, input);
     // An example of what the field takes, when there is a short one for its type.
-    const placeholderKind = accepts === 'option' ? (input === 'color' ? 'color' : 'state') : ['cell', 'header'].includes(accepts) ? 'text' : accepts;
+    const placeholderKind = accepts === 'color' ? 'color' : accepts === 'option' ? 'state' : ['cell', 'header'].includes(accepts) ? 'text' : accepts;
     const placeholder = ['number', 'text', 'color', 'state', 'date', 'boolean'].includes(placeholderKind) ? t(`admin.notesSection.links.expressionPlaceholder.${placeholderKind}`) : '';
     // The editor is given the block with linked values applied; name it as the note stores it.
     const selfRef = displayRef(noteBlocks, noteBlocks.find((b) => b.id === block.id) || block);
@@ -548,7 +551,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
                             {options.map((option, i) => (
                                 <React.Fragment key={option}>
                                     {i > 0 && <span className="is-punct">{' | '}</span>}
-                                    <span className="is-text">{JSON.stringify(option)}</span>
+                                    <span className={accepts === 'color' ? 'is-name' : 'is-text'}>{option}</span>
                                 </React.Fragment>
                             ))}
                         </code>

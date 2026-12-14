@@ -44,6 +44,22 @@ const failAt = (code, node, extra = {}) => {
 
 /* ---------- types ---------- */
 
+// Unions with names of their own, used in the built-ins' signatures, widget types and annotations:
+// scalar is number | string. A note can name its own with `type id = number | string`.
+export const NAMED_UNIONS = {
+    scalar: ['number', 'string'],
+    sequence: ['string', 'list'],
+    ordered: ['number', 'string', 'date'],
+};
+// Enums every note has. color is a widget's colour: a Colour link gives one of these.
+export const BUILTIN_ENUMS = { color: ['DEFAULT', 'RED', 'AMBER', 'GREEN', 'BLUE', 'VIOLET'] };
+// A union written with its name when it has one: number | string is scalar.
+export const unionName = (kinds) => {
+    const set = [...kinds];
+    const found = Object.entries(NAMED_UNIONS).find(([, members]) => members.length === set.length && members.every((m) => set.includes(m)));
+    return found ? found[0] : set.join(' | ');
+};
+
 const con = (name) => ({ k: 'con', name });
 const NUMBER = con('number');
 const TEXT = con('string');
@@ -86,7 +102,7 @@ const headOf = (t) => (t.k === 'con' ? t.name : t.k === 'record' ? 'struct' : t.
  */
 export const formatType = (type, names = new Map(), elems = new Map()) => {
     const top = prune(type);
-    if (top.k === 'var' && top.cls) return [...top.cls].join(' | ');
+    if (top.k === 'var' && top.cls) return unionName(top.cls);
     const limited = [];
     const name = (v) => {
         if (!names.has(v.id)) {
@@ -133,7 +149,7 @@ export const formatType = (type, names = new Map(), elems = new Map()) => {
     };
     const text = write(type, 'top');
     if (!limited.length) return text;
-    return `${text} where ${limited.map((v) => `${name(v)} : ${[...v.cls].join(' | ')}`).join(', ')}`;
+    return `${text} where ${limited.map((v) => `${name(v)} : ${unionName(v.cls)}`).join(', ')}`;
 };
 
 /* ---------- the checker ---------- */
@@ -151,6 +167,36 @@ export const formatType = (type, names = new Map(), elems = new Map()) => {
 export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null, allowFunction = false, expects = 'number', prelude = [] }) => {
     let nextId = 0;
     const fresh = (cls = null) => ({ k: 'var', id: (nextId += 1), ref: null, cls });
+    // While an overload is tried, every change to a variable is noted, so a failed try can be undone.
+    let trail = null;
+    const setVar = (v, key, value) => {
+        if (trail) {
+            const old = v[key];
+            trail.push(() => {
+                v[key] = old;
+            });
+        }
+        v[key] = value;
+    };
+    // Runs attempt; if it fails with a type error, everything it bound is undone and null is returned.
+    const attempt = (fn) => {
+        const outer = trail;
+        const saved = pending.slice();
+        trail = [];
+        const mine = trail;
+        try {
+            const result = fn();
+            trail = outer;
+            if (outer) outer.push(...mine);
+            return { result };
+        } catch (err) {
+            trail = outer;
+            if (!(err instanceof TypeFailure)) throw err;
+            mine.reverse().forEach((undo) => undo());
+            pending = saved;
+            return null;
+        }
+    };
     // Pending `elem` constraints: the item of sequence s is e.
     let pending = [];
 
@@ -175,14 +221,14 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             if (v.cls && t.cls) {
                 const both = [...v.cls].filter((name) => t.cls.has(name));
                 if (!both.length) mismatch(expected, found, node);
-                t.cls = new Set(both);
-            } else if (v.cls) t.cls = v.cls;
-            v.ref = t;
+                setVar(t, 'cls', new Set(both));
+            } else if (v.cls) setVar(t, 'cls', v.cls);
+            setVar(v, 'ref', t);
             return;
         }
         if (v.cls && !v.cls.has(headOf(t))) mismatch(expected, found, node);
         if (occurs(v, t)) mismatch(expected, found, node);
-        v.ref = t;
+        setVar(v, 'ref', t);
     };
 
     const unifyInner = (a, b, expected, found, node) => {
@@ -239,7 +285,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 
     const bindRow = (v, t, expected, found, node) => {
         if (occurs(v, t)) mismatch(expected, found, node);
-        v.ref = t;
+        setVar(v, 'ref', t);
     };
 
     // An open struct type with these fields: any struct that has them, and maybe more.
@@ -303,7 +349,9 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 
     const envFreeVars = (env) => {
         const out = new Set();
-        env.forEach((scheme) => {
+        const schemes = [];
+        env.forEach((entry) => (entry.overloads ? entry.overloads.forEach((o) => schemes.push(o.scheme)) : schemes.push(entry)));
+        schemes.forEach((scheme) => {
             const own = freeVars(scheme.type);
             own.forEach((v) => {
                 if (!scheme.vars.has(v)) out.add(v);
@@ -410,12 +458,14 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 
     const curry = (params, result) => (params.length ? params.reduceRight((to, from) => fnOf(from, to), result) : fnOf(UNIT, result));
 
-    const builtinCall = (node, name, argNodes, env) => {
+    // argTypes, when given, are the values' types worked out already (an overloaded call).
+    const builtinCall = (node, name, argNodes, env, argTypes = null) => {
         const forms = formsOf(name);
         const n = argNodes.length;
+        const typeAt = (i) => (argTypes ? argTypes[i] : infer(argNodes[i], env));
         const form = forms.map((f) => formFor(f, n)).find(Boolean);
         if (form) {
-            argNodes.forEach((arg, i) => unify(form.params[i], infer(arg, env), arg));
+            argNodes.forEach((arg, i) => unify(form.params[i], typeAt(i), arg));
             return form.result;
         }
         const minimum = Math.min(...forms.map((f) => f.params.length));
@@ -424,8 +474,54 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         // Fewer values than it takes: a function waiting for the rest, from its shortest form.
         const smallest = forms.find((f) => f.params.length === minimum);
         const { params, result } = formFor(smallest, minimum);
-        argNodes.forEach((arg, i) => unify(params[i], infer(arg, env), arg));
+        argNodes.forEach((arg, i) => unify(params[i], typeAt(i), arg));
         return curry(params.slice(n), result);
+    };
+
+    /* ----- overloads ----- */
+    // A name a note's definitions give more than one function (or a function and a built-in) is
+    // an overload set in the environment: { overloads: [{ scheme, arity, index }], builtin }.
+    // A call picks, in order, the first overload that takes that many values and fits their types,
+    // then one that takes more (and waits for the rest), then the built-in. The pick is written on
+    // the name (node.overload: its index, or 'builtin'), which is what the evaluator calls.
+    const isOverloads = (entry) => Boolean(entry && entry.overloads);
+
+    const overloadedCall = (node, entry, env) => {
+        const { callee, args } = node;
+        const argTypes = args.map((arg) => infer(arg, env));
+        const n = args.length;
+        const tryOverload = (o) => {
+            let t = instantiate(o.scheme, callee);
+            args.forEach((arg, i) => {
+                t = apply(t, arg, argTypes[i], node, i > 0);
+            });
+            return t;
+        };
+        const candidates = [
+            ...entry.overloads.filter((o) => o.arity === n),
+            ...entry.overloads.filter((o) => o.arity > n),
+        ].map((o) => ({ index: o.index, run: () => tryOverload(o) }));
+        if (entry.builtin) candidates.push({ index: 'builtin', run: () => builtinCall(node, entry.builtin, args, env, argTypes) });
+        for (const candidate of candidates) {
+            const tried = attempt(candidate.run);
+            if (tried) {
+                callee.overload = candidate.index;
+                return tried.result;
+            }
+        }
+        // None fits: the error is the closest one's (the first that takes that many values).
+        const closest = candidates[0] || { index: entry.overloads[0].index, run: () => tryOverload(entry.overloads[0]) };
+        callee.overload = closest.index;
+        return closest.run();
+    };
+
+    // An overloaded name used as a value, not called: only one function can stand for it.
+    const overloadedValue = (node, entry) => {
+        if (entry.overloads.length === 1 && !entry.builtin) {
+            node.overload = entry.overloads[0].index;
+            return instantiate(entry.overloads[0].scheme, node);
+        }
+        return failAt('ambiguous', node, { name: node.name, static: true });
     };
 
     /* ----- references ----- */
@@ -465,14 +561,29 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     };
 
     const inferPattern = (pattern, targetEnv) => {
-        if (pattern.kind === 'wild') return fresh();
+        // (x : number): the parameter has that type.
+        const own = () => (pattern.annotation ? typeFromNode(pattern.annotation) : fresh());
+        if (pattern.kind === 'wild') return own();
         if (pattern.kind === 'unit') return UNIT;
         if (pattern.kind === 'name') {
-            const t = fresh();
+            const t = own();
             targetEnv.set(pattern.name, mono(t));
             return t;
         }
         if (pattern.kind === 'record') return openRecord(new Map(pattern.fields.map((field) => [field.name, inferPattern(field.value, targetEnv)])));
+        // A match's patterns: a value, an enum's constant, a list.
+        if (pattern.kind === 'literal') return typeof pattern.value === 'number' ? NUMBER : typeof pattern.value === 'string' ? TEXT : BOOLEAN;
+        if (pattern.kind === 'enum') {
+            if (!enums.has(pattern.type)) return failAt('unknownName', pattern, { name: pattern.type });
+            if (!enums.get(pattern.type).includes(pattern.name)) return failAt('unknownField', pattern, { name: pattern.name, found: pattern.type, static: true });
+            return con(pattern.type);
+        }
+        if (pattern.kind === 'list') {
+            const item = fresh();
+            pattern.items.forEach((sub) => unify(item, inferPattern(sub, targetEnv), sub));
+            if (pattern.rest) unify(listOf(item), inferPattern(pattern.rest, targetEnv), pattern.rest);
+            return listOf(item);
+        }
         return tupleOf(pattern.items.map((item) => inferPattern(item, targetEnv)));
     };
 
@@ -480,6 +591,12 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     // struct is a type mismatch; a struct without the field is reported by the field's name.
     const unifyField = (target, name, item, node) => {
         const t = prune(target);
+        // An enum's value has its constant's name and its place in the declaration, as in Java.
+        if (t.k === 'con' && enums.has(t.name)) {
+            if (name === 'name') return unify(TEXT, item, node);
+            if (name === 'ordinal') return unify(NUMBER, item, node);
+            return failAt('unknownField', node, { name, found: t.name, static: true });
+        }
         if (t.k !== 'var' && t.k !== 'record') {
             const names = new Map();
             failAt('unknownField', node, { name, found: formatType(t, names, elemMap()), static: true });
@@ -496,7 +613,10 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             case 'ref':
                 return refType(node);
             case 'name': {
-                if (env.has(node.name) && !node.builtin) return instantiate(env.get(node.name), node);
+                if (env.has(node.name) && !node.builtin) {
+                    const entry = env.get(node.name);
+                    return isOverloads(entry) ? overloadedValue(node, entry) : instantiate(entry, node);
+                }
                 const name = builtinName(node.name);
                 if (name) return builtinValueType(name);
                 return failAt('unknownName', node, { name: node.name });
@@ -511,6 +631,14 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             case 'record':
                 return recordOf(new Map(node.fields.map((field) => [field.name, infer(field.value, env)])));
             case 'field': {
+                // priority.LOW is a constant of the enum priority, and priority.values all of them.
+                const target = node.target;
+                if (target.type === 'name' && !target.builtin && !env.has(target.name) && enums.has(target.name)) {
+                    const constants = enums.get(target.name);
+                    if (node.name === 'values') return listOf(con(target.name));
+                    if (constants.includes(node.name)) return con(target.name);
+                    return failAt('unknownField', node, { name: node.name, found: target.name, static: true });
+                }
                 const item = fresh();
                 unifyField(infer(node.target, env), node.name, item, node);
                 return item;
@@ -543,6 +671,20 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 }
                 return infer(node.body, inner);
             }
+            case 'match': {
+                // Every pattern takes the subject's type; every result has one type.
+                const subject = infer(node.subject, env);
+                const result = fresh();
+                node.cases.forEach(({ pattern, guard, body }) => {
+                    const patEnv = new Map();
+                    unify(subject, inferPattern(pattern, patEnv), pattern);
+                    const inner = new Map(env);
+                    patEnv.forEach((scheme, name) => inner.set(name, scheme));
+                    if (guard) unify(BOOLEAN, infer(guard, inner), guard);
+                    unify(result, infer(body, inner), body);
+                });
+                return result;
+            }
             case 'if': {
                 unify(BOOLEAN, infer(node.test, env), node.test);
                 const result = infer(node.then, env);
@@ -551,6 +693,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             }
             case 'call': {
                 const { callee, args } = node;
+                if (callee.type === 'name' && !callee.builtin && isOverloads(env.get(callee.name))) return overloadedCall(node, env.get(callee.name), env);
                 const name = callee.type === 'name' && (callee.builtin || !env.has(callee.name)) ? builtinName(callee.name) : null;
                 if (name) return builtinCall(node, name, args, env);
                 let t = infer(callee, env);
@@ -603,19 +746,71 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     /* ----- a note's definitions ----- */
 
     const structs = new Map();
+    const enums = new Map(Object.entries(BUILTIN_ENUMS)); // name → its constants, in order
+    const aliases_ = new Map(); // a type's own name (type id = number | string) → its type node
     const BASE_TYPES = { number: NUMBER, string: TEXT, bool: BOOLEAN, date: DATE, unit: UNIT };
-    const typeFromNode = (n) => {
+    // The heads a union may hold: number | string, string | list, an enum's name.
+    const unionHeads = (n) => {
+        if (n.k === 'union') return n.members.flatMap(unionHeads);
+        if (n.k === 'name' && (BASE_TYPES[n.name] || n.name === 'list' || enums.has(n.name))) return [n.name];
+        if (n.k === 'name' && NAMED_UNIONS[n.name]) return NAMED_UNIONS[n.name];
+        if (n.k === 'name' && aliases_.has(n.name)) return unionHeads(aliases_.get(n.name));
+        if (n.k === 'list') return ['list'];
+        return failAt('typeMismatch', n, { expected: 'number | string | bool | date | unit | list', found: n.name || n.k, static: true });
+    };
+    // A written type as a type. A union is a new variable limited to its members each time it is
+    // written, so two parameters of type scalar may be a number and a string.
+    function typeFromNode(n) {
         if (n.k === 'list') return listOf(typeFromNode(n.of));
         if (n.k === 'tuple') return tupleOf(n.items.map(typeFromNode));
         if (n.k === 'fn') return fnOf(typeFromNode(n.from), typeFromNode(n.to));
+        if (n.k === 'union') return fresh(new Set(unionHeads(n)));
         if (BASE_TYPES[n.name]) return BASE_TYPES[n.name];
-        if (structs.has(n.name)) return structs.get(n.name);
+        if (NAMED_UNIONS[n.name]) return fresh(new Set(NAMED_UNIONS[n.name]));
+        if (enums.has(n.name)) return con(n.name);
+        if (aliases_.has(n.name)) return typeFromNode(aliases_.get(n.name));
+        if (structs.has(n.name)) {
+            // A struct with a union field is copied, each use with its own variables.
+            const named = structs.get(n.name);
+            return instantiate({ vars: freeVars(named), type: named, constraints: [] }, n);
+        }
         return failAt('unknownName', n, { name: n.name });
-    };
+    }
     const preludeEnv = new Map();
     const preludeErrors = [];
     const preludeTypes = [];
     const accepted = [];
+    const arityOf = (value) => (value.type === 'lambda' ? value.params.length : 0);
+    // Adds a function to the overload set of its name, after checking it can be told apart from
+    // the ones already there: two that take as many values must differ in a parameter's type.
+    let overloadCount = 0;
+    const addOverload = (item, scheme) => {
+        const arity = arityOf(item.binding.value);
+        const earlier = preludeEnv.get(item.name);
+        const set = isOverloads(earlier)
+            ? { overloads: [...earlier.overloads], builtin: earlier.builtin }
+            : { overloads: earlier ? [earlier.overload] : [], builtin: builtinName(item.name) };
+        const paramsOf = (s, count) => {
+            let t = instantiate(s, item.binding.value);
+            const out = [];
+            for (let i = 0; i < count; i += 1) {
+                t = prune(t);
+                if (t.k !== 'fn') break;
+                out.push(t.from);
+                t = t.to;
+            }
+            return out;
+        };
+        set.overloads.forEach((o) => {
+            if (o.arity !== arity) return;
+            const mine = paramsOf(scheme, arity);
+            const theirs = paramsOf(o.scheme, arity);
+            const same = attempt(() => mine.forEach((t, i) => unify(t, theirs[i], item.binding.value)));
+            if (same) failAt('ambiguous', item.binding.pattern, { name: item.name, static: true });
+        });
+        set.overloads.push({ scheme, arity, index: item.overloadIndex });
+        return set;
+    };
     prelude.forEach((item) => {
         try {
             if (item.kind === 'struct') {
@@ -623,18 +818,51 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 const named = recordOf(fields, null, item.name);
                 structs.set(item.name, named);
                 // The struct's name makes one from a struct with exactly its fields.
-                preludeEnv.set(item.name, mono(fnOf(recordOf(fields, null), named)));
-            } else if (item.rec) {
-                const own = fresh();
-                const inner = new Map(preludeEnv);
-                inner.set(item.name, mono(own));
-                unify(own, infer(item.binding.value, inner), item.binding.value);
-                preludeEnv.set(item.name, generalize(preludeEnv, own));
+                preludeEnv.set(item.name, generalize(preludeEnv, fnOf(recordOf(fields, null), named)));
+            } else if (item.kind === 'enum') {
+                enums.set(item.name, item.constants);
+            } else if (item.kind === 'type') {
+                // Checked once here, so a mistake shows at the declaration.
+                typeFromNode(item.type);
+                aliases_.set(item.name, item.type);
             } else {
-                preludeEnv.set(item.name, generalize(preludeEnv, infer(item.binding.value, preludeEnv)));
+                const earlier = preludeEnv.get(item.name);
+                // A function whose name is taken by another function, or by a built-in, is an overload.
+                const overloads = item.binding.value.type === 'lambda' && ((earlier && (isOverloads(earlier) || earlier.overload)) || (!earlier && builtinName(item.name)));
+                if (overloads) item.overloadIndex = (overloadCount += 1);
+                let scheme;
+                if (item.rec) {
+                    const own = fresh();
+                    const inner = new Map(preludeEnv);
+                    if (overloads) {
+                        // Inside its own body the name is the set so far and this function.
+                        const so = isOverloads(earlier) ? earlier : { overloads: earlier ? [earlier.overload] : [], builtin: builtinName(item.name) };
+                        inner.set(item.name, { overloads: [...so.overloads, { scheme: mono(own), arity: arityOf(item.binding.value), index: item.overloadIndex }], builtin: so.builtin });
+                    } else inner.set(item.name, mono(own));
+                    unify(own, infer(item.binding.value, inner), item.binding.value);
+                    scheme = generalize(preludeEnv, own);
+                } else {
+                    scheme = generalize(preludeEnv, infer(item.binding.value, preludeEnv));
+                }
+                if (overloads) preludeEnv.set(item.name, addOverload(item, scheme));
+                else {
+                    // A lone function keeps note of itself, so a later one of its name can join it.
+                    if (item.binding.value.type === 'lambda') {
+                        item.overloadIndex = (overloadCount += 1);
+                        scheme.overload = { scheme, arity: arityOf(item.binding.value), index: item.overloadIndex };
+                    }
+                    preludeEnv.set(item.name, scheme);
+                }
             }
-            const scheme = preludeEnv.get(item.name);
-            preludeTypes.push({ name: item.name, kind: item.kind, type: item.kind === 'struct' ? `(${[...structs.get(item.name).fields].map(([field, t]) => `${field} : ${formatType(t)}`).join(', ')})` : formatType(scheme.type, new Map(), elemMap()) });
+            const typeText = () => {
+                if (item.kind === 'struct') return `(${[...structs.get(item.name).fields].map(([field, t]) => `${field} : ${formatType(t)}`).join(', ')})`;
+                if (item.kind === 'enum') return `{ ${item.constants.join(', ')} }`;
+                if (item.kind === 'type') return formatType(typeFromNode(item.type));
+                const entry = preludeEnv.get(item.name);
+                const scheme = isOverloads(entry) ? entry.overloads[entry.overloads.length - 1].scheme : entry;
+                return formatType(scheme.type, new Map(), elemMap());
+            };
+            preludeTypes.push({ name: item.name, kind: item.kind, type: typeText() });
             accepted.push(item);
         } catch (err) {
             if (!(err instanceof TypeFailure)) throw err;
@@ -728,7 +956,7 @@ export const parseTypeForm = (text) => {
         const classes = {};
         (wherePart || '').split(',').filter((part) => part.trim()).forEach((part) => {
             const [name, kinds] = part.split(':');
-            classes[name.trim().replace(/^'/, '')] = kinds.split('|').map((kind) => kind.trim());
+            classes[name.trim().replace(/^'/, '')] = kinds.split('|').flatMap((kind) => NAMED_UNIONS[kind.trim()] || [kind.trim()]);
         });
         const namesIn = (spec, out = new Set()) => {
             if (spec.k === 'var') out.add(spec.name);

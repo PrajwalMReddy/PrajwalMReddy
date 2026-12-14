@@ -10,7 +10,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const load = (rel) => import(pathToFileURL(join(root, rel)).href);
 
-const { BUILTINS } = await load('src/components/admin/notes/fireScript.js');
+const { BUILTINS: ALL_BUILTINS } = await load('src/components/admin/notes/fireScript.js');
+// Built-ins whose name starts with % are the language's own (an f-string's joining), not for formulas.
+const BUILTINS = Object.fromEntries(Object.entries(ALL_BUILTINS).filter(([name]) => !name.startsWith('%')));
 const { WIDGET_OUTPUTS } = await load('src/components/admin/notes/noteLinks.js');
 const { adminFireScript } = await load('src/locales/admin/fireScript.js');
 

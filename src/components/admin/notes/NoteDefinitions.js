@@ -185,11 +185,12 @@ const NoteDefinitions = ({ t, noteBlocks, definitions, onApply, onClose }) => {
                             <>
                                 <h3 className="admin-ndef-label">{d('defined')}</h3>
                                 <dl className="admin-ndef-names">
-                                    {checked.names.map(({ name, kind, type }) => (
-                                        <div key={name} className="admin-ndef-row">
+                                    {checked.names.map(({ name, kind, type }, i) => (
+                                        // A name may be listed more than once: a function's overloads.
+                                        <div key={`${name}-${i}`} className="admin-ndef-row">
                                             <dt>
                                                 <code>
-                                                    {kind === 'struct' && <span className="is-keyword">struct </span>}
+                                                    {['struct', 'enum', 'type'].includes(kind) && <span className="is-keyword">{`${kind} `}</span>}
                                                     <span className="is-name">{name}</span>
                                                 </code>
                                             </dt>

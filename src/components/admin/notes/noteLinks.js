@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parse, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
+import { dateText, evaluate, isEnum, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parse, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 import { sessionDay, timeLogDays, timeLogFromDays, timeLogMsSince, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs, toMinutes } from './noteTimeLog.js';
@@ -740,17 +740,17 @@ export const LINKABLE_INPUTS = {
     },
 };
 
-// Every widget that has a colour can take it from a link.
+// Every widget that has a colour can take it from a link: a constant of the built-in enum color,
+// color.GREEN, whose names are the colours in capitals.
 export const COLOR_INPUT = {
-    accepts: 'option',
-    options: COLOR_OPTIONS,
-    description: 'The widget\'s colour: "default", "red", "amber", "green", "blue" or "violet".',
+    accepts: 'color',
+    description: 'The widget\'s colour: color.DEFAULT, color.RED, color.AMBER, color.GREEN, color.BLUE or color.VIOLET.',
     read: (block) => (COLOR_OPTIONS.includes(block.color) ? block.color : 'default'),
     apply: (value) => {
-        const color = matchOption(COLOR_OPTIONS, value);
+        const color = matchOption(COLOR_OPTIONS, isEnum(value) ? value.name : value);
         return { color: color === 'default' ? undefined : color };
     },
-    check: (value) => Boolean(matchOption(COLOR_OPTIONS, value)),
+    check: (value) => isEnum(value) && value.type === 'color',
 };
 
 export const canHaveColor = (type) => type !== 'divider' && type !== 'callout';
@@ -899,7 +899,7 @@ export const linkFieldLabel = (t, input) =>
         ? t('admin.notesSection.links.cellField', { address: input })
         : t(`admin.notesSection.links.inputs.${input}`);
 
-const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', boolean: 'boolean', date: 'date', cell: 'cell', header: 'header' };
+const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', boolean: 'boolean', date: 'date', cell: 'cell', header: 'header', color: 'color' };
 const ACCEPTS_ANY = { cell: ['number', 'text'], header: ['number', 'text', 'list'] };
 // Widgets name their types text and boolean; FireScript writes them string and bool.
 const SCRIPT_TYPE = { text: 'string', boolean: 'bool', number: 'number', date: 'date' };
@@ -920,12 +920,12 @@ export const outputType = (spec) => {
 };
 
 // The type a field takes, as FireScript writes it: "number", "(date * bool * string) list".
-const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', boolean: 'bool', date: 'date', cell: 'number | string', header: 'number | string | list' };
+const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', boolean: 'bool', date: 'date', cell: 'scalar', header: 'scalar | list', color: 'color' };
 export const fieldType = (spec) => {
     if (!spec) return 'number';
     if (spec.accepts !== 'list') return FIELD_TYPE[spec.accepts] || spec.accepts;
     if (spec.itemType && typeof spec.itemType === 'object') return `${shapeName(spec.itemType, true)} list`;
-    if (spec.itemType === 'text') return '(number | string) list';
+    if (spec.itemType === 'text') return 'scalar list';
     return spec.itemType ? `${scriptName(spec.itemType)} list` : 'list';
 };
 const acceptsValue = (spec, value) => (ACCEPTS_ANY[spec.accepts] || [ACCEPTS_TYPE[spec.accepts]]).includes(typeOf(value));
@@ -1038,6 +1038,8 @@ const RETIRED_BUILTINS = {
     fold_left: 'reduce',
     exists: 'any',
     for_all: 'all',
+    last: '(fun xs -> xs[-1])',
+    pow: '(fun a b -> a ** b)',
 };
 
 // FireScript once wrote lists [1; 2], comments (* … *) and a text's character s.[i]. A saved
@@ -1144,17 +1146,27 @@ const upgradeSyntax = (text) => {
 // The random built-ins once took a seed; that form is now the _seed one. A call with the seed's
 // argument count (random with a value other than ()) is rewritten to it, so a saved roll stays put.
 const SEEDED_ARGS = { random: 1, random_int: 3, pick: 2, shuffle: 2 };
-const seededCalls = (text) => {
-    let tree;
+// Calls of removed built-ins that are rewritten whole, from their values' text:
+// append xs a b is (xs + [a, b]), and concat a b is f"{ a }{ b }".
+const CALL_REWRITES = {
+    append: ([list, ...values]) => (values.length ? `(${list} + [${values.join(', ')}])` : null),
+    concat: (values) => `f"${values.map((value) => `{ ${value} }`).join('')}"`,
+};
+const parseAny = (text) => {
     try {
-        tree = parse(text);
+        return parse(text);
     } catch (err) {
         try {
-            tree = parse(text, { definitions: true });
+            return parse(text, { definitions: true });
         } catch (err2) {
-            return [];
+            return null;
         }
     }
+};
+// One pass over the calls: the outermost ones that need rewriting, as edits of the text.
+const callEdits = (text, bound) => {
+    const tree = parseAny(text);
+    if (!tree) return [];
     const found = [];
     const visit = (node) => {
         if (!node || typeof node !== 'object') return;
@@ -1163,13 +1175,43 @@ const seededCalls = (text) => {
             return;
         }
         const { callee, args } = node;
-        if (node.type === 'call' && callee?.type === 'name' && !callee.builtin && args.length === SEEDED_ARGS[callee.name] && !(callee.name === 'random' && args[0].type === 'unit')) {
-            found.push({ start: callee.start, end: callee.end, replacement: `${callee.name}_seed` });
+        const name = node.type === 'call' && callee?.type === 'name' && !callee.builtin && !bound.has(callee.name) ? callee.name : null;
+        if (name && CALL_REWRITES[name]) {
+            const replacement = CALL_REWRITES[name](args.map((arg) => text.slice(arg.start, arg.end)));
+            if (replacement) {
+                // Whatever is inside is rewritten on the next pass.
+                found.push({ start: node.start, end: node.end, replacement });
+                return;
+            }
+        }
+        if (name && args.length === SEEDED_ARGS[name] && !(name === 'random' && args[0].type === 'unit')) {
+            found.push({ start: callee.start, end: callee.end, replacement: `${name}_seed` });
         }
         Object.values(node).forEach(visit);
     };
     visit(tree);
     return found;
+};
+const applyEdits = (text, edits) => {
+    let out = '';
+    let at = 0;
+    edits
+        .sort((a, b) => a.start - b.start)
+        .forEach(({ start, end, replacement }) => {
+            if (start < at) return;
+            out += text.slice(at, start) + replacement;
+            at = end;
+        });
+    return out + text.slice(at);
+};
+const upgradeCalls = (text, bound) => {
+    let current = text;
+    for (let pass = 0; pass < 20; pass += 1) {
+        const edits = callEdits(current, bound);
+        if (!edits.length) break;
+        current = applyEdits(current, edits);
+    }
+    return current;
 };
 
 // Rewrites calls of removed built-ins. A name the formula binds itself (let first xs = … or
@@ -1185,28 +1227,21 @@ const upgradeBuiltins = (text) => {
     const bound = new Set();
     let binding = null;
     tokens.forEach((token) => {
+        // A match's cases bind names too, from with or | up to ->.
         if (token.type === 'let' || token.type === 'fun') binding = token.type;
-        else if ((binding === 'let' && token.type === '=') || (binding === 'fun' && token.type === '->')) binding = null;
+        else if (token.type === 'with' || (token.type === '|' && !binding)) binding = 'case';
+        else if ((binding === 'let' && token.type === '=') || ((binding === 'fun' || binding === 'case') && token.type === '->')) binding = null;
         else if (binding && token.type === 'name') bound.add(token.value);
     });
+    const called = upgradeCalls(text, bound);
+    if (called !== text) return upgradeBuiltins(called);
     const edits = [];
     tokens.forEach((token, index) => {
         const replacement = token.type === 'name' && RETIRED_BUILTINS[token.value];
         if (!replacement || bound.has(token.value) || tokens[index - 1]?.type === '.' || ['=', ':'].includes(tokens[index + 1]?.type)) return;
         edits.push({ start: token.start, end: token.end, replacement });
     });
-    seededCalls(text).forEach((edit) => {
-        if (!bound.has(text.slice(edit.start, edit.end))) edits.push(edit);
-    });
-    let out = '';
-    let at = 0;
-    edits
-        .sort((a, b) => a.start - b.start)
-        .forEach(({ start, end, replacement }) => {
-            out += text.slice(at, start) + replacement;
-            at = end;
-        });
-    return out + text.slice(at);
+    return applyEdits(text, edits);
 };
 
 /**
@@ -1214,7 +1249,30 @@ const upgradeBuiltins = (text) => {
  * {Clock}.hours becomes (map (fun clock -> clock.hour) {Clock}.times), and fst becomes
  * (fun (a, _) -> a). Anything else is left as it is.
  */
-export const upgradeExpression = (blocks, expression) => upgradeBuiltins(upgradeOutputs(blocks, upgradeSyntax(String(expression ?? ''))));
+export const upgradeExpression = (blocks, expression, input = null) => {
+    const upgraded = upgradeBuiltins(upgradeOutputs(blocks, upgradeSyntax(String(expression ?? ''))));
+    return input === 'color' ? upgradeColors(upgraded) : upgraded;
+};
+
+// A Colour link once gave a colour's name as a string ("green"); it now gives the enum's constant.
+// Each such string in a Colour link becomes the constant, so saved links keep working.
+const upgradeColors = (text) => {
+    let tokens;
+    try {
+        tokens = tokenize(text);
+    } catch (err) {
+        return text;
+    }
+    let out = '';
+    let at = 0;
+    tokens.forEach((token) => {
+        const name = token.type === 'string' && /^["“”]$/.test(text[token.start]) ? String(token.value).trim().toLowerCase() : null;
+        if (!name || !COLOR_OPTIONS.includes(name)) return;
+        out += `${text.slice(at, token.start)}color.${name.toUpperCase()}`;
+        at = token.end;
+    });
+    return out + text.slice(at);
+};
 
 const upgradeOutputs = (blocks, expression) => {
     const text = String(expression ?? '');
@@ -1354,12 +1412,14 @@ const createNoteResolver = (blocks, now, definitionsText = '') => {
         const known = state.get(key);
         if (known === 'visiting') return { error: makeError('circular', null) };
         if (known) return known;
-        const expression = block.links?.[input] ? upgradeExpression(blocks, block.links[input]) : block.links?.[input];
+        const expression = block.links?.[input] ? upgradeExpression(blocks, block.links[input], input) : block.links?.[input];
         const spec = getInputSpec(block, input);
         if (!expression || !spec) return null;
 
         state.set(key, 'visiting');
         const { value, error } = evaluateLinked(expression, {
+            // Random draws are the field's own, so two fields with one formula differ.
+            randomKey: `${block.id}:${input}`,
             resolveRef: (source, output, node) => outputValue(source, output, node),
             typeOfRef,
             definitions,

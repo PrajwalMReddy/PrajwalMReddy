@@ -11,26 +11,30 @@ import { COLOR_INPUT, LINKABLE_INPUTS, TABLE_CELL_INPUT, TABLE_CELL_OUTPUT, TABL
 
 // Which section each built-in sits in. scripts/test-firescript.mjs checks every built-in has one.
 export const BUILTIN_GROUPS = {
-    numbers: ['sum', 'avg', 'min', 'max', 'count', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'pow', 'sqrt', 'median', 'random', 'random_int', 'random_seed', 'random_int_seed'],
-    lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'last', 'append', 'range', 'contains', 'length', 'pick', 'shuffle', 'pick_seed', 'shuffle_seed'],
+    numbers: ['sum', 'avg', 'min', 'max', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'sqrt', 'median', 'random', 'random_int', 'random_seed', 'random_int_seed'],
+    lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'range', 'contains', 'count', 'length', 'pick', 'shuffle', 'pick_seed', 'shuffle_seed'],
     dates: ['today', 'date', 'year', 'month', 'day', 'weekday', 'add_days', 'add_months', 'days_between'],
-    text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'string', 'number'],
+    text: ['join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'string', 'number'],
 };
 
 const SYNTAX = [
     ['ref', '{Chapters}.progress.percent'],
     ['arithmetic', '{Pages}.value * 2 - 1'],
     ['compare', '{Exam}.left.days < 7'],
-    ['cons', 'append ([1, 2] + [3]) 4'],
+    ['cons', '[1, 2] + [3]'],
     ['floor', '{Pages}.value // 7'],
     ['logic', '!({A}.value > 1 && {B}.value > 1)'],
     ['ifThen', 'if {Chapters}.progress.percent == 100 then "Done" else "In progress"'],
+    ['match', 'match {Pages}.value with | 0 -> "none" | n if n > 100 -> "lots" | n -> f"{n} pages"'],
     ['let', 'let p = {Chapters}.progress in p.total - p.done'],
     ['list', '[1, 2, 3]'],
     ['tuple', 'let (a, b) = (1, "x") in a'],
     ['struct', 'let p = (name = "Ada", age = 36) in (name = p.name, age = p.age + 1)'],
     ['field', '{Chapters}.progress.total - {Chapters}.progress.done'],
     ['definitions', 'struct person = (name : string, age : number)'],
+    ['enum', 'enum priority { LOW, MEDIUM, HIGH }'],
+    ['union', 'type id = number | string'],
+    ['overload', 'let describe (n : number) = f"{n}"'],
     ['text', '"Week " + string 3'],
     ['fstring', 'f"Week {3}: { {Pages}.value } pages"'],
     ['date', 'days_between (today ()) {Exam}.date'],
@@ -39,7 +43,7 @@ const SYNTAX = [
     ['operator', 'reduce (+) 0 [1, 2, 3]'],
     ['types', 'fun x -> x + 1'],
     ['rec', 'let rec fact n = if n <= 1 then 1 else n * fact (n - 1) in fact 5'],
-    ['index', '{Chapters}.entries[0].text'],
+    ['index', '{Chapters}.entries[-1].text'],
     ['slice', 'slice {Chapters}.entries 0 3'],
     ['comment', '{Hours}.value / 7  # hours a day'],
 ];

@@ -16,7 +16,9 @@
  * start, end, ... }) and travels up to the field that owns the expression.
  */
 
-import { inferType } from './fireScriptTypes.js';
+import { BUILTIN_ENUMS, inferType } from './fireScriptTypes.js';
+
+export { BUILTIN_ENUMS };
 
 export const STEP_LIMIT = 100000;
 // How deeply an expression may be written (nested brackets, ifs and so on).
@@ -40,6 +42,8 @@ export const ERROR_CODES = [
     'stepLimit',
     'notCallable',
     'unknownField',
+    'ambiguous',
+    'noMatch',
 ];
 
 export const makeError = (code, node, extra = {}) => ({
@@ -59,6 +63,9 @@ export const makeTuple = (items) => ({ kind: 'tuple', items });
 // made by a declared struct's name (person (name = "Ada")) carries that name.
 export const isRecord = (value) => Boolean(value && typeof value === 'object' && value.kind === 'record');
 export const makeRecord = (fields, name) => (name ? { kind: 'record', fields, name } : { kind: 'record', fields });
+// An enum's constant: priority.LOW is { kind: 'enum', type: 'priority', name: 'LOW', ordinal: 0 }.
+export const isEnum = (value) => Boolean(value && typeof value === 'object' && value.kind === 'enum');
+export const makeEnum = (type, name, ordinal) => ({ kind: 'enum', type, name, ordinal });
 // (), the one value of type unit.
 export const UNIT = Object.freeze({ kind: 'unit' });
 const isUnit = (value) => value === UNIT;
@@ -123,6 +130,7 @@ export const typeOf = (value) => {
     if (isFn(value)) return 'function';
     if (isDate(value)) return 'date';
     if (isUnit(value)) return 'unit';
+    if (isEnum(value)) return value.type;
     return 'none';
 };
 
@@ -156,7 +164,7 @@ const fail = (code, node, extra) => {
 
 /* ---------- tokenizer ---------- */
 
-const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false', 'struct']);
+const KEYWORDS = new Set(['if', 'then', 'else', 'let', 'rec', 'in', 'fun', 'true', 'false', 'struct', 'match', 'with']);
 // FireScript's operators and punctuation, longest first.
 const SYMBOLS = [
     ['->', '->'],
@@ -169,6 +177,8 @@ const SYMBOLS = [
     ['<=', '<='],
     ['&&', '&&'],
     ['||', '||'],
+    // | only appears in a union type: type scalar = number | string.
+    ['|', '|'],
     ['+', '+'],
     ['-', '-'],
     ['*', '*'],
@@ -183,7 +193,7 @@ const SYMBOLS = [
     ['[', '['],
     [']', ']'],
     [',', ','],
-    // : only appears in a struct declaration: struct person = (name : string).
+    // : only appears in a type: struct person = (name : string), or a parameter's (x : number).
     [':', ':'],
     ['.', '.'],
 ];
@@ -314,7 +324,7 @@ export const tokenize = (source, { comments = false } = {}) => {
             } else {
                 // The brackets and concat it adds take no room in the text, so places stay true.
                 const added = (type, at, extra) => ({ type, start: at, end: at, ...extra });
-                tokens.push(added('(', start), added('name', start, { value: 'concat', builtin: true }));
+                tokens.push(added('(', start), added('name', start, { value: '%concat', builtin: true }));
                 parts.forEach((part) => {
                     if (part.kind === 'text') {
                         tokens.push({ type: 'string', value: part.value, start: part.start, end: part.end });
@@ -405,6 +415,8 @@ export const tokenize = (source, { comments = false } = {}) => {
 // `!a && b` is `(!a) && b`. An if, let or fun can also be the last operand of an operator: `1 + if c then 2 else 3`.
 
 const SNAKE_CASE = /^[a-z_][a-z0-9_]*$/;
+// An enum's constants are written in capitals, as in Java: LOW, IN_PROGRESS.
+const CONSTANT_CASE = /^[A-Z][A-Z0-9_]*$/;
 const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', '//', '%', '**', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
 
 /**
@@ -431,7 +443,7 @@ export const parse = (source, { definitions = false } = {}) => {
         if (depth > DEPTH_LIMIT) fail('stepLimit', token);
     };
 
-    const STARTS_OWN = new Set(['fun', 'let', 'if']);
+    const STARTS_OWN = new Set(['fun', 'let', 'if', 'match']);
 
     const parseExpression = () => {
         const token = peek();
@@ -440,6 +452,7 @@ export const parse = (source, { definitions = false } = {}) => {
         if (token.type === 'fun') node = parseFun();
         else if (token.type === 'let') node = parseLet();
         else if (token.type === 'if') node = parseIfThen();
+        else if (token.type === 'match') node = parseMatch();
         else node = parseOr();
         depth -= 1;
         return node;
@@ -452,8 +465,49 @@ export const parse = (source, { definitions = false } = {}) => {
 
     // Patterns: names, _ (binds nothing), () (takes unit), tuples (p1, p2, ...) and structs
     // (field = p, ...), which name only the fields they take: (city = c) takes any struct with a city.
+    // In a match, a pattern may also be a value it must equal (1, "done", true, -2), an enum's
+    // constant (priority.LOW) or a list: [] or [a, b] for exactly that many items, [first, *rest]
+    // for at least one, the rest bound as a list, as in Python.
+    let matching = false;
     const parsePattern = (seen, allowBare = true) => {
         const token = peek();
+        if (matching) {
+            const literal = (value, end) => ({ kind: 'literal', value, start: token.start, end });
+            if (token.type === 'number' || token.type === 'string') return literal(next().value, token.end);
+            if (token.type === 'true' || token.type === 'false') return literal(next().type === 'true', token.end);
+            if (token.type === '-' && peek(1).type === 'number') {
+                next();
+                const n = next();
+                return literal(-n.value, n.end);
+            }
+            if (token.type === 'name' && peek(1).type === '.' && peek(2).type === 'name' && CONSTANT_CASE.test(peek(2).value)) {
+                next();
+                next();
+                const constant = next();
+                return { kind: 'enum', type: token.value, name: constant.value, start: token.start, end: constant.end };
+            }
+            if (token.type === '[') {
+                next();
+                const items = [];
+                let rest = null;
+                while (peek().type !== ']') {
+                    if (peek().type === '*') {
+                        const star = next();
+                        rest = parsePattern(seen, true);
+                        if (!rest || (rest.kind !== 'name' && rest.kind !== 'wild')) fail('syntax', star, { detail: 'expected', expected: 'name', found: found(peek()) });
+                        if (peek().type !== ']') fail('syntax', peek(), { detail: 'expected', expected: ']', found: found(peek()) });
+                        break;
+                    }
+                    const item = parsePattern(seen, true);
+                    if (!item) fail('syntax', peek(), { detail: 'expected', expected: 'name', found: found(peek()) });
+                    items.push(item);
+                    if (peek().type !== ',') break;
+                    next();
+                }
+                const close = expect(']');
+                return { kind: 'list', items, rest, start: token.start, end: close.end };
+            }
+        }
         if (token.type === 'name' && allowBare) {
             snake(token);
             if (seen.has(token.value)) fail('syntax', token, { detail: 'boundTwice', name: token.value });
@@ -481,6 +535,13 @@ export const parse = (source, { definitions = false } = {}) => {
             }
             const first = parsePattern(seen, true);
             if (!first) fail('syntax', peek(), { detail: 'expected', expected: 'name', found: found(peek()) });
+            // (x : number) gives a parameter its type, which also tells overloads apart.
+            if (peek().type === ':' && (first.kind === 'name' || first.kind === 'wild')) {
+                next();
+                const annotation = parseType();
+                const close = expect(')');
+                return { ...first, annotation, start: open.start, end: close.end };
+            }
             if (peek().type === ',') {
                 const items = [first];
                 while (peek().type === ',') {
@@ -602,10 +663,19 @@ export const parse = (source, { definitions = false } = {}) => {
             return items.length > 1 ? { k: 'tuple', items, start: items[0].start, end: items[items.length - 1].end } : items[0];
         };
         const from = parseProduct();
-        if (peek().type !== '->') return from;
-        next();
-        const to = parseType();
-        return { k: 'fn', from, to, start: from.start, end: to.end };
+        if (peek().type === '->') {
+            next();
+            const to = parseType();
+            return { k: 'fn', from, to, start: from.start, end: to.end };
+        }
+        // number | string: a union, whose value is one of the types (each use picks one).
+        if (peek().type !== '|') return from;
+        const members = [from];
+        while (peek().type === '|') {
+            next();
+            members.push(parseProduct());
+        }
+        return { k: 'union', members, start: from.start, end: members[members.length - 1].end };
     };
 
     // struct person = (name : string, age : number)
@@ -629,11 +699,43 @@ export const parse = (source, { definitions = false } = {}) => {
         return { kind: 'struct', name: nameToken.value, fields, start, end: close.end, nameStart: nameToken.start, nameEnd: nameToken.end };
     };
 
+    // enum priority { LOW, MEDIUM, HIGH }, as in Java: priority.LOW is a value of type priority.
+    // The braces are read as one token (they are a widget reference's), so the constants are
+    // read from its text.
+    const parseEnum = () => {
+        const start = next().start;
+        const nameToken = snake(expect('name'));
+        const body = peek();
+        if (body.type !== 'ref') fail('syntax', body, { detail: 'expected', expected: '{', found: found(body) });
+        next();
+        const constants = body.value.split(',').map((part) => part.trim());
+        if (constants[constants.length - 1] === '') constants.pop();
+        const names = new Set();
+        constants.forEach((constant) => {
+            if (!CONSTANT_CASE.test(constant)) fail('syntax', body, { detail: 'notConstantCase', name: constant });
+            if (names.has(constant)) fail('syntax', body, { detail: 'fieldTwice', name: constant });
+            names.add(constant);
+        });
+        if (!constants.length) fail('syntax', body, { detail: 'expected', expected: 'name', found: '}' });
+        return { kind: 'enum', name: nameToken.value, constants, start, end: body.end, nameStart: nameToken.start, nameEnd: nameToken.end };
+    };
+
+    // type scalar = number | string: a name for a type, usually a union.
+    const parseTypeAlias = () => {
+        const start = next().start;
+        const nameToken = snake(expect('name'));
+        expect('=');
+        const type = parseType();
+        return { kind: 'type', name: nameToken.value, type, start, end: type.end, nameStart: nameToken.start, nameEnd: nameToken.end };
+    };
+    // enum and type start a definition only at the start of a line, followed by a name.
+    const startsWord = (word) => peek().type === 'name' && peek().value === word && peek(1).type === 'name';
+
     const startsLine = (index) => index === 0 || source.slice(tokens[index - 1].end, tokens[index].start).includes('\n');
     const parseDefinitions = () => {
         const items = [];
         const errors = [];
-        const names = new Set();
+        const names = new Map();
         while (peek().type !== 'eof') {
             const token = peek();
             const at = pos;
@@ -644,11 +746,19 @@ export const parse = (source, { definitions = false } = {}) => {
                     if (binding.pattern.kind !== 'name') fail('syntax', binding.pattern, { detail: 'expected', expected: 'name', found: binding.pattern.kind });
                     item = { kind: 'let', rec, binding, name: binding.pattern.name, start, end };
                 } else if (token.type === 'struct') item = parseStruct();
+                else if (startsWord('enum')) item = parseEnum();
+                else if (startsWord('type')) item = parseTypeAlias();
                 else fail('syntax', token, { detail: 'expected', expected: 'let', found: found(token) });
-                // A name is defined once; a later definition can use the earlier ones.
+                // A name is defined once, except a function's: functions of one name are overloads,
+                // told apart by how many values they take or by their types. A later definition
+                // can use the earlier ones.
                 if (item.name) {
-                    if (names.has(item.name)) fail('syntax', item.kind === 'struct' ? { start: item.nameStart, end: item.nameEnd } : item.binding.pattern, { detail: 'boundTwice', name: item.name });
-                    names.add(item.name);
+                    const overload = item.kind === 'let' && item.binding.value.type === 'lambda';
+                    const earlier = names.get(item.name);
+                    if (earlier && !(overload && earlier === 'function')) {
+                        fail('syntax', item.kind === 'let' ? item.binding.pattern : { start: item.nameStart, end: item.nameEnd }, { detail: 'boundTwice', name: item.name });
+                    }
+                    names.set(item.name, overload ? 'function' : item.kind);
                 }
                 items.push(item);
             } catch (err) {
@@ -656,7 +766,7 @@ export const parse = (source, { definitions = false } = {}) => {
                 errors.push({ error: err.error });
                 depth = 0;
                 pos = at + 1;
-                while (peek().type !== 'eof' && !((peek().type === 'let' || peek().type === 'struct') && startsLine(pos))) pos += 1;
+                while (peek().type !== 'eof' && !((peek().type === 'let' || peek().type === 'struct' || startsWord('enum') || startsWord('type')) && startsLine(pos))) pos += 1;
             }
         }
         return { items, errors };
@@ -671,6 +781,39 @@ export const parse = (source, { definitions = false } = {}) => {
         expect('else');
         const otherwise = parseExpression();
         return { type: 'if', test, then, otherwise, start, end: otherwise.end };
+    };
+
+    // match value with | pattern -> result | pattern if test -> result …: the first case whose
+    // pattern fits (and whose test, if it has one, is true) gives the result. The first | may be
+    // left out. A match inside a case's result takes the cases after it: bracket it.
+    const parseMatch = () => {
+        const start = next().start;
+        const subject = parseExpression();
+        expect('with');
+        if (peek().type === '|') next();
+        const cases = [];
+        for (;;) {
+            matching = true;
+            const seen = new Set();
+            let pattern;
+            try {
+                pattern = parsePattern(seen, true);
+            } finally {
+                matching = false;
+            }
+            if (!pattern) fail('syntax', peek(), { detail: 'expected', expected: 'pattern', found: found(peek()) });
+            let guard = null;
+            if (peek().type === 'if') {
+                next();
+                guard = parseExpression();
+            }
+            expect('->');
+            const body = parseExpression();
+            cases.push({ pattern, guard, body });
+            if (peek().type !== '|') break;
+            next();
+        }
+        return { type: 'match', subject, cases, start, end: cases[cases.length - 1].body.end };
     };
 
     const binaryNode = (op, left, right) => ({
@@ -719,7 +862,7 @@ export const parse = (source, { definitions = false } = {}) => {
         while (touching() || field()) {
             if (field()) {
                 next();
-                const name = snake(next());
+                const name = peek().value && CONSTANT_CASE.test(peek().value) ? next() : snake(next());
                 node = { type: 'field', target: node, name: name.value, start: node.start, end: name.end, nameStart: name.start };
                 continue;
             }
@@ -791,7 +934,8 @@ export const parse = (source, { definitions = false } = {}) => {
                 next();
                 return { type: 'literal', value: token.type === 'true', start: token.start, end: token.end };
             case 'name':
-                snake(next());
+                if (!token.builtin) snake(next());
+                else next();
                 // An f-string's concat is always the built-in, whatever the formula names itself.
                 if (token.builtin) return { type: 'name', name: token.value, builtin: true, start: token.start, end: token.end };
                 return { type: 'name', name: token.value, start: token.start, end: token.end };
@@ -895,11 +1039,16 @@ const toText = (value, node) => {
     if (isTuple(value)) return `(${value.items.map((item) => toText(item, node)).join(', ')})`;
     if (isRecord(value)) return `(${Object.entries(value.fields).map(([name, item]) => `${name} = ${toText(item, node)}`).join(', ')})`;
     if (isDate(value)) return dateText(value);
+    if (isEnum(value)) return value.name;
     if (typeof value === 'number') return String(Math.round(value * 1e9) / 1e9);
     return String(value);
 };
 
 /* ---------- random numbers ---------- */
+// random, random_int, pick and shuffle draw from a seed picked once when the page loads, with the
+// formula and the place of the call in it: a value stays the same while the note is edited and
+// drawn again, and changes on the next visit. As in Python, it is new each run of the program.
+const PAGE_SEED = Math.random();
 // random, random_int, pick and shuffle draw anew each time, as in Python. Their _seed forms take a
 // seed, and the same seed always gives the same number, so the value stays put across redraws, the
 // dashboard and the PDF. The seed is any value: FNV-1a over its JSON hashes it, and one round of
@@ -910,6 +1059,7 @@ const wantSeed = (value, node) => {
 };
 const seedOf = (value) => {
     if (isDate(value)) return { date: dateText(value) };
+    if (isEnum(value)) return { enum: value.type, name: value.name };
     if (isTuple(value)) return { tuple: value.items.map(seedOf) };
     if (isRecord(value)) return { struct: Object.keys(value.fields).sort().map((name) => [name, seedOf(value.fields[name])]) };
     if (Array.isArray(value)) return value.map(seedOf);
@@ -991,16 +1141,31 @@ export const BUILTINS = {
             return Math.max(...nums);
         },
     },
+    // What an f-string is made of: its pieces written out and joined. Not a name a formula can use.
+    '%concat': {
+        types: ['\'a -> \'b* -> string'],
+        description: 'Joins values into one string, each written out as string writes it.',
+        example: 'f"Week {3}"',
+        result: '"Week 3"',
+        arity: [1, Infinity],
+        run: (args, { node }) => args.map((value) => toText(value, node)).join(''),
+    },
     count: {
-        types: ['\'a list -> number'],
-        description: 'How many items a list has.',
-        example: 'count [4, 8, 15]',
-        result: '3',
-        arity: [1, 1],
-        run: ([list], { node }) => want(list, 'list', node).length,
+        types: ['\'a -> \'a elem -> number where \'a : sequence'],
+        description: 'How many times the value is in the list, or the part in the string, as in Python. For how many items a list has, use length.',
+        example: 'count [1, 2, 1, 3] 1',
+        result: '2',
+        arity: [2, 2],
+        run: ([where, value], { node }) => {
+            if (Array.isArray(where)) return where.filter((item) => compareValues(item, value, node) === 0).length;
+            const text = want(where, 'text', node);
+            const part = want(value, 'text', node);
+            // Copies that don't overlap; "" is found between every two characters, as in Python.
+            return part === '' ? text.length + 1 : text.split(part).length - 1;
+        },
     },
     numbers: {
-        types: ['\'a list -> number list where \'a : number | string'],
+        types: ['\'a list -> number list where \'a : scalar'],
         description: 'Reads a list as numbers, in order: a number stays as it is, and text that reads as one becomes it ("1,200", "$40", "75%" and "3.5 h" all count). Anything else is left out. Use it on a table column, whose items are text.',
         example: 'numbers ["4", "n/a", "$2.5"]',
         result: '[4, 2.5]',
@@ -1057,17 +1222,8 @@ export const BUILTINS = {
             return want(list, 'list', node).reduce((total, item) => call(f, [total, item]), initial);
         },
     },
-    concat: {
-        types: ['\'a -> \'b* -> string'],
-        description: 'Joins values into one piece of text. Numbers and lists are written out.',
-        example: 'concat "Week " 3',
-        result: '"Week 3"',
-        arity: [1, Infinity],
-        run: (args, { node }) =>
-            args.map((value) => toText(value, node)).join(''),
-    },
     length: {
-        types: ['\'a -> number where \'a : string | list'],
+        types: ['\'a -> number where \'a : sequence'],
         description: 'How many characters a text has, or how many items a list has.',
         example: 'length "hello"',
         result: '5',
@@ -1106,18 +1262,6 @@ export const BUILTINS = {
             return Math.max(lo, Math.min(hi, want(value, 'number', node)));
         },
     },
-    pow: {
-        types: ['number -> number -> number'],
-        description: 'The number raised to the power.',
-        example: 'pow 2 10',
-        result: '1024',
-        arity: [2, 2],
-        run: ([a, b], { node }) => {
-            const value = want(a, 'number', node) ** want(b, 'number', node);
-            if (!Number.isFinite(value)) fail('invalidValue', node);
-            return value;
-        },
-    },
     sqrt: {
         types: ['number -> number'],
         description: 'The square root. Negative numbers have none.',
@@ -1144,7 +1288,7 @@ export const BUILTINS = {
         },
     },
     sort: {
-        types: ['\'a list -> \'a list where \'a : number | string | date'],
+        types: ['\'a list -> \'a list where \'a : ordered'],
         description: 'The list in order, smallest, A or earliest first. All items must be numbers, all text or all dates.',
         example: 'sort [3, 1, 2]',
         result: '[1, 2, 3]',
@@ -1167,29 +1311,23 @@ export const BUILTINS = {
         arity: [1, 1],
         run: ([list], { node }) => [...want(list, 'list', node)].reverse(),
     },
-    last: {
-        types: ['\'a list -> \'a'],
-        description: 'The last item. An empty list has none.',
-        example: 'last [4, 8, 15]',
-        result: '15',
-        arity: [1, 1],
-        run: ([list], { node }) => {
-            const items = want(list, 'list', node);
-            if (!items.length) fail('noValue', node);
-            return items[items.length - 1];
-        },
-    },
     range: {
-        types: ['number -> number -> number list'],
-        description: 'The whole numbers from start to end, both included (at most 1,000).',
+        types: ['number -> number list', 'number -> number -> number list', 'number -> number -> number -> number list'],
+        description: 'Whole numbers counted up to (not including) stop, as in Python: range 4 is 0 to 3, range 1 5 is 1 to 4, and range 0 10 2 steps by 2 (a negative step counts down). At most 1,000 numbers; the bounds must be whole numbers and the step not 0.',
         example: 'range 1 5',
-        result: '[1, 2, 3, 4, 5]',
-        arity: [2, 2],
-        run: ([a, b], { node }) => {
-            const from = Math.ceil(want(a, 'number', node));
-            const to = Math.floor(want(b, 'number', node));
-            if (to - from + 1 > 1000) fail('stepLimit', node);
-            return to < from ? [] : Array.from({ length: to - from + 1 }, (_, i) => from + i);
+        result: '[1, 2, 3, 4]',
+        arity: [1, 3],
+        run: (args, { node }) => {
+            const whole = args.map((arg) => {
+                const n = want(arg, 'number', node);
+                if (!Number.isInteger(n)) fail('invalidValue', node, { value: n });
+                return n;
+            });
+            const [start, stop, step] = whole.length === 1 ? [0, whole[0], 1] : [whole[0], whole[1], whole[2] ?? 1];
+            if (step === 0) fail('invalidValue', node, { value: 0 });
+            const count = Math.max(0, Math.ceil((stop - start) / step));
+            if (count > 1000) fail('stepLimit', node);
+            return Array.from({ length: count }, (_, i) => start + i * step);
         },
     },
     any: {
@@ -1211,7 +1349,7 @@ export const BUILTINS = {
             want(list, 'list', node).every((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
     contains: {
-        types: ['\'a -> \'a elem -> bool where \'a : string | list'],
+        types: ['\'a -> \'a elem -> bool where \'a : sequence'],
         description: 'Whether the list has the value (compared with =), or the text has the other text in it.',
         example: 'contains [1, 2, 3] 2',
         result: 'true',
@@ -1223,12 +1361,12 @@ export const BUILTINS = {
         },
     },
     join: {
-        types: ['\'a list -> string', '\'a list -> string -> string'],
-        description: 'Writes the items out as one text, with ", " or the separator between them.',
+        types: ['\'a list -> string -> string'],
+        description: 'Writes the items out as one string, with the separator between them.',
         example: 'join [1, 2, 3] " + "',
         result: '"1 + 2 + 3"',
-        arity: [1, 2],
-        run: ([list, separator = ', '], { node }) => want(list, 'list', node).map((item) => toText(item, node)).join(want(separator, 'text', node)),
+        arity: [2, 2],
+        run: ([list, separator], { node }) => want(list, 'list', node).map((item) => toText(item, node)).join(want(separator, 'text', node)),
     },
     upper: {
         types: ['string -> string'],
@@ -1248,14 +1386,14 @@ export const BUILTINS = {
     },
     string: {
         types: ['\'a -> string'],
-        description: 'The value written out as text, the way concat writes it.',
+        description: 'The value written out as a string, the way an f-string writes it.',
         example: 'string 3.5',
         result: '"3.5"',
         arity: [1, 1],
         run: ([value], { node }) => toText(value, node),
     },
     number: {
-        types: ['\'a -> number where \'a : number | string'],
+        types: ['\'a -> number where \'a : scalar'],
         description: 'Reads a number from text; a number is returned as it is. Text that is not a number is an invalid value.',
         example: 'number "42"',
         result: '42',
@@ -1314,7 +1452,7 @@ export const BUILTINS = {
         },
     },
     slice: {
-        types: ['\'a -> number -> \'a where \'a : string | list', '\'a -> number -> number -> \'a where \'a : string | list'],
+        types: ['\'a -> number -> \'a where \'a : sequence', '\'a -> number -> number -> \'a where \'a : sequence'],
         description: 'The part from position start up to (not including) end. Positions count from 0; negative ones count from the end.',
         example: 'slice "Chapter 4" 0 7',
         result: '"Chapter"',
@@ -1327,27 +1465,27 @@ export const BUILTINS = {
     },
     starts_with: {
         types: ['string -> string -> bool'],
-        description: 'Whether the text begins with the other text. Case does not matter.',
-        example: 'starts_with "Chapter 4" "chap"',
+        description: 'Whether the text begins with the other text. Case matters, as in Python.',
+        example: 'starts_with "Chapter 4" "Chap"',
         result: 'true',
         arity: [2, 2],
-        run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().startsWith(want(part, 'text', node).toLowerCase()),
+        run: ([value, part], { node }) => want(value, 'text', node).startsWith(want(part, 'text', node)),
     },
     ends_with: {
         types: ['string -> string -> bool'],
-        description: 'Whether the text ends with the other text. Case does not matter.',
-        example: 'ends_with "report.pdf" ".PDF"',
+        description: 'Whether the text ends with the other text. Case matters, as in Python.',
+        example: 'ends_with "report.pdf" ".pdf"',
         result: 'true',
         arity: [2, 2],
-        run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().endsWith(want(part, 'text', node).toLowerCase()),
+        run: ([value, part], { node }) => want(value, 'text', node).endsWith(want(part, 'text', node)),
     },
     find: {
         types: ['string -> string -> number'],
-        description: 'Where the part first appears in the text, counting from 0, or -1 if it does not. Case does not matter.',
+        description: 'Where the part first appears in the text, counting from 0, or -1 if it does not. Case matters, as in Python.',
         example: 'find "In progress" "prog"',
         result: '3',
         arity: [2, 2],
-        run: ([value, part], { node }) => want(value, 'text', node).toLowerCase().indexOf(want(part, 'text', node).toLowerCase()),
+        run: ([value, part], { node }) => want(value, 'text', node).indexOf(want(part, 'text', node)),
     },
     repeat: {
         types: ['string -> number -> string'],
@@ -1362,58 +1500,45 @@ export const BUILTINS = {
             return textValue.repeat(count);
         },
     },
-    append: {
-        types: ['\'a list -> \'a -> \'a* -> \'a list'],
-        description: 'The list with the values added at the end. The list itself is not changed.',
-        example: 'append [1, 2] 3',
-        result: '[1, 2, 3]',
-        arity: [2, Infinity],
-        run: ([list, ...values], { node }) => {
-            values.forEach((value) => {
-                if (isFn(value)) fail('typeMismatch', node, { expected: 'list', found: 'function' });
-            });
-            return [...want(list, 'list', node), ...values];
-        },
-    },
     random: {
         types: ['unit -> number'],
-        description: 'A number from 0 up to (not including) 1, new each time the note is worked out, as in Python. For one that stays put, use random_seed.',
+        description: 'A number from 0 up to (not including) 1, new each visit, as in Python: it stays the same while the note is edited and changes when the page is opened again. For one that stays put, use random_seed.',
         example: 'random ()',
         // A new value each time: the result is one it might give.
         draws: true,
         result: '0.5',
         arity: [0, 0],
-        run: () => Math.random(),
+        run: (args, { draw }) => draw(),
     },
     random_int: {
         types: ['number -> number -> number'],
-        description: 'A whole number from min to max, both included, new each time the note is worked out. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value. For one that stays put, use random_int_seed.',
+        description: 'A whole number from min to max, both included, new each visit. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value. For one that stays put, use random_int_seed.',
         example: 'random_int 1 6',
         // A new value each time: the result is one it might give.
         draws: true,
         result: '4',
         arity: [2, 2],
-        run: ([low, high], { node }) => randomInt(low, high, Math.random(), node),
+        run: ([low, high], { node, draw }) => randomInt(low, high, draw(), node),
     },
     pick: {
         types: ['\'a list -> \'a'],
-        description: 'One item of the list, picked anew each time the note is worked out. An empty list has none. For one that stays put, use pick_seed.',
+        description: 'One item of the list, picked anew each visit. An empty list has none. For one that stays put, use pick_seed.',
         example: 'pick ["Soup", "Salad", "Curry"]',
         // A new value each time: the result is one it might give.
         draws: true,
         result: '"Salad"',
         arity: [1, 1],
-        run: ([list], { node }) => pickFrom(list, Math.random(), node),
+        run: ([list], { node, draw }) => pickFrom(list, draw(), node),
     },
     shuffle: {
         types: ['\'a list -> \'a list'],
-        description: 'The same items in a new order each time the note is worked out. For an order that stays put, use shuffle_seed.',
+        description: 'The same items in a new order each visit. For an order that stays put, use shuffle_seed.',
         example: 'shuffle [1, 2, 3, 4, 5]',
         // A new value each time: the result is one it might give.
         draws: true,
         result: '[3, 5, 1, 4, 2]',
         arity: [1, 1],
-        run: ([list], { node }) => shuffled(list, () => Math.random(), node),
+        run: ([list], { node, draw }) => shuffled(list, draw, node),
     },
     random_seed: {
         types: ['\'a -> number'],
@@ -1572,6 +1697,8 @@ const COMPARE = {
 const compareValues = (a, b, node) => {
     if (isFn(a) || isFn(b)) fail('typeMismatch', node, { expected: 'number', found: 'function' });
     if (isDate(a) && isDate(b)) return Math.sign(a.ms - b.ms);
+    // Enum constants in the order they are declared, as Java's compareTo.
+    if (isEnum(a) && isEnum(b)) return Math.sign(a.ordinal - b.ordinal);
     if (Array.isArray(a) && Array.isArray(b)) {
         for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
             const c = compareValues(a[i], b[i], node);
@@ -1626,9 +1753,18 @@ const sameValue = (a, b) => {
  */
 export const evaluate = (
     source,
-    { resolveRef = (s, o, node) => makeError('sourceMissing', node), typeOfRef = () => null, now = Date.now(), expects = 'number', definitions = null } = {}
+    { resolveRef = (s, o, node) => makeError('sourceMissing', node), typeOfRef = () => null, now = Date.now(), expects = 'number', definitions = null, randomKey = null } = {}
 ) => {
     let steps = 0;
+    // The draws of random and the like: the page's seed, the formula (randomKey, a widget's field, so
+    // two fields with one formula draw apart), the call's place and how many draws it made so far.
+    const drawsAt = new Map();
+    const drawFor = (node) => () => {
+        const key = `${node.start}:${node.end}`;
+        const n = drawsAt.get(key) || 0;
+        drawsAt.set(key, n + 1);
+        return seeded([PAGE_SEED, randomKey ?? String(source), key, n]);
+    };
     let depth = 0;
     const tick = (node) => {
         steps += 1;
@@ -1652,7 +1788,46 @@ export const evaluate = (
         }
     };
 
+    // Whether a match's pattern fits the value; the names it binds go into scope.
+    const fits = (pattern, value, scope) => {
+        switch (pattern.kind) {
+            case 'wild':
+            case 'unit':
+                return true;
+            case 'name':
+                scope.set(pattern.name, value);
+                return true;
+            case 'literal':
+                return sameValue(pattern.value, value);
+            case 'enum':
+                return isEnum(value) && value.type === pattern.type && value.name === pattern.name;
+            case 'tuple':
+                return isTuple(value) && value.items.length === pattern.items.length && pattern.items.every((item, i) => fits(item, value.items[i], scope));
+            case 'record':
+                return isRecord(value) && pattern.fields.every((field) => field.name in value.fields && fits(field.value, value.fields[field.name], scope));
+            case 'list':
+                if (!Array.isArray(value)) return false;
+                if (pattern.rest ? value.length < pattern.items.length : value.length !== pattern.items.length) return false;
+                if (!pattern.items.every((item, i) => fits(item, value[i], scope))) return false;
+                return !pattern.rest || fits(pattern.rest, value.slice(pattern.items.length), scope);
+            default:
+                return false;
+        }
+    };
+
     const fieldOf = (value, name, node) => {
+        // priority.LOW and priority.values; a constant's name and ordinal.
+        if (value?.kind === 'enumType') {
+            if (name === 'values') return value.constants.map((constant, i) => makeEnum(value.name, constant, i));
+            const at = value.constants.indexOf(name);
+            if (at === -1) fail('unknownField', node, { name, found: value.name });
+            return makeEnum(value.name, name, at);
+        }
+        if (isEnum(value)) {
+            if (name === 'name') return value.name;
+            if (name === 'ordinal') return value.ordinal;
+            fail('unknownField', node, { name, found: value.type });
+        }
         if (!isRecord(value) || !(name in value.fields)) fail('unknownField', node, { name, found: valueType(value) });
         return value.fields[name];
     };
@@ -1676,7 +1851,7 @@ export const evaluate = (
             args.forEach((arg) => {
                 if (isError(arg)) throw new ExprError(arg);
             });
-            return spec.run(args, { node, now, call: (f, a) => callFn(f, a, node) });
+            return spec.run(args, { node, now, call: (f, a) => callFn(f, a, node), draw: drawFor(node) });
         }
         const args = given;
         // A function given fewer values than it takes waits for the rest, and one
@@ -1709,14 +1884,36 @@ export const evaluate = (
         }
     };
 
-    // The scope a note's definitions make: each one sees the ones before it.
+    // The scope a note's definitions make: each one sees the ones before it. The built-in enums
+    // come first. Functions of one name (or of a built-in's name) are an overload set, which the
+    // checker's pick on each use (node.overload) chooses from.
     const definitionScope = (items) => {
-        let scope = new Map();
+        let scope = new Map(Object.entries(BUILTIN_ENUMS).map(([name, constants]) => [name, { kind: 'enumType', name, constants }]));
+        const lone = new Map(); // name → { index, value } of a function that is not yet in a set
         items.forEach((item) => {
             const next = new Map(scope);
             if (item.kind === 'struct') next.set(item.name, { kind: 'fn', struct: item.name, name: item.name, fieldNames: item.fields.map((field) => field.name) });
-            else if (item.rec) next.set(item.name, { kind: 'fn', name: item.name, params: item.binding.value.params, body: item.binding.value.body, scope: next });
-            else next.set(item.name, { kind: 'lazy', name: item.name, node: item.binding.value, scope, state: 'todo' });
+            else if (item.kind === 'enum') next.set(item.name, { kind: 'enumType', name: item.name, constants: item.constants });
+            else if (item.kind === 'type') return;
+            else {
+                const value = item.rec
+                    ? { kind: 'fn', name: item.name, params: item.binding.value.params, body: item.binding.value.body, scope: next }
+                    : { kind: 'lazy', name: item.name, node: item.binding.value, scope, state: 'todo' };
+                const earlier = next.get(item.name);
+                const joins = item.overloadIndex !== undefined && (earlier?.kind === 'overloads' || lone.has(item.name) || (!earlier && BUILTINS[BUILTIN_ALIASES[item.name] || item.name]));
+                if (joins) {
+                    const byIndex = new Map(earlier?.kind === 'overloads' ? earlier.byIndex : []);
+                    if (lone.has(item.name) && earlier?.kind !== 'overloads') byIndex.set(lone.get(item.name).index, lone.get(item.name).value);
+                    byIndex.set(item.overloadIndex, value);
+                    const builtin = earlier?.kind === 'overloads' ? earlier.builtin : lone.has(item.name) ? null : BUILTIN_ALIASES[item.name] || item.name;
+                    next.set(item.name, { kind: 'overloads', byIndex, builtin });
+                    lone.delete(item.name);
+                } else {
+                    next.set(item.name, value);
+                    if (item.overloadIndex !== undefined) lone.set(item.name, { index: item.overloadIndex, value });
+                    else lone.delete(item.name);
+                }
+            }
             scope = next;
         });
         return scope;
@@ -1749,7 +1946,12 @@ export const evaluate = (
                 return fieldOf(run(node.target, scope), node.name, node);
             case 'name': {
                 if (scope.has(node.name) && !node.builtin) {
-                    const value = scope.get(node.name);
+                    let value = scope.get(node.name);
+                    if (value?.kind === 'overloads') {
+                        if (node.overload === 'builtin') return { kind: 'fn', builtin: value.builtin };
+                        value = value.byIndex.get(node.overload);
+                        if (!value) fail('ambiguous', node, { name: node.name });
+                    }
                     return value?.kind === 'lazy' ? force(value, node) : value;
                 }
                 const builtin = BUILTIN_ALIASES[node.name] || node.name;
@@ -1790,17 +1992,29 @@ export const evaluate = (
                 const test = want(run(node.test, scope), 'boolean', node.test);
                 return run(test ? node.then : node.otherwise, scope);
             }
+            case 'match': {
+                const subject = run(node.subject, scope);
+                for (const { pattern, guard, body } of node.cases) {
+                    const inner = new Map(scope);
+                    if (!fits(pattern, subject, inner)) continue;
+                    if (guard && !want(run(guard, inner), 'boolean', guard)) continue;
+                    return run(body, inner);
+                }
+                return fail('noMatch', node.subject, { found: formatValue(subject) });
+            }
             case 'call': {
                 const callee = run(node.callee, scope);
                 if (!isFn(callee)) fail('notCallable', node.callee, { found: typeOf(callee) });
                 return callFn(callee, node.args.map((arg) => run(arg, scope)), node);
             }
             case 'index': {
-                // xs[i] and s[i]: the item or character at i, counting from 0. A
-                // position outside the list or text has no value, and it must be a whole number.
+                // xs[i] and s[i]: the item or character at i, counting from 0; a negative i counts
+                // from the end, as in Python (xs[-1] is the last). A position outside the list or
+                // string has no value, and it must be a whole number.
                 const target = run(node.target, scope);
-                const at = want(run(node.position, scope), 'number', node.position);
-                if (!Number.isInteger(at)) fail('invalidValue', node.position, { value: at });
+                const given = want(run(node.position, scope), 'number', node.position);
+                if (!Number.isInteger(given)) fail('invalidValue', node.position, { value: given });
+                const at = given < 0 ? target.length + given : given;
                 if (at < 0 || at >= target.length) fail('noValue', node);
                 return target[at];
             }
@@ -1890,6 +2104,7 @@ export const formatValue = (value) => {
     if (isTuple(value)) return `(${value.items.map(formatValue).join(', ')})`;
     if (isRecord(value)) return `${value.name ? `${value.name} ` : ''}(${Object.entries(value.fields).map(([name, item]) => `${name} = ${formatValue(item)}`).join(', ')})`;
     if (isDate(value)) return `date ${JSON.stringify(dateText(value))}`;
+    if (isEnum(value)) return `${value.type}.${value.name}`;
     if (isFn(value)) return value.builtin || value.name || 'function';
     if (isUnit(value)) return '()';
     if (typeof value === 'string') return JSON.stringify(value);
