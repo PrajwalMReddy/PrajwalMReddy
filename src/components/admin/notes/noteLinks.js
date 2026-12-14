@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isEnum, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parse, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
+import { dateText, evaluate, isEnum, isBuiltinName, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parse, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 import { sessionDay, timeLogDays, timeLogFromDays, timeLogMsSince, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs, toMinutes } from './noteTimeLog.js';
@@ -920,12 +920,12 @@ export const outputType = (spec) => {
 };
 
 // The type a field takes, as FireScript writes it: "number", "(date * bool * string) list".
-const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', boolean: 'bool', date: 'date', cell: 'scalar', header: 'scalar | list', color: 'Color' };
+const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', boolean: 'bool', date: 'date', cell: 'Scalar', header: 'Scalar | list', color: 'Color' };
 export const fieldType = (spec) => {
     if (!spec) return 'number';
     if (spec.accepts !== 'list') return FIELD_TYPE[spec.accepts] || spec.accepts;
     if (spec.itemType && typeof spec.itemType === 'object') return `${shapeName(spec.itemType, true)} list`;
-    if (spec.itemType === 'text') return 'scalar list';
+    if (spec.itemType === 'text') return 'Scalar list';
     return spec.itemType ? `${scriptName(spec.itemType)} list` : 'list';
 };
 const acceptsValue = (spec, value) => (ACCEPTS_ANY[spec.accepts] || [ACCEPTS_TYPE[spec.accepts]]).includes(typeOf(value));
@@ -1009,10 +1009,10 @@ const RETIRED_OUTPUTS = {
         left_items: 'map (fun item -> item.text) (filter (fun item -> !item.done) {}.entries)',
     },
     habit: {
-        dates: 'map (fun day -> day.date) (filter (fun day -> day.done) {}.history)',
-        total: 'length (filter (fun day -> day.done) {}.history)',
-        last: 'last (map (fun day -> day.date) (filter (fun day -> day.done) {}.history))',
-        today: 'any (fun day -> day.done && day.date == today ()) {}.history',
+        dates: 'map (fun entry -> entry.date) (filter (fun entry -> entry.done) {}.history)',
+        total: 'length (filter (fun entry -> entry.done) {}.history)',
+        last: 'last (map (fun entry -> entry.date) (filter (fun entry -> entry.done) {}.history))',
+        today: 'any (fun entry -> entry.done && entry.date == today ()) {}.history',
     },
     countdown: { days: '{}.seconds // 86400', hours: '{}.seconds // 3600', minutes: '{}.seconds // 60' },
     world_clock: { hours: 'map (fun clock -> clock.hour) {}.times', minutes: 'map (fun clock -> clock.minute) {}.times' },
@@ -1217,6 +1217,23 @@ const upgradeCalls = (text, bound) => {
 // Rewrites calls of removed built-ins. A name the formula binds itself (let first xs = … or
 // fun first -> …) is its own and is left alone, and so is an output written after a dot and a
 // struct's field (text = …, text : string).
+// A struct's field named where it is built or unpacked: (date = …), (date : date).
+const isFieldLabel = (tokens, index) => ['(', ','].includes(tokens[index - 1]?.type) && ['=', ':'].includes(tokens[index + 1]?.type);
+// The positions of the name tokens a formula binds: after let or fun, a struct's name, and a match
+// case's names (from with or | up to ->). A type line (type Id = number | string) binds none.
+const bindingNames = (tokens) => {
+    const out = [];
+    let binding = null;
+    tokens.forEach((token, index) => {
+        if (token.type === 'let' || token.type === 'fun' || token.type === 'struct') binding = token.type;
+        else if (token.type === 'name' && token.value === 'type' && tokens[index + 1]?.type === 'name' && tokens[index + 2]?.type === '=') binding = 'type';
+        else if (binding === 'type') return;
+        else if (token.type === 'with' || (token.type === '|' && !binding)) binding = 'case';
+        else if (((binding === 'let' || binding === 'struct') && token.type === '=') || ((binding === 'fun' || binding === 'case') && token.type === '->')) binding = null;
+        else if (binding && token.type === 'name' && !token.builtin && tokens[index - 1]?.type !== '.' && tokens[index - 1]?.type !== ':' && !isFieldLabel(tokens, index)) out.push(index);
+    });
+    return out;
+};
 const upgradeBuiltins = (text) => {
     let tokens;
     try {
@@ -1224,15 +1241,7 @@ const upgradeBuiltins = (text) => {
     } catch (err) {
         return text;
     }
-    const bound = new Set();
-    let binding = null;
-    tokens.forEach((token) => {
-        // A match's cases bind names too, from with or | up to ->.
-        if (token.type === 'let' || token.type === 'fun') binding = token.type;
-        else if (token.type === 'with' || (token.type === '|' && !binding)) binding = 'case';
-        else if ((binding === 'let' && token.type === '=') || ((binding === 'fun' || binding === 'case') && token.type === '->')) binding = null;
-        else if (binding && token.type === 'name') bound.add(token.value);
-    });
+    const bound = new Set(bindingNames(tokens).map((index) => tokens[index].value));
     const called = upgradeCalls(text, bound);
     if (called !== text) return upgradeBuiltins(called);
     const edits = [];
@@ -1244,13 +1253,45 @@ const upgradeBuiltins = (text) => {
     return applyEdits(text, edits);
 };
 
+// A formula may no longer give its own value a built-in's name. A saved one that did (fun day ->
+// day.done, let count = …) has that name, wherever it stands for a value, rewritten to the_day or
+// the_count. A struct's field of that name (day.date, (date = …)) and a type (: date) keep theirs.
+const renameBuiltinNames = (text) => {
+    let tokens;
+    try {
+        tokens = tokenize(text);
+    } catch (err) {
+        return text;
+    }
+    const bound = new Set(bindingNames(tokens).map((index) => tokens[index].value).filter(isBuiltinName));
+    if (!bound.size) return text;
+    const taken = new Set(tokens.filter((token) => token.type === 'name').map((token) => token.value));
+    const renamed = new Map();
+    bound.forEach((name) => {
+        let fresh = `the_${name}`;
+        for (let n = 2; taken.has(fresh); n += 1) fresh = `the_${name}_${n}`;
+        taken.add(fresh);
+        renamed.set(name, fresh);
+    });
+    const edits = [];
+    tokens.forEach((token, index) => {
+        if (token.type !== 'name' || token.builtin || !renamed.has(token.value)) return;
+        if (tokens[index - 1]?.type === '.' || tokens[index - 1]?.type === ':' || isFieldLabel(tokens, index)) return;
+        edits.push({ start: token.start, end: token.end, replacement: renamed.get(token.value) });
+    });
+    return applyEdits(text, edits);
+};
+
 /**
  * A formula with every removed output and built-in rewritten to what replaced it:
  * {Clock}.hours becomes (map (fun clock -> clock.hour) {Clock}.times), and fst becomes
  * (fun (a, _) -> a). Anything else is left as it is.
  */
-export const upgradeExpression = (blocks, expression, input = null) => {
-    const upgraded = upgradeBuiltins(upgradeOutputs(blocks, upgradeSyntax(String(expression ?? ''))));
+// asTyped leaves a built-in's name a formula gives its own value as it is, so an editor checking
+// what is being typed shows the error instead of renaming it.
+export const upgradeExpression = (blocks, expression, input = null, { asTyped = false } = {}) => {
+    const outputs = upgradeOutputs(blocks, upgradeSyntax(String(expression ?? '')));
+    const upgraded = upgradeBuiltins(asTyped ? outputs : renameBuiltinNames(outputs));
     return input === 'color' ? upgradeColors(upgraded) : upgraded;
 };
 
@@ -1388,7 +1429,7 @@ export const typeInNote = (sourceBlocks, expression, { definitions = '' } = {}) 
 // (note.definitions), written with widget references in their stored form, like links.
 
 // The definitions read for a note, removed outputs and built-ins rewritten as in a link.
-const noteDefinitions = (blocks, text, typeOfRef) => readDefinitions(upgradeExpression(blocks, text), { typeOfRef });
+const noteDefinitions = (blocks, text, typeOfRef, asTyped = false) => readDefinitions(upgradeExpression(blocks, text, null, { asTyped }), { typeOfRef });
 
 /**
  * Checks a note's definitions, for the editor: { errors, names }, where each error is
@@ -1397,11 +1438,12 @@ const noteDefinitions = (blocks, text, typeOfRef) => readDefinitions(upgradeExpr
  */
 export const checkNoteDefinitions = (sourceBlocks, text) => {
     const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
-    const { errors, names } = noteDefinitions(blocks, text, outputTypeIn(blocks));
+    const { errors, names } = noteDefinitions(blocks, text, outputTypeIn(blocks), true);
     return { errors, names };
 };
 
-const createNoteResolver = (blocks, now, definitionsText = '') => {
+// asTyped: the field (block id:input) an editor is checking, whose formula is read as typed.
+const createNoteResolver = (blocks, now, definitionsText = '', asTyped = null) => {
     const results = {};
     const typeOfRef = outputTypeIn(blocks);
     const definitions = noteDefinitions(blocks, definitionsText, typeOfRef);
@@ -1412,7 +1454,7 @@ const createNoteResolver = (blocks, now, definitionsText = '') => {
         const known = state.get(key);
         if (known === 'visiting') return { error: makeError('circular', null) };
         if (known) return known;
-        const expression = block.links?.[input] ? upgradeExpression(blocks, block.links[input], input) : block.links?.[input];
+        const expression = block.links?.[input] ? upgradeExpression(blocks, block.links[input], input, { asTyped: key === asTyped }) : block.links?.[input];
         const spec = getInputSpec(block, input);
         if (!expression || !spec) return null;
 
@@ -1521,12 +1563,12 @@ export const evaluateInNote = (sourceBlocks, expression, { now = Date.now(), def
     return evaluateLinked(upgradeExpression(blocks, expression), { resolveRef: outputValue, typeOfRef, definitions: defs, now });
 };
 
-export const resolveNoteLinks = (sourceBlocks, { now = Date.now(), definitions = '' } = {}) => {
+export const resolveNoteLinks = (sourceBlocks, { now = Date.now(), definitions = '', asTyped = null } = {}) => {
     const blocks = Array.isArray(sourceBlocks) ? sourceBlocks.filter(Boolean) : [];
     const hasLinks = blocks.some((block) => block.links && Object.keys(block.links).length);
     if (!hasLinks) return { blocks, results: {} };
 
-    const { results, inputResult } = createNoteResolver(blocks, now, definitions);
+    const { results, inputResult } = createNoteResolver(blocks, now, definitions, asTyped);
     blocks.forEach((block) => {
         Object.keys(block.links || {}).forEach((input) => inputResult(block, input));
     });

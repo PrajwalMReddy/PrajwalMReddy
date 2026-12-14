@@ -36,6 +36,7 @@ const ERROR_KEYS = {
     unknownField: 'unknownField',
     ambiguous: 'ambiguous',
     noMatch: 'noMatch',
+    builtinName: 'builtinName',
 };
 
 /** The short message a field shows for an error, in the reader's language. */
@@ -48,7 +49,7 @@ export const linkErrorText = (t, error) => {
         params.expected = typeName(error.expected || 'number');
         params.found = typeName(error.found || 'none');
     }
-    if (error.code === 'unknownName' || error.code === 'ambiguous') params.name = error.name || '';
+    if (['unknownName', 'ambiguous', 'builtinName'].includes(error.code)) params.name = error.name || '';
     if (error.code === 'noMatch') params.found = error.found || '';
     if (error.code === 'unknownOutput') params.name = error.output || '';
     if (error.code === 'unknownField') {
@@ -172,7 +173,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     const preview = React.useMemo(() => {
         if (!expression.trim()) return null;
         const trial = noteBlocks.map((b) => (b.id === block.id ? { ...b, links: { ...(b.links || {}), [input]: expression } } : b));
-        return resolveNoteLinks(trial, { now: currentTime || Date.now(), definitions: noteDefinitions }).results[block.id]?.[input] || null;
+        return resolveNoteLinks(trial, { now: currentTime || Date.now(), definitions: noteDefinitions, asTyped: `${block.id}:${input}` }).results[block.id]?.[input] || null;
     }, [expression, noteBlocks, noteDefinitions, block.id, input, currentTime]);
     // The expression's FireScript type ("number list"), shown beside its value.
     const inferredType = React.useMemo(() => {

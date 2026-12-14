@@ -268,7 +268,7 @@ is('(fun x -> x) 1', '1');
 fails('map (fun x -> x x) [1]', 'typeMismatch');
 is('map abs [1, -2]', '[1, 2]');
 is('let s = sum in s [1]', '1');
-fails('let sum = 3 in sum [1]', 'notCallable', 'sum');
+fails('let total = 3 in total [1]', 'notCallable', 'total');
 fails('map 5 [1]', 'typeMismatch');
 fails('sum [1] (fun x -> x)', 'wrongArgs');
 is('reduce (fun a b -> a + b) 0 [1, 2, 3]', '6');
@@ -349,13 +349,17 @@ is('!false && false', 'false');
 is('!!true', 'true');
 fails('!1', 'typeMismatch');
 fails('not true', 'unknownName', 'not');
-// names are snake_case
+// case is a convention, never an error; a built-in's name is never a formula's own
 is('let days_left = 3 in days_left * 2', '6');
 is('let _tmp = 1 in _tmp', '1');
-fails('let Total = 1 in Total', 'syntax', 'Total');
-fails('let daysLeft = 1 in daysLeft', 'syntax', 'daysLeft');
-fails('fun X -> X', 'syntax', 'X');
-fails('Abs 1', 'syntax', 'Abs');
+is('let Total = 1 in Total', '1');
+is('let daysLeft = 1 in daysLeft', '1');
+is('(fun X -> X) 2', '2');
+fails('Abs 1', 'unknownName', 'Abs');
+fails('let sum = 3 in sum', 'builtinName', 'sum');
+fails('map (fun day -> day) [1]', 'builtinName', 'day');
+fails('let f count = count in f 1', 'builtinName', 'count');
+fails('match [1] with | [length] -> length', 'builtinName', 'length');
 fails("let x' = 1 in x'", 'syntax');
 check('every built-in name is snake_case (or hidden, with %)', Object.keys(expr.BUILTINS).every((name) => /^%?[a-z_][a-z0-9_]*$/.test(name)));
 check('a widget output keeps its own spelling', evaluate('{Hours}.B3', { resolveRef: () => 4, typeOfRef: () => ({ type: 'number' }) }).value === 4);
@@ -386,8 +390,8 @@ typeIs('1 + 2', 'number');
 typeIs('map', "('a -> 'b) -> 'a list -> 'b list");
 typeIs('fun x -> x', "'a -> 'a");
 typeIs('fun f g -> fun x -> f (g x)', "('a -> 'b) -> ('c -> 'a) -> 'c -> 'b");
-typeIs('slice', "'a -> number -> 'a where 'a : sequence");
-typeIs('fun xs i -> xs[i]', "'a -> number -> 'a elem where 'a : sequence");
+typeIs('slice', "'a -> number -> 'a where 'a : Sequence");
+typeIs('fun xs i -> xs[i]', "'a -> number -> 'a elem where 'a : Sequence");
 typeIs('fun i -> [true][i]', 'number -> bool');
 typeIs('fun i -> "Week"[i]', 'number -> string');
 typeIs('(fun f -> map f [1, 2])', "(number -> 'a) -> 'a list");
@@ -405,7 +409,7 @@ fails('date 2026 12', 'wrongArgs');
 fails('round 1 2 3', 'wrongArgs');
 fails('5 1', 'notCallable', '5');
 const lengthError = evaluate('length 5').error;
-check('a static type error names both types', lengthError.static && lengthError.expected === 'sequence' && lengthError.found === 'number');
+check('a static type error names both types', lengthError.static && lengthError.expected === 'Sequence' && lengthError.found === 'number');
 const sumError = evaluate('sum ["a"]').error;
 check('a static error names the whole types', sumError.expected === 'number list' && sumError.found === 'string list');
 // a reference has its output's type, so a mismatch is found before anything is read
@@ -419,7 +423,6 @@ is('let rec f n = if n == 0 then 0 else 1 + f (n - 1) in f 200', '200');
 fails('let rec x = 1 in x', 'syntax', '1');
 fails('let rec f n = f (n + 1) in f 0', 'stepLimit');
 fails('let rec f n = if n == 0 then 0 else 1 + f (n - 1) in f 100000', 'stepLimit');
-is('let sum = 3 in sum + 1', '4');
 fails('true && 1', 'typeMismatch', '1');
 // syntax, with the place
 fails('1 +', 'syntax');
@@ -485,7 +488,6 @@ fails('replace "a" 1 "b"', 'typeMismatch');
 is('repeat "x" (-2)', '""');
 is('capitalize ""', '""');
 is('find "" ""', '0');
-is('let find = 2 in find + 1', '3');
 
 /* ---------- 4. links across a note ---------- */
 
@@ -761,20 +763,24 @@ check('two overloads of one type clash', defsWith('let f (x : number) = 1\nlet f
 check('overloads by count and by type', inNote('let f (x : number) = 1\nlet f (x : string) = 2\nlet f a b = 3', '[f 0, f "a", f 0 0]').value.join() === '1,2,3');
 check('a value and a function can\'t share a name', defsWith('let f = 1\nlet f x = x').errors[0]?.error.code === 'syntax');
 check('a recursive overload calls itself and the others', inNote('let g (s : string) = length s\nlet rec g (n : number) = if n <= 0 then 0 else 1 + g (n - 1)', '[g 3, g "ab"]').value.join() === '3,2');
-check('a built-in keeps working beside an overload of its name', inNote('enum E { A }\nlet length (x : E) = 9', '[length E.A, length [1, 2], length "abc"]').value.join() === '9,2,3');
+check('a definition can\'t take a built-in\'s name', defsWith('let length (x : number) = 9').errors[0]?.error.code === 'builtinName' && defsWith('struct date = (d : number)').errors[0]?.error.code === 'builtinName' && defsWith('type Scalar = number').errors.length === 0);
 check('a local name hides an overload set', inNote('let f (x : number) = 1\nlet f (x : string) = 2', 'let f = 5 in f + 1').value === 6);
-check('an enum\'s name is CamelCase', defsWith('enum priority { LOW }').errors[0]?.error.code === 'syntax' && defsWith('enum HttpCode { OK }').errors.length === 0 && inNote('enum HttpCode { OK, NOT_FOUND }', 'HttpCode.NOT_FOUND.ordinal').value === 1);
-check('other names stay snake_case', ev('let Total = 1 in Total').error?.code === 'syntax');
-check('enum constants are written in capitals', defsWith('enum E { low }').errors[0]?.error.code === 'syntax' && defsWith('enum E { A, A }').errors[0]?.error.code === 'syntax');
+check('case is a convention: any case is a name', defsWith('enum priority { low, High }').errors.length === 0 && inNote('enum HttpCode { OK, not_found }', 'HttpCode.not_found.ordinal').value === 1 && inNote('type id = number | string\nlet show (x : id) = x', 'show 1').value === 1);
+check('an enum\'s constants are each named once', defsWith('enum E { A, A }').errors[0]?.error.code === 'syntax');
 check('match and with are words of the language', ev('let match = 1 in match').error?.code === 'syntax');
 check('a match case may name a list\'s rest only last', ev('match [1] with | [*r, x] -> x').error?.code === 'syntax');
-check('a struct with a union field takes either in each struct', inNote('type id = number | string\nstruct k = (key : id)', '[(k (key = 1)).key == 1, (k (key = "a")).key == "a"]').value.join() === 'true,true');
+check('a struct with a union field takes either in each struct', inNote('type Id = number | string\nstruct k = (key : Id)', '[(k (key = 1)).key == 1, (k (key = "a")).key == "a"]').value.join() === 'true,true');
 check('range needs whole numbers and a step', ev('range 1 5 0').error?.code === 'invalidValue' && ev('range 2.5').error?.code === 'invalidValue' && ev('range 1001').error?.code === 'stepLimit');
 check('count of "" is one more than the length, as in Python', ev('count "abc" ""').value === 4);
 check('a colour link\'s string is read as the colour enum', links.upgradeExpression([], 'if x then "green" else "Red"', 'color') === 'if x then Color.GREEN else Color.RED' && links.upgradeExpression([], '"green"') === '"green"');
 check('a saved colour string still colours the widget', results([{ id: 'c', type: 'counter', label: 'C', links: { color: '"green"' } }]).c.color.value?.name === 'GREEN');
 check('removed built-ins are rewritten', links.upgradeExpression([], 'append xs 1 2') === '(xs + [1, 2])' && links.upgradeExpression([], 'concat "a" n') === 'f"{ "a" }{ n }"' && links.upgradeExpression([], 'last xs') === '(fun xs -> xs[-1]) xs' && links.upgradeExpression([], 'pow 2 3') === '(fun a b -> a ** b) 2 3');
 check('a rewritten concat works out the same', inNote('', 'concat "Week " 3 " of " [1, 2]').value === 'Week 3 of 1, 2' && inNote('', 'append (append [1] 2) 3').value.join() === '1,2,3');
+check('a saved formula\'s own name that is a built-in\'s is renamed', links.upgradeExpression([], 'map (fun day -> day.date) xs') === 'map (fun the_day -> the_day.date) xs' && links.upgradeExpression([], 'let count = 2 in count + length [1]') === 'let the_count = 2 in the_count + length [1]');
+check('a renamed name keeps fields, labels and types', links.upgradeExpression([], 'let f (date = d) = d in fun day -> (date = day.date)') === 'let f (date = d) = d in fun the_day -> (date = the_day.date)' && links.upgradeExpression([], 'type Id = number | string\nstruct p = (d : date)') === 'type Id = number | string\nstruct p = (d : date)');
+check('a renamed name works', inNote('', links.upgradeExpression([], 'let sum = 3 in sum + 1')).value === 4);
+check('an editor checks a formula as typed, so a built-in\'s name is an error there', links.resolveNoteLinks([{ id: 'c', type: 'counter', label: 'C', links: { value: 'let sum = 3 in sum' } }], { asTyped: 'c:value' }).results.c.value.error?.code === 'builtinName' && links.checkNoteDefinitions([], 'let count = 1').errors[0]?.error.code === 'builtinName');
+check('join without a separator writes the items together', ev('join ["a", "b"]').value === 'ab');
 check('a name a match case binds is not rewritten', links.upgradeExpression([], 'match xs with | [first, *last] -> first') === 'match xs with | [first, *last] -> first');
 check('a saved seeded call keeps working', evaluateInNote(sample, 'random_int 1 6 42', { now: NOW }).value === 2 && evaluateInNote(sample, 'pick ["Soup", "Salad", "Curry"] 42', { now: NOW }).value === 'Soup');
 check('text is rewritten to string, but not an output or a field', links.upgradeExpression([], 'text 3 + {T}.text + (text = "a").text') === 'string 3 + {T}.text + (text = "a").text' && evaluateInNote(sample, '"Week " + text 3', { now: NOW }).value === 'Week 3');
@@ -844,7 +850,7 @@ const forgotUnit = resolveNoteLinks([{ id: 'fh', type: 'habit', label: 'FH', lin
 check('a function in a habit link names the type the field takes', forgotUnit?.code === 'typeMismatch' && forgotUnit.expected === '(date : date, done : bool, note : string) list' && forgotUnit.found === '(date : unit -> date, done : bool) list', JSON.stringify(forgotUnit));
 const fnInCounter = resolveNoteLinks([{ id: 'fc', type: 'counter', label: 'FC', links: { value: 'today' } }], { now: NOW }).results.fc.value.error;
 check('a function in a number field still expects a number', fnInCounter?.expected === 'number' && fnInCounter.found === 'unit -> date', JSON.stringify(fnInCounter));
-check('fields name their types as FireScript writes them', [['habit', 'history', '(date : date, done : bool, note : string) list'], ['time_log', 'sessions', '(date : date, minutes : number, note : string) list'], ['todo', 'items', 'scalar list'], ['counter', 'value', 'number'], ['text', 'text', 'string'], ['date', 'date', 'date'], ['status', 'state', 'string']]
+check('fields name their types as FireScript writes them', [['habit', 'history', '(date : date, done : bool, note : string) list'], ['time_log', 'sessions', '(date : date, minutes : number, note : string) list'], ['todo', 'items', 'Scalar list'], ['counter', 'value', 'number'], ['text', 'text', 'string'], ['date', 'date', 'date'], ['status', 'state', 'string']]
     .every(([widget, input, type]) => fieldType(LINKABLE_INPUTS[widget][input]) === type));
 check('outputs name their types as FireScript writes them', outputType(WIDGET_OUTPUTS.habit.history) === '(date : date, done : bool, note : string) list' && outputType(WIDGET_OUTPUTS.todo.progress) === '(done : number, total : number, percent : number)' && outputType(WIDGET_OUTPUTS.list.items) === 'string list' && outputType(TABLE_COLUMN_OUTPUT) === 'string list');
 check('a habit link must be (date, done, note) structs', ['bad', 'bad2', 'bad3'].every((id) => linkedHabit.results[id].history.error?.code === 'typeMismatch'), JSON.stringify(linkedHabit.results.bad3));
@@ -917,7 +923,7 @@ is('let width = 2 in width * 3', '6');
 fails('let with = 2 in with', 'syntax');
 shows('let (done, total) = {T}.progress in done / total', '0.5', 'number');
 shows('map (fun e -> e.text) (filter (fun e -> !e.done) {T}.entries)', '["b"]', 'string list');
-shows('any (fun day -> day.done && day.date == today ()) {H}.history', 'true', 'bool');
+shows('any (fun entry -> entry.done && entry.date == today ()) {H}.history', 'true', 'bool');
 shows('{H}.best_streak', '4', 'number');
 shows('{CD}.left', '(days = 2, hours = 3, minutes = 30, seconds = 0)', '(days : number, hours : number, minutes : number, seconds : number)');
 shows('{CP}.left', '(days = 0, hours = 0, minutes = 0, seconds = 0)', '(days : number, hours : number, minutes : number, seconds : number)');

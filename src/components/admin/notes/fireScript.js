@@ -42,6 +42,7 @@ export const ERROR_CODES = [
     'stepLimit',
     'notCallable',
     'unknownField',
+    'builtinName',
     'ambiguous',
     'noMatch',
 ];
@@ -177,7 +178,7 @@ const SYMBOLS = [
     ['<=', '<='],
     ['&&', '&&'],
     ['||', '||'],
-    // | only appears in a union type: type scalar = number | string.
+    // | only appears in a union type: type Scalar = number | string.
     ['|', '|'],
     ['+', '+'],
     ['-', '-'],
@@ -414,11 +415,9 @@ export const tokenize = (source, { comments = false } = {}) => {
 //   if   let … in   fun … ->                reach as far right as they can
 // `!a && b` is `(!a) && b`. An if, let or fun can also be the last operand of an operator: `1 + if c then 2 else 3`.
 
-const SNAKE_CASE = /^[a-z_][a-z0-9_]*$/;
-// An enum's constants are written in capitals, as in Java: LOW, IN_PROGRESS.
-const CONSTANT_CASE = /^[A-Z][A-Z0-9_]*$/;
-// An enum's name is CamelCase, as a Java type's: Priority, HttpCode.
-const CAMEL_CASE = /^[A-Z][a-z0-9]*(?:[A-Z][a-z0-9]*)*$/;
+// A name: letters, digits and _, not starting with a digit. Case is a convention, never checked:
+// values and functions are snake_case, types (enums, unions) CamelCase, enum constants capitals.
+const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', '//', '%', '**', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
 
 /**
@@ -482,7 +481,7 @@ export const parse = (source, { definitions = false } = {}) => {
                 const n = next();
                 return literal(-n.value, n.end);
             }
-            if (token.type === 'name' && peek(1).type === '.' && peek(2).type === 'name' && CONSTANT_CASE.test(peek(2).value)) {
+            if (token.type === 'name' && peek(1).type === '.' && peek(2).type === 'name') {
                 next();
                 next();
                 const constant = next();
@@ -511,7 +510,7 @@ export const parse = (source, { definitions = false } = {}) => {
             }
         }
         if (token.type === 'name' && allowBare) {
-            snake(token);
+            ownName(token);
             if (seen.has(token.value)) fail('syntax', token, { detail: 'boundTwice', name: token.value });
             seen.add(token.value);
             return { kind: 'name', name: next().value, start: token.start, end: token.end };
@@ -566,7 +565,7 @@ export const parse = (source, { definitions = false } = {}) => {
         const fields = [];
         const names = new Set();
         for (;;) {
-            const nameToken = snake(expect('name'));
+            const nameToken = expect('name');
             if (names.has(nameToken.value)) fail('syntax', nameToken, { detail: 'fieldTwice', name: nameToken.value });
             names.add(nameToken.value);
             expect('=');
@@ -616,7 +615,7 @@ export const parse = (source, { definitions = false } = {}) => {
                 const value = parseExpression();
                 bindings.push({ pattern, value, start: pattern.start, end: pattern.end });
             } else {
-                const nameToken = peek().type === '_' && !rec ? next() : snake(expect('name'));
+                const nameToken = peek().type === '_' && !rec ? next() : ownName(expect('name'));
                 if (nameToken.type === 'name') {
                     if (seen.has(nameToken.value)) fail('syntax', nameToken, { detail: 'boundTwice', name: nameToken.value });
                     seen.add(nameToken.value);
@@ -650,9 +649,7 @@ export const parse = (source, { definitions = false } = {}) => {
                 t = parseType();
                 expect(')');
             } else {
-                // A type's name: snake_case, or an enum's CamelCase.
-                const nameToken = expect('name');
-                if (!CAMEL_CASE.test(nameToken.value)) snake(nameToken);
+                expect('name');
                 t = { k: 'name', name: token.value, start: token.start, end: token.end };
             }
             while (peek().type === 'name' && peek().value === 'list') t = { k: 'list', of: t, start: t.start, end: next().end };
@@ -685,13 +682,14 @@ export const parse = (source, { definitions = false } = {}) => {
     // struct person = (name : string, age : number)
     const parseStruct = () => {
         const start = next().start;
-        const nameToken = snake(expect('name'));
+        // A struct's name is its constructor's, so it is a name like a let's.
+        const nameToken = ownName(expect('name'));
         expect('=');
         expect('(');
         const fields = [];
         const names = new Set();
         for (;;) {
-            const field = snake(expect('name'));
+            const field = expect('name');
             if (names.has(field.value)) fail('syntax', field, { detail: 'fieldTwice', name: field.value });
             names.add(field.value);
             expect(':');
@@ -708,8 +706,7 @@ export const parse = (source, { definitions = false } = {}) => {
     // read from its text.
     const parseEnum = () => {
         const start = next().start;
-        const nameToken = expect('name');
-        if (!CAMEL_CASE.test(nameToken.value)) fail('syntax', nameToken, { detail: 'notCamelCase', name: nameToken.value });
+        const nameToken = ownName(expect('name'));
         const body = peek();
         if (body.type !== 'ref') fail('syntax', body, { detail: 'expected', expected: '{', found: found(body) });
         next();
@@ -717,7 +714,7 @@ export const parse = (source, { definitions = false } = {}) => {
         if (constants[constants.length - 1] === '') constants.pop();
         const names = new Set();
         constants.forEach((constant) => {
-            if (!CONSTANT_CASE.test(constant)) fail('syntax', body, { detail: 'notConstantCase', name: constant });
+            if (!NAME.test(constant)) fail('syntax', body, { detail: 'expected', expected: 'name', found: constant });
             if (names.has(constant)) fail('syntax', body, { detail: 'fieldTwice', name: constant });
             names.add(constant);
         });
@@ -725,10 +722,10 @@ export const parse = (source, { definitions = false } = {}) => {
         return { kind: 'enum', name: nameToken.value, constants, start, end: body.end, nameStart: nameToken.start, nameEnd: nameToken.end };
     };
 
-    // type scalar = number | string: a name for a type, usually a union.
+    // type Scalar = number | string: a name for a type, usually a union.
     const parseTypeAlias = () => {
         const start = next().start;
-        const nameToken = snake(expect('name'));
+        const nameToken = ownName(expect('name'));
         expect('=');
         const type = parseType();
         return { kind: 'type', name: nameToken.value, type, start, end: type.end, nameStart: nameToken.start, nameEnd: nameToken.end };
@@ -867,7 +864,7 @@ export const parse = (source, { definitions = false } = {}) => {
         while (touching() || field()) {
             if (field()) {
                 next();
-                const name = peek().value && CONSTANT_CASE.test(peek().value) ? next() : snake(next());
+                const name = next();
                 node = { type: 'field', target: node, name: name.value, start: node.start, end: name.end, nameStart: name.start };
                 continue;
             }
@@ -921,9 +918,10 @@ export const parse = (source, { definitions = false } = {}) => {
     const parseAnd = rightAssoc(parseComparison, ['&&']);
     const parseOr = rightAssoc(parseAnd, ['||']);
 
-    // Names are snake_case: small letters, digits and _, not starting with a digit.
-    const snake = (token) => {
-        if (!SNAKE_CASE.test(token.value)) fail('syntax', token, { detail: 'notSnakeCase', name: token.value });
+    // A name a formula gives a value, function, struct or type is never a built-in's, so a
+    // built-in always means the same in every formula.
+    const ownName = (token) => {
+        if (isBuiltinName(token.value)) fail('builtinName', token, { name: token.value });
         return token;
     };
 
@@ -939,9 +937,7 @@ export const parse = (source, { definitions = false } = {}) => {
                 next();
                 return { type: 'literal', value: token.type === 'true', start: token.start, end: token.end };
             case 'name':
-                // A CamelCase name is an enum's, read with a dot (Priority.LOW); any other is snake_case.
-                if (!token.builtin && !(CAMEL_CASE.test(token.value) && peek(1).type === '.')) snake(next());
-                else next();
+                next();
                 // An f-string's concat is always the built-in, whatever the formula names itself.
                 if (token.builtin) return { type: 'name', name: token.value, builtin: true, start: token.start, end: token.end };
                 return { type: 'name', name: token.value, start: token.start, end: token.end };
@@ -1157,7 +1153,7 @@ export const BUILTINS = {
         run: (args, { node }) => args.map((value) => toText(value, node)).join(''),
     },
     count: {
-        types: ['\'a -> \'a elem -> number where \'a : sequence'],
+        types: ['\'a -> \'a elem -> number where \'a : Sequence'],
         description: 'How many times the value is in the list, or the part in the string, as in Python. For how many items a list has, use length.',
         example: 'count [1, 2, 1, 3] 1',
         result: '2',
@@ -1171,7 +1167,7 @@ export const BUILTINS = {
         },
     },
     numbers: {
-        types: ['\'a list -> number list where \'a : scalar'],
+        types: ['\'a list -> number list where \'a : Scalar'],
         description: 'Reads a list as numbers, in order: a number stays as it is, and text that reads as one becomes it ("1,200", "$40", "75%" and "3.5 h" all count). Anything else is left out. Use it on a table column, whose items are text.',
         example: 'numbers ["4", "n/a", "$2.5"]',
         result: '[4, 2.5]',
@@ -1229,7 +1225,7 @@ export const BUILTINS = {
         },
     },
     length: {
-        types: ['\'a -> number where \'a : sequence'],
+        types: ['\'a -> number where \'a : Sequence'],
         description: 'How many characters a text has, or how many items a list has.',
         example: 'length "hello"',
         result: '5',
@@ -1294,7 +1290,7 @@ export const BUILTINS = {
         },
     },
     sort: {
-        types: ['\'a list -> \'a list where \'a : ordered'],
+        types: ['\'a list -> \'a list where \'a : Ordered'],
         description: 'The list in order, smallest, A or earliest first. All items must be numbers, all text or all dates.',
         example: 'sort [3, 1, 2]',
         result: '[1, 2, 3]',
@@ -1355,7 +1351,7 @@ export const BUILTINS = {
             want(list, 'list', node).every((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
     contains: {
-        types: ['\'a -> \'a elem -> bool where \'a : sequence'],
+        types: ['\'a -> \'a elem -> bool where \'a : Sequence'],
         description: 'Whether the list has the value (compared with =), or the text has the other text in it.',
         example: 'contains [1, 2, 3] 2',
         result: 'true',
@@ -1367,12 +1363,12 @@ export const BUILTINS = {
         },
     },
     join: {
-        types: ['\'a list -> string -> string'],
-        description: 'Writes the items out as one string, with the separator between them.',
+        types: ['\'a list -> string', '\'a list -> string -> string'],
+        description: 'Writes the items out as one string, with the separator between them; without one, they are written straight after each other.',
         example: 'join [1, 2, 3] " + "',
         result: '"1 + 2 + 3"',
-        arity: [2, 2],
-        run: ([list, separator], { node }) => want(list, 'list', node).map((item) => toText(item, node)).join(want(separator, 'text', node)),
+        arity: [1, 2],
+        run: ([list, separator = ''], { node }) => want(list, 'list', node).map((item) => toText(item, node)).join(want(separator, 'text', node)),
     },
     upper: {
         types: ['string -> string'],
@@ -1399,7 +1395,7 @@ export const BUILTINS = {
         run: ([value], { node }) => toText(value, node),
     },
     number: {
-        types: ['\'a -> number where \'a : scalar'],
+        types: ['\'a -> number where \'a : Scalar'],
         description: 'Reads a number from text; a number is returned as it is. Text that is not a number is an invalid value.',
         example: 'number "42"',
         result: '42',
@@ -1458,7 +1454,7 @@ export const BUILTINS = {
         },
     },
     slice: {
-        types: ['\'a -> number -> \'a where \'a : sequence', '\'a -> number -> number -> \'a where \'a : sequence'],
+        types: ['\'a -> number -> \'a where \'a : Sequence', '\'a -> number -> number -> \'a where \'a : Sequence'],
         description: 'The part from position start up to (not including) end. Positions count from 0; negative ones count from the end.',
         example: 'slice "Chapter 4" 0 7',
         result: '"Chapter"',
@@ -1672,6 +1668,8 @@ export const BUILTINS = {
 };
 // Other names for built-ins (none at present).
 export const BUILTIN_ALIASES = {};
+/** Whether a name is a built-in's, which a formula may not give its own value. */
+export const isBuiltinName = (name) => Object.prototype.hasOwnProperty.call(BUILTINS, name) || Object.prototype.hasOwnProperty.call(BUILTIN_ALIASES, name);
 // Each built-in's signature, one line per typed form: "slice : 'a -> number -> 'a where 'a : string | list".
 Object.entries(BUILTINS).forEach(([name, spec]) => {
     spec.signature = spec.types.map((form) => `${name} : ${form}`).join('\n');
@@ -1891,7 +1889,7 @@ export const evaluate = (
     };
 
     // The scope a note's definitions make: each one sees the ones before it. The built-in enums
-    // come first. Functions of one name (or of a built-in's name) are an overload set, which the
+    // come first. Functions of one name are an overload set, which the
     // checker's pick on each use (node.overload) chooses from.
     const definitionScope = (items) => {
         let scope = new Map(Object.entries(BUILTIN_ENUMS).map(([name, constants]) => [name, { kind: 'enumType', name, constants }]));
@@ -1906,13 +1904,12 @@ export const evaluate = (
                     ? { kind: 'fn', name: item.name, params: item.binding.value.params, body: item.binding.value.body, scope: next }
                     : { kind: 'lazy', name: item.name, node: item.binding.value, scope, state: 'todo' };
                 const earlier = next.get(item.name);
-                const joins = item.overloadIndex !== undefined && (earlier?.kind === 'overloads' || lone.has(item.name) || (!earlier && BUILTINS[BUILTIN_ALIASES[item.name] || item.name]));
+                const joins = item.overloadIndex !== undefined && (earlier?.kind === 'overloads' || lone.has(item.name));
                 if (joins) {
                     const byIndex = new Map(earlier?.kind === 'overloads' ? earlier.byIndex : []);
                     if (lone.has(item.name) && earlier?.kind !== 'overloads') byIndex.set(lone.get(item.name).index, lone.get(item.name).value);
                     byIndex.set(item.overloadIndex, value);
-                    const builtin = earlier?.kind === 'overloads' ? earlier.builtin : lone.has(item.name) ? null : BUILTIN_ALIASES[item.name] || item.name;
-                    next.set(item.name, { kind: 'overloads', byIndex, builtin });
+                    next.set(item.name, { kind: 'overloads', byIndex });
                     lone.delete(item.name);
                 } else {
                     next.set(item.name, value);
@@ -1954,7 +1951,6 @@ export const evaluate = (
                 if (scope.has(node.name) && !node.builtin) {
                     let value = scope.get(node.name);
                     if (value?.kind === 'overloads') {
-                        if (node.overload === 'builtin') return { kind: 'fn', builtin: value.builtin };
                         value = value.byIndex.get(node.overload);
                         if (!value) fail('ambiguous', node, { name: node.name });
                     }

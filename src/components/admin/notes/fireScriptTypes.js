@@ -45,15 +45,15 @@ const failAt = (code, node, extra = {}) => {
 /* ---------- types ---------- */
 
 // Unions with names of their own, used in the built-ins' signatures, widget types and annotations:
-// scalar is number | string. A note can name its own with `type id = number | string`.
+// Scalar is number | string. A note can name its own with `type Id = number | string`.
 export const NAMED_UNIONS = {
-    scalar: ['number', 'string'],
-    sequence: ['string', 'list'],
-    ordered: ['number', 'string', 'date'],
+    Scalar: ['number', 'string'],
+    Sequence: ['string', 'list'],
+    Ordered: ['number', 'string', 'date'],
 };
 // Enums every note has. Color is a widget's colour: a Colour link gives one of these.
 export const BUILTIN_ENUMS = { Color: ['DEFAULT', 'RED', 'AMBER', 'GREEN', 'BLUE', 'VIOLET'] };
-// A union written with its name when it has one: number | string is scalar.
+// A union written with its name when it has one: number | string is Scalar.
 export const unionName = (kinds) => {
     const set = [...kinds];
     const found = Object.entries(NAMED_UNIONS).find(([, members]) => members.length === set.length && members.every((m) => set.includes(m)));
@@ -479,11 +479,11 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     };
 
     /* ----- overloads ----- */
-    // A name a note's definitions give more than one function (or a function and a built-in) is
-    // an overload set in the environment: { overloads: [{ scheme, arity, index }], builtin }.
-    // A call picks, in order, the first overload that takes that many values and fits their types,
-    // then one that takes more (and waits for the rest), then the built-in. The pick is written on
-    // the name (node.overload: its index, or 'builtin'), which is what the evaluator calls.
+    // A name a note's definitions give more than one function is an overload set in the
+    // environment: { overloads: [{ scheme, arity, index }] }. A call picks, in order, the first
+    // overload that takes that many values and fits their types, then one that takes more (and
+    // waits for the rest). The pick is written on the name (node.overload, its index), which is
+    // what the evaluator calls. A built-in's name is never a definition's, so never overloaded.
     const isOverloads = (entry) => Boolean(entry && entry.overloads);
 
     const overloadedCall = (node, entry, env) => {
@@ -501,7 +501,6 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             ...entry.overloads.filter((o) => o.arity === n),
             ...entry.overloads.filter((o) => o.arity > n),
         ].map((o) => ({ index: o.index, run: () => tryOverload(o) }));
-        if (entry.builtin) candidates.push({ index: 'builtin', run: () => builtinCall(node, entry.builtin, args, env, argTypes) });
         for (const candidate of candidates) {
             const tried = attempt(candidate.run);
             if (tried) {
@@ -517,7 +516,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 
     // An overloaded name used as a value, not called: only one function can stand for it.
     const overloadedValue = (node, entry) => {
-        if (entry.overloads.length === 1 && !entry.builtin) {
+        if (entry.overloads.length === 1) {
             node.overload = entry.overloads[0].index;
             return instantiate(entry.overloads[0].scheme, node);
         }
@@ -747,7 +746,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 
     const structs = new Map();
     const enums = new Map(Object.entries(BUILTIN_ENUMS)); // name → its constants, in order
-    const aliases_ = new Map(); // a type's own name (type id = number | string) → its type node
+    const aliases_ = new Map(); // a type's own name (type Id = number | string) → its type node
     const BASE_TYPES = { number: NUMBER, string: TEXT, bool: BOOLEAN, date: DATE, unit: UNIT };
     // The heads a union may hold: number | string, string | list, an enum's name.
     const unionHeads = (n) => {
@@ -759,7 +758,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         return failAt('typeMismatch', n, { expected: 'number | string | bool | date | unit | list', found: n.name || n.k, static: true });
     };
     // A written type as a type. A union is a new variable limited to its members each time it is
-    // written, so two parameters of type scalar may be a number and a string.
+    // written, so two parameters of type Scalar may be a number and a string.
     function typeFromNode(n) {
         if (n.k === 'list') return listOf(typeFromNode(n.of));
         if (n.k === 'tuple') return tupleOf(n.items.map(typeFromNode));
@@ -787,9 +786,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     const addOverload = (item, scheme) => {
         const arity = arityOf(item.binding.value);
         const earlier = preludeEnv.get(item.name);
-        const set = isOverloads(earlier)
-            ? { overloads: [...earlier.overloads], builtin: earlier.builtin }
-            : { overloads: earlier ? [earlier.overload] : [], builtin: builtinName(item.name) };
+        const set = { overloads: isOverloads(earlier) ? [...earlier.overloads] : [earlier.overload] };
         const paramsOf = (s, count) => {
             let t = instantiate(s, item.binding.value);
             const out = [];
@@ -827,8 +824,8 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 aliases_.set(item.name, item.type);
             } else {
                 const earlier = preludeEnv.get(item.name);
-                // A function whose name is taken by another function, or by a built-in, is an overload.
-                const overloads = item.binding.value.type === 'lambda' && ((earlier && (isOverloads(earlier) || earlier.overload)) || (!earlier && builtinName(item.name)));
+                // A function whose name another function has taken is an overload.
+                const overloads = item.binding.value.type === 'lambda' && Boolean(earlier && (isOverloads(earlier) || earlier.overload));
                 if (overloads) item.overloadIndex = (overloadCount += 1);
                 let scheme;
                 if (item.rec) {
@@ -836,8 +833,8 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                     const inner = new Map(preludeEnv);
                     if (overloads) {
                         // Inside its own body the name is the set so far and this function.
-                        const so = isOverloads(earlier) ? earlier : { overloads: earlier ? [earlier.overload] : [], builtin: builtinName(item.name) };
-                        inner.set(item.name, { overloads: [...so.overloads, { scheme: mono(own), arity: arityOf(item.binding.value), index: item.overloadIndex }], builtin: so.builtin });
+                        const so = isOverloads(earlier) ? earlier.overloads : [earlier.overload];
+                        inner.set(item.name, { overloads: [...so, { scheme: mono(own), arity: arityOf(item.binding.value), index: item.overloadIndex }] });
                     } else inner.set(item.name, mono(own));
                     unify(own, infer(item.binding.value, inner), item.binding.value);
                     scheme = generalize(preludeEnv, own);

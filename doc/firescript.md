@@ -68,11 +68,14 @@ is the way it is.
 | tuple | `(1, "a")`, `(1, 2, 3)` (two or more values of any types, separated by `,` in `(...)`; a list of tuples keeps their brackets: `[(1, "a"), (2, "b")]`) |
 | date | `today ()`, `date "2026-12-25"`, `date 2026 12 25` |
 
-A `#` starts a comment, which runs to the end of the line. Names are snake_case: small letters, digits and
-`_`, not starting with a digit (`total`, `total_2`, `days_left`); `_` alone binds nothing. A
-name with a capital letter (`Total`, `daysLeft`) is a syntax error. The keywords `if`, `then`,
-`else`, `let`, `rec`, `in`, `fun`, `true`, `false` and `struct` can't be names. Every built-in is
-snake_case too (`days_between`, `random_int`). An output after a widget reference is not a
+A `#` starts a comment, which runs to the end of the line. A name is letters, digits and `_`, not
+starting with a digit; `_` alone binds nothing. By convention, which nothing checks, values and
+functions are snake_case (`total`, `days_left`), types (enums and unions) CamelCase (`Priority`,
+`Scalar`) and enum constants in capitals (`HIGH`, `IN_PROGRESS`); every built-in is snake_case
+(`days_between`, `random_int`). The keywords `if`, `then`, `else`, `let`, `rec`, `in`, `fun`,
+`true`, `false`, `struct`, `match` and `with` can't be names, and neither can a built-in's: `let
+sum = 3` and `fun day -> …` are errors, so a built-in means the same in every formula. A saved
+formula that used one as its own name has it renamed (`day` becomes `the_day`). An output after a widget reference is not a
 name and keeps the widget's own spelling (`{Hours}.B3`).
 
 ```expr
@@ -80,7 +83,7 @@ name and keeps the widget's own spelling (`{Hours}.B3`).
 0x10 + 2.                    → 18
 2 + 3  # hours               → 5
 let days_left = 3 in days_left * 2   → 6
-let Total = 3 in Total      → error: syntax
+let Total = 3 in Total      → 3
 ```
 
 ### Widget references
@@ -457,7 +460,7 @@ takes any struct that has them, so `older` above takes a `pet` too. A struct wit
 ### Enums
 
 `enum Name { A, B, C }` declares an enum, as in Java: a type whose values are the constants listed,
-written in capitals. `Priority.HIGH` is one of them. A constant has `.name`, the constant's name as
+written in capitals by convention. `Priority.HIGH` is one of them. A constant has `.name`, the constant's name as
 a string, and `.ordinal`, its place in the list from 0, and `Priority.values` is the list of all of
 them in order. Constants compare by that order, so `Priority.LOW < Priority.HIGH`, and `string`
 and f-strings write a constant as its name. An enum's constants are a type of their own: one is
@@ -488,9 +491,9 @@ Priority.LOW == "LOW"                                 → error: typeMismatch
 
 ### Named types and unions
 
-`type name = …` gives a type a name. It is most useful for a union, written with `|`: a value of
+`type Name = …` gives a type a name (CamelCase, by convention). It is most useful for a union, written with `|`: a value of
 type `number | string` is a number or a string, and each use picks one. Three unions have names
-already: `scalar` is `number | string`, `sequence` is `string | list`, and `ordered` is
+already: `Scalar` is `number | string`, `Sequence` is `string | list`, and `Ordered` is
 `number | string | date`; the built-ins' signatures and the widgets' fields use them. A union may
 hold `number`, `string`, `bool`, `date`, `unit`, `list`, an enum's name and other unions.
 
@@ -499,9 +502,9 @@ parameter whose type is a union takes any of its members, and a struct with a un
 any of them in each struct it makes.
 
 ```definitions
-type id = number | string
-struct item = (key : id, label : string)
-let show (x : id) = f"#{x}"
+type Id = number | string
+struct item = (key : Id, label : string)
+let show (x : Id) = f"#{x}"
 let half (n : number) = n / 2
 ```
 
@@ -519,8 +522,8 @@ half "9"                                   → error: typeMismatch
 
 Functions in a note's definitions may share a name, as in Java: each is an overload, and a call
 uses the first one that takes that many values of those types. Overloads that take as many values
-must differ in a parameter's type, so give the parameters types. A function named like a built-in
-adds an overload to it: the note's own are tried first, then the built-in. An overloaded name used
+must differ in a parameter's type, so give the parameters types. A built-in can't be overloaded:
+its name is never a definition's. An overloaded name used
 as a value, not called (`map describe xs`), is ambiguous: write `map (fun x -> describe x) xs`.
 The overload is picked where the call is written, from what is known there: inside a function
 whose parameters have no types, `describe a` takes the first overload that fits any value, so give
@@ -532,7 +535,6 @@ let describe (n : number) = f"the number {n}"
 let describe (s : string) = f"the string \"{s}\""
 let describe (z : Size) = f"size {z.name}"
 let describe (a : number) (b : string) = f"{describe a} and {describe b}"
-let length (z : Size) = z.ordinal + 1
 ```
 
 ```expr
@@ -540,8 +542,6 @@ describe 3                         → "the number 3"
 describe "hi"                      → "the string \"hi\""
 describe Size.M                    → "size M"
 describe 1 "a"                     → "the number 1 and the string \"a\""
-length Size.L                      → 3
-length "four"                      → 4
 map (fun x -> describe x) [1, 2]   → ["the number 1", "the number 2"]
 map describe [1, 2]                → error: ambiguous
 describe true                      → error: typeMismatch
@@ -591,11 +591,11 @@ Types are written like this:
 | `(name : string, age : number)` | a struct with those fields; `(city : string, ..)` is any struct with a `city` field |
 | `person` | a struct declared in the note's definitions (`struct person = (…)`), by its name |
 | `priority`, `color` | an enum (`enum Priority { … }`), by its name |
-| `number \| string` | either type; `scalar`, `sequence` and `ordered` are named unions, and `type` names a note's own |
+| `number \| string` | either type; `Scalar`, `Sequence` and `Ordered` are named unions, and `type` names a note's own |
 | `number -> string` | a function from a number to a string |
 | `number -> number -> number` | a function that takes two numbers, one at a time: `number -> (number -> number)`, so it can be given both at once or one and then the other |
 | `'a`, `'b` | any type, the same one wherever the same letter appears: `'a -> 'a` gives back the type it is given |
-| `'a where 'a : sequence` | any of those types only (for `length`, which takes a string or a list) |
+| `'a where 'a : Sequence` | any of those types only (for `length`, which takes a string or a list) |
 | `'a elem` | an item of `'a`: a string for a string, `number` for a `number list` |
 | `unit -> date` | takes `()` (`today ()`) |
 | `number*` | in a built-in's signature, any number of values more (`min 1 2 3 4`) |
@@ -636,7 +636,7 @@ Why FireScript is the way it is:
 | A small library with flat names: `map`, `sum`, `string`, `days_between`, …, and one way to do each thing: `+` joins lists and strings, `**` raises to a power, `xs[-1]` is the last item, and an f-string builds a string | Formulas are one line, so every function is one word away, with no modules to name, and two names for one job would only be two things to learn. |
 | A few built-ins take more than one type (`length` of a string or a list) or any number of values (`min 7 2 5`) | Convenience in a one-line formula. Their types say so: `'a where 'a : sequence`, `number*`. |
 | Functions in a note's definitions can share a name (overloads), told apart by how many values they take or by their parameters' types, as in Java | One name for one idea, such as `describe` for a number and for a string. The call picks the overload before anything runs, so a call no overload takes is a type error, not a surprise. |
-| Names for unions: `scalar` (number \| string), `sequence` (string \| list), `ordered` (number \| string \| date), and a note's own with `type` | A union written out again and again is hard to read; a name says what it is for. |
+| Names for unions: `Scalar` (number \| string), `Sequence` (string \| list), `Ordered` (number \| string \| date), and a note's own with `type` | A union written out again and again is hard to read; a name says what it is for. |
 | `xs[i]` reads a list's item; the `[` touches the list (`f [0]`, with a space, is a call) | The lists here are what widgets give (a column, a checklist's items), and reading one item is common, so it gets the shortest form; the space tells a position from a list given to a function. |
 | No `char` type: `s[i]` is a one-character string | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
 | `if` always has an `else` | Nothing has side effects, so an `if` without `else` could only give `()`. |
@@ -660,7 +660,8 @@ Why FireScript is the way it is:
 | Enums are Java's: `enum Priority { LOW, HIGH }`, constants in capitals read as `Priority.LOW`, with `.name`, `.ordinal` and `Priority.values`; a widget's colour is the built-in enum `Color` | A fixed set of options is a type of its own, so a typo (`"gren"`) is an error before anything runs instead of a wrong colour. |
 | Not in FireScript: variants with values, exceptions, mutation, loops, statements, modules | Formulas are short, pure and give one value; the language stays small. |
 | Errors are values shown in the field; work stops after 100,000 steps | A formula must never hang or crash the note. |
-| Names, built-ins included, are snake_case | One spelling for every name keeps formulas easy to read and to type on a phone. |
+| Case is a convention, not a rule: snake_case values and built-ins, CamelCase types, capital constants | One spelling for each kind of name keeps formulas easy to read, without an error over a capital typed on a phone. |
+| A built-in's name can't be a formula's own | `sum` or `day` means the same in every formula, so a formula reads the same wherever it is copied. |
 
 ## What widgets offer (outputs)
 
@@ -745,10 +746,10 @@ fits the tuples, it is worked out against them.
 | Checklist `left` | `{C}.progress.total - {C}.progress.done` |
 | Checklist `items` | `map (fun item -> item.text) {C}.entries` |
 | Checklist `done_items`, `left_items` | `map (fun item -> item.text) (filter (fun item -> item.done) {C}.entries)`, and `!item.done` for the items left |
-| Habit `dates` | `map (fun day -> day.date) (filter (fun day -> day.done) {H}.history)` |
-| Habit `total` | `length (filter (fun day -> day.done) {H}.history)` |
-| Habit `last` | `last (map (fun day -> day.date) (filter (fun day -> day.done) {H}.history))` |
-| Habit `today` | `any (fun day -> day.done && day.date == today ()) {H}.history` |
+| Habit `dates` | `map (fun entry -> entry.date) (filter (fun entry -> entry.done) {H}.history)` |
+| Habit `total` | `length (filter (fun entry -> entry.done) {H}.history)` |
+| Habit `last` | `last (map (fun entry -> entry.date) (filter (fun entry -> entry.done) {H}.history))` |
+| Habit `today` | `any (fun entry -> entry.done && entry.date == today ()) {H}.history` |
 | Countdown `days`, `hours`, `minutes` | `{C}.seconds // 86400`, `{C}.seconds // 3600`, `{C}.seconds // 60` (before the date, `{C}.left.days` is the same as the days) |
 | World clock `hours`, `minutes` | `map (fun clock -> clock.hour) {W}.times`, `map (fun clock -> clock.minute) {W}.times` |
 | Chart `values`, `labels` | `map (fun point -> point.value) {C}.points`, `map (fun point -> point.label) {C}.points` |
@@ -795,7 +796,7 @@ need no rewriting.
 ## What can be linked (inputs)
 
 Accepts is the type the field takes, as FireScript writes it; the link editor shows the same type.
-`scalar` means either a number or a string.
+`Scalar` means either a number or a string.
 
 <!-- inputs-table: checked against LINKABLE_INPUTS and COLOR_INPUT in noteLinks.js -->
 | Widget | Field | Accepts | Notes |
@@ -806,11 +807,11 @@ Accepts is the type the field takes, as FireScript writes it; the link editor sh
 | Counter | `value` | number | The count shown, rounded to 2 decimal places. While linked, the + and − buttons are hidden. |
 | Rating | `stars` | number | Stars given, rounded to 1 decimal place and kept between 0 and 5; a part of a star shows as a part-filled star (3.5 is three and a half). |
 | Chart | `values` | number list | The chart's values: a list of numbers, value N going with label N (the first 24 are drawn). |
-| Chart | `labels` | scalar list | The chart's labels: a list of text or numbers, label N going with value N. Commas in a label become spaces. |
+| Chart | `labels` | Scalar list | The chart's labels: a list of text or numbers, label N going with value N. Commas in a label become spaces. |
 | Chart | `target` | number | A target drawn as a dashed line across a bar, line or area chart. |
 | Status | `state` | string | One of "Not started", "In progress", "Blocked", "Done" (case does not matter). |
-| Table | *cell address* | scalar | Any body cell, by its address (B2 is column B, row 2; row 1 is the header row): a number or text. While linked, the cell shows the computed value and can't be typed in. |
-| Table | *header cell* | scalar \| list | A header cell (A1, B1, …): text or a number becomes the heading; a list of numbers or text fills the column under it, item N in body row N (items past the last row are not shown; rows past the last item are left empty). A body cell with its own link keeps it. While linked, the cells it fills can't be typed in. |
+| Table | *cell address* | Scalar | Any body cell, by its address (B2 is column B, row 2; row 1 is the header row): a number or text. While linked, the cell shows the computed value and can't be typed in. |
+| Table | *header cell* | Scalar \| list | A header cell (A1, B1, …): text or a number becomes the heading; a list of numbers or text fills the column under it, item N in body row N (items past the last row are not shown; rows past the last item are left empty). A body cell with its own link keeps it. While linked, the cells it fills can't be typed in. |
 | Link | `text` | string | The link's text: any text. |
 | Link | `url` | string | The address linked to: text such as "https://example.com" (an address without https:// gets it). |
 | Image | `url` | string | The image's address: text such as "https://example.com/photo.jpg". |
@@ -821,12 +822,12 @@ Accepts is the type the field takes, as FireScript writes it; the link editor sh
 | Callout | `text` | string | The callout's text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
 | Code block | `text` | string | The code: any text, shown as written. While linked, it can't be typed in. |
 | Equation | `text` | string | The equation, in LaTeX: "\frac{a}{b}" shows as a fraction. While linked, it can't be typed in. |
-| List | `items` | scalar list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
-| Checklist | `items` | scalar list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
+| List | `items` | Scalar list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
+| Checklist | `items` | Scalar list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
 | Habit tracker | `history` | (date : date, done : bool, note : string) list | The whole habit: a list of structs, one per day, such as [(date = date "2026-12-11", done = true, note = "5 km")]; the note may be left out. Days not in the list are not ticked and have no note; a later entry for the same day wins. While linked, days can't be ticked or noted by hand. |
 | Time log | `sessions` | (date : date, minutes : number, note : string) list | The whole log: a list of structs, one per session, such as [(date = date "2026-12-11", minutes = 25, note = "chapter 3")]; the note may be left out. Sessions with 0 minutes or less are left out. While linked, the log can't be started, stopped or edited by hand. |
 | Toggle | `on` | bool | Whether the toggle is on: true or false. While linked, it can't be flipped by hand. |
-| Picker | `options` | scalar list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
+| Picker | `options` | Scalar list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
 | Every widget with a colour | `color` | Color | The widget's colour: Color.DEFAULT, Color.RED, Color.AMBER, Color.GREEN, Color.BLUE or Color.VIOLET. |
 
 A text widget, heading, quote, callout or code block can take its text from a link, and a list,
@@ -887,7 +888,7 @@ max 1 9                  → 9
 ```
 
 #### `count`
-`count : 'a -> 'a elem -> number where 'a : sequence`: how many times the value is in the list, or the part in the string, as in Python. For how many items a list has, use length.
+`count : 'a -> 'a elem -> number where 'a : Sequence`: how many times the value is in the list, or the part in the string, as in Python. For how many items a list has, use length.
 ```expr
 count [1, 2, 1, 3] 1     → 2
 count "banana" "an"     → 2
@@ -895,7 +896,7 @@ length [4, 8, 15]        → 3
 ```
 
 #### `numbers`
-`numbers : 'a list -> number list where 'a : scalar`: reads a list as numbers, in order: a number stays as it is, and text that reads as one becomes it ("1,200", "$40", "75%" and "3.5 h" all count). Anything else is left out. Use it on a table column, whose items are text.
+`numbers : 'a list -> number list where 'a : Scalar`: reads a list as numbers, in order: a number stays as it is, and text that reads as one becomes it ("1,200", "$40", "75%" and "3.5 h" all count). Anything else is left out. Use it on a table column, whose items are text.
 ```expr
 numbers ["4", "n/a", "$2.5"]      → [4, 2.5]
 sum (numbers {Hours}.Hours)       → 10.5
@@ -934,7 +935,7 @@ reduce (fun total x -> total + x) 10 [1, 2, 3]  → 16
 ```
 
 #### `length`
-`length : 'a -> number where 'a : sequence`: how many characters a text has, or how many items a list has.
+`length : 'a -> number where 'a : Sequence`: how many characters a text has, or how many items a list has.
 ```expr
 length "hello"           → 5
 length [1, 2]            → 2
@@ -980,7 +981,7 @@ median (numbers {Hours}.Hours)    → 2.75
 ### Lists
 
 #### `sort`
-`sort : 'a list -> 'a list where 'a : ordered`: the list in order, smallest, A or earliest first. All items must be numbers, all text or all dates.
+`sort : 'a list -> 'a list where 'a : Ordered`: the list in order, smallest, A or earliest first. All items must be numbers, all text or all dates.
 ```expr
 sort [3, 1, 2]                   → [1, 2, 3]
 sort ["pear", "Apple", "fig"]    → ["Apple", "fig", "pear"]
@@ -1021,7 +1022,7 @@ all (fun h -> h >= 2) (numbers {Hours}.Hours)  → false
 ```
 
 #### `contains`
-`contains : 'a -> 'a elem -> bool where 'a : sequence`: whether the list has the value (compared with =), or the text has the other text in it.
+`contains : 'a -> 'a elem -> bool where 'a : Sequence`: whether the list has the value (compared with =), or the text has the other text in it.
 ```expr
 contains [1, 2, 3] 2                 → true
 contains "In progress" "prog"        → true
@@ -1032,10 +1033,11 @@ contains {Lunch}.options "Soup"      → true
 ### Text
 
 #### `join`
-`join : 'a list -> string -> string`: writes the items out as one string, with the separator between them.
+`join : 'a list -> string`, `join : 'a list -> string -> string`: writes the items out as one string, with the separator between them; without one, they are written straight after each other.
 ```expr
 join [1, 2, 3] " + "     → "1 + 2 + 3"
 join ["a", "b"] ", "     → "a, b"
+join [1, 2, 3]           → "123"
 ```
 
 #### `upper`
@@ -1058,7 +1060,7 @@ string [1, 2]            → "1, 2"
 ```
 
 #### `number`
-`number : 'a -> number where 'a : scalar`: reads a number from text; a number is returned as it is. Text that is not a number is an invalid value.
+`number : 'a -> number where 'a : Scalar`: reads a number from text; a number is returned as it is. Text that is not a number is an invalid value.
 ```expr
 number "42"              → 42
 number "1,200"           → 1200
@@ -1094,7 +1096,7 @@ replace "Not started" "Not " ""          → "started"
 ```
 
 #### `slice`
-`slice : 'a -> number -> 'a where 'a : sequence`, `slice : 'a -> number -> number -> 'a where 'a : sequence`: the part from position start up to (not including) end. Positions count from 0; negative ones count from the end.
+`slice : 'a -> number -> 'a where 'a : Sequence`, `slice : 'a -> number -> number -> 'a where 'a : Sequence`: the part from position start up to (not including) end. Positions count from 0; negative ones count from the end.
 ```expr
 slice "Chapter 4" 0 7                    → "Chapter"
 slice "report.pdf" (-3)                  → "pdf"
@@ -1272,6 +1274,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `notCallable` | Only a function can be called | A call of something that isn't a function: `5(1)`, or a name given a number or text. | Call a function, or drop the brackets after the value. |
 | `unknownField` | No field … in … | Reading a field a struct doesn't have, such as `{Chapters}.progress.left`, or a constant an enum doesn't have. | Check the field's name in the struct's type. |
 | `ambiguous` | Can't tell which … is meant | Two overloads that take as many values of types that can't be told apart, or an overloaded function used as a value (`map describe xs`). | Give the parameters types, or call it in a function: `map (fun x -> describe x) xs`. |
+| `builtinName` | … is a built-in's name | A `let`, a parameter, a pattern, a struct or a type named like a built-in (`let sum = 3`, `fun day -> …`). | Pick another name: `total`, `entry`. |
 | `noMatch` | No case fits … | A `match` with no case whose pattern fits the value. | Add a last case `\| _ -> …`. |
 
 ```expr
@@ -1377,18 +1380,18 @@ let left = 300 - {Pages}.value in round (left / max {Exam}.left.days 1) 1       
 **Days noted but not ticked** (any number field).
 
 ```expr
-length (filter (fun day -> !day.done && day.note != "") {Study}.history)   → 1
+length (filter (fun entry -> !entry.done && entry.note != "") {Study}.history)   → 1
 ```
 
 **A habit that follows another** (habit `history`). The whole habit is set at once: every day
 ticked in Study is ticked here in its first two days, and a rest day is added with a note.
 
 ```expr
-let first_days = filter (fun day -> day.done && day.date < date "2026-12-03") {Study}.history in first_days + [(date = date "2026-12-05", done = false, note = "rest")]   → [(date = date "2026-12-01", done = true, note = ""), (date = date "2026-12-02", done = true, note = ""), (date = date "2026-12-05", done = false, note = "rest")]
+let first_days = filter (fun entry -> entry.done && entry.date < date "2026-12-03") {Study}.history in first_days + [(date = date "2026-12-05", done = false, note = "rest")]   → [(date = date "2026-12-01", done = true, note = ""), (date = date "2026-12-02", done = true, note = ""), (date = date "2026-12-05", done = false, note = "rest")]
 ```
 
 **A habit ticked by a time log** (habit `history`). With a time log titled Study log, every day
-with 25 minutes or more is ticked: `map (fun day -> (date = day.date, done = true, note = "")) (filter (fun day -> day.minutes >= 25) {Study log}.days)`.
+with 25 minutes or more is ticked: `map (fun entry -> (date = entry.date, done = true, note = "")) (filter (fun entry -> entry.minutes >= 25) {Study log}.days)`.
 `days` adds up a day's sessions, so two short sessions on one day count together.
 
 **A note that switches mode** (any field). With a toggle titled Exam week, a field can follow it:
@@ -1449,7 +1452,7 @@ upper (split {Stage}.state)[0]                                  → "BLOCKED"
 
 ```expr
 (sort (map (fun m -> m.date) (filter (fun m -> m.status != "Done") {Plan}.milestones)))[0]   → date "2026-12-20"
-length (filter (fun day -> day.done && weekday day.date <= 5) {Study}.history)   → 7
+length (filter (fun entry -> entry.done && weekday entry.date <= 5) {Study}.history)   → 7
 ```
 
 **A cell worked out from its row** (a table cell, say D2 in a "Pages per hour" column).

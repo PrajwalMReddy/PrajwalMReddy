@@ -33,7 +33,7 @@ const SYNTAX = [
     ['field', '{Chapters}.progress.total - {Chapters}.progress.done'],
     ['definitions', 'struct person = (name : string, age : number)'],
     ['enum', 'enum Priority { LOW, MEDIUM, HIGH }'],
-    ['union', 'type id = number | string'],
+    ['union', 'type Id = number | string'],
     ['overload', 'let describe (n : number) = f"{n}"'],
     ['text', '"Week " + string 3'],
     ['fstring', 'f"Week {3}: { {Pages}.value } pages"'],
