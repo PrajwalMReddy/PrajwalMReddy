@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-14',
         area: 'notes',
+        en: 'Notes formulas: list items are separated by commas, [1, 2, 3], and a list of tuples keeps their brackets, [(1, "a"), (2, "b")]. A # starts a comment, which runs to the end of the line, and (*) is now the multiply operator. A character of a text is read like a list\'s item: s[0]. fold_left, exists and for_all are now reduce, any and all. Formulas and definitions saved the old way ([1; 2], (* … *), s.[0] and the old names) are rewritten when they are read, so they keep working.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಪಟ್ಟಿಯ ಅಂಶಗಳ ನಡುವೆ ಈಗ , ಬರುತ್ತದೆ: [1, 2, 3]; ಜೋಡಿಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಜೋಡಿಗಳು ತಮ್ಮ ಆವರಣಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ, [(1, "a"), (2, "b")]. # ಟಿಪ್ಪಣಿಯನ್ನು ಶುರುಮಾಡುತ್ತದೆ, ಅದು ಸಾಲಿನ ಕೊನೆಯವರೆಗೂ ಸಾಗುತ್ತದೆ; (*) ಈಗ ಗುಣಿಸುವ ಗುರುತು. ಬರಹದ ಅಕ್ಶರವನ್ನು ಪಟ್ಟಿಯ ಅಂಶದಂತೆಯೇ ಓದಬಹುದು: s[0]. fold_left, exists ಮತ್ತು for_all ಈಗ reduce, any ಮತ್ತು all. ಹಳೆಯ ಬಗೆಯಲ್ಲಿ ಉಳಿಸಿದ ಸೂತ್ರಗಳನ್ನು ([1; 2], (* … *), s.[0] ಮತ್ತು ಹಳೆಯ ಹೆಸರುಗಳು) ಓದುವಾಗ ಹೊಸ ಬಗೆಗೆ ಬದಲಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅವು ಕೆಲಸ ಮಾಡುತ್ತಲೇ ಇರುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-14',
+        area: 'notes',
         en: 'Notes formulas: the function that writes a value out as text is now string, not text: string 3 gives "3". random, random_int, pick and shuffle now draw a new value each time the note is worked out, as in Python: random (), random_int 1 6, pick xs, shuffle xs. For a value that stays put, random_seed, random_int_seed, pick_seed and shuffle_seed take a seed as before. Formulas saved with text or with a seed keep working: they are read as string and the _seed forms.',
         kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಬೆಲೆಯನ್ನು ಬರಹವಾಗಿ ಬರೆಯುವ ಕಾರ್ಯ ಈಗ text ಅಲ್ಲ, string: string 3 "3" ಕೊಡುತ್ತದೆ. random, random_int, pick ಮತ್ತು shuffle ಈಗ Python ನಲ್ಲಿರುವಂತೆ ಟಿಪ್ಪಣಿಯನ್ನು ಲೆಕ್ಕ ಹಾಕಿದಾಗಲೆಲ್ಲ ಹೊಸ ಬೆಲೆ ಕೊಡುತ್ತವೆ: random (), random_int 1 6, pick xs, shuffle xs. ಬದಲಾಗದ ಬೆಲೆಗೆ random_seed, random_int_seed, pick_seed ಮತ್ತು shuffle_seed ಮೊದಲಿನಂತೆ ಬೀಜವನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ. text ಅಥವಾ ಬೀಜದೊಂದಿಗೆ ಉಳಿಸಿದ ಸೂತ್ರಗಳು ನಡೆಯುತ್ತಲೇ ಇರುತ್ತವೆ: ಅವನ್ನು string ಮತ್ತು _seed ರೂಪಗಳಾಗಿ ಓದಲಾಗುತ್ತದೆ.',
     },

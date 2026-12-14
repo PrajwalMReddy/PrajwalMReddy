@@ -1012,7 +1012,7 @@ const RETIRED_OUTPUTS = {
         dates: 'map (fun day -> day.date) (filter (fun day -> day.done) {}.history)',
         total: 'length (filter (fun day -> day.done) {}.history)',
         last: 'last (map (fun day -> day.date) (filter (fun day -> day.done) {}.history))',
-        today: 'exists (fun day -> day.done && day.date == today ()) {}.history',
+        today: 'any (fun day -> day.done && day.date == today ()) {}.history',
     },
     countdown: { days: '{}.seconds // 86400', hours: '{}.seconds // 3600', minutes: '{}.seconds // 60' },
     world_clock: { hours: 'map (fun clock -> clock.hour) {}.times', minutes: 'map (fun clock -> clock.minute) {}.times' },
@@ -1035,6 +1035,110 @@ const RETIRED_BUILTINS = {
     snd: '(fun (_, b) -> b)',
     first: '(fun xs -> xs[0])',
     text: 'string',
+    fold_left: 'reduce',
+    exists: 'any',
+    for_all: 'all',
+};
+
+// FireScript once wrote lists [1; 2], comments (* … *) and a text's character s.[i]. A saved
+// formula in that form is rewritten to [1, 2], # … and s[i]. Text, references and # comments are
+// copied as they are, so a formula already in the new form comes back unchanged. (*) and (**) are
+// the operators now, not empty comments.
+const QUOTE_CHARS = '"“”';
+const upgradeSyntax = (text) => {
+    let out = '';
+    let i = 0;
+    const copyQuoted = () => {
+        let j = i + 1;
+        while (j < text.length && !QUOTE_CHARS.includes(text[j])) j += text[j] === '\\' ? 2 : 1;
+        out += text.slice(i, j + 1);
+        i = j + 1;
+    };
+    const comment = () => {
+        let depth = 0;
+        let j = i;
+        while (j < text.length) {
+            if (text.startsWith('(*', j)) {
+                depth += 1;
+                j += 2;
+            } else if (text.startsWith('*)', j)) {
+                depth -= 1;
+                j += 2;
+                if (!depth) break;
+            } else if (QUOTE_CHARS.includes(text[j])) {
+                j += 1;
+                while (j < text.length && !QUOTE_CHARS.includes(text[j])) j += text[j] === '\\' ? 2 : 1;
+                j += 1;
+            } else j += 1;
+        }
+        if (depth) {
+            out += text.slice(i);
+            i = text.length;
+            return;
+        }
+        out += text
+            .slice(i + 2, j - 2)
+            .trim()
+            .split('\n')
+            .map((line) => `# ${line.trim()}`.trimEnd())
+            .join('\n');
+        i = j;
+        while (text[i] === ' ' || text[i] === '\t') i += 1;
+        if (i < text.length && text[i] !== '\n') out += '\n';
+    };
+    const fString = () => {
+        out += text.slice(i, i + 2);
+        i += 2;
+        while (i < text.length) {
+            const ch = text[i];
+            if (ch === '\\') {
+                out += text.slice(i, i + 2);
+                i += 2;
+            } else if (QUOTE_CHARS.includes(ch)) {
+                out += ch;
+                i += 1;
+                return;
+            } else if ((ch === '{' || ch === '}') && text[i + 1] === ch) {
+                out += ch + ch;
+                i += 2;
+            } else if (ch === '{') {
+                out += ch;
+                i += 1;
+                code(true);
+                if (i < text.length) {
+                    out += '}';
+                    i += 1;
+                }
+            } else {
+                out += ch;
+                i += 1;
+            }
+        }
+    };
+    const code = (inValue) => {
+        while (i < text.length) {
+            const ch = text[i];
+            if (inValue && ch === '}') return;
+            if (ch === 'f' && QUOTE_CHARS.includes(text[i + 1]) && !/[A-Za-z0-9_']/.test(text[i - 1] || '')) fString();
+            else if (QUOTE_CHARS.includes(ch)) copyQuoted();
+            else if (ch === '{' || ch === '#') {
+                // A reference is copied whole; a comment up to the end of its line.
+                const close = ch === '{' ? text.indexOf('}', i) : text.indexOf('\n', i);
+                const end = close === -1 ? text.length : close + (ch === '{' ? 1 : 0);
+                out += text.slice(i, end);
+                i = end;
+            } else if (text.startsWith('(*', i) && !/^\(\*\*?\)/.test(text.slice(i, i + 4))) comment();
+            else if (text.startsWith('.[', i)) {
+                out += '[';
+                i += 2;
+            } else {
+                out += ch === ';' ? ',' : ch;
+                i += 1;
+            }
+        }
+    };
+    code(false);
+    return out;
 };
 
 // The random built-ins once took a seed; that form is now the _seed one. A call with the seed's
@@ -1110,7 +1214,7 @@ const upgradeBuiltins = (text) => {
  * {Clock}.hours becomes (map (fun clock -> clock.hour) {Clock}.times), and fst becomes
  * (fun (a, _) -> a). Anything else is left as it is.
  */
-export const upgradeExpression = (blocks, expression) => upgradeBuiltins(upgradeOutputs(blocks, expression));
+export const upgradeExpression = (blocks, expression) => upgradeBuiltins(upgradeOutputs(blocks, upgradeSyntax(String(expression ?? ''))));
 
 const upgradeOutputs = (blocks, expression) => {
     const text = String(expression ?? '');

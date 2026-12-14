@@ -64,11 +64,11 @@ is the way it is.
 | f-string | `f"Week {n} of {total}"` (text with values in it; see [f-strings](#f-strings)) |
 | bool | `true`, `false` |
 | unit | `()` |
-| list | `[1; 2; 3]`, `[]`, `["a"; "b"]` (items separated by `;`, a last `;` allowed) |
-| tuple | `(1, "a")`, `(1, 2, 3)` (two or more values of any types, separated by `,` in `(...)`) |
+| list | `[1, 2, 3]`, `[]`, `["a", "b"]` (items separated by `,`, a last `,` allowed) |
+| tuple | `(1, "a")`, `(1, 2, 3)` (two or more values of any types, separated by `,` in `(...)`; a list of tuples keeps their brackets: `[(1, "a"), (2, "b")]`) |
 | date | `today ()`, `date "2026-12-25"`, `date 2026 12 25` |
 
-Comments are written `(* … *)`, and they nest. Names are snake_case: small letters, digits and
+A `#` starts a comment, which runs to the end of the line. Names are snake_case: small letters, digits and
 `_`, not starting with a digit (`total`, `total_2`, `days_left`); `_` alone binds nothing. A
 name with a capital letter (`Total`, `daysLeft`) is a syntax error. The keywords `if`, `then`,
 `else`, `let`, `rec`, `in`, `fun`, `true`, `false` and `struct` can't be names. Every built-in is
@@ -78,7 +78,7 @@ name and keeps the widget's own spelling (`{Hours}.B3`).
 ```expr
 1_000 + 1e3                  → 2000
 0x10 + 2.                    → 18
-(* hours *) 2 + 3            → 5
+2 + 3  # hours               → 5
 let days_left = 3 in days_left * 2   → 6
 let Total = 3 in Total      → error: syntax
 ```
@@ -97,11 +97,11 @@ quotes: `{Hours}."Hours spent"`.
 
 The operators are Python's, with Python's precedence, plus `&&` `||` for and/or. `+` joins
 (concatenates) two strings or two lists; to add single items to a list, use the `append`
-function (`append [1; 2] 3` is `[1; 2; 3]`). Operators higher in the table bind tighter:
+function (`append [1, 2] 3` is `[1, 2, 3]`). Operators higher in the table bind tighter:
 
 | Operators | Associativity | Notes |
 |---|---|---|
-| `xs[i]`, `s.[i]`, `{…}.output` | – | positions and references |
+| `xs[i]`, `s[i]`, `{…}.output` | – | positions and references |
 | `f x y` | left | application: a function and the values after it |
 | `**` | right | power; binds tighter than a minus on its left (`-2 ** 2` is -4) and takes one on its right (`2 ** -1`) |
 | `-x`, `!x` | – | negation of a number, not of a bool |
@@ -132,8 +132,8 @@ operand of an operator: `1 + if c then 2 else 3`.
 2 + 10 % 4                   → 4
 -2 * -3                      → 6
 2.5 * 2.                     → 5
-[1; 2] + [3; 4]              → [1; 2; 3; 4]
-append [1; 2] 3              → [1; 2; 3]
+[1, 2] + [3, 4]              → [1, 2, 3, 4]
+append [1, 2] 3              → [1, 2, 3]
 "ab" + "cd"                  → "abcd"
 "Week " + string 3           → "Week 3"
 "a" + 1                      → error: typeMismatch
@@ -145,13 +145,12 @@ append [1; 2] 3              → [1; 2; 3]
 
 `&&` and `||` stop early: the right side is not worked out when the left side decides.
 
-An operator in brackets is a function of two values: `(+)`, `(//)`, `(==)`. Write
-`( * )` with spaces, since `(*` starts a comment.
+An operator in brackets is a function of two values: `(+)`, `(*)`, `(//)`, `(==)`.
 
 ```expr
-fold_left (+) 0 [1; 2; 3]            → 6
-fold_left ( * ) 1 [2; 3; 4]          → 24
-map ((-) 10) [1; 2]                  → [9; 8]
+reduce (+) 0 [1, 2, 3]               → 6
+reduce (*) 1 [2, 3, 4]               → 24
+map ((-) 10) [1, 2]                  → [9, 8]
 ```
 
 ### Comparisons
@@ -169,9 +168,9 @@ start of the other.
 "apple" < "banana"           → true
 (1, "b") < (2, "a")          → true
 (1, "a") == (1, "a")         → true
-[1; 2] == [1; 2]             → true
-[1; 2] < [1; 3]              → true
-[1] < [1; 0]                 → true
+[1, 2] == [1, 2]             → true
+[1, 2] < [1, 3]              → true
+[1] < [1, 0]                 → true
 false < true                 → true
 1 < 2 == true                → true
 ```
@@ -181,7 +180,7 @@ values so far), and otherwise only for the very same function, so two functions 
 way are still different.
 
 ```expr
-[1; 2] == [1; 2]                       → true
+[1, 2] == [1, 2]                       → true
 abs == abs                             → true
 abs != sqrt                            → true
 let f x = x in f == f                  → true
@@ -191,32 +190,32 @@ let f x = x in f == f                  → true
 
 ### Positions
 
-`xs[i]` is the item of a list at position `i`, and `s.[i]` the character of a string there,
+`xs[i]` is the item of a list at position `i`, and `s[i]` the character of a string there,
 counting from 0. The `[` must touch what comes before it: `xs[0]` is a position, while `f [0]`,
 with a space, passes the list `[0]` to `f`. A position must be a whole number
 inside the list or string; any other has no value. For the last item use `last`; for a part,
 `slice`.
 
 ```expr
-[10; 20; 30][0]                       → 10
-[10; 20; 30][2]                       → 30
-[[1; 2]; [3; 4]][1][0]               → 3
-"Week".[0]                             → "W"
+[10, 20, 30][0]                       → 10
+[10, 20, 30][2]                       → 30
+[[1, 2], [3, 4]][1][0]               → 3
+"Week"[0]                             → "W"
 {Hours}.Day[1]                        → "Tue"
 (sort (numbers {Hours}.Hours))[0]     → 1
-map (fun row -> row[1]) [[1; 2]; [3; 4]]  → [2; 4]
-[10; 20][2]                           → error: noValue
-[10; 20][-1]                          → error: noValue
-[10; 20][0.5]                         → error: invalidValue
-"Week"[0]                             → error: typeMismatch
+map (fun row -> row[1]) [[1, 2], [3, 4]]  → [2, 4]
+[10, 20][2]                           → error: noValue
+[10, 20][-1]                          → error: noValue
+[10, 20][0.5]                         → error: invalidValue
+5[0]                                  → error: typeMismatch
 ```
 
 ```expr
-slice [10; 20; 30; 40; 50] 1 3         → [20; 30]
-slice [10; 20; 30; 40; 50] (-2)        → [40; 50]
+slice [10, 20, 30, 40, 50] 1 3         → [20, 30]
+slice [10, 20, 30, 40, 50] (-2)        → [40, 50]
 slice "Chapter 4" 0 7                  → "Chapter"
-slice {Hours}.Day 1                    → ["Tue"; "Wed"; "Thu"]
-reverse [10; 20; 30]                   → [30; 20; 10]
+slice {Hours}.Day 1                    → ["Tue", "Wed", "Thu"]
+reverse [10, 20, 30]                   → [30, 20, 10]
 ```
 
 ### if
@@ -263,9 +262,9 @@ argument that is itself worked out in brackets: `f (x + 1)`, `fact (n - 1)`, `ab
 ```expr
 let double x = x * 2 in double 21                     → 42
 (fun x y -> x - y) 10 3                               → 7
-map (fun x -> x * 10) [1; 2; 3]                       → [10; 20; 30]
-let double x = x * 2 in map double [1; 2; 3]          → [2; 4; 6]
-map abs [1; -2]                                       → [1; 2]
+map (fun x -> x * 10) [1, 2, 3]                       → [10, 20, 30]
+let double x = x * 2 in map double [1, 2, 3]          → [2, 4, 6]
+map abs [1, -2]                                       → [1, 2]
 round 3.14159 2                                       → 3.14
 length "Week" + 1                                     → 5
 let k () = 7 in k ()                                  → 7
@@ -279,7 +278,7 @@ from `if` or from another function, and applied wherever they stand.
 ```expr
 let twice f x = f (f x) in twice (fun x -> x * 3) 2              → 18
 let compose f g = fun x -> f (g x) in compose sqrt abs (-16)     → 4
-[floor; ceil][1] 2.5                                            → 3
+[floor, ceil][1] 2.5                                            → 3
 (if 2 > 1 then floor else ceil) 2.5                              → 2
 ```
 
@@ -290,8 +289,8 @@ same as `fun a -> fun b -> …`. Built-ins work the same way: `map abs` waits fo
 ```expr
 let add a b = a + b in add 1 2                        → 3
 let add a = fun b -> a + b in add 1 2                 → 3
-let add a b = a + b in map (add 10) [1; 2]            → [11; 12]
-let tens = map (fun x -> x * 10) in tens [1; 2]       → [10; 20]
+let add a b = a + b in map (add 10) [1, 2]            → [11, 12]
+let tens = map (fun x -> x * 10) in tens [1, 2]       → [10, 20]
 let f x = x in f 1 2                                  → error: wrongArgs
 ```
 
@@ -311,7 +310,7 @@ type mismatch; so is writing a function out as text or ordering functions with `
 
 ```expr
 fun x -> x                                → error: typeMismatch
-[abs; sqrt]                               → error: typeMismatch
+[abs, sqrt]                               → error: typeMismatch
 concat "f is " abs                        → error: typeMismatch
 abs < abs                                 → error: typeMismatch
 5 1                                       → error: notCallable
@@ -333,11 +332,11 @@ let (age = a) = (name = "Ada", age = 36) in a * 2      → 72
 (a = 1, b = 2) == (b = 2, a = 1)                       → true
 {Chapters}.progress                                    → (done = 3, total = 5, percent = 60)
 {Chapters}.progress.total - {Chapters}.progress.done   → 2
-map (fun card -> card.front) {Words}.pairs             → ["a"; "c"; "e"]
+map (fun card -> card.front) {Words}.pairs             → ["a", "c", "e"]
 (a = 1).b                                              → error: unknownField
 (a = 1, a = 2)                                         → error: syntax
 let p = (a = 1) in (p with a = 2)                      → error: syntax
-[(a = 1); (a = 1, b = 2)]                              → error: unknownField
+[(a = 1), (a = 1, b = 2)]                              → error: unknownField
 ```
 
 A struct's type lists its fields: `(name : string, age : number)`. Two structs have the same type
@@ -346,7 +345,7 @@ list has the same fields. A function that reads a field takes any struct that ha
 `fun r -> r.city` has type `(city : 'a, ..) -> 'a`, where `..` stands for any other fields.
 
 ```expr
-let city r = r.city in [city (city = "Pune"); city (city = "Goa", pin = 403001)]   → ["Pune"; "Goa"]
+let city r = r.city in [city (city = "Pune"), city (city = "Goa", pin = 403001)]   → ["Pune", "Goa"]
 let city r = r.city in city (town = "Pune")                                       → error: unknownField
 ```
 
@@ -394,7 +393,7 @@ editor and can't be used until it is fixed; so is one that can't be read (a brac
 and reading goes on at the next line starting with `let` or `struct`. The others still work.
 
 ```definitions
-(* reading targets *)
+# reading targets
 struct person = (name : string, age : number)
 struct pet = (name : string, age : number)
 let goal = 300
@@ -443,8 +442,8 @@ today () + 1                          → error: typeMismatch
 {Exam}.date > today ()                → true
 if 1 then 2 else 3                    → error: typeMismatch
 if true then 1 else "one"             → error: typeMismatch
-[1; "two"]                            → error: typeMismatch
-[1; string 2][1]                     → error: typeMismatch
+[1, "two"]                            → error: typeMismatch
+[1, string 2][1]                     → error: typeMismatch
 1 == "1"                              → error: typeMismatch
 if false then 1 + "x" else 2          → error: typeMismatch
 ```
@@ -486,8 +485,8 @@ Nothing needs a type written on it: a name's type comes from how it is used.
 time. A widget's output has the type listed in the table below.
 
 ```expr
-let id x = x in [id 1; length (id "ab")]                    → [1; 2]
-let first xs = xs[0] in concat (first [1; 2]) (first ["a"])  → "1a"
+let id x = x in [id 1, length (id "ab")]                    → [1, 2]
+let first xs = xs[0] in concat (first [1, 2]) (first ["a"])  → "1a"
 fun x -> x x                                                → error: typeMismatch
 fun f -> f 1 + f "a"                                        → error: typeMismatch
 ```
@@ -509,7 +508,7 @@ Why FireScript is the way it is:
 | A small library with flat names: `map`, `sum`, `concat`, `days_between`, … | Formulas are one line, so every function is one word away, with no modules to name. |
 | A few built-ins take more than one type (`length` of a string or a list) or any number of values (`min 7 2 5`, `concat`) | Convenience in a one-line formula. Their types say so: `'a where 'a : string \| list`, `number*`. User functions are never overloaded. |
 | `xs[i]` reads a list's item; the `[` touches the list (`f [0]`, with a space, is a call) | The lists here are what widgets give (a column, a checklist's items), and reading one item is common, so it gets the shortest form; the space tells a position from a list given to a function. |
-| No `char` type: `s.[i]` is a one-character string | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
+| No `char` type: `s[i]` is a one-character string | There is nothing else a character would be used for. Strings are text, so a character is a letter, not a byte (`length "é"` is 1). |
 | `if` always has an `else` | Nothing has side effects, so an `if` without `else` could only give `()`. |
 | `==` and `!=` are equality on every type, functions included: data by what it holds, a built-in or an operator in brackets by its name and the values already given to it, any other function only with itself | Equality should work on every type, functions too. Values have no place in memory here, so data is compared by what it holds. |
 | A tuple or struct always needs its brackets: `(1, 2)`, `(a = 1)` | Keeps `,` from being mistaken for something else in a one-line formula. |
@@ -617,7 +616,7 @@ fits the tuples, it is worked out against them.
 | Habit `dates` | `map (fun day -> day.date) (filter (fun day -> day.done) {H}.history)` |
 | Habit `total` | `length (filter (fun day -> day.done) {H}.history)` |
 | Habit `last` | `last (map (fun day -> day.date) (filter (fun day -> day.done) {H}.history))` |
-| Habit `today` | `exists (fun day -> day.done && day.date == today ()) {H}.history` |
+| Habit `today` | `any (fun day -> day.done && day.date == today ()) {H}.history` |
 | Countdown `days`, `hours`, `minutes` | `{C}.seconds // 86400`, `{C}.seconds // 3600`, `{C}.seconds // 60` (before the date, `{C}.left.days` is the same as the days) |
 | World clock `hours`, `minutes` | `map (fun clock -> clock.hour) {W}.times`, `map (fun clock -> clock.minute) {W}.times` |
 | Chart `values`, `labels` | `map (fun point -> point.value) {C}.points`, `map (fun point -> point.label) {C}.points` |
@@ -635,8 +634,8 @@ leaves out cells that aren't numbers, such as "n/a"). Both read `1,200`, and `nu
 `$40`, `75%` and `3.5 h`.
 
 ```expr
-{Hours}.Day                        → ["Mon"; "Tue"; "Wed"; "Thu"]
-{Hours}.Hours                      → ["2"; "3.5"; "1"; "4"]
+{Hours}.Day                        → ["Mon", "Tue", "Wed", "Thu"]
+{Hours}.Hours                      → ["2", "3.5", "1", "4"]
 join {Hours}.Day " · "             → "Mon · Tue · Wed · Thu"
 sum (numbers {Hours}.Hours)        → 10.5
 sum {Hours}.Hours                  → error: typeMismatch
@@ -703,9 +702,9 @@ checklist or picker its items. A checklist keeps each item's tick with the item'
 works while it is linked, and an item keeps its tick as long as it stays in the list:
 
 ```expr
-map (fun item -> item.text) (filter (fun item -> !item.done) {Chapters}.entries)   → ["Chapter 4"; "Chapter 5"]
+map (fun item -> item.text) (filter (fun item -> !item.done) {Chapters}.entries)   → ["Chapter 4", "Chapter 5"]
 concat "Next up: " (filter (fun item -> !item.done) {Chapters}.entries)[0].text   → "Next up: Chapter 4"
-map (fun item -> upper item) {Shopping}.items  → ["MILK"; "EGGS"; "BREAD"]
+map (fun item -> upper item) {Shopping}.items  → ["MILK", "EGGS", "BREAD"]
 {Week}.text                                   → "Week 50"
 ```
 
@@ -714,7 +713,7 @@ then read by its new name. A list leaves the heading as typed (it can still be e
 the cells under it, so a column can follow another table's column or a list worked out from it:
 
 ```expr
-map (fun h -> h * 60) (numbers {Hours}.Hours)     → [120; 210; 60; 240]
+map (fun h -> h * 60) (numbers {Hours}.Hours)     → [120, 210, 60, 240]
 concat "Total: " (sum (numbers {Hours}.Hours))    → "Total: 10.5"
 ```
 
@@ -728,14 +727,14 @@ any other string shows "Invalid value". Nothing falls back silently.
 #### `sum`
 `sum : number list -> number`: adds up a list of numbers. An empty list sums to 0.
 ```expr
-sum [3; 4; 5]            → 12
+sum [3, 4, 5]            → 12
 sum []                   → 0
 ```
 
 #### `avg`
 `avg : number list -> number`: the mean of a list of numbers. An empty list has no average.
 ```expr
-avg [2; 4; 9]            → 5
+avg [2, 4, 9]            → 5
 avg []                   → error: noValue
 ```
 
@@ -743,20 +742,20 @@ avg []                   → error: noValue
 `min : number list -> number`, `min : number -> number -> number* -> number`: the smallest number. Also takes the numbers one by one: `min 7 2 5`.
 ```expr
 min 7 2 5                → 2
-min [7; 2; 5]            → 2
+min [7, 2, 5]            → 2
 ```
 
 #### `max`
 `max : number list -> number`, `max : number -> number -> number* -> number`: the largest number. Also takes the numbers one by one: `max 7 2 5`.
 ```expr
-max [7; 2; 5]            → 7
+max [7, 2, 5]            → 7
 max 1 9                  → 9
 ```
 
 #### `count`
 `count : 'a list -> number`: how many items a list has.
 ```expr
-count [4; 8; 15]         → 3
+count [4, 8, 15]         → 3
 ```
 
 #### `numbers`
@@ -764,7 +763,7 @@ count [4; 8; 15]         → 3
 reads as one becomes it (`"1,200"`, `"$40"`, `"75%"` and `"3.5 h"` all count; `"about 3"` does
 not). Anything else is left out. Use it on a table column, whose items are text.
 ```expr
-numbers ["4"; "n/a"; "$2.5"]      → [4; 2.5]
+numbers ["4", "n/a", "$2.5"]      → [4, 2.5]
 sum (numbers {Hours}.Hours)       → 10.5
 ```
 
@@ -785,35 +784,35 @@ abs (-4)                 → 4
 #### `map`
 `map : ('a -> 'b) -> 'a list -> 'b list`: applies the function to every item and returns the new list.
 ```expr
-map (fun x -> x * 10) [1; 2; 3]       → [10; 20; 30]
+map (fun x -> x * 10) [1, 2, 3]       → [10, 20, 30]
 ```
 
 #### `filter`
 `filter : ('a -> bool) -> 'a list -> 'a list`: keeps the items for which the function returns true.
 ```expr
-filter (fun x -> x > 7) [5; 12; 8; 20]  → [12; 8; 20]
+filter (fun x -> x > 7) [5, 12, 8, 20]  → [12, 8, 20]
 ```
 
-#### `fold_left`
-`fold_left : ('b -> 'a -> 'b) -> 'b -> 'a list -> 'b`: folds the list into one value from the
-left, starting from the second value: `fold_left f a [x; y]` is `f (f a x) y`.
+#### `reduce`
+`reduce : ('b -> 'a -> 'b) -> 'b -> 'a list -> 'b`: reduces the list to one value, from the first
+item to the last, starting from the second value: `reduce f a [x, y]` is `f (f a x) y`.
 ```expr
-fold_left (fun total x -> total * x) 1 [1; 2; 3; 4]  → 24
-fold_left (fun total x -> total + x) 10 [1; 2; 3]  → 16
+reduce (fun total x -> total * x) 1 [1, 2, 3, 4]  → 24
+reduce (fun total x -> total + x) 10 [1, 2, 3]  → 16
 ```
 
 #### `concat`
 `concat : 'a -> 'b* -> string`: joins values into one piece of text. Numbers and lists are written out.
 ```expr
 concat "Week " 3         → "Week 3"
-concat [1; 2] "!"        → "1, 2!"
+concat [1, 2] "!"        → "1, 2!"
 ```
 
 #### `length`
 `length : 'a -> number where 'a : string | list`: how many characters a text has, or how many items a list has.
 ```expr
 length "hello"           → 5
-length [1; 2]            → 2
+length [1, 2]            → 2
 ```
 
 ### Numbers
@@ -857,7 +856,7 @@ sqrt (-1)                → error: invalidValue
 `median : number list -> number`: the middle number once the list is sorted (the mean of the two middle
 ones for an even count).
 ```expr
-median [7; 1; 4; 10]     → 5.5
+median [7, 1, 4, 10]     → 5.5
 median (numbers {Hours}.Hours)    → 2.75
 ```
 
@@ -867,60 +866,60 @@ median (numbers {Hours}.Hours)    → 2.75
 `sort : 'a list -> 'a list where 'a : number | string | date`: the list in order, smallest, A or earliest first. All items must be numbers,
 all text or all dates.
 ```expr
-sort [3; 1; 2]                   → [1; 2; 3]
-sort ["pear"; "Apple"; "fig"]    → ["Apple"; "fig"; "pear"]
-sort [1; "a"]                    → error: typeMismatch
+sort [3, 1, 2]                   → [1, 2, 3]
+sort ["pear", "Apple", "fig"]    → ["Apple", "fig", "pear"]
+sort [1, "a"]                    → error: typeMismatch
 ```
 
 #### `reverse`
 `reverse : 'a list -> 'a list`: the list back to front.
 ```expr
-reverse [1; 2; 3]                → [3; 2; 1]
+reverse [1, 2, 3]                → [3, 2, 1]
 last (sort (numbers {Hours}.Pages))       → 30
 ```
 
 #### `last`
 `last : 'a list -> 'a`: the last item. An empty list has none.
 ```expr
-last [4; 8; 15]          → 15
+last [4, 8, 15]          → 15
 ```
 
 #### `append`
 `append : 'a list -> 'a -> 'a* -> 'a list`: the list with the values added at the end. The list itself is not
 changed.
 ```expr
-append [1; 2] 3                                      → [1; 2; 3]
-fold_left (fun acc x -> append acc (x * x)) [] [1; 2; 3]  → [1; 4; 9]
+append [1, 2] 3                                      → [1, 2, 3]
+reduce (fun acc x -> append acc (x * x)) [] [1, 2, 3]  → [1, 4, 9]
 ```
 
 #### `range`
 `range : number -> number -> number list`: the whole numbers from start to end, both included (at most 1,000).
 ```expr
-range 1 5                            → [1; 2; 3; 4; 5]
+range 1 5                            → [1, 2, 3, 4, 5]
 range 3 1                            → []
 sum (map (fun x -> x * x) (range 1 4))  → 30
 ```
 
-#### `exists`
-`exists : ('a -> bool) -> 'a list -> bool`: true when the function returns true for at least one item.
+#### `any`
+`any : ('a -> bool) -> 'a list -> bool`: true when the function returns true for at least one item.
 ```expr
-exists (fun x -> x > 8) [3; 9; 4]  → true
-exists (fun p -> p == "0") {Hours}.Pages  → true
+any (fun x -> x > 8) [3, 9, 4]  → true
+any (fun p -> p == "0") {Hours}.Pages  → true
 ```
 
-#### `for_all`
-`for_all : ('a -> bool) -> 'a list -> bool`: true when the function returns true for every item (and
+#### `all`
+`all : ('a -> bool) -> 'a list -> bool`: true when the function returns true for every item (and
 for an empty list).
 ```expr
-for_all (fun x -> x > 2) [3; 9; 4]  → true
-for_all (fun h -> h >= 2) (numbers {Hours}.Hours)  → false
+all (fun x -> x > 2) [3, 9, 4]  → true
+all (fun h -> h >= 2) (numbers {Hours}.Hours)  → false
 ```
 
 #### `contains`
 `contains : 'a -> 'a elem -> bool where 'a : string | list`: whether the list has the value, or the text has the
 other text in it. Both compare exactly, as `=` does.
 ```expr
-contains [1; 2; 3] 2                 → true
+contains [1, 2, 3] 2                 → true
 contains "In progress" "prog"        → true
 contains "In progress" "PROG"        → false
 contains {Lunch}.options "Soup"      → true
@@ -932,8 +931,8 @@ contains {Lunch}.options "Soup"      → true
 `join : 'a list -> string`, `join : 'a list -> string -> string`: writes the items out as one text, with ", " or
 the separator between them.
 ```expr
-join [1; 2; 3] " + "     → "1 + 2 + 3"
-join ["a"; "b"]          → "a, b"
+join [1, 2, 3] " + "     → "1 + 2 + 3"
+join ["a", "b"]          → "a, b"
 ```
 
 #### `upper`
@@ -952,7 +951,7 @@ lower "Green"            → "green"
 `string : 'a -> string`: the value written out as text, the way `concat` writes it.
 ```expr
 string 3.5               → "3.5"
-string [1; 2]            → "1, 2"
+string [1, 2]            → "1, 2"
 ```
 
 #### `number`
@@ -981,8 +980,8 @@ capitalize (lower "DONE")        → "Done"
 `split : string -> string list`, `split : string -> string -> string list`: cuts the text into a list of texts: at the
 separator, or into words if there is none.
 ```expr
-split "a, b, c" ", "                     → ["a"; "b"; "c"]
-split "  read two chapters "             → ["read"; "two"; "chapters"]
+split "a, b, c" ", "                     → ["a", "b", "c"]
+split "  read two chapters "             → ["read", "two", "chapters"]
 count (split "one two three")            → 3
 ```
 
@@ -1001,7 +1000,7 @@ end.
 ```expr
 slice "Chapter 4" 0 7                    → "Chapter"
 slice "report.pdf" (-3)                  → "pdf"
-slice {Hours}.Pages 1 3                  → ["25"; "0"]
+slice {Hours}.Pages 1 3                  → ["25", "0"]
 ```
 
 #### `starts_with`
@@ -1133,7 +1132,7 @@ random_seed 42 == random_seed 42         → true
 ```expr
 random_int_seed 1 6 42                            → 2
 random_int_seed 1 6 {Pages}.value                 → 2
-map (fun i -> random_int_seed 1 6 i) (range 1 5)  → [5; 5; 6; 1; 2]
+map (fun i -> random_int_seed 1 6 i) (range 1 5)  → [5, 5, 6, 1, 2]
 random_int_seed 0.5 6.5 42                        → 2
 random_int_seed 1.2 1.8 42                        → error: invalidValue
 ```
@@ -1141,7 +1140,7 @@ random_int_seed 1.2 1.8 42                        → error: invalidValue
 #### `pick_seed`
 `pick_seed : 'a list -> 'b -> 'a`: one item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.
 ```expr
-pick_seed ["Soup"; "Salad"; "Curry"] 42     → "Soup"
+pick_seed ["Soup", "Salad", "Curry"] 42     → "Soup"
 pick_seed {Lunch}.options (today ())        → "Salad"
 pick_seed [] 42                             → error: noValue
 ```
@@ -1149,8 +1148,8 @@ pick_seed [] 42                             → error: noValue
 #### `shuffle_seed`
 `shuffle_seed : 'a list -> 'b -> 'a list`: the same items in an order the seed picks: the same seed always gives the same order.
 ```expr
-shuffle_seed [1; 2; 3; 4; 5] 42             → [5; 1; 2; 3; 4]
-shuffle_seed {Shopping}.items 7             → ["Bread"; "Eggs"; "Milk"]
+shuffle_seed [1, 2, 3, 4, 5] 42             → [5, 1, 2, 3, 4]
+shuffle_seed {Shopping}.items 7             → ["Bread", "Eggs", "Milk"]
 ```
 
 ## Errors
@@ -1201,18 +1200,18 @@ The recipes and the error examples run against this note, with "now" at 11 Decem
 
 | Title | Widget | Contents | Outputs |
 |---|---|---|---|
-| Chapters | Checklist | Chapter 1 to Chapter 5, the first 3 ticked | `progress` (3, 5), `left` 2, `percent` 60, `left_items` ["Chapter 4"; "Chapter 5"] |
-| Shopping | List | Milk, Eggs, Bread | `items` ["Milk"; "Eggs"; "Bread"] |
+| Chapters | Checklist | Chapter 1 to Chapter 5, the first 3 ticked | `progress` (3, 5), `left` 2, `percent` 60, `left_items` ["Chapter 4", "Chapter 5"] |
+| Shopping | List | Milk, Eggs, Bread | `items` ["Milk", "Eggs", "Bread"] |
 | Week | Heading | Week 50 | `text` "Week 50" |
 | Study | Habit tracker | December 2026: 1–3 and 8–11 ticked, a note "ill" on the 5th | `days` 7, `streak` 4, `total` 7, `last` date "2026-12-11" |
 | Exam | Countdown | 25 December 2026, 9:00 | `date` date "2026-12-25", `days` 13, `hours` 333 |
 | Pages | Counter | 120 | `value` 120 |
 | Essay | Progress bar | 40% | `percent` 40 |
-| Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` ["Mon"; "Tue"; "Wed"; "Thu"], `Hours` ["2"; "3.5"; "1"; "4"], `Pages` ["10"; "25"; "0"; "30"] |
+| Hours | Table | Day / Hours / Pages: Mon 2 10, Tue 3.5 25, Wed 1 0, Thu 4 30 | `Day` ["Mon", "Tue", "Wed", "Thu"], `Hours` ["2", "3.5", "1", "4"], `Pages` ["10", "25", "0", "30"] |
 | Focus | Rating | 4 stars | `stars` 4 |
 | Stage | Status | Blocked | `state` "Blocked" |
-| Lunch | Picker | Soup, Salad, Curry; Curry picked | `choice` "Curry", `options` ["Soup"; "Salad"; "Curry"] |
-| Words | Flashcards | 3 cards (`a`/`b`, `c`/`d`, `e`/`f`) | `cards` 3, `pairs` [("a", "b"); ("c", "d"); ("e", "f")] |
+| Lunch | Picker | Soup, Salad, Curry; Curry picked | `choice` "Curry", `options` ["Soup", "Salad", "Curry"] |
+| Words | Flashcards | 3 cards (`a`/`b`, `c`/`d`, `e`/`f`) | `cards` 3, `pairs` [("a", "b"), ("c", "d"), ("e", "f")] |
 | Due | Date | 15 January 2027 | `date` date "2027-01-15" |
 | Plan | Timeline | Outline 1 Dec (done), Draft 20 Dec, Final 10 Jan 2027 | `total` 3, `done` 1, `next` date "2026-12-20" |
 
@@ -1242,8 +1241,8 @@ if {Exam}.left.days < 3 then "red" else if {Exam}.left.days < 14 then "amber" el
 **A chart from a table column** (chart `values`).
 
 ```expr
-numbers {Hours}.Hours                           → [2; 3.5; 1; 4]
-map (fun p -> p / 10) (numbers {Hours}.Pages)   → [1; 2.5; 0; 3]
+numbers {Hours}.Hours                           → [2, 3.5, 1, 4]
+map (fun p -> p / 10) (numbers {Hours}.Pages)   → [1, 2.5, 0, 3]
 ```
 
 **A streak bonus with let and if** (counter `value`).
@@ -1258,7 +1257,7 @@ let streak = {Study}.streak in if streak >= 7 then 100 else streak * 10     → 
 sum (numbers {Hours}.Hours)                                       → 10.5
 round (avg (numbers {Hours}.Hours)) 1                             → 2.6
 count (filter (fun p -> p > 0) (numbers {Hours}.Pages))           → 3
-fold_left (fun total p -> total + p) 0 (numbers {Hours}.Pages)    → 65
+reduce (fun total p -> total + p) 0 (numbers {Hours}.Pages)    → 65
 sum (map (fun h -> h * 60) (numbers {Hours}.Hours))               → 630
 ```
 
@@ -1284,7 +1283,7 @@ length (filter (fun day -> !day.done && day.note != "") {Study}.history)   → 1
 ticked in Study is ticked here in its first two days, and a rest day is added with a note.
 
 ```expr
-let first_days = filter (fun day -> day.done && day.date < date "2026-12-03") {Study}.history in first_days + [(date = date "2026-12-05", done = false, note = "rest")]   → [(date = date "2026-12-01", done = true, note = ""); (date = date "2026-12-02", done = true, note = ""); (date = date "2026-12-05", done = false, note = "rest")]
+let first_days = filter (fun day -> day.done && day.date < date "2026-12-03") {Study}.history in first_days + [(date = date "2026-12-05", done = false, note = "rest")]   → [(date = date "2026-12-01", done = true, note = ""), (date = date "2026-12-02", done = true, note = ""), (date = date "2026-12-05", done = false, note = "rest")]
 ```
 
 **A habit ticked by a time log** (habit `history`). With a time log titled Study log, every day

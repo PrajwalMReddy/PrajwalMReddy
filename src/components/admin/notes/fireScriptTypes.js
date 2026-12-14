@@ -560,11 +560,11 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
                 return t;
             }
             case 'index': {
-                // xs[i] takes a list, s.[i] a string; there is no char type, so a character is a string.
-                const item = node.of === 'list' ? fresh() : TEXT;
-                unify(node.of === 'list' ? listOf(item) : TEXT, infer(node.target, env), node.target);
+                // xs[i] takes a list or a string; there is no char type, so a character is a string.
+                const seq = fresh(new Set(['string', 'list']));
+                unify(seq, infer(node.target, env), node.target);
                 unify(NUMBER, infer(node.position, env), node.position);
-                return item;
+                return elemOf(seq, node);
             }
             case 'unary': {
                 const type = node.op === '!' ? BOOLEAN : NUMBER;

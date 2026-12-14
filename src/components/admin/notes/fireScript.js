@@ -169,7 +169,6 @@ const SYMBOLS = [
     ['<=', '<='],
     ['&&', '&&'],
     ['||', '||'],
-    ['.[', '.['],
     ['+', '+'],
     ['-', '-'],
     ['*', '*'],
@@ -184,7 +183,6 @@ const SYMBOLS = [
     ['[', '['],
     [']', ']'],
     [',', ','],
-    [';', ';'],
     // : only appears in a struct declaration: struct person = (name : string).
     [':', ':'],
     ['.', '.'],
@@ -287,25 +285,10 @@ export const tokenize = (source, { comments = false } = {}) => {
             continue;
         }
         const start = i;
-        // (* comments *), which nest; text inside them is skipped whole.
-        if (text.startsWith('(*', i)) {
-            let depth = 0;
+        // # starts a comment, which runs to the end of the line.
+        if (ch === '#') {
             let j = i;
-            while (j < text.length) {
-                if (text.startsWith('(*', j)) {
-                    depth += 1;
-                    j += 2;
-                } else if (text.startsWith('*)', j)) {
-                    depth -= 1;
-                    j += 2;
-                    if (!depth) break;
-                } else if (text[j] === '"') {
-                    j += 1;
-                    while (j < text.length && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
-                    j += 1;
-                } else j += 1;
-            }
-            if (depth) fail('syntax', { start, end: text.length }, { detail: 'unclosedComment' });
+            while (j < text.length && text[j] !== '\n') j += 1;
             if (comments) tokens.push({ type: 'comment', start, end: j });
             i = j;
             continue;
@@ -409,7 +392,7 @@ export const tokenize = (source, { comments = false } = {}) => {
 /* ---------- parser ---------- */
 // Precedence and grouping, tightest first.
 // + joins two strings or two lists; single items go into a list with the append function:
-//   xs[i]  s.[i]  r.field  {Widget}.output  positions, fields and references
+//   xs[i]  s[i]  r.field   {Widget}.output  positions, fields and references
 //   f x y                                   application (left)
 //   **                                      power (right; -2 ** 2 is -(2 ** 2), and 2 ** -1 works)
 //   -x  !x                                  negation, not
@@ -727,23 +710,23 @@ export const parse = (source, { definitions = false } = {}) => {
 
     const parsePostfix = () => {
         let node = parsePrimary();
-        // xs[i] is the item of a list at i, s.[i] the character of a text at i (counting from 0).
+        // xs[i] is the item of a list at i, s[i] the character of a text at i (counting from 0).
         // A [ only reads a position when it touches what comes before it: xs[0] is a position, while
         // f [0] passes the list [0] to f.
         const touching = () => peek().type === '[' && peek().start === tokens[pos - 1].end;
         // r.field reads a field of a struct.
         const field = () => peek().type === '.' && peek(1).type === 'name';
-        while (touching() || peek().type === '.[' || field()) {
+        while (touching() || field()) {
             if (field()) {
                 next();
                 const name = snake(next());
                 node = { type: 'field', target: node, name: name.value, start: node.start, end: name.end, nameStart: name.start };
                 continue;
             }
-            const open = next();
+            next();
             const position = parseExpression();
             const close = expect(']');
-            node = { type: 'index', of: open.type === '[' ? 'list' : 'text', target: node, position, start: node.start, end: close.end };
+            node = { type: 'index', target: node, position, start: node.start, end: close.end };
         }
         return node;
     };
@@ -826,8 +809,7 @@ export const parse = (source, { definitions = false } = {}) => {
                 next();
                 // () is unit, the one value of type unit: `k ()`.
                 if (peek().type === ')') return { type: 'unit', start: token.start, end: next().end };
-                // (+), (//), (==), …: an operator as a function of two values. Write
-                // ( * ) with spaces, since (* starts a comment.
+                // (+), (*), (//), (==), …: an operator as a function of two values.
                 if (OPERATOR_FUNCTIONS.has(peek().type) && peek(1).type === ')') {
                     const op = next();
                     const close = next();
@@ -860,8 +842,8 @@ export const parse = (source, { definitions = false } = {}) => {
                 const items = [];
                 while (peek().type !== ']') {
                     items.push(parseExpression());
-                    // [1; 2; 3] (a last ; is allowed).
-                    if (peek().type === ';') next();
+                    // [1, 2, 3] (a last , is allowed). A tuple in a list needs its brackets: [(1, 2)].
+                    if (peek().type === ',') next();
                     else if (peek().type !== ']') fail('syntax', peek(), { detail: 'expected', expected: ']', found: found(peek()) });
                 }
                 const close = expect(']');
@@ -968,7 +950,7 @@ export const BUILTINS = {
     sum: {
         types: ['number list -> number'],
         description: 'Adds up a list of numbers. An empty list sums to 0.',
-        example: 'sum [3; 4; 5]',
+        example: 'sum [3, 4, 5]',
         result: '12',
         arity: [1, 1],
         run: ([list], { node }) => numbersOf(want(list, 'list', node), node).reduce((a, b) => a + b, 0),
@@ -976,7 +958,7 @@ export const BUILTINS = {
     avg: {
         types: ['number list -> number'],
         description: 'The mean of a list of numbers. An empty list has no average.',
-        example: 'avg [2; 4; 9]',
+        example: 'avg [2, 4, 9]',
         result: '5',
         arity: [1, 1],
         run: ([list], { node }) => {
@@ -1000,7 +982,7 @@ export const BUILTINS = {
     max: {
         types: ['number list -> number', 'number -> number -> number* -> number'],
         description: 'The largest number. Also takes the numbers one by one: max 7 2 5.',
-        example: 'max [7; 2; 5]',
+        example: 'max [7, 2, 5]',
         result: '7',
         arity: [1, Infinity],
         run: (args, { node }) => {
@@ -1012,7 +994,7 @@ export const BUILTINS = {
     count: {
         types: ['\'a list -> number'],
         description: 'How many items a list has.',
-        example: 'count [4; 8; 15]',
+        example: 'count [4, 8, 15]',
         result: '3',
         arity: [1, 1],
         run: ([list], { node }) => want(list, 'list', node).length,
@@ -1020,8 +1002,8 @@ export const BUILTINS = {
     numbers: {
         types: ['\'a list -> number list where \'a : number | string'],
         description: 'Reads a list as numbers, in order: a number stays as it is, and text that reads as one becomes it ("1,200", "$40", "75%" and "3.5 h" all count). Anything else is left out. Use it on a table column, whose items are text.',
-        example: 'numbers ["4"; "n/a"; "$2.5"]',
-        result: '[4; 2.5]',
+        example: 'numbers ["4", "n/a", "$2.5"]',
+        result: '[4, 2.5]',
         arity: [1, 1],
         run: ([list], { node }) =>
             want(list, 'list', node)
@@ -1050,24 +1032,24 @@ export const BUILTINS = {
     map: {
         types: ['(\'a -> \'b) -> \'a list -> \'b list'],
         description: 'Applies the function to every item and returns the new list.',
-        example: 'map (fun x -> x * 10) [1; 2; 3]',
-        result: '[10; 20; 30]',
+        example: 'map (fun x -> x * 10) [1, 2, 3]',
+        result: '[10, 20, 30]',
         arity: [2, 2],
         run: ([fn, list], { node, call }) => want(list, 'list', node).map((item) => call(want(fn, 'function', node), [item])),
     },
     filter: {
         types: ['(\'a -> bool) -> \'a list -> \'a list'],
         description: 'Keeps the items for which the function returns true.',
-        example: 'filter (fun x -> x > 7) [5; 12; 8; 20]',
-        result: '[12; 8; 20]',
+        example: 'filter (fun x -> x > 7) [5, 12, 8, 20]',
+        result: '[12, 8, 20]',
         arity: [2, 2],
         run: ([fn, list], { node, call }) =>
             want(list, 'list', node).filter((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
-    fold_left: {
+    reduce: {
         types: ['(\'b -> \'a -> \'b) -> \'b -> \'a list -> \'b'],
-        description: 'Folds the list into one value from the left, starting from start: fold_left f a [x; y] is f (f a x) y.',
-        example: 'fold_left (fun total x -> total * x) 1 [1; 2; 3; 4]',
+        description: 'Reduces the list to one value, from the first item to the last, starting from start: reduce f a [x, y] is f (f a x) y.',
+        example: 'reduce (fun total x -> total * x) 1 [1, 2, 3, 4]',
         result: '24',
         arity: [3, 3],
         run: ([fn, initial, list], { node, call }) => {
@@ -1151,7 +1133,7 @@ export const BUILTINS = {
     median: {
         types: ['number list -> number'],
         description: 'The middle number once the list is sorted (the mean of the two middle ones for an even count).',
-        example: 'median [7; 1; 4; 10]',
+        example: 'median [7, 1, 4, 10]',
         result: '5.5',
         arity: [1, 1],
         run: ([list], { node }) => {
@@ -1164,8 +1146,8 @@ export const BUILTINS = {
     sort: {
         types: ['\'a list -> \'a list where \'a : number | string | date'],
         description: 'The list in order, smallest, A or earliest first. All items must be numbers, all text or all dates.',
-        example: 'sort [3; 1; 2]',
-        result: '[1; 2; 3]',
+        example: 'sort [3, 1, 2]',
+        result: '[1, 2, 3]',
         arity: [1, 1],
         run: ([list], { node }) => {
             const items = want(list, 'list', node);
@@ -1180,15 +1162,15 @@ export const BUILTINS = {
     reverse: {
         types: ['\'a list -> \'a list'],
         description: 'The list back to front.',
-        example: 'reverse [1; 2; 3]',
-        result: '[3; 2; 1]',
+        example: 'reverse [1, 2, 3]',
+        result: '[3, 2, 1]',
         arity: [1, 1],
         run: ([list], { node }) => [...want(list, 'list', node)].reverse(),
     },
     last: {
         types: ['\'a list -> \'a'],
         description: 'The last item. An empty list has none.',
-        example: 'last [4; 8; 15]',
+        example: 'last [4, 8, 15]',
         result: '15',
         arity: [1, 1],
         run: ([list], { node }) => {
@@ -1201,7 +1183,7 @@ export const BUILTINS = {
         types: ['number -> number -> number list'],
         description: 'The whole numbers from start to end, both included (at most 1,000).',
         example: 'range 1 5',
-        result: '[1; 2; 3; 4; 5]',
+        result: '[1, 2, 3, 4, 5]',
         arity: [2, 2],
         run: ([a, b], { node }) => {
             const from = Math.ceil(want(a, 'number', node));
@@ -1210,19 +1192,19 @@ export const BUILTINS = {
             return to < from ? [] : Array.from({ length: to - from + 1 }, (_, i) => from + i);
         },
     },
-    exists: {
+    any: {
         types: ['(\'a -> bool) -> \'a list -> bool'],
         description: 'True when the function returns true for at least one item.',
-        example: 'exists (fun x -> x > 8) [3; 9; 4]',
+        example: 'any (fun x -> x > 8) [3, 9, 4]',
         result: 'true',
         arity: [2, 2],
         run: ([fn, list], { node, call }) =>
             want(list, 'list', node).some((item) => want(call(want(fn, 'function', node), [item]), 'boolean', node)),
     },
-    for_all: {
+    all: {
         types: ['(\'a -> bool) -> \'a list -> bool'],
         description: 'True when the function returns true for every item (and for an empty list).',
-        example: 'for_all (fun x -> x > 2) [3; 9; 4]',
+        example: 'all (fun x -> x > 2) [3, 9, 4]',
         result: 'true',
         arity: [2, 2],
         run: ([fn, list], { node, call }) =>
@@ -1231,7 +1213,7 @@ export const BUILTINS = {
     contains: {
         types: ['\'a -> \'a elem -> bool where \'a : string | list'],
         description: 'Whether the list has the value (compared with =), or the text has the other text in it.',
-        example: 'contains [1; 2; 3] 2',
+        example: 'contains [1, 2, 3] 2',
         result: 'true',
         arity: [2, 2],
         run: ([where, value], { node }) => {
@@ -1243,7 +1225,7 @@ export const BUILTINS = {
     join: {
         types: ['\'a list -> string', '\'a list -> string -> string'],
         description: 'Writes the items out as one text, with ", " or the separator between them.',
-        example: 'join [1; 2; 3] " + "',
+        example: 'join [1, 2, 3] " + "',
         result: '"1 + 2 + 3"',
         arity: [1, 2],
         run: ([list, separator = ', '], { node }) => want(list, 'list', node).map((item) => toText(item, node)).join(want(separator, 'text', node)),
@@ -1309,7 +1291,7 @@ export const BUILTINS = {
         types: ['string -> string list', 'string -> string -> string list'],
         description: 'Cuts the text into a list of texts: at the separator, or into words if there is none.',
         example: 'split "a, b, c" ", "',
-        result: '["a"; "b"; "c"]',
+        result: '["a", "b", "c"]',
         arity: [1, 2],
         run: ([value, separator], { node }) => {
             const textValue = want(value, 'text', node);
@@ -1383,8 +1365,8 @@ export const BUILTINS = {
     append: {
         types: ['\'a list -> \'a -> \'a* -> \'a list'],
         description: 'The list with the values added at the end. The list itself is not changed.',
-        example: 'append [1; 2] 3',
-        result: '[1; 2; 3]',
+        example: 'append [1, 2] 3',
+        result: '[1, 2, 3]',
         arity: [2, Infinity],
         run: ([list, ...values], { node }) => {
             values.forEach((value) => {
@@ -1416,7 +1398,7 @@ export const BUILTINS = {
     pick: {
         types: ['\'a list -> \'a'],
         description: 'One item of the list, picked anew each time the note is worked out. An empty list has none. For one that stays put, use pick_seed.',
-        example: 'pick ["Soup"; "Salad"; "Curry"]',
+        example: 'pick ["Soup", "Salad", "Curry"]',
         // A new value each time: the result is one it might give.
         draws: true,
         result: '"Salad"',
@@ -1426,10 +1408,10 @@ export const BUILTINS = {
     shuffle: {
         types: ['\'a list -> \'a list'],
         description: 'The same items in a new order each time the note is worked out. For an order that stays put, use shuffle_seed.',
-        example: 'shuffle [1; 2; 3; 4; 5]',
+        example: 'shuffle [1, 2, 3, 4, 5]',
         // A new value each time: the result is one it might give.
         draws: true,
-        result: '[3; 5; 1; 4; 2]',
+        result: '[3, 5, 1, 4, 2]',
         arity: [1, 1],
         run: ([list], { node }) => shuffled(list, () => Math.random(), node),
     },
@@ -1452,7 +1434,7 @@ export const BUILTINS = {
     pick_seed: {
         types: ['\'a list -> \'b -> \'a'],
         description: 'One item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.',
-        example: 'pick_seed ["Soup"; "Salad"; "Curry"] 42',
+        example: 'pick_seed ["Soup", "Salad", "Curry"] 42',
         result: '"Soup"',
         arity: [2, 2],
         run: ([list, seed], { node }) => pickFrom(list, seeded(wantSeed(seed, node)), node),
@@ -1460,8 +1442,8 @@ export const BUILTINS = {
     shuffle_seed: {
         types: ['\'a list -> \'b -> \'a list'],
         description: 'The same items in an order the seed picks: the same seed always gives the same order.',
-        example: 'shuffle_seed [1; 2; 3; 4; 5] 42',
-        result: '[5; 1; 2; 3; 4]',
+        example: 'shuffle_seed [1, 2, 3, 4, 5] 42',
+        result: '[5, 1, 2, 3, 4]',
         arity: [2, 2],
         run: ([list, seed], { node }) => {
             wantSeed(seed, node);
@@ -1814,7 +1796,7 @@ export const evaluate = (
                 return callFn(callee, node.args.map((arg) => run(arg, scope)), node);
             }
             case 'index': {
-                // xs[i] and s.[i]: the item or character at i, counting from 0. A
+                // xs[i] and s[i]: the item or character at i, counting from 0. A
                 // position outside the list or text has no value, and it must be a whole number.
                 const target = run(node.target, scope);
                 const at = want(run(node.position, scope), 'number', node.position);
@@ -1903,8 +1885,8 @@ export const readDefinitions = (source, { typeOfRef = () => null } = {}) => {
 
 /** Writes a value the way the docs and the live preview show it. */
 export const formatValue = (value) => {
-    // As it would be written: [1; 2; 3], date "2026-12-25".
-    if (Array.isArray(value)) return `[${value.map(formatValue).join('; ')}]`;
+    // As it would be written: [1, 2, 3], date "2026-12-25".
+    if (Array.isArray(value)) return `[${value.map(formatValue).join(', ')}]`;
     if (isTuple(value)) return `(${value.items.map(formatValue).join(', ')})`;
     if (isRecord(value)) return `${value.name ? `${value.name} ` : ''}(${Object.entries(value.fields).map(([name, item]) => `${name} = ${formatValue(item)}`).join(', ')})`;
     if (isDate(value)) return `date ${JSON.stringify(dateText(value))}`;

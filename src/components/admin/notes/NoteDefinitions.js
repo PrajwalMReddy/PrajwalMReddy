@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { highlightTokens } from './fireScript';
-import { checkNoteDefinitions, toDisplayExpression, toStoredExpression } from './noteLinks';
+import { checkNoteDefinitions, toDisplayExpression, toStoredExpression, upgradeExpression } from './noteLinks';
 import { linkErrorText } from './NoteLinkEditor';
 
 /**
@@ -20,7 +20,7 @@ const NoteDefinitions = ({ t, noteBlocks, definitions, onApply, onClose }) => {
     const mirrorRef = useRef(null);
     const gutterRef = useRef(null);
     const editorRef = useRef(null);
-    const [text, setText] = useState(() => toDisplayExpression(noteBlocks, definitions || ''));
+    const [text, setText] = useState(() => toDisplayExpression(noteBlocks, upgradeExpression(noteBlocks, definitions || '')));
 
     const checked = useMemo(() => checkNoteDefinitions(noteBlocks, text), [noteBlocks, text]);
     const firstError = checked.errors[0]?.error || null;

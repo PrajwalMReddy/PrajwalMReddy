@@ -408,7 +408,7 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     const previewValue = (value) => {
         if (typeof value === 'number') return formatNumber(Math.round(value * 100) / 100);
         if (accepts === 'option') return optionLabel(input === 'color' ? COLOR_OPTIONS.find((o) => o === String(value).toLowerCase()) || value : STATUS_OPTIONS.find((o) => o.toLowerCase() === String(value).toLowerCase()) || value);
-        if (Array.isArray(value)) return `[${value.map((v) => (typeof v === 'number' ? formatNumber(Math.round(v * 100) / 100) : formatValue(v))).join('; ')}]`;
+        if (Array.isArray(value)) return `[${value.map((v) => (typeof v === 'number' ? formatNumber(Math.round(v * 100) / 100) : formatValue(v))).join(', ')}]`;
         return formatValue(value);
     };
 
