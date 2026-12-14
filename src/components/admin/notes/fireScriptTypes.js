@@ -532,6 +532,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         const base = (name) => {
             if (Array.isArray(name)) return tupleOf(name.map(base));
             if (name && typeof name === 'object') return recordOf(new Map(Object.entries(name).map(([field, type]) => [field, base(type)])));
+            if (BUILTIN_ENUMS[name]) return con(name);
             return name === 'number' ? NUMBER : name === 'text' ? TEXT : name === 'boolean' ? BOOLEAN : name === 'date' ? DATE : fresh();
         };
         if (!spec || !spec.type) return fresh();

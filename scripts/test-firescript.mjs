@@ -164,17 +164,21 @@ const WIDGET_NAMES = {
     Map: 'map',
     Link: 'link',
     Image: 'image',
+    Sketch: 'sketch',
     'Every widget with a colour': '*',
 };
 
 const outputsInDoc = tableAfter('<!-- outputs-table').map(([widget, output, type, description]) => ({ widget: WIDGET_NAMES[widget], output, type, description }));
 const { outputType, fieldType } = links;
+// noteUtils.js imports without file extensions, so its list is read as text.
+const CODE_LANGUAGES = JSON.parse(readFileSync(join(root, 'src/components/admin/notes/noteUtils.js'), 'utf8').match(/export const CODE_LANGUAGES = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
 const outputsInCode = [
     ...Object.entries(WIDGET_OUTPUTS).flatMap(([widget, outputs]) =>
         Object.entries(outputs).map(([output, spec]) => ({ widget, output, type: outputType(spec), description: spec.description }))
     ),
     { widget: 'table', output: '*column header*', type: outputType(TABLE_COLUMN_OUTPUT), description: TABLE_COLUMN_OUTPUT.description },
     { widget: 'table', output: '*cell address*', type: outputType(TABLE_CELL_OUTPUT), description: TABLE_CELL_OUTPUT.description },
+    { widget: '*', output: 'color', type: outputType(links.COLOR_OUTPUT), description: links.COLOR_OUTPUT.description },
 ];
 const key = (row) => `${row.widget}.${row.output}:${row.type}:${row.description}`;
 check('doc outputs table matches WIDGET_OUTPUTS', JSON.stringify(outputsInDoc.map(key).sort()) === JSON.stringify(outputsInCode.map(key).sort()),
@@ -1070,6 +1074,39 @@ Object.entries(folded).forEach(([source, want]) => {
     const got = evaluateInNote(sample, source, { now: NOW });
     check(`${source} still gives ${want}`, !got.error && (typeof want === 'string' ? JSON.stringify(got.value) === want : got.value === want), JSON.stringify(got));
 });
+// timelines, flashcards, maps, quotes, callouts and code take values from elsewhere
+{
+    const note = (blocks) => resolveNoteLinks(blocks, { now: NOW });
+    const tl = (links, events = []) => ({ id: 't', type: 'timeline', label: 'Plan', timelineEvents: events, links });
+    const ms = '[(date = date "2026-12-20", title = "Draft"), (date = date "2026-12-10", title = "Outline"), (date = date "2026-12-30", title = "Submit")]';
+    const ms2 = '[(date = date "2026-12-20", title = "Draft", status = "Not started"), (date = date "2026-12-10", title = "Outline", status = "Done"), (date = date "2026-12-30", title = "Submit", status = "Not started")]';
+    const r1 = note([tl({ milestones: ms }, [{ id: 'old', title: 'draft', date: '2026-01-01', status: 'in-progress' }, { id: 'o2', title: 'Outline', status: 'completed' }])]);
+    const ev = r1.blocks[0].timelineEvents;
+    check('a linked timeline shows the milestones its link gives', !r1.results.t.milestones.error && ev.map((e) => `${e.date} ${e.title} ${e.status}`).join('|') === '2026-12-20 Draft in-progress|2026-12-10 Outline completed|2026-12-30 Submit pending', JSON.stringify(r1.results.t));
+    check('a linked milestone without a status keeps the one set by hand, by title', ev[0].id === 'old' && ev.every((e) => !e.statusFromLink));
+    const r2 = note([tl({ milestones: '[(date = date "2026-12-20", title = "Draft", description = "v1", status = "in progress")]' }, [{ id: 'old', title: 'Draft', status: 'completed' }])]).blocks[0].timelineEvents[0];
+    check('a status the link gives wins, and fixes the milestone\'s dot', r2.status === 'in-progress' && r2.statusFromLink === true && r2.desc === 'v1');
+    check('a linked timeline\'s outputs follow its link', evaluateInNote([tl({ milestones: ms2 })], '[{Plan}.progress.done, {Plan}.progress.total]', { now: NOW }).value.join() === '1,3' && evaluateInNote([tl({ milestones: ms2 })], '{Plan}.upcoming.title', { now: NOW }).value === 'Draft');
+    check('a milestone needs a date and a title, and a known status', note([tl({ milestones: '[(title = "x")]' })]).results.t.milestones.error?.code === 'typeMismatch' && note([tl({ milestones: '[(date = today (), title = "x", status = "late")]' })]).results.t.milestones.error?.code === 'typeMismatch');
+    check('one timeline can take another\'s milestones', note([{ id: 'a', type: 'timeline', label: 'A', timelineEvents: [{ id: '1', date: '2026-12-02', title: 'x', desc: '', status: 'completed' }] }, tl({ milestones: '{A}.milestones' })]).blocks[1].timelineEvents[0].status === 'completed');
+    check('upcoming is the not-done milestone with the earliest date', evaluateInNote([{ id: 'u', type: 'timeline', label: 'U', timelineEvents: [{ date: '2026-12-20', title: 'b' }, { date: '2026-12-05', title: 'a', status: 'completed' }, { date: '2026-12-09', title: 'c' }] }], '{U}.upcoming.title', { now: NOW }).value === 'c' && evaluateInNote([{ id: 'u', type: 'timeline', label: 'U', timelineEvents: [] }], '{U}.upcoming', { now: NOW }).error?.code === 'noValue');
+    check('a saved {T}.next still means the earliest date not done', links.upgradeExpression([tl({})], '{Plan}.next').includes('sort'));
+    const fc = note([{ id: 'f', type: 'flashcards', label: 'Deck', cards: [{ front: 'a', back: 'b' }], links: { pairs: '[(front = "hola", back = "hello"), (front = "adios", back = "bye")]' } }]);
+    check('a linked deck gets its cards', fc.blocks[0].cards.length === 2 && fc.blocks[0].cards[1].back === 'bye' && evaluateInNote(fc.blocks, '{Deck}.index', { now: NOW }).value === 0);
+    check('a deck needs a front and a back on each card', note([{ id: 'f', type: 'flashcards', label: 'Deck', links: { pairs: '[(front = "x")]' } }]).results.f.pairs.error?.code === 'typeMismatch');
+    const mp = note([{ id: 'm', type: 'map', label: 'M', pins: [], links: { pins: '[(latitude = 12.9716, longitude = 77.5946), (latitude = 1, longitude = 2)]' } }]);
+    check('linked pins are dropped where their link says', mp.blocks[0].pins.map((p) => `${p.label}@${p.lat},${p.lng}`).join('|') === '@12.9716,77.5946|@1,2', JSON.stringify(mp.results.m));
+    check('one map can take another\'s pins, labels and all', note([{ id: 'a', type: 'map', label: 'A', pins: [{ id: 'p', label: 'Home', lat: 1, lng: 2 }] }, { id: 'm', type: 'map', label: 'M', links: { pins: '{A}.pins' } }]).blocks[1].pins[0].label === 'Home');
+    check('a pin must lie on the map', note([{ id: 'm', type: 'map', label: 'M', links: { pins: '[(latitude = 95, longitude = 0)]' } }]).results.m.pins.error?.code === 'typeMismatch');
+    const q = note([{ id: 'q', type: 'quote', label: '', text: 'x', links: { author: 'upper "ada"' } }]);
+    check('a quote\'s author can be linked', q.blocks[0].author === 'ADA');
+    check('a callout\'s kind and a code block\'s language take one of their options', note([{ id: 'c', type: 'callout', links: { kind: '"Warning"' } }]).blocks[0].calloutType === 'warning' && note([{ id: 'c', type: 'callout', links: { kind: '"loud"' } }]).results.c.kind.error?.code === 'invalidValue' && note([{ id: 'k', type: 'code', links: { language: '"python"' } }]).blocks[0].language === 'python');
+    check('every widget with a colour gives it', evaluateInNote([{ id: 'p', type: 'progress', label: 'P', color: 'green' }], '{P}.color == Color.GREEN', { now: NOW }).value === true && evaluateInNote([{ id: 'p', type: 'progress', label: 'P' }], '{P}.color.name', { now: NOW }).value === 'DEFAULT' && evaluateInNote([{ id: 'c', type: 'callout', label: 'C' }], '{C}.color', { now: NOW }).error?.code === 'unknownOutput');
+    check('a colour output follows a colour link', evaluateInNote([{ id: 'p', type: 'progress', label: 'P', links: { color: 'Color.RED' } }], '{P}.color.name', { now: NOW }).value === 'RED');
+    check('the colour output is typed Color', links.typeInNote([{ id: 'p', type: 'progress', label: 'P' }], '{P}.color').type === 'Color');
+    check('a sketch gives its strokes', evaluateInNote([{ id: 's', type: 'sketch', label: 'S', strokes: [{}, {}] }], '{S}.strokes', { now: NOW }).value === 2);
+    check('the code languages a link takes are the widget\'s', JSON.stringify(links.CODE_LANGUAGE_OPTIONS) === JSON.stringify(CODE_LANGUAGES));
+}
 check('a removed output is offered no more', ['left', 'percent', 'items', 'done_items', 'left_items'].every((o) => !WIDGET_OUTPUTS.todo[o]) && ['dates', 'total', 'last', 'today'].every((o) => !WIDGET_OUTPUTS.habit[o]) && ['days', 'hours', 'minutes'].every((o) => !WIDGET_OUTPUTS.countdown[o]) && !WIDGET_OUTPUTS.chart.total && ['total', 'done', 'next'].every((o) => !WIDGET_OUTPUTS.timeline[o]));
 check('a timeline\'s progress counts undated milestones too', JSON.stringify(evaluateInNote([{ id: 'tl', type: 'timeline', label: 'TL', timelineEvents: [{ title: 'a', status: 'completed' }, { date: '2026-12-01', title: 'b' }] }], '{TL}.progress', { now: NOW }).value.fields) === '{"done":1,"total":2,"percent":50}');
 

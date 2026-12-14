@@ -704,6 +704,7 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Countdown | `passed` | bool | Whether the moment has passed. No value until a date is set. |
 | World clock | `times` | (label : string, city : string, hour : number, minute : number, date : date) list | Each clock as a struct, in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23, minute) and the date there now. |
 | Map | `pins` | (label : string, latitude : number, longitude : number, url : string) list | Each pin as a struct, in the order dropped: its label ("" when it has none), latitude, longitude, and a url that opens the place on OpenStreetMap. |
+| Sketch | `strokes` | number | Strokes drawn on the sketch. |
 | Voice memo | `recorded` | date | The day it was recorded. No value until something is recorded. |
 | Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
 | Voice memo | `minutes` | number | The recording's length in minutes (1.5 is a minute and a half). No value until something is recorded. |
@@ -724,11 +725,14 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Flashcards | `cards` | number | Cards in the deck. |
 | Flashcards | `pairs` | (front : string, back : string) list | Each card as a struct of its front and back (blank cards are skipped). |
 | Flashcards | `current` | (front : string, back : string) | The card showing now, as a struct of its front and back. No value when the deck is empty. |
+| Flashcards | `index` | number | Where the card showing now is in the deck, counting from 0. No value when the deck is empty. |
 | Date | `date` | date | The date shown. No value until a date is set. |
 | Timeline | `progress` | (done : number, total : number, percent : number) | How far along the timeline is: milestones marked done (done), milestones in it, dated or not (total), and the share done, 0–100 (percent; 0 when it is empty). |
 | Timeline | `milestones` | (date : date, title : string, description : string, status : string) list | Each dated milestone as a struct, in the order shown: its date, title, description ("" when missing) and status ("Not started", "In progress" or "Done", as a status widget writes it). Milestones without a date are skipped. |
+| Timeline | `upcoming` | (date : date, title : string, description : string, status : string) | The milestone not done yet with the earliest date (the first shown, of two on one day), as a struct like a milestones item. No value once every dated one is done. |
 | Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use the numbers function to work with them as numbers. |
 | Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number. |
+| Every widget with a colour | `color` | Color | The widget's colour, a constant of the built-in enum Color: Color.DEFAULT when none is set. |
 
 Each widget offers a value once. Outputs that only repeated another (a count, a list or a share
 that a struct output already holds) were removed, and the built-ins `fst`, `snd` and `first`
@@ -819,8 +823,11 @@ Accepts is the type the field takes, as FireScript writes it; the link editor sh
 | Text | `text` | string | The text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
 | Heading | `text` | string | The heading: any text. While linked, it can't be typed in. |
 | Quote | `text` | string | The quote: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in; the author still can. |
+| Quote | `author` | string | Who said it: any text. While linked, it can't be typed in. |
 | Callout | `text` | string | The callout's text: any text, shown without formatting. Line breaks are kept. While linked, it can't be typed in. |
+| Callout | `kind` | string | The callout's kind: one of "info", "tip", "warning", "danger", "idea" (case does not matter). While linked, it can't be changed by hand. |
 | Code block | `text` | string | The code: any text, shown as written. While linked, it can't be typed in. |
+| Code block | `language` | string | The language the code is coloured as: one of "plain", "javascript", "python", "java", "cpp" (case does not matter). While linked, it can't be changed by hand. |
 | Equation | `text` | string | The equation, in LaTeX: "\frac{a}{b}" shows as a fraction. While linked, it can't be typed in. |
 | List | `items` | Scalar list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
 | Checklist | `items` | Scalar list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
@@ -828,6 +835,9 @@ Accepts is the type the field takes, as FireScript writes it; the link editor sh
 | Time log | `sessions` | (date : date, minutes : number, note : string) list | The whole log: a list of structs, one per session, such as [(date = date "2026-12-11", minutes = 25, note = "chapter 3")]; the note may be left out. Sessions with 0 minutes or less are left out. While linked, the log can't be started, stopped or edited by hand. |
 | Toggle | `on` | bool | Whether the toggle is on: true or false. While linked, it can't be flipped by hand. |
 | Picker | `options` | Scalar list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
+| Flashcards | `pairs` | (front : string, back : string) list | The deck: a list of structs, one per card, such as [(front = "hola", back = "hello")]. While linked, cards can still be flipped and stepped through, but not edited, added or removed. |
+| Timeline | `milestones` | (date : date, title : string, description : string, status : string) list | The milestones: a list of structs, in order, such as [(date = date "2026-12-20", title = "Draft")]. The description may be left out, and so may the status ("Not started", "In progress" or "Done", case does not matter): without one, a milestone keeps the status set by hand on the milestone of that title, and its dot can still be clicked. While linked, milestones can't be typed in, added or removed. |
+| Map | `pins` | (label : string, latitude : number, longitude : number) list | The pins: a list of structs, such as [(label = "Home", latitude = 12.97, longitude = 77.59)]; the label may be left out, and a url (as the pins output gives) is ignored. Latitude is between -90 and 90, longitude between -180 and 180. While linked, pins can't be dropped, moved, renamed or removed. |
 | Every widget with a colour | `color` | Color | The widget's colour: Color.DEFAULT, Color.RED, Color.AMBER, Color.GREEN, Color.BLUE or Color.VIOLET. |
 
 A text widget, heading, quote, callout or code block can take its text from a link, and a list,

@@ -38,6 +38,7 @@ const outputKeys = [
     ...Object.entries(WIDGET_OUTPUTS).flatMap(([widget, list]) => Object.keys(list).map((name) => `${widget}_${name}`)),
     'table_column',
     'table_cell',
+    'any_color',
 ];
 Object.entries(adminFireScript).forEach(([lang, strings]) => {
     const help = strings.notesSection.fireScriptHelp;

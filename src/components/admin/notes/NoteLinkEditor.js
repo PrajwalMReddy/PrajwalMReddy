@@ -2,8 +2,6 @@ import React from 'react';
 import ReactDOM from 'react-dom';
 import { BUILTINS, BUILTIN_ALIASES, BUILTIN_ENUMS, formatValue, highlightTokens, typeName, valueType } from './fireScript';
 import { 
-    COLOR_OPTIONS,
-    STATUS_OPTIONS,
     displayRef,
     findSourceBlock,
     fieldType,
@@ -152,7 +150,8 @@ const MAX_ROWS = 8;
 const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, noteDefinitions = '', currentTime, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);
     const accepts = spec?.accepts || 'number';
-    const options = accepts === 'option' ? STATUS_OPTIONS.map((option) => JSON.stringify(option)) : accepts === 'color' ? BUILTIN_ENUMS.Color.map((name) => `Color.${name}`) : [];
+    // The values a field with a fixed set takes, as they are written in a formula.
+    const options = accepts === 'option' ? (spec.options || []).map((option) => JSON.stringify(option)) : accepts === 'color' ? BUILTIN_ENUMS.Color.map((name) => `Color.${name}`) : [];
     const stored = block.links?.[input] || '';
     // A saved formula naming a removed output opens in its current form.
     const initialText = toDisplayExpression(noteBlocks, upgradeExpression(noteBlocks, stored, input));
@@ -183,10 +182,8 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     // What the note's definitions name, for the suggestions.
     const defined = React.useMemo(() => (noteDefinitions.trim() ? checkNoteDefinitions(noteBlocks, noteDefinitions).names : []), [noteBlocks, noteDefinitions]);
 
-    const optionLabel = (option) =>
-        input === 'color'
-            ? t(`admin.notesSection.widgetColors.${option}`)
-            : t(`admin.notesSection.widgetsDetail.${{ 'Not started': 'notStarted', 'In progress': 'inProgress', Blocked: 'blocked', Done: 'done' }[option]}`);
+    // An option in the reader's language, as the widget names it.
+    const optionLabel = (option) => (spec?.optionKey ? t(spec.optionKey(option)) : String(option));
 
     /* positioning: under the field, flipped above when there is no room */
     const place = React.useCallback(() => {
@@ -411,7 +408,10 @@ const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, 
     const previewValue = (value) => {
         if (typeof value === 'number') return formatNumber(Math.round(value * 100) / 100);
         if (accepts === 'color' && value?.kind === 'enum') return optionLabel(value.name.toLowerCase());
-        if (accepts === 'option') return optionLabel(STATUS_OPTIONS.find((o) => o.toLowerCase() === String(value).toLowerCase()) || value);
+        if (accepts === 'option') {
+            const option = (spec.options || []).find((o) => o.toLowerCase() === String(value).trim().toLowerCase());
+            return option ? optionLabel(option) : formatValue(value);
+        }
         if (Array.isArray(value)) return `[${value.map((v) => (typeof v === 'number' ? formatNumber(Math.round(v * 100) / 100) : formatValue(v))).join(', ')}]`;
         return formatValue(value);
     };

@@ -1584,7 +1584,10 @@ export const NoteBlock = ({
         const flip = () => (readOnly ? setLocalCard((cur) => ({ ...cur, flipped: !cur.flipped })) : set({ flipped: !block.flipped }));
         const updateCard = (changes) =>
             set({ cards: cards.map((c, idx) => (idx === cardIndex ? { ...c, ...changes } : c)) });
-        const isEditing = !readOnly && editingFlashcardId === block.id;
+        // A linked deck can be flipped and stepped through, but not edited.
+        const fixed = readOnly || isLinked('pairs');
+        const isEditing = !fixed && editingFlashcardId === block.id;
+        if (linkError('pairs')) return renderShell({ title: renderTitle(t('admin.notesSection.widgetsDetail.flashcardTitle')), body: linkError('pairs') });
         return renderShell({
             title: renderTitle(t('admin.notesSection.widgetsDetail.flashcardTitle')),
             actions: (
@@ -1637,7 +1640,7 @@ export const NoteBlock = ({
                     role="button"
                     tabIndex="0"
                     onClick={flip}
-                    onDoubleClick={readOnly ? undefined : () => setEditingFlashcardId(block.id)}
+                    onDoubleClick={fixed ? undefined : () => setEditingFlashcardId(block.id)}
                     onKeyDown={(event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                             event.preventDefault();
@@ -1645,7 +1648,7 @@ export const NoteBlock = ({
                         }
                     }}
                     title={t('admin.notesSection.widgetsDetail.clickToFlip')}
-                    aria-label={`${t('admin.notesSection.widgetsDetail.clickToFlip')}${readOnly ? '' : `; ${t('admin.notesSection.widgetsDetail.doubleClickToEdit')}`}`}
+                    aria-label={`${t('admin.notesSection.widgetsDetail.clickToFlip')}${fixed ? '' : `; ${t('admin.notesSection.widgetsDetail.doubleClickToEdit')}`}`}
                 >
                     <span className="admin-nw-caption">
                         {t(`admin.notesSection.widgetsDetail.${flipped ? 'back' : 'front'}`)}
@@ -1668,7 +1671,7 @@ export const NoteBlock = ({
                     {iconButton(t('admin.notesSection.widgetsDetail.next'), '›', () => goTo(Math.min(cards.length - 1, cardIndex + 1)), {
                         disabled: cardIndex >= cards.length - 1,
                     })}
-                    {!readOnly && (
+                    {!fixed && (
                         <>
                             <span className="admin-nw-foot-spacer" />
                             {isEditing && (
@@ -2090,8 +2093,9 @@ export const NoteBlock = ({
                 title: lockedTitle('text'),
             }),
             bodyClassName: 'is-scroll',
-            footer: readOnly ? (
-                String(block.author || '').trim() ? <cite className="admin-nw-quote-author">— {block.author}</cite> : null
+            // A linked author shows what its link gives and can't be typed in.
+            footer: readOnly || lockedBy('author') ? (
+                linkError('author') || (String(block.author || '').trim() ? renderLinkable('author', <cite className="admin-nw-quote-author">— {block.author}</cite>) : null)
             ) : (
                 <label className="admin-nw-quote-author">
                     <span aria-hidden="true">—</span>
@@ -2196,8 +2200,8 @@ export const NoteBlock = ({
         const language = block.language || 'plain';
         return renderShell({
             title: renderTitle(t('admin.notesSection.widgetsDetail.codeTitle')),
-            actions: readOnly ? (
-                language !== 'plain' ? <span className="admin-nw-meta">{t(`admin.notesSection.codeLanguages.${language}`)}</span> : null
+            actions: readOnly || lockedBy('language') ? (
+                linkError('language') || (language !== 'plain' || lockedBy('language') ? renderLinkable('language', <span className="admin-nw-meta">{t(`admin.notesSection.codeLanguages.${language}`)}</span>) : null)
             ) : (
                 <select
                     className="admin-nw-select"
@@ -2595,20 +2599,26 @@ export const NoteBlock = ({
         });
     };
 
+    // A timeline: milestones along a rail, each with a date, title and notes, and a dot that steps
+    // its status. A linked timeline shows the milestones its link gives and can't be typed in,
+    // added to or cut; a milestone whose status the link doesn't give can still be stepped.
     const renderTimeline = () => {
         const events = Array.isArray(block.timelineEvents) ? block.timelineEvents : [];
-        const visible = readOnly ? events.filter((ev) => ev && (ev.title || ev.date || ev.desc)) : events;
-        const writeEvents = (next) => set({ timelineEvents: next });
+        const fixed = readOnly || isLinked('milestones');
+        const visible = fixed ? events.filter((ev) => ev && (ev.title || ev.date || ev.desc)) : events;
+        // The link's own mark is never stored.
+        const writeEvents = (next) => set({ timelineEvents: next.map(({ statusFromLink, ...ev }) => ev) });
         const updateEvent = (idx, changes) => writeEvents(events.map((ev, i) => (i === idx ? { ...ev, ...changes } : ev)));
         const addEvent = () =>
             writeEvents([...events, { id: newItemId('m'), date: '', title: '', desc: '', status: 'pending' }]);
         return renderShell({
             title: renderTitle(blockPlaceholder),
-            actions: readOnly || !events.length ? null : iconButton(t('admin.notesSection.widgetsDetail.addMilestone'), '+', addEvent),
-            body: visible.length ? (
+            actions: fixed || !events.length ? null : iconButton(t('admin.notesSection.widgetsDetail.addMilestone'), '+', addEvent),
+            body: linkError('milestones') || (visible.length ? (
                 <ol className="admin-nw-timeline">
                     {visible.map((ev, evIdx) => {
                         const status = TIMELINE_STATUS_CYCLE[ev.status] ? ev.status : 'pending';
+                        const stepsStatus = !readOnly && !ev.statusFromLink;
                         const statusLabel = t(`admin.notesSection.widgetsDetail.${TIMELINE_STATUS_LABEL[status]}`);
                         return (
                             <li key={ev.id || evIdx} className={`admin-nw-milestone is-${status}`}>
@@ -2616,16 +2626,16 @@ export const NoteBlock = ({
                                     <button
                                         type="button"
                                         className="admin-nw-milestone-node"
-                                        disabled={readOnly}
-                                        onClick={() => updateEvent(evIdx, { status: TIMELINE_STATUS_CYCLE[status] })}
-                                        title={`${statusLabel}${readOnly ? '' : ` · ${t('admin.notesSection.widgetsDetail.changeMilestoneStatus')}`}`}
+                                        disabled={!stepsStatus}
+                                        onClick={() => updateEvent(events.indexOf(ev), { status: TIMELINE_STATUS_CYCLE[status] })}
+                                        title={`${statusLabel}${stepsStatus ? ` · ${t('admin.notesSection.widgetsDetail.changeMilestoneStatus')}` : ''}`}
                                         aria-label={`${t('admin.notesSection.widgetsDetail.changeMilestoneStatus')}: ${statusLabel}`}
                                     >
                                         {status === 'completed' ? '✓' : status === 'in-progress' ? '◐' : formatNumber(evIdx + 1)}
                                     </button>
                                 </div>
                                 <div className="admin-nw-milestone-card">
-                                    {readOnly ? (
+                                    {fixed ? (
                                         <>
                                             {ev.date && <span className="admin-nw-caption">{ev.date}</span>}
                                             {ev.title && <strong className="admin-nw-milestone-title"><LinkifiedText text={ev.title} /></strong>}
@@ -2668,13 +2678,13 @@ export const NoteBlock = ({
                         );
                     })}
                 </ol>
-            ) : readOnly ? (
+            ) : fixed ? (
                 emptyHint('—')
             ) : (
                 <button type="button" className="admin-nw-btn" onClick={addEvent}>
                     + {t('admin.notesSection.widgetsDetail.addMilestone')}
                 </button>
-            ),
+            )),
             bodyClassName: visible.length ? 'is-scroll-x' : 'is-centered',
         });
     };
@@ -2683,7 +2693,10 @@ export const NoteBlock = ({
         const variant = CALLOUT_VARIANTS[block.calloutType] ? block.calloutType : 'info';
         return renderShell({
             title: renderTitle(t('admin.notesSection.widgetsDetail.calloutLabel')),
-            actions: readOnly ? null : (
+            // A linked kind shows what its link gives and can't be changed by hand.
+            actions: readOnly ? null : lockedBy('kind') ? (
+                renderLinkable('kind', <span className="admin-nw-meta">{t(`admin.notesSection.calloutTypes.${variant}`)}</span>)
+            ) : (
                 <select
                     className="admin-nw-select"
                     value={variant}
@@ -2771,6 +2784,8 @@ export const NoteBlock = ({
         emptyHint,
         currentTime,
         noteId: selectedId,
+        isLinked,
+        linkError,
     };
 
     const renderers = {

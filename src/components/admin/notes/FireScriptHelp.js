@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BUILTINS, highlightTokens } from './fireScript';
-import { COLOR_INPUT, LINKABLE_INPUTS, TABLE_CELL_INPUT, TABLE_CELL_OUTPUT, TABLE_COLUMN_OUTPUT, TABLE_HEADER_INPUT, WIDGET_OUTPUTS, fieldType, outputType } from './noteLinks';
+import { COLOR_INPUT, COLOR_OUTPUT, LINKABLE_INPUTS, TABLE_CELL_INPUT, TABLE_CELL_OUTPUT, TABLE_COLUMN_OUTPUT, TABLE_HEADER_INPUT, WIDGET_OUTPUTS, fieldType, outputType } from './noteLinks';
 
 /**
  * The FireScript reference: what can be written in a linked field, what each widget offers and
@@ -110,6 +110,7 @@ const FireScriptHelp = ({ t, onClose }) => {
             ),
             { key: 'table.column', widget: widgetName('table'), code: `{${widgetName('table')}}."${h('columnOutput')}"`, type: outputType(TABLE_COLUMN_OUTPUT), text: h('outputs.table_column') },
             { key: 'table.cell', widget: widgetName('table'), code: `{${widgetName('table')}}.B2`, type: outputType(TABLE_CELL_OUTPUT), text: h('outputs.table_cell') },
+            { key: '*.color', widget: h('anyWidget'), code: `{${widgetName('progress')}}.color`, type: outputType(COLOR_OUTPUT), text: h('outputs.any_color') },
         ];
         const inputs = [
             ...Object.entries(LINKABLE_INPUTS).flatMap(([widget, list]) =>

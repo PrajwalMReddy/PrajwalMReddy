@@ -1301,7 +1301,9 @@ const fitView = (pins, width, height) => {
 };
 
 export const MapWidget = ({ kit }) => {
-    const { block, set, readOnly, t, formatNumber, language, renderShell, renderTitle, iconButton } = kit;
+    const { block, set, t, formatNumber, language, renderShell, renderTitle, iconButton } = kit;
+    // Linked pins show what the link gives: like a read-only map, none can be dropped or edited.
+    const readOnly = kit.readOnly || Boolean(kit.isLinked?.('pins'));
     const surfaceRef = useRef(null);
     const size = useElementSize(surfaceRef);
     const pins = Array.isArray(block.pins)
@@ -1542,7 +1544,7 @@ export const MapWidget = ({ kit }) => {
                 )}
             </div>
         ),
-        body: (
+        body: kit.linkError?.('pins') || (
             <div
                 ref={surfaceRef}
                 className={`admin-nw-map${readOnly ? ' is-readonly' : ''}`}

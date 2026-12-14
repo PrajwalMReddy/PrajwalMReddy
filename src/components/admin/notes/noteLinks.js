@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isEnum, isBuiltinName, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parse, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
+import { BUILTIN_ENUMS, dateText, evaluate, isEnum, isBuiltinName, isError, makeEnum, isRecord, isTuple, makeError, makeRecord, makeTuple, parse, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 import { sessionDay, timeLogDays, timeLogFromDays, timeLogMsSince, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs, toMinutes } from './noteTimeLog.js';
@@ -111,9 +111,14 @@ const clockTimes = (block, now) =>
         })
         .filter(Boolean);
 
-const CALLOUT_KINDS = ['info', 'tip', 'warning', 'danger', 'idea'];
-// A milestone's stored status, as a status widget writes it.
+export const CALLOUT_KINDS = ['info', 'tip', 'warning', 'danger', 'idea'];
+// The languages a code widget colours (noteUtils' CODE_LANGUAGES; noteUtils reads this file, so
+// it is not imported from there; scripts/test-firescript.mjs checks the two agree).
+export const CODE_LANGUAGE_OPTIONS = ['plain', 'javascript', 'python', 'java', 'cpp'];
+// A milestone's stored status, as a status widget writes it, and back.
 const MILESTONE_STATUS = { pending: 'Not started', 'in-progress': 'In progress', completed: 'Done' };
+const MILESTONE_STORED = { 'not started': 'pending', 'in progress': 'in-progress', done: 'completed' };
+const milestoneStored = (status) => (typeof status === 'string' ? MILESTONE_STORED[status.trim().toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ')] : null);
 const trimmedText = (value) => String(value ?? '').trim() || null;
 
 // Each world clock as (label, city, hour, minute, date) fields: its label ("" when it has none), the city
@@ -207,6 +212,36 @@ const isSessionList = (value) => isEntryList(value, 'minutes', 'number');
 const isHabitHistory = (value) => isEntryList(value, 'done', 'boolean');
 
 const timelineEvents = (block) => (Array.isArray(block.timelineEvents) ? block.timelineEvents : []).filter((ev) => ev && (String(ev.title || '').trim() || ev.date || String(ev.desc || '').trim()));
+// The dated milestones, in the order shown, as structs.
+const timelineMilestones = (block) =>
+    timelineEvents(block)
+        .map((ev) => ({ date: storedDate(ev.date), title: String(ev.title ?? '').trim(), description: String(ev.desc ?? '').trim(), status: MILESTONE_STATUS[ev.status] || 'Not started' }))
+        .filter(({ date }) => date)
+        .map((fields) => makeRecord(fields));
+
+// A milestone a link gives: a struct of date and title, with description and status if it likes.
+const milestoneOf = (item) => (isRecord(item) ? { description: '', status: null, ...item.fields } : null);
+const isMilestoneList = (value) =>
+    value.every((item) => {
+        const m = milestoneOf(item);
+        return m && typeOf(m.date) === 'date' && typeof m.title === 'string' && typeof m.description === 'string' && (m.status === null || Boolean(milestoneStored(m.status)));
+    });
+
+// A flashcard a link gives: a struct of front and back.
+const isCardList = (value) => value.every((item) => isRecord(item) && typeof item.fields.front === 'string' && typeof item.fields.back === 'string');
+
+// A pin a link gives: a struct of latitude and longitude, with a label if it likes (a url, as the
+// pins output gives, is ignored).
+const pinOf = (item) => (isRecord(item) ? { label: '', ...item.fields } : null);
+const isPinList = (value) =>
+    value.every((item) => {
+        const pin = pinOf(item);
+        return pin && typeof pin.label === 'string' && typeof pin.latitude === 'number' && typeof pin.longitude === 'number' && Math.abs(pin.latitude) <= 90 && Math.abs(pin.longitude) <= 180;
+    });
+const round6 = (n) => Math.round(n * 1e6) / 1e6;
+
+const flashcardList = (block) => (Array.isArray(block.cards) ? block.cards : []);
+const colorName = (block) => (COLOR_OPTIONS.includes(block.color) ? block.color : 'default');
 
 // Status widgets store their label; anything unknown shows as In progress, as the widget does.
 const statusOf = (block) => matchOption(STATUS_OPTIONS, block.status || '') || 'In progress';
@@ -237,15 +272,15 @@ export const WIDGET_OUTPUTS = {
     },
     quote: {
         text: { type: 'text', description: 'The quote, without its formatting (line breaks are kept). No value when it is empty.', input: 'text', get: (block) => richPlainText(block.text) },
-        author: { type: 'text', description: 'Who said it. No value when it is empty.', get: (block) => trimmedText(block.author) },
+        author: { type: 'text', description: 'Who said it. No value when it is empty.', input: 'author', get: (block) => trimmedText(block.author) },
     },
     callout: {
         text: { type: 'text', description: 'The callout\'s text, without its formatting (line breaks are kept). No value when it is empty.', input: 'text', get: (block) => richPlainText(block.text) },
-        kind: { type: 'text', description: 'The callout\'s kind: "info", "tip", "warning", "danger" or "idea".', get: (block) => (CALLOUT_KINDS.includes(block.calloutType) ? block.calloutType : 'info') },
+        kind: { type: 'text', description: 'The callout\'s kind: "info", "tip", "warning", "danger" or "idea".', input: 'kind', get: (block) => (CALLOUT_KINDS.includes(block.calloutType) ? block.calloutType : 'info') },
     },
     code: {
         text: { type: 'text', description: 'The code, as typed. No value when it is empty.', input: 'text', get: (block) => (String(block.text ?? '').trim() ? String(block.text) : null) },
-        language: { type: 'text', description: 'The language the code is coloured as: "plain", "javascript", "python", "java" or "cpp".', get: (block) => block.language || 'plain' },
+        language: { type: 'text', description: 'The language the code is coloured as: "plain", "javascript", "python", "java" or "cpp".', input: 'language', get: (block) => (CODE_LANGUAGE_OPTIONS.includes(block.language) ? block.language : 'plain') },
     },
     equation: {
         text: { type: 'text', description: 'The equation as typed, in LaTeX. No value when it is empty.', input: 'text', get: (block) => trimmedText(block.text) },
@@ -382,8 +417,12 @@ export const WIDGET_OUTPUTS = {
             type: 'list',
             item: { label: 'text', latitude: 'number', longitude: 'number', url: 'text' },
             description: 'Each pin as a struct, in the order dropped: its label ("" when it has none), latitude, longitude, and a url that opens the place on OpenStreetMap.',
+            input: 'pins',
             get: (block) => mapPins(block),
         },
+    },
+    sketch: {
+        strokes: { type: 'number', description: 'Strokes drawn on the sketch.', get: (block) => (Array.isArray(block.strokes) ? block.strokes.length : 0) },
     },
     voice: {
         recorded: { type: 'date', description: 'The day it was recorded. No value until something is recorded.', get: (block) => (voiceSeconds(block) === null ? null : storedDate(block.recordedAt)) },
@@ -431,20 +470,31 @@ export const WIDGET_OUTPUTS = {
         options: { type: 'list', item: 'text', description: 'The options, as a list of text.', input: 'options', get: (block) => pickerOptions(block) },
     },
     flashcards: {
-        cards: { type: 'number', description: 'Cards in the deck.', get: (block) => (Array.isArray(block.cards) ? block.cards.length : 0) },
+        cards: { type: 'number', description: 'Cards in the deck.', input: 'pairs', get: (block) => flashcardList(block).length },
         pairs: {
             type: 'list',
             item: { front: 'text', back: 'text' },
             description: 'Each card as a struct of its front and back (blank cards are skipped).',
+            input: 'pairs',
             get: (block) => flashcardPairs(block),
         },
         current: {
             type: { front: 'text', back: 'text' },
             description: 'The card showing now, as a struct of its front and back. No value when the deck is empty.',
+            input: 'pairs',
             get: (block) => {
-                const cards = Array.isArray(block.cards) ? block.cards : [];
+                const cards = flashcardList(block);
                 const card = cards[Math.max(0, Math.min(cards.length - 1, Number(block.cardIndex) || 0))];
                 return card ? makeRecord({ front: String(card.front ?? '').trim(), back: String(card.back ?? '').trim() }) : null;
+            },
+        },
+        index: {
+            type: 'number',
+            description: 'Where the card showing now is in the deck, counting from 0. No value when the deck is empty.',
+            input: 'pairs',
+            get: (block) => {
+                const cards = flashcardList(block);
+                return cards.length ? Math.max(0, Math.min(cards.length - 1, Number(block.cardIndex) || 0)) : null;
             },
         },
     },
@@ -455,20 +505,42 @@ export const WIDGET_OUTPUTS = {
         progress: {
             type: { done: 'number', total: 'number', percent: 'number' },
             description: 'How far along the timeline is: milestones marked done (done), milestones in it, dated or not (total), and the share done, 0–100 (percent; 0 when it is empty).',
+            input: 'milestones',
             get: (block) => progressOf(timelineEvents(block).length, timelineEvents(block).filter((ev) => ev.status === 'completed').length),
         },
         milestones: {
             type: 'list',
             item: { date: 'date', title: 'text', description: 'text', status: 'text' },
             description: 'Each dated milestone as a struct, in the order shown: its date, title, description ("" when missing) and status ("Not started", "In progress" or "Done", as a status widget writes it). Milestones without a date are skipped.',
+            input: 'milestones',
+            get: (block) => timelineMilestones(block),
+        },
+        // Not next: that name once gave the date alone, and a formula naming it still means that.
+        upcoming: {
+            type: { date: 'date', title: 'text', description: 'text', status: 'text' },
+            description: 'The milestone not done yet with the earliest date (the first shown, of two on one day), as a struct like a milestones item. No value once every dated one is done.',
+            input: 'milestones',
             get: (block) =>
-                timelineEvents(block)
-                    .map((ev) => ({ date: storedDate(ev.date), title: String(ev.title ?? '').trim(), description: String(ev.desc ?? '').trim(), status: MILESTONE_STATUS[ev.status] || 'Not started' }))
-                    .filter(({ date }) => date)
-                    .map((fields) => makeRecord(fields)),
+                timelineMilestones(block)
+                    .filter((m) => m.fields.status !== 'Done')
+                    .reduce((best, m) => (!best || dateText(m.fields.date) < dateText(best.fields.date) ? m : best), null),
         },
     },
 };
+
+// Every widget that has a colour gives it, as the built-in enum Color (Color.DEFAULT when none is set).
+export const COLOR_OUTPUT = {
+    type: 'Color',
+    description: 'The widget\'s colour, a constant of the built-in enum Color: Color.DEFAULT when none is set.',
+    input: 'color',
+    get: (block) => {
+        const name = colorName(block).toUpperCase();
+        return makeEnum('Color', name, BUILTIN_ENUMS.Color.indexOf(name));
+    },
+};
+
+/** The outputs a widget type offers, by name: its own, and its colour when it has one. */
+export const outputsOf = (type) => (canHaveColor(type) ? { ...(WIDGET_OUTPUTS[type] || {}), color: COLOR_OUTPUT } : WIDGET_OUTPUTS[type] || {});
 
 // A table offers each column, named by its header, as a list of its cells' text. Everything a
 // table gives is text, numbers included, so a column's items are always of one type; numbers
@@ -498,7 +570,7 @@ export const tableColumns = (block) => {
 export const listOutputs = (block) => {
     if (!block) return [];
     if (block.type === 'table') return tableColumns(block).map((column) => ({ name: column.name, type: outputType(TABLE_COLUMN_OUTPUT) }));
-    return Object.entries(WIDGET_OUTPUTS[block.type] || {}).map(([name, spec]) => ({ name, type: outputType(spec) }));
+    return Object.entries(outputsOf(block.type)).map(([name, spec]) => ({ name, type: outputType(spec) }));
 };
 
 /* ---------- inputs: what can be linked ---------- */
@@ -535,6 +607,12 @@ export const LINKABLE_INPUTS = {
             read: (block) => richPlainText(block.text) ?? '',
             apply: (value) => ({ text: richHtml(value) }),
         },
+        author: {
+            accepts: 'text',
+            description: 'Who said it: any text. While linked, it can\'t be typed in.',
+            read: (block) => trimmedText(block.author) ?? '',
+            apply: (value) => ({ author: value.trim() }),
+        },
     },
     callout: {
         text: {
@@ -543,6 +621,15 @@ export const LINKABLE_INPUTS = {
             read: (block) => richPlainText(block.text) ?? '',
             apply: (value) => ({ text: richHtml(value) }),
         },
+        kind: {
+            accepts: 'option',
+            options: CALLOUT_KINDS,
+            optionKey: (option) => `admin.notesSection.calloutTypes.${option}`,
+            description: 'The callout\'s kind: one of "info", "tip", "warning", "danger", "idea" (case does not matter). While linked, it can\'t be changed by hand.',
+            read: (block) => (CALLOUT_KINDS.includes(block.calloutType) ? block.calloutType : 'info'),
+            apply: (value) => ({ calloutType: matchOption(CALLOUT_KINDS, value) }),
+            check: (value) => Boolean(matchOption(CALLOUT_KINDS, value)),
+        },
     },
     code: {
         text: {
@@ -550,6 +637,15 @@ export const LINKABLE_INPUTS = {
             description: 'The code: any text, shown as written. While linked, it can\'t be typed in.',
             read: (block) => String(block.text ?? ''),
             apply: (value) => ({ text: value }),
+        },
+        language: {
+            accepts: 'option',
+            options: CODE_LANGUAGE_OPTIONS,
+            optionKey: (option) => `admin.notesSection.codeLanguages.${option}`,
+            description: 'The language the code is coloured as: one of "plain", "javascript", "python", "java", "cpp" (case does not matter). While linked, it can\'t be changed by hand.',
+            read: (block) => (CODE_LANGUAGE_OPTIONS.includes(block.language) ? block.language : 'plain'),
+            apply: (value) => ({ language: matchOption(CODE_LANGUAGE_OPTIONS, value) }),
+            check: (value) => Boolean(matchOption(CODE_LANGUAGE_OPTIONS, value)),
         },
     },
     equation: {
@@ -728,10 +824,70 @@ export const LINKABLE_INPUTS = {
             apply: (value) => ({ chartTarget: chartNumber(value) }),
         },
     },
+    flashcards: {
+        pairs: {
+            accepts: 'list',
+            itemType: { front: 'text', back: 'text' },
+            description: 'The deck: a list of structs, one per card, such as [(front = "hola", back = "hello")]. While linked, cards can still be flipped and stepped through, but not edited, added or removed.',
+            read: (block) => flashcardPairs(block),
+            apply: (value) => ({ cards: value.map((item) => ({ front: item.fields.front, back: item.fields.back })) }),
+            check: isCardList,
+        },
+    },
+    timeline: {
+        milestones: {
+            accepts: 'list',
+            itemType: { date: 'date', title: 'text', description: 'text', status: 'text' },
+            description: 'The milestones: a list of structs, in order, such as [(date = date "2026-12-20", title = "Draft")]. The description may be left out, and so may the status ("Not started", "In progress" or "Done", case does not matter): without one, a milestone keeps the status set by hand on the milestone of that title, and its dot can still be clicked. While linked, milestones can\'t be typed in, added or removed.',
+            read: (block) => timelineMilestones(block),
+            // Statuses set by hand are kept by title (case and spacing ignored), as a checklist keeps its ticks.
+            apply: (value, block) => {
+                const stored = Array.isArray(block.timelineEvents) ? block.timelineEvents : [];
+                const key = (text) => String(text ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+                const used = new Set();
+                const timelineEvents = value.map((item, index) => {
+                    const m = milestoneOf(item);
+                    const at = stored.findIndex((ev, i) => !used.has(i) && ev && key(ev.title) === key(m.title));
+                    if (at >= 0) used.add(at);
+                    const match = at >= 0 ? stored[at] : null;
+                    const given = m.status !== null;
+                    return {
+                        id: match?.id || `linked-m-${index}`,
+                        date: dateText(m.date),
+                        title: m.title.trim(),
+                        desc: m.description.trim(),
+                        status: given ? milestoneStored(m.status) : MILESTONE_STATUS[match?.status] ? match.status : 'pending',
+                        ...(given ? { statusFromLink: true } : {}),
+                    };
+                });
+                return { timelineEvents };
+            },
+            check: isMilestoneList,
+        },
+    },
+    map: {
+        pins: {
+            accepts: 'list',
+            itemType: { label: 'text', latitude: 'number', longitude: 'number' },
+            description: 'The pins: a list of structs, such as [(label = "Home", latitude = 12.97, longitude = 77.59)]; the label may be left out, and a url (as the pins output gives) is ignored. Latitude is between -90 and 90, longitude between -180 and 180. While linked, pins can\'t be dropped, moved, renamed or removed.',
+            read: (block) => mapPins(block),
+            apply: (value, block) => {
+                const stored = Array.isArray(block.pins) ? block.pins : [];
+                return {
+                    pins: value.map((item, index) => {
+                        const pin = pinOf(item);
+                        return { id: stored[index]?.id || `linked-pin-${index}`, label: pin.label.trim(), lat: round6(pin.latitude), lng: round6(pin.longitude) };
+                    }),
+                };
+            },
+            check: isPinList,
+        },
+    },
     status: {
         state: {
             accepts: 'option',
             options: STATUS_OPTIONS,
+            optionKey: (option) => `admin.notesSection.widgetsDetail.${{ 'Not started': 'notStarted', 'In progress': 'inProgress', Blocked: 'blocked', Done: 'done' }[option]}`,
             description: 'One of "Not started", "In progress", "Blocked", "Done" (case does not matter).',
             read: (block) => block.status || 'In progress',
             apply: (value) => ({ status: matchOption(STATUS_OPTIONS, value) }),
@@ -744,6 +900,8 @@ export const LINKABLE_INPUTS = {
 // Color.GREEN, whose names are the colours in capitals.
 export const COLOR_INPUT = {
     accepts: 'color',
+    options: COLOR_OPTIONS,
+    optionKey: (option) => `admin.notesSection.widgetColors.${option}`,
     description: 'The widget\'s colour: Color.DEFAULT, Color.RED, Color.AMBER, Color.GREEN, Color.BLUE or Color.VIOLET.',
     read: (block) => (COLOR_OPTIONS.includes(block.color) ? block.color : 'default'),
     apply: (value) => {
@@ -1360,7 +1518,7 @@ export const outputTypeIn = (blocks) => (source, output) => {
             ? { type: TABLE_CELL_OUTPUT.type }
             : { type: TABLE_COLUMN_OUTPUT.type, item: TABLE_COLUMN_OUTPUT.item };
     }
-    const spec = WIDGET_OUTPUTS[block.type]?.[output];
+    const spec = outputsOf(block.type)[output];
     return spec ? { type: spec.type, item: spec.item, tuple: spec.tuple } : null;
 };
 
@@ -1538,7 +1696,7 @@ const createNoteResolver = (blocks, now, definitionsText = '', asTyped = null) =
         const block = findSourceBlock(blocks, source);
         if (!block) return makeError('sourceMissing', node, { source });
         if (block.type === 'table') return tableOutput(block, output, node);
-        const spec = WIDGET_OUTPUTS[block.type]?.[output];
+        const spec = outputsOf(block.type)[output];
         if (!spec) return makeError('unknownOutput', node, { output });
         let effective = block;
         if (spec.input && block.links?.[spec.input]) {
