@@ -917,8 +917,9 @@ const toText = (value, node) => {
     return String(value);
 };
 
-/* ---------- seeded random numbers ---------- */
-// The same seed always gives the same number, so a random value stays put across redraws, the
+/* ---------- random numbers ---------- */
+// random, random_int, pick and shuffle draw anew each time, as in Python. Their _seed forms take a
+// seed, and the same seed always gives the same number, so the value stays put across redraws, the
 // dashboard and the PDF. The seed is any value: FNV-1a over its JSON hashes it, and one round of
 // mulberry32 turns the hash into a number from 0 up to (not including) 1.
 const wantSeed = (value, node) => {
@@ -939,6 +940,28 @@ const seeded = (value) => {
     let t = Math.imul(h ^ (h >>> 15), 1 | h);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+
+// The random built-ins, given a draw from 0 up to (not including) 1: random_int's whole number
+// from min to max, pick's item and shuffle's order (Fisher–Yates, draw(i) for each step).
+const randomInt = (low, high, draw, node) => {
+    const min = Math.ceil(want(low, 'number', node));
+    const max = Math.floor(want(high, 'number', node));
+    if (max < min) fail('invalidValue', node);
+    return min + Math.floor(draw * (max - min + 1));
+};
+const pickFrom = (list, draw, node) => {
+    const items = want(list, 'list', node);
+    if (!items.length) fail('noValue', node);
+    return items[Math.floor(draw * items.length)];
+};
+const shuffled = (list, draw, node) => {
+    const items = [...want(list, 'list', node)];
+    for (let i = items.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(draw(i) * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
 };
 
 export const BUILTINS = {
@@ -1241,10 +1264,10 @@ export const BUILTINS = {
         arity: [1, 1],
         run: ([value], { node }) => want(value, 'text', node).toLowerCase(),
     },
-    text: {
+    string: {
         types: ['\'a -> string'],
         description: 'The value written out as text, the way concat writes it.',
-        example: 'text 3.5',
+        example: 'string 3.5',
         result: '"3.5"',
         arity: [1, 1],
         run: ([value], { node }) => toText(value, node),
@@ -1371,53 +1394,79 @@ export const BUILTINS = {
         },
     },
     random: {
+        types: ['unit -> number'],
+        description: 'A number from 0 up to (not including) 1, new each time the note is worked out, as in Python. For one that stays put, use random_seed.',
+        example: 'random ()',
+        // A new value each time: the result is one it might give.
+        draws: true,
+        result: '0.5',
+        arity: [0, 0],
+        run: () => Math.random(),
+    },
+    random_int: {
+        types: ['number -> number -> number'],
+        description: 'A whole number from min to max, both included, new each time the note is worked out. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value. For one that stays put, use random_int_seed.',
+        example: 'random_int 1 6',
+        // A new value each time: the result is one it might give.
+        draws: true,
+        result: '4',
+        arity: [2, 2],
+        run: ([low, high], { node }) => randomInt(low, high, Math.random(), node),
+    },
+    pick: {
+        types: ['\'a list -> \'a'],
+        description: 'One item of the list, picked anew each time the note is worked out. An empty list has none. For one that stays put, use pick_seed.',
+        example: 'pick ["Soup"; "Salad"; "Curry"]',
+        // A new value each time: the result is one it might give.
+        draws: true,
+        result: '"Salad"',
+        arity: [1, 1],
+        run: ([list], { node }) => pickFrom(list, Math.random(), node),
+    },
+    shuffle: {
+        types: ['\'a list -> \'a list'],
+        description: 'The same items in a new order each time the note is worked out. For an order that stays put, use shuffle_seed.',
+        example: 'shuffle [1; 2; 3; 4; 5]',
+        // A new value each time: the result is one it might give.
+        draws: true,
+        result: '[3; 5; 1; 4; 2]',
+        arity: [1, 1],
+        run: ([list], { node }) => shuffled(list, () => Math.random(), node),
+    },
+    random_seed: {
         types: ['\'a -> number'],
         description: 'A number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter\'s value or today ().',
-        example: 'random 42',
+        example: 'random_seed 42',
         result: '0.307730579',
         arity: [1, 1],
         run: ([seed], { node }) => seeded(wantSeed(seed, node)),
     },
-    random_int: {
+    random_int_seed: {
         types: ['number -> number -> \'a -> number'],
-        description: 'A whole number from min to max, both included, that the seed picks: the same seed always gives the same number. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value.',
-        example: 'random_int 1 6 42',
+        description: 'A whole number from min to max, both included, that the seed picks: the same seed always gives the same number. Bounds work as in random_int.',
+        example: 'random_int_seed 1 6 42',
         result: '2',
         arity: [3, 3],
-        run: ([low, high, seed], { node }) => {
-            const min = Math.ceil(want(low, 'number', node));
-            const max = Math.floor(want(high, 'number', node));
-            if (max < min) fail('invalidValue', node);
-            return min + Math.floor(seeded(wantSeed(seed, node)) * (max - min + 1));
-        },
+        run: ([low, high, seed], { node }) => randomInt(low, high, seeded(wantSeed(seed, node)), node),
     },
-    pick: {
+    pick_seed: {
         types: ['\'a list -> \'b -> \'a'],
         description: 'One item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.',
-        example: 'pick ["Soup"; "Salad"; "Curry"] 42',
+        example: 'pick_seed ["Soup"; "Salad"; "Curry"] 42',
         result: '"Soup"',
         arity: [2, 2],
-        run: ([list, seed], { node }) => {
-            const items = want(list, 'list', node);
-            if (!items.length) fail('noValue', node);
-            return items[Math.floor(seeded(wantSeed(seed, node)) * items.length)];
-        },
+        run: ([list, seed], { node }) => pickFrom(list, seeded(wantSeed(seed, node)), node),
     },
-    shuffle: {
+    shuffle_seed: {
         types: ['\'a list -> \'b -> \'a list'],
         description: 'The same items in an order the seed picks: the same seed always gives the same order.',
-        example: 'shuffle [1; 2; 3; 4; 5] 42',
+        example: 'shuffle_seed [1; 2; 3; 4; 5] 42',
         result: '[5; 1; 2; 3; 4]',
         arity: [2, 2],
         run: ([list, seed], { node }) => {
-            const items = [...want(list, 'list', node)];
             wantSeed(seed, node);
-            // Fisher–Yates, each swap drawn from the seed and its step.
-            for (let i = items.length - 1; i > 0; i -= 1) {
-                const j = Math.floor(seeded([seedOf(seed), i]) * (i + 1));
-                [items[i], items[j]] = [items[j], items[i]];
-            }
-            return items;
+            // Each swap drawn from the seed and its step.
+            return shuffled(list, (i) => seeded([seedOf(seed), i]), node);
         },
     },
     today: {

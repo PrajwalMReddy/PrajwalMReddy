@@ -135,7 +135,7 @@ operand of an operator: `1 + if c then 2 else 3`.
 [1; 2] + [3; 4]              → [1; 2; 3; 4]
 append [1; 2] 3              → [1; 2; 3]
 "ab" + "cd"                  → "abcd"
-"Week " + text 3             → "Week 3"
+"Week " + string 3           → "Week 3"
 "a" + 1                      → error: typeMismatch
 1 < 2 && 2 < 3               → true
 !(1 > 2) || false            → true
@@ -354,7 +354,7 @@ let city r = r.city in city (town = "Pune")                                     
 
 An f-string is text with values in it, as in Python: `f"Week {n} of {total}"`. Each `{…}` holds
 any expression, and its value is written into the text the way `concat` writes it, so numbers,
-dates, lists and structs all go in without `text`. It is the same as
+dates, lists and structs all go in without `string`. It is the same as
 `concat "Week " (n) " of " (total) ""`, and its type is `string`.
 
 - `{{` and `}}` write a brace: `f"{{x}}"` is `"{x}"`.
@@ -431,7 +431,7 @@ they disagree, even in a branch that would never run, and nothing is worked out.
 shows the type beside the value (`number`, `string list`, `number -> number`).
 
 Types never change by themselves: `1 + "2"` is a type mismatch, not `3` or `"12"`. Use `concat`
-or `text` to build a string from numbers, and `number` to read a number from a string.
+or `string` to build a string from numbers, and `number` to read a number from a string.
 Arithmetic takes numbers; `&&`, `||`, `!` and `if` conditions take bools; comparisons take two
 values of the same type. Both branches of an `if` have the same type, and every item of a list
 has the same type.
@@ -444,7 +444,7 @@ today () + 1                          → error: typeMismatch
 if 1 then 2 else 3                    → error: typeMismatch
 if true then 1 else "one"             → error: typeMismatch
 [1; "two"]                            → error: typeMismatch
-[1; text 2][1]                       → error: typeMismatch
+[1; string 2][1]                     → error: typeMismatch
 1 == "1"                              → error: typeMismatch
 if false then 1 + "x" else 2          → error: typeMismatch
 ```
@@ -517,7 +517,7 @@ Why FireScript is the way it is:
 | `let rec` names only functions | There are no cyclic values here; every list is finite. |
 | Ordering two functions with `<` is a type error before anything runs | Errors are found as early as they can be; `==` compares functions instead. |
 | `sort` puts numbers, strings or dates in their natural order | The lists widgets give only need ordering one way; `reverse` gives the other. |
-| `round x 1` rounds to a number of decimal places; `text` and `number` convert any value | One number type, and a field usually wants a tidy figure or a piece of text. |
+| `round x 1` rounds to a number of decimal places; `string` and `number` convert any value | One number type, and a field usually wants a tidy figure or a piece of text. |
 | `find`, `last` and positions out of range give `-1` or a `noValue` error | There are no exceptions to catch. |
 | `random seed` gives the same number for the same seed | A formula must give the same answer each time the note is drawn, so a seed (often `today ()`) picks the value. |
 | A built-in with an optional last value (`round`, `split`, `join`, `slice`) runs as soon as it has the values it needs | So `round 2.5` is a number, not a function waiting for more. Write `fun x -> round x 1` to keep the second value. |
@@ -948,11 +948,11 @@ upper "done"             → "DONE"
 lower "Green"            → "green"
 ```
 
-#### `text`
-`text : 'a -> string`: the value written out as text, the way `concat` writes it.
+#### `string`
+`string : 'a -> string`: the value written out as text, the way `concat` writes it.
 ```expr
-text 3.5                 → "3.5"
-text [1; 2]              → "1, 2"
+string 3.5               → "3.5"
+string [1; 2]            → "1, 2"
 ```
 
 #### `number`
@@ -1095,41 +1095,62 @@ days_between (today ()) {Plan}.milestones[1].date  → 9
 
 ### Random
 
-A random value here is picked by a seed: the same seed always gives the same value, so it stays
-put when the note is drawn again, on the dashboard and in the PDF. To draw a new value, change the
-seed: a counter called "Roll" makes a roll button (`random_int 1 6 {Roll}.value`), and
-`today ()` gives one value per day. The seed can be any value: a number, text, a date or a list.
+`random`, `random_int`, `pick` and `shuffle` draw a new value each time the note is worked out, as
+in Python: when it is opened, drawn again or changed. For a value that stays put, on the dashboard
+and in the PDF too, use the `_seed` form and give it a seed: the same seed always gives the same
+value. To draw a new one, change the seed: a counter called "Roll" makes a roll button
+(`random_int_seed 1 6 {Roll}.value`), and `today ()` gives one value per day. The seed can be any
+value: a number, text, a date or a list. Formulas saved when these functions took a seed are read
+as the `_seed` form, so their values stay put.
 
 #### `random`
-`random : 'a -> number`: a number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter's value or today ().
-```expr
-random 42                      → 0.307730579
-random 42 == random 42         → true
-```
+`random : unit -> number`: a number from 0 up to (not including) 1, new each time the note is worked out. For one that stays put, use `random_seed`.
 
 #### `random_int`
-`random_int : number -> number -> 'a -> number`: a whole number from min to max, both included, that the seed picks: the same seed always gives the same number. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value.
+`random_int : number -> number -> number`: a whole number from min to max, both included, new each time the note is worked out. A min or max with decimals is brought in to the nearest whole number inside the range (1.5 to 6.8 is 2 to 6). A range with no whole number in it is an invalid value. For one that stays put, use `random_int_seed`.
 ```expr
-random_int 1 6 42                            → 2
-random_int 1 6 {Pages}.value                 → 2
-map (fun i -> random_int 1 6 i) (range 1 5)  → [5; 5; 6; 1; 2]
-random_int 0.5 6.5 42                        → 2
-random_int 1.2 1.8 42                        → error: invalidValue
+random_int 1.2 1.8                           → error: invalidValue
 ```
 
 #### `pick`
-`pick : 'a list -> 'b -> 'a`: one item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.
+`pick : 'a list -> 'a`: one item of the list, picked anew each time the note is worked out. An empty list has none. For one that stays put, use `pick_seed`.
 ```expr
-pick ["Soup"; "Salad"; "Curry"] 42     → "Soup"
-pick {Lunch}.options (today ())        → "Salad"
-pick [] 42                             → error: noValue
+pick []                                → error: noValue
 ```
 
 #### `shuffle`
-`shuffle : 'a list -> 'b -> 'a list`: the same items in an order the seed picks: the same seed always gives the same order.
+`shuffle : 'a list -> 'a list`: the same items in a new order each time the note is worked out. For an order that stays put, use `shuffle_seed`.
+
+#### `random_seed`
+`random_seed : 'a -> number`: a number from 0 up to (not including) 1 that the seed picks: the same seed always gives the same number. The seed can be any value, such as a counter's value or today ().
 ```expr
-shuffle [1; 2; 3; 4; 5] 42             → [5; 1; 2; 3; 4]
-shuffle {Shopping}.items 7             → ["Bread"; "Eggs"; "Milk"]
+random_seed 42                           → 0.307730579
+random_seed 42 == random_seed 42         → true
+```
+
+#### `random_int_seed`
+`random_int_seed : number -> number -> 'a -> number`: a whole number from min to max, both included, that the seed picks: the same seed always gives the same number. Bounds work as in `random_int`.
+```expr
+random_int_seed 1 6 42                            → 2
+random_int_seed 1 6 {Pages}.value                 → 2
+map (fun i -> random_int_seed 1 6 i) (range 1 5)  → [5; 5; 6; 1; 2]
+random_int_seed 0.5 6.5 42                        → 2
+random_int_seed 1.2 1.8 42                        → error: invalidValue
+```
+
+#### `pick_seed`
+`pick_seed : 'a list -> 'b -> 'a`: one item of the list, which the seed picks: the same seed always picks the same item. An empty list has none.
+```expr
+pick_seed ["Soup"; "Salad"; "Curry"] 42     → "Soup"
+pick_seed {Lunch}.options (today ())        → "Salad"
+pick_seed [] 42                             → error: noValue
+```
+
+#### `shuffle_seed`
+`shuffle_seed : 'a list -> 'b -> 'a list`: the same items in an order the seed picks: the same seed always gives the same order.
+```expr
+shuffle_seed [1; 2; 3; 4; 5] 42             → [5; 1; 2; 3; 4]
+shuffle_seed {Shopping}.items 7             → ["Bread"; "Eggs"; "Milk"]
 ```
 
 ## Errors
@@ -1145,7 +1166,7 @@ the tooltip. In the editor, the part of the expression where it happened is unde
 | `unknownOutput` | That widget has no value called … | The widget doesn't offer that output (see the outputs table), or a table has no such column. | Pick the output from the suggestions. |
 | `sourceMissing` | Source missing | No widget in this note has that title or id: it was deleted, or the title is shared by two widgets. | Pick the widget again, or give it a unique title. |
 | `circular` | Circular link | The link reads, directly or through other links, a value that depends on itself. Every widget in the loop shows it. | Remove one link in the loop. |
-| `typeMismatch` | Type mismatch: expected …, found … | Types that don't fit together, found before anything is worked out: text in arithmetic, a number as an `if` condition, branches or list items of different types. A value that only turns out wrong once worked out, such as a string list given to a number field, shows the same message with both types. | Convert or pick a value of the right type: `text 3`, `number "3"`. |
+| `typeMismatch` | Type mismatch: expected …, found … | Types that don't fit together, found before anything is worked out: text in arithmetic, a number as an `if` condition, branches or list items of different types. A value that only turns out wrong once worked out, such as a string list given to a number field, shows the same message with both types. | Convert or pick a value of the right type: `string 3`, `number "3"`. |
 | `invalidValue` | Invalid value | A status or colour expression gave text that is not one of the options, or a function was given a value it can't use (`number "abc"`, `sqrt (-1)`). | Use one of the options listed above. |
 | `noValue` | No value yet | The source has nothing to give: a countdown with no date, or the average of an empty list. | Fill in the source. |
 | `divideByZero` | Division by zero | Dividing by 0, e.g. by an empty checklist's total. | Guard it: `let p = {X}.progress in if p.total == 0 then 0 else p.done / p.total`. |

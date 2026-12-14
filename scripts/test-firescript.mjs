@@ -185,7 +185,9 @@ check('doc inputs table matches LINKABLE_INPUTS', JSON.stringify(inputsInDoc.sor
 Object.entries(BUILTINS).forEach(([name, spec]) => {
     check(`doc documents ${name}`, doc.includes(`#### \`${name}\``) && spec.signature.split('\n').every((form) => doc.includes(`\`${form}\``)), 'needs a "#### `name`" section with its signature');
     const { value, error } = evaluate(spec.example, { now: NOW });
-    check(`${name}'s own example`, !error && formatValue(value) === spec.result, `${spec.example} gave ${error ? error.code : formatValue(value)}, says ${spec.result}`);
+    // A built-in that draws anew (random, …) shows one possible result: its example need only give a value of that type.
+    const fits = spec.draws ? expr.typeOf(value) === expr.typeOf(evaluate(spec.result, { now: NOW }).value) : formatValue(value) === spec.result;
+    check(`${name}'s own example`, !error && fits, `${spec.example} gave ${error ? error.code : formatValue(value)}, says ${spec.result}`);
 });
 Object.keys(BUILTIN_ALIASES).forEach((alias) => check(`doc mentions alias ${alias}`, doc.includes(`\`${alias}\``)));
 
@@ -264,7 +266,7 @@ fails('sum [1] (fun x -> x)', 'wrongArgs');
 is('fold_left (fun a b -> a + b) 0 [1; 2; 3]', '6');
 is('fold_left (fun a b -> max a b) 0 [1; 2; 3]', '3');
 fails('[abs] < [abs]', 'typeMismatch');
-fails('text abs', 'typeMismatch', 'text abs');
+fails('string abs', 'typeMismatch', 'string abs');
 fails('random abs', 'typeMismatch');
 // let f(x) = …, partial application and currying
 is('let f a b = a - b in [f 5 2; f 5 2]', '[3; 3]');
@@ -296,7 +298,7 @@ is('let a = 2 in let b = 3 in a * b', '6');
 is('true && !false || false', 'true');
 is('7 % 3', '1');
 is('-1 % 7', '6');
-is('"Week " + text 3', '"Week 3"');
+is('"Week " + string 3', '"Week 3"');
 fails('"a" + 1', 'typeMismatch', '1');
 is('[1; 2]', '[1; 2]');
 is('abs (-2)', '2');
@@ -627,7 +629,7 @@ check('chart labels go with the values drawn', JSON.stringify(inChart('{C}.label
 check('chart total sums the values drawn', inChart('{C}.total').value === 60);
 check('chart target has no value until set', inChart('{C}.target').error?.code === 'noValue');
 check('chart target reads the stored target', inChart('{C}.target', { chartTarget: '25' }).value === 25);
-const linkedChart = resolveNoteLinks(chartNote({ labels: '["A, B"; text 2; "C"]', target: '{C}.total / 3' }), { now: NOW });
+const linkedChart = resolveNoteLinks(chartNote({ labels: '["A, B"; string 2; "C"]', target: '{C}.total / 3' }), { now: NOW });
 check('chart labels take text, commas become spaces', linkedChart.blocks[0].chartLabels === 'A  B, 2, C');
 check('a chart target can follow its own values', linkedChart.blocks[0].chartTarget === '20');
 check('chart labels refuse a list of lists', resolveNoteLinks(chartNote({ labels: '[[1]]' }), { now: NOW }).results.c.labels.error?.code === 'typeMismatch');
@@ -673,7 +675,7 @@ const words = resolveNoteLinks(
         { id: 'h', type: 'heading', label: 'H', links: { text: 'concat "Left: " (join {Src}.left_items)' } },
         { id: 'q', type: 'quote', label: 'Q', links: { text: '"a < b\nnext"' } },
         { id: 'k', type: 'code', label: 'K', links: { text: '"x <b>"' } },
-        { id: 'li', type: 'list', label: 'Li', links: { items: 'append {Src}.items (text 3) "two\nlines" ""' } },
+        { id: 'li', type: 'list', label: 'Li', links: { items: 'append {Src}.items (string 3) "two\nlines" ""' } },
         { id: 'to', type: 'todo', label: 'To', todos: [{ id: 'x', text: 'beta', checked: true }, { id: 'y', text: 'Gamma', checked: true }], links: { items: '["Alpha"; "Beta"]' } },
         { id: 'pk', type: 'picker', label: 'Pk', pickerChoice: 'Beta', links: { options: '{Src}.items' } },
     ],
@@ -688,7 +690,7 @@ check('a quote\'s linked text is escaped, line breaks kept', wb.q.text === '<p>a
 check('a code block\'s linked text is kept as written', wb.k.text === 'x <b>');
 check('a list takes text, one item per line', wb.li.text === 'Alpha\nBeta\n3\ntwo lines');
 check('a linked checklist keeps ticks by text', JSON.stringify(wb.to.todos.map((t) => [t.text, t.checked])) === '[["Alpha",false],["Beta",true]]');
-check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, 'let (done, total) = {To}.progress in [text done; text total]', { now: NOW }).value) === '["1","2"]' && JSON.stringify(evaluateInNote(words.blocks, '{To}.left_items', { now: NOW }).value) === '["Alpha"]');
+check('a linked checklist\'s counts and items read its linked items', JSON.stringify(evaluateInNote(words.blocks, 'let (done, total) = {To}.progress in [string done; string total]', { now: NOW }).value) === '["1","2"]' && JSON.stringify(evaluateInNote(words.blocks, '{To}.left_items', { now: NOW }).value) === '["Alpha"]');
 check('a picker takes its options; the choice stays', wb.pk.pickerOptions === 'Alpha\nBeta' && wb.pk.pickerChoice === 'Beta');
 check('list items must be text or numbers', results([{ id: 'l', type: 'list', label: 'L', links: { items: '[[1]]' } }]).l.items.error?.code === 'typeMismatch');
 check('a heading wants text, not a number', results([{ id: 'h', type: 'heading', label: 'H', links: { text: '5' } }]).h.text.error?.code === 'typeMismatch');
@@ -714,21 +716,30 @@ check('a [ after a space is a list argument', ev('length [4; 5]').value === 2 &&
 check('xs.(i) is not a position', ev('[1; 2].(0)').error?.code === 'syntax');
 check('empty position brackets are a syntax error', ev('let xs = [1] in xs[]').error?.code === 'syntax');
 check('positions bind tighter than minus', ev('-[1; 2][1]').value === -2);
-check('random is between 0 and 1 for any seed', ['random 1', 'random "a"', 'random [1; 2]', 'random (date "2026-12-25")'].every((source) => ev(source).value >= 0 && ev(source).value < 1));
-check('random gives the same number for the same seed', ev('random (today ()) == random (date "2026-12-11")').value === true);
-check('a date seed differs from its text', ev('random (today ()) != random "2026-12-11"').value === true);
-const rolls = ev('map (fun i -> random_int 1 6 i) (range 1 600)').value;
-check('random_int stays in range and reaches both ends', rolls.every((n) => Number.isInteger(n) && n >= 1 && n <= 6) && rolls.includes(1) && rolls.includes(6));
-check('random_int takes decimal bounds, brought in', ev('random_int 1.5 2.5 1').value === 2 && ev('map (fun i -> random_int 0.5 3.9 i) (range 1 200)').value.every((n) => n >= 1 && n <= 3));
-check('random_int with no whole number in range is invalid', ev('random_int 3 1 1').error?.code === 'invalidValue' && ev('random_int 1.2 1.8 1').error?.code === 'invalidValue');
+check('random_seed is between 0 and 1 for any seed', ['random_seed 1', 'random_seed "a"', 'random_seed [1; 2]', 'random_seed (date "2026-12-25")'].every((source) => ev(source).value >= 0 && ev(source).value < 1));
+check('random_seed gives the same number for the same seed', ev('random_seed (today ()) == random_seed (date "2026-12-11")').value === true);
+check('a date seed differs from its text', ev('random_seed (today ()) != random_seed "2026-12-11"').value === true);
+const rolls = ev('map (fun i -> random_int_seed 1 6 i) (range 1 600)').value;
+check('random_int_seed stays in range and reaches both ends', rolls.every((n) => Number.isInteger(n) && n >= 1 && n <= 6) && rolls.includes(1) && rolls.includes(6));
+check('random_int_seed takes decimal bounds, brought in', ev('random_int_seed 1.5 2.5 1').value === 2 && ev('map (fun i -> random_int_seed 0.5 3.9 i) (range 1 200)').value.every((n) => n >= 1 && n <= 3));
+check('random_int_seed with no whole number in range is invalid', ev('random_int_seed 3 1 1').error?.code === 'invalidValue' && ev('random_int_seed 1.2 1.8 1').error?.code === 'invalidValue');
 check('date() drops decimals', ev('date 2026 12 25.7 == date 2026 12 25').value === true);
 check('a progress bar keeps one decimal place', resolveNoteLinks([{ id: 'p', type: 'progress', label: 'P', links: { percent: '39.24' } }], { now: NOW }).blocks[0].value === 39.2);
 check('a rating keeps one decimal place', resolveNoteLinks([{ id: 'r', type: 'rating', label: 'R', links: { stars: '3.46' } }], { now: NOW }).blocks[0].rating === 3.5);
 check('a counter keeps two decimal places', resolveNoteLinks([{ id: 'c', type: 'counter', label: 'C', links: { value: '10 / 3' } }], { now: NOW }).blocks[0].counterValue === 3.33);
-check('random_int with min = max gives it', ev('random_int 4 4 "x"').value === 4);
-check('shuffle keeps every item', JSON.stringify([...ev('shuffle (range 1 20) "s"').value].sort((a, b) => a - b)) === JSON.stringify(ev('range 1 20').value));
-check('different seeds shuffle differently', JSON.stringify(ev('shuffle (range 1 10) 1').value) !== JSON.stringify(ev('shuffle (range 1 10) 2').value));
-check('pick of an empty list has no value', ev('pick [] 1').error?.code === 'noValue');
+check('random_int_seed with min = max gives it', ev('random_int_seed 4 4 "x"').value === 4);
+check('shuffle keeps every item', JSON.stringify([...ev('shuffle_seed (range 1 20) "s"').value].sort((a, b) => a - b)) === JSON.stringify(ev('range 1 20').value));
+check('different seeds shuffle differently', JSON.stringify(ev('shuffle_seed (range 1 10) 1').value) !== JSON.stringify(ev('shuffle_seed (range 1 10) 2').value));
+check('pick of an empty list has no value', ev('pick_seed [] 1').error?.code === 'noValue');
+check('random draws anew between 0 and 1', (() => { const draws = Array.from({ length: 50 }, () => ev('random ()').value); return draws.every((n) => n >= 0 && n < 1) && new Set(draws).size > 1; })());
+check('random_int draws in range and reaches both ends', (() => { const r = ev('map (fun _ -> random_int 1 6) (range 1 600)').value; return r.every((n) => Number.isInteger(n) && n >= 1 && n <= 6) && r.includes(1) && r.includes(6); })());
+check('random_int with no whole number in range is invalid', ev('random_int 1.2 1.8').error?.code === 'invalidValue');
+check('pick draws an item of the list', ['a', 'b', 'c'].includes(ev('pick ["a"; "b"; "c"]').value) && ev('pick []').error?.code === 'noValue');
+check('shuffle keeps every item and draws anew', JSON.stringify([...ev('shuffle (range 1 20)').value].sort((a, b) => a - b)) === JSON.stringify(ev('range 1 20').value) && new Set(Array.from({ length: 10 }, () => JSON.stringify(ev('shuffle (range 1 20)').value))).size > 1);
+check('random without a seed takes unit', ev('random 42').error && ev('random_int 1 6 42').error);
+check('a saved seeded call is rewritten to its _seed form', links.upgradeExpression([], 'random 42 + random () + random_int 1 6 {Roll}.value + random_int 1 6') === 'random_seed 42 + random () + random_int_seed 1 6 {Roll}.value + random_int 1 6' && links.upgradeExpression([], '[pick xs 3; shuffle xs 3; pick xs]') === '[pick_seed xs 3; shuffle_seed xs 3; pick xs]');
+check('a saved seeded call keeps working', evaluateInNote(sample, 'random_int 1 6 42', { now: NOW }).value === 2 && evaluateInNote(sample, 'pick ["Soup"; "Salad"; "Curry"] 42', { now: NOW }).value === 'Soup');
+check('text is rewritten to string, but not an output or a field', links.upgradeExpression([], 'text 3 + {T}.text + (text = "a").text') === 'string 3 + {T}.text + (text = "a").text' && evaluateInNote(sample, '"Week " + text 3', { now: NOW }).value === 'Week 3');
 
 // tuples
 is('(1, "a")', '(1, "a")');
@@ -746,7 +757,7 @@ is('(1, "b") < (2, "a")', 'true');
 is('(1, "a") == (1, "a")', 'true');
 is('(1, abs) == (1, abs)', 'true');
 is('(1, fun x -> x) == (1, fun x -> x)', 'false');
-is('text (1, "a")', '"(1, a)"');
+is('string (1, "a")', '"(1, a)"');
 typeIs('(1, "a")', 'number * string');
 typeIs('[(1, "a")]', '(number * string) list');
 typeIs('((1, 2), "a")', '(number * number) * string');
@@ -759,7 +770,7 @@ fails('let (x, x) = (1, 2) in x', 'syntax', 'x');
 fails('fun (x, x) -> x', 'syntax', 'x');
 fails('(1, 2,)', 'syntax');
 fails('1, 2', 'syntax', ',');
-check('tuples in different seeds produce distinct randoms', ev('random (today (), 1)').value !== ev('random ("2026-12-11", 1)').value);
+check('tuples in different seeds produce distinct randoms', ev('random_seed (today (), 1)').value !== ev('random_seed ("2026-12-11", 1)').value);
 check('flashcards pairs gives (front, back) structs', formatValue(run('{Words}.pairs').value) === '[(front = "a", back = "b"); (front = "c", back = "d"); (front = "e", back = "f")]');
 check('flashcards pairs has a struct list type', links.typeInNote(sample, '{Words}.pairs').type === '(front : string, back : string) list');
 check('flashcards pairs skips blank cards', formatValue(evaluateInNote([{ id: 'w', type: 'flashcards', label: 'W', cards: [{ front: 'q', back: '' }, { front: '  ', back: '' }] }], '{W}.pairs').value) === '[(front = "q", back = "")]');

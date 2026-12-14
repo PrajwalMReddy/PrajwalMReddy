@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-14
+    {
+        date: '2026-12-14',
+        area: 'notes',
+        en: 'Notes formulas: the function that writes a value out as text is now string, not text: string 3 gives "3". random, random_int, pick and shuffle now draw a new value each time the note is worked out, as in Python: random (), random_int 1 6, pick xs, shuffle xs. For a value that stays put, random_seed, random_int_seed, pick_seed and shuffle_seed take a seed as before. Formulas saved with text or with a seed keep working: they are read as string and the _seed forms.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳ ಸೂತ್ರಗಳು: ಬೆಲೆಯನ್ನು ಬರಹವಾಗಿ ಬರೆಯುವ ಕಾರ್ಯ ಈಗ text ಅಲ್ಲ, string: string 3 "3" ಕೊಡುತ್ತದೆ. random, random_int, pick ಮತ್ತು shuffle ಈಗ Python ನಲ್ಲಿರುವಂತೆ ಟಿಪ್ಪಣಿಯನ್ನು ಲೆಕ್ಕ ಹಾಕಿದಾಗಲೆಲ್ಲ ಹೊಸ ಬೆಲೆ ಕೊಡುತ್ತವೆ: random (), random_int 1 6, pick xs, shuffle xs. ಬದಲಾಗದ ಬೆಲೆಗೆ random_seed, random_int_seed, pick_seed ಮತ್ತು shuffle_seed ಮೊದಲಿನಂತೆ ಬೀಜವನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ. text ಅಥವಾ ಬೀಜದೊಂದಿಗೆ ಉಳಿಸಿದ ಸೂತ್ರಗಳು ನಡೆಯುತ್ತಲೇ ಇರುತ್ತವೆ: ಅವನ್ನು string ಮತ್ತು _seed ರೂಪಗಳಾಗಿ ಓದಲಾಗುತ್ತದೆ.',
+    },
     // 2026-12-13
     {
         date: '2026-12-13',

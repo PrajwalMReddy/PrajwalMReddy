@@ -11,10 +11,10 @@ import { COLOR_INPUT, LINKABLE_INPUTS, TABLE_CELL_INPUT, TABLE_CELL_OUTPUT, TABL
 
 // Which section each built-in sits in. scripts/test-firescript.mjs checks every built-in has one.
 export const BUILTIN_GROUPS = {
-    numbers: ['sum', 'avg', 'min', 'max', 'count', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'pow', 'sqrt', 'median', 'random', 'random_int'],
-    lists: ['map', 'filter', 'fold_left', 'exists', 'for_all', 'sort', 'reverse', 'last', 'append', 'range', 'contains', 'length', 'pick', 'shuffle'],
+    numbers: ['sum', 'avg', 'min', 'max', 'count', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'pow', 'sqrt', 'median', 'random', 'random_int', 'random_seed', 'random_int_seed'],
+    lists: ['map', 'filter', 'fold_left', 'exists', 'for_all', 'sort', 'reverse', 'last', 'append', 'range', 'contains', 'length', 'pick', 'shuffle', 'pick_seed', 'shuffle_seed'],
     dates: ['today', 'date', 'year', 'month', 'day', 'weekday', 'add_days', 'add_months', 'days_between'],
-    text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'text', 'number'],
+    text: ['concat', 'join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'string', 'number'],
 };
 
 const SYNTAX = [
@@ -31,7 +31,7 @@ const SYNTAX = [
     ['struct', 'let p = (name = "Ada", age = 36) in (name = p.name, age = p.age + 1)'],
     ['field', '{Chapters}.progress.total - {Chapters}.progress.done'],
     ['definitions', 'struct person = (name : string, age : number)'],
-    ['text', '"Week " + text 3'],
+    ['text', '"Week " + string 3'],
     ['fstring', 'f"Week {3}: { {Pages}.value } pages"'],
     ['date', 'days_between (today ()) {Exam}.date'],
     ['lambda', 'let double x = x * 2 in map double [1; 2; 3]'],

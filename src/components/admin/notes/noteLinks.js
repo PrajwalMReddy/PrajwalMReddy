@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { dateText, evaluate, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
+import { dateText, evaluate, isError, isRecord, isTuple, makeError, makeRecord, makeTuple, parse, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 import { sessionDay, timeLogDays, timeLogFromDays, timeLogMsSince, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs, toMinutes } from './noteTimeLog.js';
@@ -1034,10 +1034,43 @@ const RETIRED_BUILTINS = {
     fst: '(fun (a, _) -> a)',
     snd: '(fun (_, b) -> b)',
     first: '(fun xs -> xs[0])',
+    text: 'string',
+};
+
+// The random built-ins once took a seed; that form is now the _seed one. A call with the seed's
+// argument count (random with a value other than ()) is rewritten to it, so a saved roll stays put.
+const SEEDED_ARGS = { random: 1, random_int: 3, pick: 2, shuffle: 2 };
+const seededCalls = (text) => {
+    let tree;
+    try {
+        tree = parse(text);
+    } catch (err) {
+        try {
+            tree = parse(text, { definitions: true });
+        } catch (err2) {
+            return [];
+        }
+    }
+    const found = [];
+    const visit = (node) => {
+        if (!node || typeof node !== 'object') return;
+        if (Array.isArray(node)) {
+            node.forEach(visit);
+            return;
+        }
+        const { callee, args } = node;
+        if (node.type === 'call' && callee?.type === 'name' && !callee.builtin && args.length === SEEDED_ARGS[callee.name] && !(callee.name === 'random' && args[0].type === 'unit')) {
+            found.push({ start: callee.start, end: callee.end, replacement: `${callee.name}_seed` });
+        }
+        Object.values(node).forEach(visit);
+    };
+    visit(tree);
+    return found;
 };
 
 // Rewrites calls of removed built-ins. A name the formula binds itself (let first xs = … or
-// fun first -> …) is its own and is left alone, and so is an output written after a dot.
+// fun first -> …) is its own and is left alone, and so is an output written after a dot and a
+// struct's field (text = …, text : string).
 const upgradeBuiltins = (text) => {
     let tokens;
     try {
@@ -1052,14 +1085,23 @@ const upgradeBuiltins = (text) => {
         else if ((binding === 'let' && token.type === '=') || (binding === 'fun' && token.type === '->')) binding = null;
         else if (binding && token.type === 'name') bound.add(token.value);
     });
-    let out = '';
-    let at = 0;
+    const edits = [];
     tokens.forEach((token, index) => {
         const replacement = token.type === 'name' && RETIRED_BUILTINS[token.value];
-        if (!replacement || bound.has(token.value) || tokens[index - 1]?.type === '.') return;
-        out += text.slice(at, token.start) + replacement;
-        at = token.end;
+        if (!replacement || bound.has(token.value) || tokens[index - 1]?.type === '.' || ['=', ':'].includes(tokens[index + 1]?.type)) return;
+        edits.push({ start: token.start, end: token.end, replacement });
     });
+    seededCalls(text).forEach((edit) => {
+        if (!bound.has(text.slice(edit.start, edit.end))) edits.push(edit);
+    });
+    let out = '';
+    let at = 0;
+    edits
+        .sort((a, b) => a.start - b.start)
+        .forEach(({ start, end, replacement }) => {
+            out += text.slice(at, start) + replacement;
+            at = end;
+        });
     return out + text.slice(at);
 };
 
