@@ -32,7 +32,7 @@ const SYNTAX = [
     ['struct', 'let p = (name = "Ada", age = 36) in (name = p.name, age = p.age + 1)'],
     ['field', '{Chapters}.progress.total - {Chapters}.progress.done'],
     ['definitions', 'struct person = (name : string, age : number)'],
-    ['enum', 'enum priority { LOW, MEDIUM, HIGH }'],
+    ['enum', 'enum Priority { LOW, MEDIUM, HIGH }'],
     ['union', 'type id = number | string'],
     ['overload', 'let describe (n : number) = f"{n}"'],
     ['text', '"Week " + string 3'],

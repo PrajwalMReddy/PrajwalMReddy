@@ -500,7 +500,7 @@ check('a three-widget loop marks every widget in it', ['a', 'b', 'c'].every((id)
 check('a widget reading a loop shows the loop too', loop.d.value.error?.code === 'circular');
 const self = results([{ id: 's', type: 'progress', label: 'S', value: 10, links: { percent: '{S}.percent + 1' } }]);
 check('a field reading itself is a loop', self.s.percent.error?.code === 'circular');
-const own = results([{ id: 'p', type: 'progress', label: 'P', value: 80, links: { color: 'if {P}.percent > 50 then color.GREEN else color.RED' } }]);
+const own = results([{ id: 'p', type: 'progress', label: 'P', value: 80, links: { color: 'if {P}.percent > 50 then Color.GREEN else Color.RED' } }]);
 check('colour may read its own widget\'s value', own.p.color.value?.name === 'GREEN');
 
 const chain = resolveNoteLinks(
@@ -543,7 +543,7 @@ const more = resolveNoteLinks(
         { id: 'r2', type: 'rating', label: 'R2', links: { stars: '9' } },
         { id: 'c2', type: 'counter', label: 'C2', links: { value: '{R1}.stars * 10' } },
         { id: 's3', type: 'status', label: 'S3', links: { state: 'if {Chapters}.left == 0 then "Done" else "In progress"' } },
-        { id: 'k2', type: 'counter', label: 'K2', links: { color: 'if {S3}.state == "In progress" then color.AMBER else color.GREEN' } },
+        { id: 'k2', type: 'counter', label: 'K2', links: { color: 'if {S3}.state == "In progress" then Color.AMBER else Color.GREEN' } },
         { id: 'p2', type: 'picker', label: 'P2', pickerOptions: 'x' },
         { id: 'c3', type: 'counter', label: 'C3', links: { value: 'length {P2}.choice' } },
     ],
@@ -761,15 +761,17 @@ check('two overloads of one type clash', defsWith('let f (x : number) = 1\nlet f
 check('overloads by count and by type', inNote('let f (x : number) = 1\nlet f (x : string) = 2\nlet f a b = 3', '[f 0, f "a", f 0 0]').value.join() === '1,2,3');
 check('a value and a function can\'t share a name', defsWith('let f = 1\nlet f x = x').errors[0]?.error.code === 'syntax');
 check('a recursive overload calls itself and the others', inNote('let g (s : string) = length s\nlet rec g (n : number) = if n <= 0 then 0 else 1 + g (n - 1)', '[g 3, g "ab"]').value.join() === '3,2');
-check('a built-in keeps working beside an overload of its name', inNote('enum e { A }\nlet length (x : e) = 9', '[length e.A, length [1, 2], length "abc"]').value.join() === '9,2,3');
+check('a built-in keeps working beside an overload of its name', inNote('enum E { A }\nlet length (x : E) = 9', '[length E.A, length [1, 2], length "abc"]').value.join() === '9,2,3');
 check('a local name hides an overload set', inNote('let f (x : number) = 1\nlet f (x : string) = 2', 'let f = 5 in f + 1').value === 6);
-check('enum constants are written in capitals', defsWith('enum e { low }').errors[0]?.error.code === 'syntax' && defsWith('enum e { A, A }').errors[0]?.error.code === 'syntax');
+check('an enum\'s name is CamelCase', defsWith('enum priority { LOW }').errors[0]?.error.code === 'syntax' && defsWith('enum HttpCode { OK }').errors.length === 0 && inNote('enum HttpCode { OK, NOT_FOUND }', 'HttpCode.NOT_FOUND.ordinal').value === 1);
+check('other names stay snake_case', ev('let Total = 1 in Total').error?.code === 'syntax');
+check('enum constants are written in capitals', defsWith('enum E { low }').errors[0]?.error.code === 'syntax' && defsWith('enum E { A, A }').errors[0]?.error.code === 'syntax');
 check('match and with are words of the language', ev('let match = 1 in match').error?.code === 'syntax');
 check('a match case may name a list\'s rest only last', ev('match [1] with | [*r, x] -> x').error?.code === 'syntax');
 check('a struct with a union field takes either in each struct', inNote('type id = number | string\nstruct k = (key : id)', '[(k (key = 1)).key == 1, (k (key = "a")).key == "a"]').value.join() === 'true,true');
 check('range needs whole numbers and a step', ev('range 1 5 0').error?.code === 'invalidValue' && ev('range 2.5').error?.code === 'invalidValue' && ev('range 1001').error?.code === 'stepLimit');
 check('count of "" is one more than the length, as in Python', ev('count "abc" ""').value === 4);
-check('a colour link\'s string is read as the colour enum', links.upgradeExpression([], 'if x then "green" else "Red"', 'color') === 'if x then color.GREEN else color.RED' && links.upgradeExpression([], '"green"') === '"green"');
+check('a colour link\'s string is read as the colour enum', links.upgradeExpression([], 'if x then "green" else "Red"', 'color') === 'if x then Color.GREEN else Color.RED' && links.upgradeExpression([], '"green"') === '"green"');
 check('a saved colour string still colours the widget', results([{ id: 'c', type: 'counter', label: 'C', links: { color: '"green"' } }]).c.color.value?.name === 'GREEN');
 check('removed built-ins are rewritten', links.upgradeExpression([], 'append xs 1 2') === '(xs + [1, 2])' && links.upgradeExpression([], 'concat "a" n') === 'f"{ "a" }{ n }"' && links.upgradeExpression([], 'last xs') === '(fun xs -> xs[-1]) xs' && links.upgradeExpression([], 'pow 2 3') === '(fun a b -> a ** b) 2 3');
 check('a rewritten concat works out the same', inNote('', 'concat "Week " 3 " of " [1, 2]').value === 'Week 3 of 1, 2' && inNote('', 'append (append [1] 2) 3').value.join() === '1,2,3');

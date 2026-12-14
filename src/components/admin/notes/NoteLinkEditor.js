@@ -151,7 +151,7 @@ const MAX_ROWS = 8;
 const NoteLinkEditor = ({ block, input, inputs = [], onSwitchInput, noteBlocks, noteDefinitions = '', currentTime, anchorEl, onApply, onUnlink, onClose, t, formatNumber }) => {
     const spec = getInputSpec(block, input);
     const accepts = spec?.accepts || 'number';
-    const options = accepts === 'option' ? STATUS_OPTIONS.map((option) => JSON.stringify(option)) : accepts === 'color' ? BUILTIN_ENUMS.color.map((name) => `color.${name}`) : [];
+    const options = accepts === 'option' ? STATUS_OPTIONS.map((option) => JSON.stringify(option)) : accepts === 'color' ? BUILTIN_ENUMS.Color.map((name) => `Color.${name}`) : [];
     const stored = block.links?.[input] || '';
     // A saved formula naming a removed output opens in its current form.
     const initialText = toDisplayExpression(noteBlocks, upgradeExpression(noteBlocks, stored, input));

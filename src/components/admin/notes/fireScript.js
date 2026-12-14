@@ -63,7 +63,7 @@ export const makeTuple = (items) => ({ kind: 'tuple', items });
 // made by a declared struct's name (person (name = "Ada")) carries that name.
 export const isRecord = (value) => Boolean(value && typeof value === 'object' && value.kind === 'record');
 export const makeRecord = (fields, name) => (name ? { kind: 'record', fields, name } : { kind: 'record', fields });
-// An enum's constant: priority.LOW is { kind: 'enum', type: 'priority', name: 'LOW', ordinal: 0 }.
+// An enum's constant: Priority.LOW is { kind: 'enum', type: 'Priority', name: 'LOW', ordinal: 0 }.
 export const isEnum = (value) => Boolean(value && typeof value === 'object' && value.kind === 'enum');
 export const makeEnum = (type, name, ordinal) => ({ kind: 'enum', type, name, ordinal });
 // (), the one value of type unit.
@@ -417,6 +417,8 @@ export const tokenize = (source, { comments = false } = {}) => {
 const SNAKE_CASE = /^[a-z_][a-z0-9_]*$/;
 // An enum's constants are written in capitals, as in Java: LOW, IN_PROGRESS.
 const CONSTANT_CASE = /^[A-Z][A-Z0-9_]*$/;
+// An enum's name is CamelCase, as a Java type's: Priority, HttpCode.
+const CAMEL_CASE = /^[A-Z][a-z0-9]*(?:[A-Z][a-z0-9]*)*$/;
 const OPERATOR_FUNCTIONS = new Set(['+', '-', '*', '/', '//', '%', '**', '==', '!=', '<', '<=', '>', '>=', '&&', '||']);
 
 /**
@@ -466,7 +468,7 @@ export const parse = (source, { definitions = false } = {}) => {
     // Patterns: names, _ (binds nothing), () (takes unit), tuples (p1, p2, ...) and structs
     // (field = p, ...), which name only the fields they take: (city = c) takes any struct with a city.
     // In a match, a pattern may also be a value it must equal (1, "done", true, -2), an enum's
-    // constant (priority.LOW) or a list: [] or [a, b] for exactly that many items, [first, *rest]
+    // constant (Priority.LOW) or a list: [] or [a, b] for exactly that many items, [first, *rest]
     // for at least one, the rest bound as a list, as in Python.
     let matching = false;
     const parsePattern = (seen, allowBare = true) => {
@@ -648,7 +650,9 @@ export const parse = (source, { definitions = false } = {}) => {
                 t = parseType();
                 expect(')');
             } else {
-                snake(expect('name'));
+                // A type's name: snake_case, or an enum's CamelCase.
+                const nameToken = expect('name');
+                if (!CAMEL_CASE.test(nameToken.value)) snake(nameToken);
                 t = { k: 'name', name: token.value, start: token.start, end: token.end };
             }
             while (peek().type === 'name' && peek().value === 'list') t = { k: 'list', of: t, start: t.start, end: next().end };
@@ -699,12 +703,13 @@ export const parse = (source, { definitions = false } = {}) => {
         return { kind: 'struct', name: nameToken.value, fields, start, end: close.end, nameStart: nameToken.start, nameEnd: nameToken.end };
     };
 
-    // enum priority { LOW, MEDIUM, HIGH }, as in Java: priority.LOW is a value of type priority.
+    // enum Priority { LOW, MEDIUM, HIGH }, as in Java: Priority.LOW is a value of type Priority.
     // The braces are read as one token (they are a widget reference's), so the constants are
     // read from its text.
     const parseEnum = () => {
         const start = next().start;
-        const nameToken = snake(expect('name'));
+        const nameToken = expect('name');
+        if (!CAMEL_CASE.test(nameToken.value)) fail('syntax', nameToken, { detail: 'notCamelCase', name: nameToken.value });
         const body = peek();
         if (body.type !== 'ref') fail('syntax', body, { detail: 'expected', expected: '{', found: found(body) });
         next();
@@ -934,7 +939,8 @@ export const parse = (source, { definitions = false } = {}) => {
                 next();
                 return { type: 'literal', value: token.type === 'true', start: token.start, end: token.end };
             case 'name':
-                if (!token.builtin) snake(next());
+                // A CamelCase name is an enum's, read with a dot (Priority.LOW); any other is snake_case.
+                if (!token.builtin && !(CAMEL_CASE.test(token.value) && peek(1).type === '.')) snake(next());
                 else next();
                 // An f-string's concat is always the built-in, whatever the formula names itself.
                 if (token.builtin) return { type: 'name', name: token.value, builtin: true, start: token.start, end: token.end };
@@ -1816,7 +1822,7 @@ export const evaluate = (
     };
 
     const fieldOf = (value, name, node) => {
-        // priority.LOW and priority.values; a constant's name and ordinal.
+        // Priority.LOW and Priority.values; a constant's name and ordinal.
         if (value?.kind === 'enumType') {
             if (name === 'values') return value.constants.map((constant, i) => makeEnum(value.name, constant, i));
             const at = value.constants.indexOf(name);

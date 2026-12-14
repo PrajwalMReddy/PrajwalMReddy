@@ -51,8 +51,8 @@ export const NAMED_UNIONS = {
     sequence: ['string', 'list'],
     ordered: ['number', 'string', 'date'],
 };
-// Enums every note has. color is a widget's colour: a Colour link gives one of these.
-export const BUILTIN_ENUMS = { color: ['DEFAULT', 'RED', 'AMBER', 'GREEN', 'BLUE', 'VIOLET'] };
+// Enums every note has. Color is a widget's colour: a Colour link gives one of these.
+export const BUILTIN_ENUMS = { Color: ['DEFAULT', 'RED', 'AMBER', 'GREEN', 'BLUE', 'VIOLET'] };
 // A union written with its name when it has one: number | string is scalar.
 export const unionName = (kinds) => {
     const set = [...kinds];
@@ -631,7 +631,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             case 'record':
                 return recordOf(new Map(node.fields.map((field) => [field.name, infer(field.value, env)])));
             case 'field': {
-                // priority.LOW is a constant of the enum priority, and priority.values all of them.
+                // Priority.LOW is a constant of the enum Priority, and Priority.values all of them.
                 const target = node.target;
                 if (target.type === 'name' && !target.builtin && !env.has(target.name) && enums.has(target.name)) {
                     const constants = enums.get(target.name);

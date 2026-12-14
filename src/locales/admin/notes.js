@@ -136,7 +136,7 @@ export const adminNotes = {
                 expressionPlaceholder: {
                     number: '{Pages}.value * 2',
                     text: 'concat "Week " (string 3)',
-                    color: 'if {Pages}.value > 100 then color.GREEN else color.AMBER',
+                    color: 'if {Pages}.value > 100 then Color.GREEN else Color.AMBER',
                     state: '"Done"',
                     date: 'add_days (today ()) 7',
                     boolean: '{Pages}.value > 100',
@@ -577,7 +577,7 @@ export const adminNotes = {
                 expressionPlaceholder: {
                     number: '{Pages}.value * 2',
                     text: 'concat "Week " (string 3)',
-                    color: 'if {Pages}.value > 100 then color.GREEN else color.AMBER',
+                    color: 'if {Pages}.value > 100 then Color.GREEN else Color.AMBER',
                     state: '"Done"',
                     date: 'add_days (today ()) 7',
                     boolean: '{Pages}.value > 100',

@@ -236,7 +236,7 @@ the value. The first `|` may be left out, and the cases may go on lines of their
 
 - a value it must equal: `0`, `-1`, `"Done"`, `true`;
 - `_`, which fits anything, or a name, which fits anything and names it;
-- an enum's constant: `priority.HIGH`;
+- an enum's constant: `Priority.HIGH`;
 - a tuple or a struct of patterns: `(0, _)`, `(done = true)`;
 - a list: `[]` for an empty one, `[a, b]` for exactly two items, `[first, *rest]` for at least one,
   the rest named as a list, as in Python.
@@ -410,7 +410,7 @@ bar. Each line is a `let` without `in`, a `struct`, an `enum` or a `type`:
 - `let name = value` names a value; `let name x y = …` a function; `let rec` one that calls itself.
   Functions may share a name (see [Overloads](#overloads)), and a parameter may have a type:
   `let half (n : number) = n / 2`.
-- `enum name { A, B }` declares an enum (see [Enums](#enums)); `type name = number | string` names a
+- `enum Name { A, B }` declares an enum (see [Enums](#enums)); `type name = number | string` names a
   type (see [Named types and unions](#named-types-and-unions)).
 - `struct name = (field : type, …)` declares a named struct. The struct's name is also a function
   that makes one from a struct with exactly those fields: `person (name = "Ada", age = 36)`.
@@ -456,34 +456,34 @@ takes any struct that has them, so `older` above takes a `pet` too. A struct wit
 
 ### Enums
 
-`enum name { A, B, C }` declares an enum, as in Java: a type whose values are the constants listed,
-written in capitals. `priority.HIGH` is one of them. A constant has `.name`, the constant's name as
-a string, and `.ordinal`, its place in the list from 0, and `priority.values` is the list of all of
-them in order. Constants compare by that order, so `priority.LOW < priority.HIGH`, and `string`
+`enum Name { A, B, C }` declares an enum, as in Java: a type whose values are the constants listed,
+written in capitals. `Priority.HIGH` is one of them. A constant has `.name`, the constant's name as
+a string, and `.ordinal`, its place in the list from 0, and `Priority.values` is the list of all of
+them in order. Constants compare by that order, so `Priority.LOW < Priority.HIGH`, and `string`
 and f-strings write a constant as its name. An enum's constants are a type of their own: one is
 never a string, and constants of two enums never mix.
 
-Every note has the enum `color { DEFAULT, RED, AMBER, GREEN, BLUE, VIOLET }`: a widget's colour
+Every note has the enum `Color { DEFAULT, RED, AMBER, GREEN, BLUE, VIOLET }`: a widget's colour
 link gives one of them.
 
 ```definitions
-enum priority { LOW, MEDIUM, HIGH }
-struct task = (title : string, level : priority)
-let urgent t = t.level == priority.HIGH
+enum Priority { LOW, MEDIUM, HIGH }
+struct task = (title : string, level : Priority)
+let urgent t = t.level == Priority.HIGH
 ```
 
 ```expr
-priority.HIGH                                         → priority.HIGH
-priority.MEDIUM.name                                  → "MEDIUM"
-priority.HIGH.ordinal                                 → 2
-priority.values                                       → [priority.LOW, priority.MEDIUM, priority.HIGH]
-priority.LOW < priority.HIGH                          → true
-f"Level: {priority.LOW}"                              → "Level: LOW"
-urgent (task (title = "Exam", level = priority.HIGH))  → true
-match priority.MEDIUM with | priority.HIGH -> color.RED | priority.MEDIUM -> color.AMBER | _ -> color.GREEN   → color.AMBER
-color.values[3]                                       → color.GREEN
-priority.URGENT                                       → error: unknownField
-priority.LOW == "LOW"                                 → error: typeMismatch
+Priority.HIGH                                         → Priority.HIGH
+Priority.MEDIUM.name                                  → "MEDIUM"
+Priority.HIGH.ordinal                                 → 2
+Priority.values                                       → [Priority.LOW, Priority.MEDIUM, Priority.HIGH]
+Priority.LOW < Priority.HIGH                          → true
+f"Level: {Priority.LOW}"                              → "Level: LOW"
+urgent (task (title = "Exam", level = Priority.HIGH))  → true
+match Priority.MEDIUM with | Priority.HIGH -> Color.RED | Priority.MEDIUM -> Color.AMBER | _ -> Color.GREEN   → Color.AMBER
+Color.values[3]                                       → Color.GREEN
+Priority.URGENT                                       → error: unknownField
+Priority.LOW == "LOW"                                 → error: typeMismatch
 ```
 
 ### Named types and unions
@@ -527,20 +527,20 @@ whose parameters have no types, `describe a` takes the first overload that fits 
 such parameters types.
 
 ```definitions
-enum size { S, M, L }
+enum Size { S, M, L }
 let describe (n : number) = f"the number {n}"
 let describe (s : string) = f"the string \"{s}\""
-let describe (z : size) = f"size {z.name}"
+let describe (z : Size) = f"size {z.name}"
 let describe (a : number) (b : string) = f"{describe a} and {describe b}"
-let length (z : size) = z.ordinal + 1
+let length (z : Size) = z.ordinal + 1
 ```
 
 ```expr
 describe 3                         → "the number 3"
 describe "hi"                      → "the string \"hi\""
-describe size.M                    → "size M"
+describe Size.M                    → "size M"
 describe 1 "a"                     → "the number 1 and the string \"a\""
-length size.L                      → 3
+length Size.L                      → 3
 length "four"                      → 4
 map (fun x -> describe x) [1, 2]   → ["the number 1", "the number 2"]
 map describe [1, 2]                → error: ambiguous
@@ -590,7 +590,7 @@ Types are written like this:
 | `number * string` | a pair (tuple) of a number and a string; `(number * string) list` is a list of pairs |
 | `(name : string, age : number)` | a struct with those fields; `(city : string, ..)` is any struct with a `city` field |
 | `person` | a struct declared in the note's definitions (`struct person = (…)`), by its name |
-| `priority`, `color` | an enum (`enum priority { … }`), by its name |
+| `priority`, `color` | an enum (`enum Priority { … }`), by its name |
 | `number \| string` | either type; `scalar`, `sequence` and `ordered` are named unions, and `type` names a note's own |
 | `number -> string` | a function from a number to a string |
 | `number -> number -> number` | a function that takes two numbers, one at a time: `number -> (number -> number)`, so it can be given both at once or one and then the other |
@@ -657,7 +657,7 @@ Why FireScript is the way it is:
 | A note's definitions are kept with the note, written once in its Options, not in a widget | They belong to the whole note, as a widget's settings belong to it; a widget would take room on the page and could be deleted with the formulas still using it. |
 | `struct name = (field : type, …)` declares a named struct; its name makes one from a struct with exactly those fields | Named structs are C's: closed, with a type of their own that never mixes with another. Building one goes through the name, so a typo in a field is caught where it is made. |
 | `match … with` picks the first case whose pattern fits, as OCaml's and Python's do; patterns are values, enum constants, lists (`[first, *rest]`, as in Python), tuples and structs, and a case may have an `if` test | A chain of `if … else if` that compares one value is easier to read as cases, and a pattern takes a value apart and names its pieces in one step. |
-| Enums are Java's: `enum priority { LOW, HIGH }`, constants in capitals read as `priority.LOW`, with `.name`, `.ordinal` and `priority.values`; a widget's colour is the built-in enum `color` | A fixed set of options is a type of its own, so a typo (`"gren"`) is an error before anything runs instead of a wrong colour. |
+| Enums are Java's: `enum Priority { LOW, HIGH }`, constants in capitals read as `Priority.LOW`, with `.name`, `.ordinal` and `Priority.values`; a widget's colour is the built-in enum `Color` | A fixed set of options is a type of its own, so a typo (`"gren"`) is an error before anything runs instead of a wrong colour. |
 | Not in FireScript: variants with values, exceptions, mutation, loops, statements, modules | Formulas are short, pure and give one value; the language stays small. |
 | Errors are values shown in the field; work stops after 100,000 steps | A formula must never hang or crash the note. |
 | Names, built-ins included, are snake_case | One spelling for every name keeps formulas easy to read and to type on a phone. |
@@ -827,7 +827,7 @@ Accepts is the type the field takes, as FireScript writes it; the link editor sh
 | Time log | `sessions` | (date : date, minutes : number, note : string) list | The whole log: a list of structs, one per session, such as [(date = date "2026-12-11", minutes = 25, note = "chapter 3")]; the note may be left out. Sessions with 0 minutes or less are left out. While linked, the log can't be started, stopped or edited by hand. |
 | Toggle | `on` | bool | Whether the toggle is on: true or false. While linked, it can't be flipped by hand. |
 | Picker | `options` | scalar list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
-| Every widget with a colour | `color` | color | The widget's colour: color.DEFAULT, color.RED, color.AMBER, color.GREEN, color.BLUE or color.VIOLET. |
+| Every widget with a colour | `color` | Color | The widget's colour: Color.DEFAULT, Color.RED, Color.AMBER, Color.GREEN, Color.BLUE or Color.VIOLET. |
 
 A text widget, heading, quote, callout or code block can take its text from a link, and a list,
 checklist or picker its items. A checklist keeps each item's tick with the item's text, so ticking
@@ -850,9 +850,9 @@ f"Total: {sum (numbers {Hours}.Hours)}"           → "Total: 10.5"
 ```
 
 A status's `state` takes a string that is one of the options listed; any other string shows
-"Invalid value". Every widget's `color` takes a constant of the built-in enum `color`, so a colour
+"Invalid value". Every widget's `color` takes a constant of the built-in enum `Color`, so a colour
 that doesn't exist is a type error. Nothing falls back silently. A colour link saved when it gave
-a string (`"green"`) is read as the constant (`color.GREEN`).
+a string (`"green"`) is read as the constant (`Color.GREEN`).
 
 ## Built-in functions
 
@@ -1440,8 +1440,8 @@ map (fun m -> m.title) (filter (fun m -> m.status != "Done") {Plan}.milestones)
 **A colour picked from a widget's value** (a widget's `color`).
 
 ```expr
-if starts_with {Lunch}.choice "C" then color.AMBER else color.DEFAULT   → color.AMBER
-match {Lunch}.choice with | "Soup" -> color.BLUE | "Curry" -> color.RED | _ -> color.DEFAULT   → color.RED
+if starts_with {Lunch}.choice "C" then Color.AMBER else Color.DEFAULT   → Color.AMBER
+match {Lunch}.choice with | "Soup" -> Color.BLUE | "Curry" -> Color.RED | _ -> Color.DEFAULT   → Color.RED
 upper (split {Stage}.state)[0]                                  → "BLOCKED"
 ```
 

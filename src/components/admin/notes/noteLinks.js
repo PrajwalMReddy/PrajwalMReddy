@@ -740,17 +740,17 @@ export const LINKABLE_INPUTS = {
     },
 };
 
-// Every widget that has a colour can take it from a link: a constant of the built-in enum color,
-// color.GREEN, whose names are the colours in capitals.
+// Every widget that has a colour can take it from a link: a constant of the built-in enum Color,
+// Color.GREEN, whose names are the colours in capitals.
 export const COLOR_INPUT = {
     accepts: 'color',
-    description: 'The widget\'s colour: color.DEFAULT, color.RED, color.AMBER, color.GREEN, color.BLUE or color.VIOLET.',
+    description: 'The widget\'s colour: Color.DEFAULT, Color.RED, Color.AMBER, Color.GREEN, Color.BLUE or Color.VIOLET.',
     read: (block) => (COLOR_OPTIONS.includes(block.color) ? block.color : 'default'),
     apply: (value) => {
         const color = matchOption(COLOR_OPTIONS, isEnum(value) ? value.name : value);
         return { color: color === 'default' ? undefined : color };
     },
-    check: (value) => isEnum(value) && value.type === 'color',
+    check: (value) => isEnum(value) && value.type === 'Color',
 };
 
 export const canHaveColor = (type) => type !== 'divider' && type !== 'callout';
@@ -899,7 +899,7 @@ export const linkFieldLabel = (t, input) =>
         ? t('admin.notesSection.links.cellField', { address: input })
         : t(`admin.notesSection.links.inputs.${input}`);
 
-const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', boolean: 'boolean', date: 'date', cell: 'cell', header: 'header', color: 'color' };
+const ACCEPTS_TYPE = { number: 'number', list: 'list', option: 'text', text: 'text', boolean: 'boolean', date: 'date', cell: 'cell', header: 'header', color: 'Color' };
 const ACCEPTS_ANY = { cell: ['number', 'text'], header: ['number', 'text', 'list'] };
 // Widgets name their types text and boolean; FireScript writes them string and bool.
 const SCRIPT_TYPE = { text: 'string', boolean: 'bool', number: 'number', date: 'date' };
@@ -920,7 +920,7 @@ export const outputType = (spec) => {
 };
 
 // The type a field takes, as FireScript writes it: "number", "(date * bool * string) list".
-const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', boolean: 'bool', date: 'date', cell: 'scalar', header: 'scalar | list', color: 'color' };
+const FIELD_TYPE = { number: 'number', option: 'string', text: 'string', boolean: 'bool', date: 'date', cell: 'scalar', header: 'scalar | list', color: 'Color' };
 export const fieldType = (spec) => {
     if (!spec) return 'number';
     if (spec.accepts !== 'list') return FIELD_TYPE[spec.accepts] || spec.accepts;
@@ -1268,7 +1268,7 @@ const upgradeColors = (text) => {
     tokens.forEach((token) => {
         const name = token.type === 'string' && /^["“”]$/.test(text[token.start]) ? String(token.value).trim().toLowerCase() : null;
         if (!name || !COLOR_OPTIONS.includes(name)) return;
-        out += `${text.slice(at, token.start)}color.${name.toUpperCase()}`;
+        out += `${text.slice(at, token.start)}Color.${name.toUpperCase()}`;
         at = token.end;
     });
     return out + text.slice(at);
