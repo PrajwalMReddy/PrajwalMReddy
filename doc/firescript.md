@@ -362,7 +362,7 @@ and ignores the rest. Many widget outputs are structs: `{Chapters}.progress.done
 let p = (name = "Ada", age = 36) in (name = p.name, age = p.age + 1)   → (name = "Ada", age = 37)
 let (age = a) = (name = "Ada", age = 36) in a * 2      → 72
 (a = 1, b = 2) == (b = 2, a = 1)                       → true
-{Chapters}.progress                                    → (done = 3, total = 5, percent = 60)
+{Chapters}.progress                                    → Progress (done = 3, total = 5, percent = 60)
 {Chapters}.progress.total - {Chapters}.progress.done   → 2
 map (fun card -> card.front) {Words}.pairs             → ["a", "c", "e"]
 (a = 1).b                                              → error: unknownField
@@ -456,6 +456,42 @@ A declared struct's type is its name, `person`, and it is closed: it has exactly
 named structs never mix, even with the same fields, as in C. A function that reads fields still
 takes any struct that has them, so `older` above takes a `pet` too. A struct without a name
 (`(name = "Ada", age = 36)`) is given to `person` to make one.
+
+### Built-in structs
+
+Every note has these structs, as if its definitions declared them. A widget output that gives a
+struct gives one of them, so `{Chapters}.progress` is a `Progress` and `{Plan}.milestones` a
+`Milestone list`. Each name is a type and makes one, like a declared struct: give it a struct with
+exactly its fields. Their names are taken: a note can't declare a struct, or anything else, called
+`Card`.
+
+| Struct | Fields | Given by |
+|---|---|---|
+| `Task` | `text : string, done : bool` | a checklist's `entries` |
+| `Progress` | `done : number, total : number, percent : number` | a checklist's and a timeline's `progress` |
+| `HabitDay` | `date : date, done : bool, note : string` | a habit tracker's `history` |
+| `Session` | `date : date, minutes : number, note : string` | a time log's `sessions` |
+| `LoggedDay` | `date : date, minutes : number` | a time log's `days` |
+| `TimeOfDay` | `hour : number, minute : number` | a countdown's `time` |
+| `TimeLeft` | `days : number, hours : number, minutes : number, seconds : number` | a countdown's `left` |
+| `ClockTime` | `label : string, city : string, hour : number, minute : number, date : date` | a world clock's `times` |
+| `Pin` | `label : string, latitude : number, longitude : number, url : string` | a map's `pins` |
+| `Axes` | `x : string, y : string` | a chart's `axes` |
+| `Point` | `label : string, value : number` | a chart's `points` |
+| `Card` | `front : string, back : string` | a flashcard deck's `pairs` and `current` |
+| `Milestone` | `date : date, title : string, description : string, status : string` | a timeline's `milestones` and `upcoming` |
+
+A field that takes a list of them, such as a timeline's milestones, also takes structs without a
+name, and those may leave out the fields its description says may be left out.
+
+```expr
+Card (front = "hola", back = "hello")                  → Card (front = "hola", back = "hello")
+map Card [(front = "a", back = "b")]                   → [Card (front = "a", back = "b")]
+let front (c : Card) = c.front in map front {Words}.pairs   → ["a", "c", "e"]
+{Words}.current == Card (front = "a", back = "b")      → true
+(Progress (done = 1, total = 4, percent = 25)).percent → 25
+Card (front = "hola")                                  → error: unknownField
+```
 
 ### Enums
 
@@ -590,6 +626,7 @@ Types are written like this:
 | `number * string` | a pair (tuple) of a number and a string; `(number * string) list` is a list of pairs |
 | `(name : string, age : number)` | a struct with those fields; `(city : string, ..)` is any struct with a `city` field |
 | `person` | a struct declared in the note's definitions (`struct person = (…)`), by its name |
+| `Milestone`, `Pin`, … | a built-in struct, by its name (see Built-in structs) |
 | `priority`, `color` | an enum (`enum Priority { … }`), by its name |
 | `number \| string` | either type; `Scalar`, `Sequence` and `Ordered` are named unions, and `type` names a note's own |
 | `number -> string` | a function from a number to a string |
@@ -681,29 +718,29 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Code block | `language` | string | The language the code is coloured as: "plain", "javascript", "python", "java" or "cpp". |
 | Equation | `text` | string | The equation as typed, in LaTeX. No value when it is empty. |
 | List | `items` | string list | The items, as a list of text from top to bottom (empty lines are skipped). |
-| Checklist | `entries` | (text : string, done : bool) list | Every item as a struct: its text, and whether it is ticked off (done). From top to bottom; empty lines are skipped. |
-| Checklist | `progress` | (done : number, total : number, percent : number) | How far along the list is: items ticked off (done), items in it (total), and the share ticked off, 0–100 (percent; 0 when the list is empty). |
+| Checklist | `entries` | Task list | Every item as a struct: its text, and whether it is ticked off (done). From top to bottom; empty lines are skipped. |
+| Checklist | `progress` | Progress | How far along the list is: items ticked off (done), items in it (total), and the share ticked off, 0–100 (percent; 0 when the list is empty). |
 | Habit tracker | `days` | number | Days ticked in the month the widget shows. |
 | Habit tracker | `streak` | number | Days ticked in a row, up to today (or up to yesterday, if today is not ticked yet). |
 | Habit tracker | `month` | date | The first day of the month the widget shows. |
 | Habit tracker | `best_streak` | number | The most days ever ticked in a row, in any month. |
-| Habit tracker | `history` | (date : date, done : bool, note : string) list | Every day that is ticked or has a note, as a struct: the date, whether it is ticked (done) and its note ("" when it has none). Earliest first. |
+| Habit tracker | `history` | HabitDay list | Every day that is ticked or has a note, as a struct: the date, whether it is ticked (done) and its note ("" when it has none). Earliest first. |
 | Time log | `running` | bool | Whether a session is running now. |
 | Time log | `elapsed` | number | Seconds in the running session; 0 when none is running. |
 | Time log | `today` | number | Minutes logged today, the running session included, to 1 decimal place. |
 | Time log | `week` | number | Minutes logged in the last 7 days (today included), the running session included, to 1 decimal place. |
 | Time log | `total` | number | Minutes logged in every session, the running one included, to 1 decimal place. |
-| Time log | `sessions` | (date : date, minutes : number, note : string) list | Every finished session as a struct: the day it began (date), its length in minutes and its note ("" when it has none). Earliest first. |
-| Time log | `days` | (date : date, minutes : number) list | Each day that has time logged, as a struct: the date and the minutes logged that day, the running session included. Earliest first. |
+| Time log | `sessions` | Session list | Every finished session as a struct: the day it began (date), its length in minutes and its note ("" when it has none). Earliest first. |
+| Time log | `days` | LoggedDay list | Each day that has time logged, as a struct: the date and the minutes logged that day, the running session included. Earliest first. |
 | Toggle | `on` | bool | Whether the toggle is on. |
 | Toggle | `state` | string | The name of the state the toggle is in: what it was renamed to, else "On" or "Off". |
 | Countdown | `date` | date | The day counted down to. No value until a date is set. |
 | Countdown | `seconds` | number | Whole seconds left until the date and time; negative once it has passed. No value until a date is set. |
-| Countdown | `time` | (hour : number, minute : number) | The time of day counted down to, as a struct of hour (0–23) and minute. No value until a date is set. |
-| Countdown | `left` | (days : number, hours : number, minutes : number, seconds : number) | The time left as the widget shows it, as a struct: whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set. |
+| Countdown | `time` | TimeOfDay | The time of day counted down to, as a struct of hour (0–23) and minute. No value until a date is set. |
+| Countdown | `left` | TimeLeft | The time left as the widget shows it, as a struct: whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set. |
 | Countdown | `passed` | bool | Whether the moment has passed. No value until a date is set. |
-| World clock | `times` | (label : string, city : string, hour : number, minute : number, date : date) list | Each clock as a struct, in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23, minute) and the date there now. |
-| Map | `pins` | (label : string, latitude : number, longitude : number, url : string) list | Each pin as a struct, in the order dropped: its label ("" when it has none), latitude, longitude, and a url that opens the place on OpenStreetMap. |
+| World clock | `times` | ClockTime list | Each clock as a struct, in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23, minute) and the date there now. |
+| Map | `pins` | Pin list | Each pin as a struct, in the order dropped: its label ("" when it has none), latitude, longitude, and a url that opens the place on OpenStreetMap. |
 | Sketch | `strokes` | number | Strokes drawn on the sketch. |
 | Voice memo | `recorded` | date | The day it was recorded. No value until something is recorded. |
 | Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
@@ -718,18 +755,18 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Rating | `stars` | number | Stars given, 0–5. |
 | Status | `state` | string | The status: "Not started", "In progress", "Blocked" or "Done". |
 | Chart | `target` | number | The target line's value. No value until a target is set. |
-| Chart | `axes` | (x : string, y : string) | The axis titles, as a struct: x across, y up ("" when missing). |
-| Chart | `points` | (label : string, value : number) list | Each value drawn, as a struct of its label ("" when it has none) and value. |
+| Chart | `axes` | Axes | The axis titles, as a struct: x across, y up ("" when missing). |
+| Chart | `points` | Point list | Each value drawn, as a struct of its label ("" when it has none) and value. |
 | Picker | `choice` | string | The option last picked. No value until one is picked. |
 | Picker | `options` | string list | The options, as a list of text. |
 | Flashcards | `cards` | number | Cards in the deck. |
-| Flashcards | `pairs` | (front : string, back : string) list | Each card as a struct of its front and back (blank cards are skipped). |
-| Flashcards | `current` | (front : string, back : string) | The card showing now, as a struct of its front and back. No value when the deck is empty. |
+| Flashcards | `pairs` | Card list | Each card as a struct of its front and back (blank cards are skipped). |
+| Flashcards | `current` | Card | The card showing now, as a struct of its front and back. No value when the deck is empty. |
 | Flashcards | `index` | number | Where the card showing now is in the deck, counting from 0. No value when the deck is empty. |
 | Date | `date` | date | The date shown. No value until a date is set. |
-| Timeline | `progress` | (done : number, total : number, percent : number) | How far along the timeline is: milestones marked done (done), milestones in it, dated or not (total), and the share done, 0–100 (percent; 0 when it is empty). |
-| Timeline | `milestones` | (date : date, title : string, description : string, status : string) list | Each dated milestone as a struct, in the order shown: its date, title, description ("" when missing) and status ("Not started", "In progress" or "Done", as a status widget writes it). Milestones without a date are skipped. |
-| Timeline | `upcoming` | (date : date, title : string, description : string, status : string) | The milestone not done yet with the earliest date (the first shown, of two on one day), as a struct like a milestones item. No value once every dated one is done. |
+| Timeline | `progress` | Progress | How far along the timeline is: milestones marked done (done), milestones in it, dated or not (total), and the share done, 0–100 (percent; 0 when it is empty). |
+| Timeline | `milestones` | Milestone list | Each dated milestone as a struct, in the order shown: its date, title, description ("" when missing) and status ("Not started", "In progress" or "Done", as a status widget writes it). Milestones without a date are skipped. |
+| Timeline | `upcoming` | Milestone | The milestone not done yet with the earliest date (the first shown, of two on one day), as a struct like a milestones item. No value once every dated one is done. |
 | Table | *column header* | string list | One output per column, named by its header: its cells' text, as a list of text from top to bottom (numbers too: "2", not 2). Empty cells are skipped. Use the numbers function to work with them as numbers. |
 | Table | *cell address* | string | Any cell, by its address (B2 is column B, row 2; row 1 is the header row): its text, numbers too ("3.5", not 3.5). An empty cell has no value. Use the number function to work with it as a number. |
 | Every widget with a colour | `color` | Color | The widget's colour, a constant of the built-in enum Color: Color.DEFAULT when none is set. |
@@ -831,13 +868,13 @@ Accepts is the type the field takes, as FireScript writes it; the link editor sh
 | Equation | `text` | string | The equation, in LaTeX: "\frac{a}{b}" shows as a fraction. While linked, it can't be typed in. |
 | List | `items` | Scalar list | The items: a list of text or numbers, one item each (line breaks in an item become spaces; empty items are left out). While linked, items can't be typed in, added or removed. |
 | Checklist | `items` | Scalar list | The items: a list of text or numbers, one item each (empty items are left out). Ticks stay with an item's text, so an item keeps its tick while it is in the list. While linked, items can still be ticked but not typed in, added or removed. |
-| Habit tracker | `history` | (date : date, done : bool, note : string) list | The whole habit: a list of structs, one per day, such as [(date = date "2026-12-11", done = true, note = "5 km")]; the note may be left out. Days not in the list are not ticked and have no note; a later entry for the same day wins. While linked, days can't be ticked or noted by hand. |
-| Time log | `sessions` | (date : date, minutes : number, note : string) list | The whole log: a list of structs, one per session, such as [(date = date "2026-12-11", minutes = 25, note = "chapter 3")]; the note may be left out. Sessions with 0 minutes or less are left out. While linked, the log can't be started, stopped or edited by hand. |
+| Habit tracker | `history` | HabitDay list | The whole habit: a list of structs, one per day, such as [(date = date "2026-12-11", done = true, note = "5 km")]; the note may be left out. Days not in the list are not ticked and have no note; a later entry for the same day wins. While linked, days can't be ticked or noted by hand. |
+| Time log | `sessions` | Session list | The whole log: a list of structs, one per session, such as [(date = date "2026-12-11", minutes = 25, note = "chapter 3")]; the note may be left out. Sessions with 0 minutes or less are left out. While linked, the log can't be started, stopped or edited by hand. |
 | Toggle | `on` | bool | Whether the toggle is on: true or false. While linked, it can't be flipped by hand. |
 | Picker | `options` | Scalar list | The options: a list of text or numbers, one option each (empty ones are left out). Pick still chooses among them. While linked, options can't be typed in, added or removed. |
-| Flashcards | `pairs` | (front : string, back : string) list | The deck: a list of structs, one per card, such as [(front = "hola", back = "hello")]. While linked, cards can still be flipped and stepped through, but not edited, added or removed. |
-| Timeline | `milestones` | (date : date, title : string, description : string, status : string) list | The milestones: a list of structs, in order, such as [(date = date "2026-12-20", title = "Draft")]. The description may be left out, and so may the status ("Not started", "In progress" or "Done", case does not matter): without one, a milestone keeps the status set by hand on the milestone of that title, and its dot can still be clicked. While linked, milestones can't be typed in, added or removed. |
-| Map | `pins` | (label : string, latitude : number, longitude : number) list | The pins: a list of structs, such as [(label = "Home", latitude = 12.97, longitude = 77.59)]; the label may be left out, and a url (as the pins output gives) is ignored. Latitude is between -90 and 90, longitude between -180 and 180. While linked, pins can't be dropped, moved, renamed or removed. |
+| Flashcards | `pairs` | Card list | The deck: a list of structs, one per card, such as [(front = "hola", back = "hello")]. While linked, cards can still be flipped and stepped through, but not edited, added or removed. |
+| Timeline | `milestones` | Milestone list | The milestones: a list of structs, in order, such as [(date = date "2026-12-20", title = "Draft")]. The description may be left out, and so may the status ("Not started", "In progress" or "Done", case does not matter): without one, a milestone keeps the status set by hand on the milestone of that title, and its dot can still be clicked. While linked, milestones can't be typed in, added or removed. |
+| Map | `pins` | Pin list | The pins: a list of structs, such as [(label = "Home", latitude = 12.97, longitude = 77.59)]; the label may be left out, and a url (as the pins output gives) is ignored. Latitude is between -90 and 90, longitude between -180 and 180. While linked, pins can't be dropped, moved, renamed or removed. |
 | Every widget with a colour | `color` | Color | The widget's colour: Color.DEFAULT, Color.RED, Color.AMBER, Color.GREEN, Color.BLUE or Color.VIOLET. |
 
 A text widget, heading, quote, callout or code block can take its text from a link, and a list,
@@ -1397,7 +1434,7 @@ length (filter (fun entry -> !entry.done && entry.note != "") {Study}.history)  
 ticked in Study is ticked here in its first two days, and a rest day is added with a note.
 
 ```expr
-let first_days = filter (fun entry -> entry.done && entry.date < date "2026-12-03") {Study}.history in first_days + [(date = date "2026-12-05", done = false, note = "rest")]   → [(date = date "2026-12-01", done = true, note = ""), (date = date "2026-12-02", done = true, note = ""), (date = date "2026-12-05", done = false, note = "rest")]
+let first_days = filter (fun entry -> entry.done && entry.date < date "2026-12-03") {Study}.history in first_days + [HabitDay (date = date "2026-12-05", done = false, note = "rest")]   → [HabitDay (date = date "2026-12-01", done = true, note = ""), HabitDay (date = date "2026-12-02", done = true, note = ""), HabitDay (date = date "2026-12-05", done = false, note = "rest")]
 ```
 
 **A habit ticked by a time log** (habit `history`). With a time log titled Study log, every day

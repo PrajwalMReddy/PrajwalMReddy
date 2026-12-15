@@ -21,6 +21,8 @@
  * A struct declared in a note's definitions (struct person = (name : string)) is a named struct
  * type: closed, with the declared fields, and written by its name. Two differently named structs
  * never mix, even with the same fields, as in C; a function that reads a field still takes either.
+ * The built-in structs (BUILTIN_STRUCTS: Milestone, Pin, …) are named structs every note has; a
+ * widget output that gives a struct gives one of them.
  *
  * A few built-ins (and the + operator) take more than one type (length takes a string or a list). They
  * are typed with a class on a type variable: 'a can only become one of the types listed
@@ -53,6 +55,24 @@ export const NAMED_UNIONS = {
 };
 // Enums every note has. Color is a widget's colour: a Colour link gives one of these.
 export const BUILTIN_ENUMS = { Color: ['DEFAULT', 'RED', 'AMBER', 'GREEN', 'BLUE', 'VIOLET'] };
+// Structs every note has: the shapes widgets give and take, each with its fields in order. Each
+// name is a type, (m : Milestone), and makes one, Milestone (date = d, title = "Draft", …), as a
+// note's own struct does.
+export const BUILTIN_STRUCTS = {
+    Task: { text: 'string', done: 'bool' },
+    Progress: { done: 'number', total: 'number', percent: 'number' },
+    HabitDay: { date: 'date', done: 'bool', note: 'string' },
+    Session: { date: 'date', minutes: 'number', note: 'string' },
+    LoggedDay: { date: 'date', minutes: 'number' },
+    TimeOfDay: { hour: 'number', minute: 'number' },
+    TimeLeft: { days: 'number', hours: 'number', minutes: 'number', seconds: 'number' },
+    ClockTime: { label: 'string', city: 'string', hour: 'number', minute: 'number', date: 'date' },
+    Pin: { label: 'string', latitude: 'number', longitude: 'number', url: 'string' },
+    Axes: { x: 'string', y: 'string' },
+    Point: { label: 'string', value: 'number' },
+    Card: { front: 'string', back: 'string' },
+    Milestone: { date: 'date', title: 'string', description: 'string', status: 'string' },
+};
 // A union written with its name when it has one: number | string is Scalar.
 export const unionName = (kinds) => {
     const set = [...kinds];
@@ -533,7 +553,8 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             if (Array.isArray(name)) return tupleOf(name.map(base));
             if (name && typeof name === 'object') return recordOf(new Map(Object.entries(name).map(([field, type]) => [field, base(type)])));
             if (BUILTIN_ENUMS[name]) return con(name);
-            return name === 'number' ? NUMBER : name === 'text' ? TEXT : name === 'boolean' ? BOOLEAN : name === 'date' ? DATE : fresh();
+            if (BUILTIN_STRUCTS[name]) return structs.get(name);
+            return name === 'number' ? NUMBER : name === 'text' || name === 'string' ? TEXT : name === 'boolean' || name === 'bool' ? BOOLEAN : name === 'date' ? DATE : fresh();
         };
         if (!spec || !spec.type) return fresh();
         if (spec.type === 'list') return listOf(spec.item ? base(spec.item) : fresh());
@@ -777,6 +798,12 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
         return failAt('unknownName', n, { name: n.name });
     }
     const preludeEnv = new Map();
+    // The built-in structs come first, as if every note declared them.
+    Object.entries(BUILTIN_STRUCTS).forEach(([name, shape]) => {
+        const fields = new Map(Object.entries(shape).map(([field, type]) => [field, BASE_TYPES[type]]));
+        structs.set(name, recordOf(fields, null, name));
+        preludeEnv.set(name, generalize(preludeEnv, fnOf(recordOf(fields, null), structs.get(name))));
+    });
     const preludeErrors = [];
     const preludeTypes = [];
     const accepted = [];

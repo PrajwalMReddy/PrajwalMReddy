@@ -22,6 +22,19 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-15
+    {
+        date: '2026-12-15',
+        area: 'notes',
+        en: 'Notes: the structs widgets give now have names. A checklist\'s progress is a Progress, a timeline\'s milestones a Milestone list, a map\'s pins a Pin list, and so on (Task, HabitDay, Session, LoggedDay, TimeOfDay, TimeLeft, ClockTime, Axes, Point, Card). Each name makes one, Card (front = "hola", back = "hello"), and is a type, (c : Card); the names are taken, so a note can\'t declare its own Card.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ತುಣುಕುಗಳು ಕೊಡುವ ರಚನೆಗಳಿಗೆ ಈಗ ಹೆಸರುಗಳಿವೆ. ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯ ಪ್ರಗತಿ Progress, ಕಾಲರೇಕೆಯ ಮೈಲಿಗಲ್ಲುಗಳು Milestone ಗಳ ಪಟ್ಟಿ, ಬೂಪಟದ ಗುರುತುಗಳು Pin ಗಳ ಪಟ್ಟಿ, ಹೀಗೆಯೇ ಉಳಿದವು (Task, HabitDay, Session, LoggedDay, TimeOfDay, TimeLeft, ClockTime, Axes, Point, Card). ಪ್ರತಿ ಹೆಸರೂ ಒಂದನ್ನು ಕಟ್ಟುತ್ತದೆ, Card (front = "hola", back = "hello"), ಮತ್ತು ಅದು ಒಂದು ಬಗೆಯೂ ಹೌದು, (c : Card); ಈ ಹೆಸರುಗಳನ್ನು ಬೇರೆಯದಕ್ಕೆ ಇಡಲಾಗುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-15',
+        area: 'notes',
+        en: 'Notes: in a narrow widget, the controls in its top bar (a status, a code block\'s language, a callout\'s kind) move under the title instead of being squeezed until they can\'t be read.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಕಿರಿದಾದ ತುಣುಕಿನಲ್ಲಿ ಮೇಲಿನ ಪಟ್ಟಿಯ ಆಯ್ಕೆಗಳು (ಸ್ತಿತಿ, ಸಂಕೇತದ ನುಡಿ, ಸೂಚನಾ ಪೆಟ್ಟಿಗೆಯ ಬಗೆ) ಓದಲಾಗದಶ್ಟು ಕುಗ್ಗುವ ಬದಲು ತಲೆಬರಹದ ಕೆಳಗೆ ಸರಿಯುತ್ತವೆ.',
+    },
     // 2026-12-14
     {
         date: '2026-12-14',

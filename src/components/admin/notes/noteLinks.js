@@ -10,7 +10,7 @@
  * the note is drawn (editor, dashboard, PDF, Markdown) and never written back: the field's
  * stored value stays what it was typed as (or what it was when the link was removed).
  */
-import { BUILTIN_ENUMS, dateText, evaluate, isEnum, isBuiltinName, isError, makeEnum, isRecord, isTuple, makeError, makeRecord, makeTuple, parse, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
+import { BUILTIN_ENUMS, BUILTIN_STRUCTS, dateText, evaluate, isEnum, isBuiltinName, isError, makeEnum, isRecord, isTuple, makeError, makeRecord, makeTuple, parse, parseDateText, readDefinitions, tokenize, typeOf, typeOfExpression, valueType } from './fireScript.js';
 import { CHART_MAX_POINTS, chartPoints, chartTarget } from './noteChart.js';
 import { habitDays, habitDaysChanges, habitDoneKeys } from './noteHabits.js';
 import { sessionDay, timeLogDays, timeLogFromDays, timeLogMsSince, timeLogRunningMs, timeLogSessions, timeLogStartedAt, timeLogTodayMs, timeLogWeekMs, toMinutes } from './noteTimeLog.js';
@@ -291,13 +291,13 @@ export const WIDGET_OUTPUTS = {
     todo: {
         entries: {
             type: 'list',
-            item: { text: 'text', done: 'boolean' },
+            item: 'Task',
             description: 'Every item as a struct: its text, and whether it is ticked off (done). From top to bottom; empty lines are skipped.',
             input: 'items',
             get: (block) => todoItems(block).filter((item) => String(item.text ?? '').trim()).map((item) => makeRecord({ text: String(item.text).trim(), done: Boolean(item.checked) })),
         },
         progress: {
-            type: { done: 'number', total: 'number', percent: 'number' },
+            type: 'Progress',
             tuple: ['done', 'total'],
             description: 'How far along the list is: items ticked off (done), items in it (total), and the share ticked off, 0–100 (percent; 0 when the list is empty).',
             input: 'items',
@@ -334,7 +334,7 @@ export const WIDGET_OUTPUTS = {
         best_streak: { type: 'number', description: 'The most days ever ticked in a row, in any month.', input: 'history', get: (block) => longestRun(habitDoneKeys(habitDays(block))) },
         history: {
             type: 'list',
-            item: { date: 'date', done: 'boolean', note: 'text' },
+            item: 'HabitDay',
             description: 'Every day that is ticked or has a note, as a struct: the date, whether it is ticked (done) and its note ("" when it has none). Earliest first.',
             input: 'history',
             get: (block) => habitHistory(block),
@@ -348,14 +348,14 @@ export const WIDGET_OUTPUTS = {
         total: { type: 'number', description: 'Minutes logged in every session, the running one included, to 1 decimal place.', input: 'sessions', get: (block, { now }) => toMinutes(timeLogMsSince(block, now)) },
         sessions: {
             type: 'list',
-            item: { date: 'date', minutes: 'number', note: 'text' },
+            item: 'Session',
             description: 'Every finished session as a struct: the day it began (date), its length in minutes and its note ("" when it has none). Earliest first.',
             input: 'sessions',
             get: (block) => timeLogEntries(block),
         },
         days: {
             type: 'list',
-            item: { date: 'date', minutes: 'number' },
+            item: 'LoggedDay',
             description: 'Each day that has time logged, as a struct: the date and the minutes logged that day, the running session included. Earliest first.',
             input: 'sessions',
             get: (block, { now }) => timeLogDays(block, now).map(({ day, ms }) => makeRecord({ date: storedDate(day), minutes: toMinutes(ms) })),
@@ -379,7 +379,7 @@ export const WIDGET_OUTPUTS = {
             get: (block, { now }) => countdownLeft(block, now, SECOND_MS),
         },
         time: {
-            type: { hour: 'number', minute: 'number' },
+            type: 'TimeOfDay',
             description: 'The time of day counted down to, as a struct of hour (0–23) and minute. No value until a date is set.',
             input: 'date',
             get: (block) => {
@@ -389,7 +389,7 @@ export const WIDGET_OUTPUTS = {
             },
         },
         left: {
-            type: { days: 'number', hours: 'number', minutes: 'number', seconds: 'number' },
+            type: 'TimeLeft',
             description: 'The time left as the widget shows it, as a struct: whole days, then the hours, minutes and seconds past them. All 0 once the moment has passed. No value until a date is set.',
             input: 'date',
             get: (block, { now }) => countdownParts(block, now),
@@ -407,7 +407,7 @@ export const WIDGET_OUTPUTS = {
     world_clock: {
         times: {
             type: 'list',
-            item: { label: 'text', city: 'text', hour: 'number', minute: 'number', date: 'date' },
+            item: 'ClockTime',
             description: 'Each clock as a struct, in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23, minute) and the date there now.',
             get: (block, { now }) => clockRows(block, now),
         },
@@ -415,7 +415,7 @@ export const WIDGET_OUTPUTS = {
     map: {
         pins: {
             type: 'list',
-            item: { label: 'text', latitude: 'number', longitude: 'number', url: 'text' },
+            item: 'Pin',
             description: 'Each pin as a struct, in the order dropped: its label ("" when it has none), latitude, longitude, and a url that opens the place on OpenStreetMap.',
             input: 'pins',
             get: (block) => mapPins(block),
@@ -453,13 +453,13 @@ export const WIDGET_OUTPUTS = {
     chart: {
         target: { type: 'number', description: 'The target line\'s value. No value until a target is set.', input: 'target', get: (block) => chartTarget(block) },
         axes: {
-            type: { x: 'text', y: 'text' },
+            type: 'Axes',
             description: 'The axis titles, as a struct: x across, y up ("" when missing).',
             get: (block) => makeRecord({ x: String(block.chartXAxis ?? '').trim(), y: String(block.chartYAxis ?? '').trim() }),
         },
         points: {
             type: 'list',
-            item: { label: 'text', value: 'number' },
+            item: 'Point',
             description: 'Each value drawn, as a struct of its label ("" when it has none) and value.',
             input: 'values',
             get: (block) => chartPoints(block).map((point) => makeRecord({ label: point.label, value: point.value })),
@@ -473,13 +473,13 @@ export const WIDGET_OUTPUTS = {
         cards: { type: 'number', description: 'Cards in the deck.', input: 'pairs', get: (block) => flashcardList(block).length },
         pairs: {
             type: 'list',
-            item: { front: 'text', back: 'text' },
+            item: 'Card',
             description: 'Each card as a struct of its front and back (blank cards are skipped).',
             input: 'pairs',
             get: (block) => flashcardPairs(block),
         },
         current: {
-            type: { front: 'text', back: 'text' },
+            type: 'Card',
             description: 'The card showing now, as a struct of its front and back. No value when the deck is empty.',
             input: 'pairs',
             get: (block) => {
@@ -503,21 +503,21 @@ export const WIDGET_OUTPUTS = {
     },
     timeline: {
         progress: {
-            type: { done: 'number', total: 'number', percent: 'number' },
+            type: 'Progress',
             description: 'How far along the timeline is: milestones marked done (done), milestones in it, dated or not (total), and the share done, 0–100 (percent; 0 when it is empty).',
             input: 'milestones',
             get: (block) => progressOf(timelineEvents(block).length, timelineEvents(block).filter((ev) => ev.status === 'completed').length),
         },
         milestones: {
             type: 'list',
-            item: { date: 'date', title: 'text', description: 'text', status: 'text' },
+            item: 'Milestone',
             description: 'Each dated milestone as a struct, in the order shown: its date, title, description ("" when missing) and status ("Not started", "In progress" or "Done", as a status widget writes it). Milestones without a date are skipped.',
             input: 'milestones',
             get: (block) => timelineMilestones(block),
         },
         // Not next: that name once gave the date alone, and a formula naming it still means that.
         upcoming: {
-            type: { date: 'date', title: 'text', description: 'text', status: 'text' },
+            type: 'Milestone',
             description: 'The milestone not done yet with the earliest date (the first shown, of two on one day), as a struct like a milestones item. No value once every dated one is done.',
             input: 'milestones',
             get: (block) =>
@@ -691,7 +691,7 @@ export const LINKABLE_INPUTS = {
     habit: {
         history: {
             accepts: 'list',
-            itemType: { date: 'date', done: 'boolean', note: 'text' },
+            itemType: 'HabitDay',
             description: 'The whole habit: a list of structs, one per day, such as [(date = date "2026-12-11", done = true, note = "5 km")]; the note may be left out. Days not in the list are not ticked and have no note; a later entry for the same day wins. While linked, days can\'t be ticked or noted by hand.',
             read: (block) => habitHistory(block),
             apply: (value, block) => {
@@ -707,7 +707,7 @@ export const LINKABLE_INPUTS = {
     time_log: {
         sessions: {
             accepts: 'list',
-            itemType: { date: 'date', minutes: 'number', note: 'text' },
+            itemType: 'Session',
             description: 'The whole log: a list of structs, one per session, such as [(date = date "2026-12-11", minutes = 25, note = "chapter 3")]; the note may be left out. Sessions with 0 minutes or less are left out. While linked, the log can\'t be started, stopped or edited by hand.',
             read: (block) => timeLogEntries(block),
             apply: (value) => timeLogFromDays(entriesOf(value, 'minutes').map(({ date, minutes, note }) => ({ day: dateText(date), minutes, note }))),
@@ -827,7 +827,7 @@ export const LINKABLE_INPUTS = {
     flashcards: {
         pairs: {
             accepts: 'list',
-            itemType: { front: 'text', back: 'text' },
+            itemType: 'Card',
             description: 'The deck: a list of structs, one per card, such as [(front = "hola", back = "hello")]. While linked, cards can still be flipped and stepped through, but not edited, added or removed.',
             read: (block) => flashcardPairs(block),
             apply: (value) => ({ cards: value.map((item) => ({ front: item.fields.front, back: item.fields.back })) }),
@@ -837,7 +837,7 @@ export const LINKABLE_INPUTS = {
     timeline: {
         milestones: {
             accepts: 'list',
-            itemType: { date: 'date', title: 'text', description: 'text', status: 'text' },
+            itemType: 'Milestone',
             description: 'The milestones: a list of structs, in order, such as [(date = date "2026-12-20", title = "Draft")]. The description may be left out, and so may the status ("Not started", "In progress" or "Done", case does not matter): without one, a milestone keeps the status set by hand on the milestone of that title, and its dot can still be clicked. While linked, milestones can\'t be typed in, added or removed.',
             read: (block) => timelineMilestones(block),
             // Statuses set by hand are kept by title (case and spacing ignored), as a checklist keeps its ticks.
@@ -868,7 +868,7 @@ export const LINKABLE_INPUTS = {
     map: {
         pins: {
             accepts: 'list',
-            itemType: { label: 'text', latitude: 'number', longitude: 'number' },
+            itemType: 'Pin',
             description: 'The pins: a list of structs, such as [(label = "Home", latitude = 12.97, longitude = 77.59)]; the label may be left out, and a url (as the pins output gives) is ignored. Latitude is between -90 and 90, longitude between -180 and 180. While linked, pins can\'t be dropped, moved, renamed or removed.',
             read: (block) => mapPins(block),
             apply: (value, block) => {
@@ -1063,8 +1063,10 @@ const ACCEPTS_ANY = { cell: ['number', 'text'], header: ['number', 'text', 'list
 const SCRIPT_TYPE = { text: 'string', boolean: 'bool', number: 'number', date: 'date' };
 const scriptName = (type) => SCRIPT_TYPE[type] || type;
 
-// A widget type as FireScript writes it: an array is a tuple, an object a struct.
+// A widget type as FireScript writes it: an array is a tuple, an object a struct, and a built-in
+// struct's name (Milestone) is written as it is.
 const shapeName = (type, inner = false) => {
+    if (typeof type === 'string' && BUILTIN_STRUCTS[type]) return type;
     if (Array.isArray(type)) return inner ? `(${type.map((t) => shapeName(t, true)).join(' * ')})` : type.map((t) => shapeName(t, true)).join(' * ');
     if (type && typeof type === 'object') return `(${Object.entries(type).map(([field, t]) => `${field} : ${shapeName(t)}`).join(', ')})`;
     return scriptName(type);
@@ -1522,6 +1524,15 @@ export const outputTypeIn = (blocks) => (source, output) => {
     return spec ? { type: spec.type, item: spec.item, tuple: spec.tuple } : null;
 };
 
+// An output's structs carry the built-in struct's name its spec gives, so they show as
+// Milestone (date = …, …) and are of that type.
+const namedStructs = (spec, value) => {
+    const name = (struct) => (isRecord(struct) ? makeRecord(struct.fields, spec.item || spec.type) : struct);
+    if (BUILTIN_STRUCTS[spec.type]) return name(value);
+    if (spec.type === 'list' && BUILTIN_STRUCTS[spec.item] && Array.isArray(value)) return value.map(name);
+    return value;
+};
+
 /* ---------- formulas written for tuple outputs ---------- */
 // Outputs that are structs now gave tuples for a short while, with the fields in the same order. A
 // formula written then (let (done, total) = {List}.progress in …) doesn't type-check against the
@@ -1530,6 +1541,7 @@ export const outputTypeIn = (blocks) => (source, output) => {
 // An output whose struct has gained fields since (a checklist's progress) names the fields its
 // tuple had, in spec.tuple.
 const asTupleType = (type, fields) => {
+    if (typeof type === 'string' && BUILTIN_STRUCTS[type]) return asTupleType(BUILTIN_STRUCTS[type], fields);
     if (Array.isArray(type)) return type.map((item) => asTupleType(item));
     if (type && typeof type === 'object') return (fields || Object.keys(type)).map((name) => asTupleType(type[name]));
     return type;
@@ -1708,7 +1720,7 @@ const createNoteResolver = (blocks, now, definitionsText = '', asTyped = null) =
             if (linked) effective = { ...block, ...getInputSpec(block, spec.input).apply(linked.value, block) };
         }
         const value = spec.get(effective, { now });
-        return value === null || value === undefined ? makeError('noValue', node) : value;
+        return value === null || value === undefined ? makeError('noValue', node) : namedStructs(spec, value);
     };
 
     return { results, inputResult, outputValue, typeOfRef, definitions };

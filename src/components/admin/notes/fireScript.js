@@ -16,9 +16,9 @@
  * start, end, ... }) and travels up to the field that owns the expression.
  */
 
-import { BUILTIN_ENUMS, inferType } from './fireScriptTypes.js';
+import { BUILTIN_ENUMS, BUILTIN_STRUCTS, inferType } from './fireScriptTypes.js';
 
-export { BUILTIN_ENUMS };
+export { BUILTIN_ENUMS, BUILTIN_STRUCTS };
 
 export const STEP_LIMIT = 100000;
 // How deeply an expression may be written (nested brackets, ifs and so on).
@@ -1669,7 +1669,8 @@ export const BUILTINS = {
 // Other names for built-ins (none at present).
 export const BUILTIN_ALIASES = {};
 /** Whether a name is a built-in's, which a formula may not give its own value. */
-export const isBuiltinName = (name) => Object.prototype.hasOwnProperty.call(BUILTINS, name) || Object.prototype.hasOwnProperty.call(BUILTIN_ALIASES, name);
+export const isBuiltinName = (name) =>
+    [BUILTINS, BUILTIN_ALIASES, BUILTIN_STRUCTS].some((names) => Object.prototype.hasOwnProperty.call(names, name));
 // Each built-in's signature, one line per typed form: "slice : 'a -> number -> 'a where 'a : string | list".
 Object.entries(BUILTINS).forEach(([name, spec]) => {
     spec.signature = spec.types.map((form) => `${name} : ${form}`).join('\n');
@@ -1889,10 +1890,13 @@ export const evaluate = (
     };
 
     // The scope a note's definitions make: each one sees the ones before it. The built-in enums
-    // come first. Functions of one name are an overload set, which the
+    // and structs come first. Functions of one name are an overload set, which the
     // checker's pick on each use (node.overload) chooses from.
     const definitionScope = (items) => {
-        let scope = new Map(Object.entries(BUILTIN_ENUMS).map(([name, constants]) => [name, { kind: 'enumType', name, constants }]));
+        let scope = new Map([
+            ...Object.entries(BUILTIN_ENUMS).map(([name, constants]) => [name, { kind: 'enumType', name, constants }]),
+            ...Object.entries(BUILTIN_STRUCTS).map(([name, fields]) => [name, { kind: 'fn', struct: name, name, fieldNames: Object.keys(fields) }]),
+        ]);
         const lone = new Map(); // name → { index, value } of a function that is not yet in a set
         items.forEach((item) => {
             const next = new Map(scope);

@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactDOM from 'react-dom';
-import { BUILTINS, BUILTIN_ALIASES, BUILTIN_ENUMS, formatValue, highlightTokens, typeName, valueType } from './fireScript';
+import { BUILTINS, BUILTIN_ALIASES, BUILTIN_ENUMS, BUILTIN_STRUCTS, formatValue, highlightTokens, typeName, valueType } from './fireScript';
 import { 
     displayRef,
     findSourceBlock,
@@ -134,8 +134,11 @@ const suggestionsAt = (text, caret, noteBlocks, defined = []) => {
         const names = [...Object.keys(BUILTINS), ...Object.keys(BUILTIN_ALIASES)]
             .filter((name) => name.startsWith(prefix) && name !== prefix)
             .map((name) => ({ label: name, detail: BUILTINS[BUILTIN_ALIASES[name] || name].signature.split('\n')[0], insert: `${name} ` }));
+        const structs = Object.entries(BUILTIN_STRUCTS)
+            .filter(([name]) => name.startsWith(prefix) && name !== prefix)
+            .map(([name, fields]) => ({ label: name, detail: `struct (${Object.entries(fields).map(([field, type]) => `${field} : ${type}`).join(', ')})`, insert: `${name} ` }));
         const keywords = KEYWORD_SUGGESTIONS.filter((word) => word.startsWith(prefix) && word !== prefix).map((word) => ({ label: word, detail: '', insert: `${word} ` }));
-        const items = [...own, ...names, ...keywords];
+        const items = [...own, ...names, ...structs, ...keywords];
         return items.length ? { from: caret - prefix.length, items } : null;
     }
     return null;
