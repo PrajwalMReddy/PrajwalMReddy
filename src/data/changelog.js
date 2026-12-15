@@ -25,6 +25,12 @@ export const CHANGELOG = [
     // 2026-12-15
     {
         date: '2026-12-15',
+        area: 'mcp',
+        en: 'MCP server: back up. Two unescaped quotes in tool descriptions stopped it loading, so every request failed; the tests now load every server file, so a mistake like that can\'t ship again.',
+        kn: 'MCP ಮತ್ತೆ ನಡೆಯುತ್ತಿದೆ. ಉಪಕರಣಗಳ ವಿವರಣೆಗಳಲ್ಲಿ ತಪ್ಪಾಗಿ ಬರೆದ ಎರಡು ಉದ್ದರಣ ಗುರುತುಗಳಿಂದ ಅದು ತೆರೆಯುತ್ತಲೇ ಇರಲಿಲ್ಲ, ಹಾಗಾಗಿ ಪ್ರತಿ ಕೋರಿಕೆಯೂ ಸೋಲುತ್ತಿತ್ತು; ಈಗ ಪರೀಕ್ಶೆಗಳು ಜಾಲತಾಣದ ಹಿನ್ನೆಲೆಯ ಪ್ರತಿ ಕಡತವನ್ನೂ ತೆರೆದು ನೋಡುತ್ತವೆ, ಹಾಗಾಗಿ ಅಂತಹ ತಪ್ಪು ಮತ್ತೆ ಹೊರಗೆ ಹೋಗದು.',
+    },
+    {
+        date: '2026-12-15',
         area: 'notes',
         en: 'Notes: new FireScript functions for two lists at once. zip pairs them up by position, zip_with runs a function on each pair (zip_with (+) [1, 2] [3, 4] is [4, 6]), unzip splits pairs back into two lists, and intersect and difference keep the items the other list has, or doesn\'t.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಎರಡು ಪಟ್ಟಿಗಳ ಮೇಲೆ ಒಟ್ಟಿಗೆ ನಡೆಯುವ ಹೊಸ FireScript ಕಾರ್ಯಗಳು. zip ಅವುಗಳನ್ನು ಸ್ತಾನದಂತೆ ಜೋಡಿಸುತ್ತದೆ, zip_with ಪ್ರತಿ ಜೋಡಿಯ ಮೇಲೆ ಕಾರ್ಯವನ್ನು ನಡೆಸುತ್ತದೆ (zip_with (+) [1, 2] [3, 4] ಎಂದರೆ [4, 6]), unzip ಜೋಡಿಗಳನ್ನು ಮತ್ತೆ ಎರಡು ಪಟ್ಟಿಗಳಾಗಿ ಬಿಡಿಸುತ್ತದೆ, ಮತ್ತು intersect ಹಾಗೂ difference ಇನ್ನೊಂದು ಪಟ್ಟಿಯಲ್ಲಿ ಇರುವ, ಅತವಾ ಇಲ್ಲದ, ಅಂಶಗಳನ್ನು ಉಳಿಸುತ್ತವೆ.',
