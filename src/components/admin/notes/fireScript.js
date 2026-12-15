@@ -1313,6 +1313,64 @@ export const BUILTINS = {
         arity: [1, 1],
         run: ([list], { node }) => [...want(list, 'list', node)].reverse(),
     },
+    zip: {
+        types: ['\'a list -> \'b list -> (\'a * \'b) list'],
+        description: 'Pairs the items of two lists by position: the first with the first, and so on. It stops at the end of the shorter list.',
+        example: 'zip ["Mon", "Tue"] [3, 5]',
+        result: '[("Mon", 3), ("Tue", 5)]',
+        arity: [2, 2],
+        run: ([a, b], { node }) => {
+            const left = want(a, 'list', node);
+            const right = want(b, 'list', node);
+            return left.slice(0, Math.min(left.length, right.length)).map((item, i) => makeTuple([item, right[i]]));
+        },
+    },
+    zip_with: {
+        types: ['(\'a -> \'b -> \'c) -> \'a list -> \'b list -> \'c list'],
+        description: 'Runs the function on the items of two lists by position, the first with the first and so on, and gives the list of what it gives. It stops at the end of the shorter list.',
+        example: 'zip_with (fun a b -> a * b) [2, 3] [10, 100]',
+        result: '[20, 300]',
+        arity: [3, 3],
+        run: ([fn, a, b], { node, call }) => {
+            const left = want(a, 'list', node);
+            const right = want(b, 'list', node);
+            const f = want(fn, 'function', node);
+            return left.slice(0, Math.min(left.length, right.length)).map((item, i) => call(f, [item, right[i]]));
+        },
+    },
+    unzip: {
+        types: ['(\'a * \'b) list -> \'a list * \'b list'],
+        description: 'Splits a list of pairs into two lists: the first of each pair, and the second.',
+        example: 'unzip [("Mon", 3), ("Tue", 5)]',
+        result: '(["Mon", "Tue"], [3, 5])',
+        arity: [1, 1],
+        run: ([list], { node }) => {
+            const pairs = want(list, 'list', node).map((pair) => (isTuple(pair) && pair.items.length === 2 ? pair : fail('typeMismatch', node, { expected: "'a * 'b", found: typeOf(pair) })));
+            return makeTuple([pairs.map((pair) => pair.items[0]), pairs.map((pair) => pair.items[1])]);
+        },
+    },
+    intersect: {
+        types: ['\'a list -> \'a list -> \'a list'],
+        description: 'The items of the first list that are also in the second (compared with ==), in the first list\'s order.',
+        example: 'intersect [1, 2, 3, 4] [4, 2, 9]',
+        result: '[2, 4]',
+        arity: [2, 2],
+        run: ([a, b], { node }) => {
+            const right = want(b, 'list', node);
+            return want(a, 'list', node).filter((item) => right.some((other) => sameValue(item, other)));
+        },
+    },
+    difference: {
+        types: ['\'a list -> \'a list -> \'a list'],
+        description: 'The items of the first list that are not in the second (compared with ==), in the first list\'s order.',
+        example: 'difference [1, 2, 3, 4] [4, 2, 9]',
+        result: '[1, 3]',
+        arity: [2, 2],
+        run: ([a, b], { node }) => {
+            const right = want(b, 'list', node);
+            return want(a, 'list', node).filter((item) => !right.some((other) => sameValue(item, other)));
+        },
+    },
     range: {
         types: ['number -> number list', 'number -> number -> number list', 'number -> number -> number -> number list'],
         description: 'Whole numbers counted up to (not including) stop, as in Python: range 4 is 0 to 3, range 1 5 is 1 to 4, and range 0 10 2 steps by 2 (a negative step counts down). At most 1,000 numbers; the bounds must be whole numbers and the step not 0.',

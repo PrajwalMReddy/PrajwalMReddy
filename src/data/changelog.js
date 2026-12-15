@@ -26,6 +26,13 @@ export const CHANGELOG = [
     {
         date: '2026-12-15',
         area: 'notes',
+        en: 'Notes: new FireScript functions for two lists at once. zip pairs them up by position, zip_with runs a function on each pair (zip_with (+) [1, 2] [3, 4] is [4, 6]), unzip splits pairs back into two lists, and intersect and difference keep the items the other list has, or doesn\'t.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಎರಡು ಪಟ್ಟಿಗಳ ಮೇಲೆ ಒಟ್ಟಿಗೆ ನಡೆಯುವ ಹೊಸ FireScript ಕಾರ್ಯಗಳು. zip ಅವುಗಳನ್ನು ಸ್ತಾನದಂತೆ ಜೋಡಿಸುತ್ತದೆ, zip_with ಪ್ರತಿ ಜೋಡಿಯ ಮೇಲೆ ಕಾರ್ಯವನ್ನು ನಡೆಸುತ್ತದೆ (zip_with (+) [1, 2] [3, 4] ಎಂದರೆ [4, 6]), unzip ಜೋಡಿಗಳನ್ನು ಮತ್ತೆ ಎರಡು ಪಟ್ಟಿಗಳಾಗಿ ಬಿಡಿಸುತ್ತದೆ, ಮತ್ತು intersect ಹಾಗೂ difference ಇನ್ನೊಂದು ಪಟ್ಟಿಯಲ್ಲಿ ಇರುವ, ಅತವಾ ಇಲ್ಲದ, ಅಂಶಗಳನ್ನು ಉಳಿಸುತ್ತವೆ.',
+    },
+    // 2026-12-15
+    {
+        date: '2026-12-15',
+        area: 'notes',
         en: 'Notes: a struct written without a name takes on a named struct\'s name wherever it has to be one. Added to a deck\'s cards, (front = "g", back = "h") is a Card; given to a function that takes a Card, it is one too. On its own it stays a plain struct.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹೆಸರಿಲ್ಲದೆ ಬರೆದ ರಚನೆಯು ಹೆಸರಿರುವ ರಚನೆಯೇ ಆಗಬೇಕಾದ ಎಡೆಯಲ್ಲಿ ಅದರ ಹೆಸರನ್ನು ತಾನೇ ಪಡೆಯುತ್ತದೆ. ಚೀಟಿಗಳ ಪಟ್ಟಿಗೆ ಸೇರಿಸಿದ (front = "g", back = "h") ಒಂದು Card; Card ಅನ್ನು ಪಡೆಯುವ ಕಾರ್ಯಕ್ಕೆ ಕೊಟ್ಟಾಗಲೂ ಅದು Card. ಒಂಟಿಯಾಗಿದ್ದರೆ ಅದು ಹೆಸರಿಲ್ಲದ ರಚನೆಯಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.',
     },

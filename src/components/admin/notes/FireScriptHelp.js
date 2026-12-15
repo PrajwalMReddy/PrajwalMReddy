@@ -12,7 +12,7 @@ import { COLOR_INPUT, COLOR_OUTPUT, LINKABLE_INPUTS, TABLE_CELL_INPUT, TABLE_CEL
 // Which section each built-in sits in. scripts/test-firescript.mjs checks every built-in has one.
 export const BUILTIN_GROUPS = {
     numbers: ['sum', 'avg', 'min', 'max', 'numbers', 'round', 'abs', 'floor', 'ceil', 'clamp', 'sqrt', 'median', 'random', 'random_int', 'random_seed', 'random_int_seed'],
-    lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'range', 'contains', 'count', 'length', 'pick', 'shuffle', 'pick_seed', 'shuffle_seed'],
+    lists: ['map', 'filter', 'reduce', 'any', 'all', 'sort', 'reverse', 'zip', 'zip_with', 'unzip', 'intersect', 'difference', 'range', 'contains', 'count', 'length', 'pick', 'shuffle', 'pick_seed', 'shuffle_seed'],
     dates: ['today', 'date', 'year', 'month', 'day', 'weekday', 'add_days', 'add_months', 'days_between'],
     text: ['join', 'upper', 'lower', 'capitalize', 'trim', 'split', 'replace', 'slice', 'starts_with', 'ends_with', 'find', 'repeat', 'string', 'number'],
 };

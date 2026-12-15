@@ -1051,6 +1051,45 @@ reverse [1, 2, 3]                → [3, 2, 1]
 (sort (numbers {Hours}.Pages))[-1]        → 30
 ```
 
+#### `zip`
+`zip : 'a list -> 'b list -> ('a * 'b) list`: pairs the items of two lists by position: the first with the first, and so on. It stops at the end of the shorter list.
+```expr
+zip ["Mon", "Tue"] [3, 5]                → [("Mon", 3), ("Tue", 5)]
+zip [1, 2, 3] ["a"]                      → [(1, "a")]
+map (fun (d, n) -> f"{d}: {n}") (zip ["Mon", "Tue"] [3, 5])       → ["Mon: 3", "Tue: 5"]
+zip [1] 2                                → error: typeMismatch
+```
+
+#### `zip_with`
+`zip_with : ('a -> 'b -> 'c) -> 'a list -> 'b list -> 'c list`: runs the function on the items of two lists by position, the first with the first and so on, and gives the list of what it gives. It stops at the end of the shorter list.
+```expr
+zip_with (fun a b -> a * b) [2, 3] [10, 100]   → [20, 300]
+zip_with (+) [1, 2] [3, 4, 5]                  → [4, 6]
+sum (zip_with (fun price n -> price * n) [2.5, 4] [2, 3])   → 17
+```
+
+#### `unzip`
+`unzip : ('a * 'b) list -> 'a list * 'b list`: splits a list of pairs into two lists: the first of each pair, and the second.
+```expr
+unzip [("Mon", 3), ("Tue", 5)]           → (["Mon", "Tue"], [3, 5])
+let (days, counts) = unzip [("Mon", 3), ("Tue", 5)] in sum counts   → 8
+```
+
+#### `intersect`
+`intersect : 'a list -> 'a list -> 'a list`: the items of the first list that are also in the second (compared with ==), in the first list's order.
+```expr
+intersect [1, 2, 3, 4] [4, 2, 9]         → [2, 4]
+intersect ["a", "b"] ["c"]               → []
+intersect [1] ["a"]                      → error: typeMismatch
+```
+
+#### `difference`
+`difference : 'a list -> 'a list -> 'a list`: the items of the first list that are not in the second (compared with ==), in the first list's order.
+```expr
+difference [1, 2, 3, 4] [4, 2, 9]        → [1, 3]
+difference ["a", "b", "a"] ["b"]         → ["a", "a"]
+```
+
 #### `range`
 `range : number -> number list`, `range : number -> number -> number list`, `range : number -> number -> number -> number list`: whole numbers counted up to (not including) stop, as in Python: range 4 is 0 to 3, range 1 5 is 1 to 4, and range 0 10 2 steps by 2 (a negative step counts down). At most 1,000 numbers; the bounds must be whole numbers and the step not 0.
 ```expr
