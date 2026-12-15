@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-15',
         area: 'notes',
+        en: 'Notes: a struct written without a name takes on a named struct\'s name wherever it has to be one. Added to a deck\'s cards, (front = "g", back = "h") is a Card; given to a function that takes a Card, it is one too. On its own it stays a plain struct.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಹೆಸರಿಲ್ಲದೆ ಬರೆದ ರಚನೆಯು ಹೆಸರಿರುವ ರಚನೆಯೇ ಆಗಬೇಕಾದ ಎಡೆಯಲ್ಲಿ ಅದರ ಹೆಸರನ್ನು ತಾನೇ ಪಡೆಯುತ್ತದೆ. ಚೀಟಿಗಳ ಪಟ್ಟಿಗೆ ಸೇರಿಸಿದ (front = "g", back = "h") ಒಂದು Card; Card ಅನ್ನು ಪಡೆಯುವ ಕಾರ್ಯಕ್ಕೆ ಕೊಟ್ಟಾಗಲೂ ಅದು Card. ಒಂಟಿಯಾಗಿದ್ದರೆ ಅದು ಹೆಸರಿಲ್ಲದ ರಚನೆಯಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-15',
+        area: 'notes',
         en: 'Notes: the structs widgets give now have names. A checklist\'s progress is a Progress, a timeline\'s milestones a Milestone list, a map\'s pins a Pin list, and so on (Task, HabitDay, Session, LoggedDay, TimeOfDay, TimeLeft, ClockTime, Axes, Point, Card). Each name makes one, Card (front = "hola", back = "hello"), and is a type, (c : Card); the names are taken, so a note can\'t declare its own Card.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ತುಣುಕುಗಳು ಕೊಡುವ ರಚನೆಗಳಿಗೆ ಈಗ ಹೆಸರುಗಳಿವೆ. ಪರಿಶೀಲನಾ ಪಟ್ಟಿಯ ಪ್ರಗತಿ Progress, ಕಾಲರೇಕೆಯ ಮೈಲಿಗಲ್ಲುಗಳು Milestone ಗಳ ಪಟ್ಟಿ, ಬೂಪಟದ ಗುರುತುಗಳು Pin ಗಳ ಪಟ್ಟಿ, ಹೀಗೆಯೇ ಉಳಿದವು (Task, HabitDay, Session, LoggedDay, TimeOfDay, TimeLeft, ClockTime, Axes, Point, Card). ಪ್ರತಿ ಹೆಸರೂ ಒಂದನ್ನು ಕಟ್ಟುತ್ತದೆ, Card (front = "hola", back = "hello"), ಮತ್ತು ಅದು ಒಂದು ಬಗೆಯೂ ಹೌದು, (c : Card); ಈ ಹೆಸರುಗಳನ್ನು ಬೇರೆಯದಕ್ಕೆ ಇಡಲಾಗುವುದಿಲ್ಲ.',
     },

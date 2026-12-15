@@ -481,6 +481,11 @@ exactly its fields. Their names are taken: a note can't declare a struct, or any
 | `Card` | `front : string, back : string` | a flashcard deck's `pairs` and `current` |
 | `Milestone` | `date : date, title : string, description : string, status : string` | a timeline's `milestones` and `upcoming` |
 
+A struct written without a name becomes a named one wherever its type has to be one: beside a
+`Card` in a list, given to a function that takes a `Card`, or in the other branch of an `if` from
+one. It is then a `Card`, shown and compared as one. On its own it stays a plain struct. The same
+goes for a note's own structs (`person`).
+
 A field that takes a list of them, such as a timeline's milestones, also takes structs without a
 name, and those may leave out the fields its description says may be left out.
 
@@ -490,6 +495,10 @@ map Card [(front = "a", back = "b")]                   → [Card (front = "a", b
 let front (c : Card) = c.front in map front {Words}.pairs   → ["a", "c", "e"]
 {Words}.current == Card (front = "a", back = "b")      → true
 (Progress (done = 1, total = 4, percent = 25)).percent → 25
+{Words}.pairs + [(front = "g", back = "h")]            → [Card (front = "a", back = "b"), Card (front = "c", back = "d"), Card (front = "e", back = "f"), Card (front = "g", back = "h")]
+let back (c : Card) = c.back in back (front = "x", back = "y")   → "y"
+let first (c : Card) = c in first (front = "x", back = "y")      → Card (front = "x", back = "y")
+(front = "x", back = "y")                              → (front = "x", back = "y")
 Card (front = "hola")                                  → error: unknownField
 ```
 
@@ -1434,7 +1443,7 @@ length (filter (fun entry -> !entry.done && entry.note != "") {Study}.history)  
 ticked in Study is ticked here in its first two days, and a rest day is added with a note.
 
 ```expr
-let first_days = filter (fun entry -> entry.done && entry.date < date "2026-12-03") {Study}.history in first_days + [HabitDay (date = date "2026-12-05", done = false, note = "rest")]   → [HabitDay (date = date "2026-12-01", done = true, note = ""), HabitDay (date = date "2026-12-02", done = true, note = ""), HabitDay (date = date "2026-12-05", done = false, note = "rest")]
+let first_days = filter (fun entry -> entry.done && entry.date < date "2026-12-03") {Study}.history in first_days + [(date = date "2026-12-05", done = false, note = "rest")]   → [HabitDay (date = date "2026-12-01", done = true, note = ""), HabitDay (date = date "2026-12-02", done = true, note = ""), HabitDay (date = date "2026-12-05", done = false, note = "rest")]
 ```
 
 **A habit ticked by a time log** (habit `history`). With a time log titled Study log, every day

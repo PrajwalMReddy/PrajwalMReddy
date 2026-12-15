@@ -92,17 +92,20 @@ const fnOf = (from, to) => ({ k: 'fn', from, to });
 const recordOf = (fields, rest = null, name = null) => (name ? { k: 'record', fields, rest, name } : { k: 'record', fields, rest });
 
 // A struct type with its row variables followed: every field it is known to have, and the row
-// variable still standing for the rest (null when it has no more).
+// variable still standing for the rest (null when it has no more), and its name if it turned out
+// to be a named struct: an open (done : bool, ..) given a HabitDay is one.
 const flatten = (t) => {
     const fields = new Map();
     let rest = t.rest;
-    t.fields.forEach((type, name) => fields.set(name, type));
+    let name = t.name || null;
+    t.fields.forEach((type, field) => fields.set(field, type));
     for (;;) {
         const r = rest && prune(rest);
         if (r && r.k === 'record') {
-            r.fields.forEach((type, name) => fields.set(name, type));
+            r.fields.forEach((type, field) => fields.set(field, type));
+            name = name || r.name || null;
             rest = r.rest;
-        } else return { fields, rest: r || null };
+        } else return { fields, rest: r || null, name };
     }
 };
 
@@ -158,8 +161,8 @@ export const formatType = (type, names = new Map(), elems = new Map()) => {
                 .join(' * ');
         }
         if (t.k === 'record') {
-            if (t.name) return t.name;
-            const { fields, rest } = flatten(t);
+            const { fields, rest, name } = flatten(t);
+            if (name) return name;
             const parts = [...fields].map(([field, type]) => `${field} : ${write(type, 'top')}`);
             if (rest) parts.push('..');
             return `(${parts.join(', ')})`;
@@ -219,6 +222,12 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     };
     // Pending `elem` constraints: the item of sequence s is e.
     let pending = [];
+    // Each struct literal and its type, so one that turns out to be a named struct is made as one.
+    const literals = [];
+    const nameLiterals = () => literals.forEach(({ node, t }) => {
+        if (t.name) node.structName = t.name;
+        else delete node.structName;
+    });
 
     const occurs = (v, t) => {
         t = prune(t);
@@ -275,9 +284,9 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
     // Two struct types agree when their shared fields agree and each one's row variable can take
     // the fields only the other has. A field one side can't have is reported by name.
     const unifyRecords = (a, b, expected, found, node) => {
-        if (a.name && b.name && a.name !== b.name) mismatch(expected, found, node);
         const fa = flatten(a);
         const fb = flatten(b);
+        if (fa.name && fb.name && fa.name !== fb.name) mismatch(expected, found, node);
         fa.fields.forEach((type, name) => {
             if (fb.fields.has(name)) unifyInner(type, fb.fields.get(name), expected, found, node);
         });
@@ -297,10 +306,14 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             }
             const rest = fresh();
             rest.row = true;
-            bindRow(fa.rest, recordOf(onlyB, rest), expected, found, node);
-            bindRow(fb.rest, recordOf(onlyA, rest), expected, found, node);
-        } else if (fa.rest) bindRow(fa.rest, recordOf(onlyB, null), expected, found, node);
-        else if (fb.rest) bindRow(fb.rest, recordOf(onlyA, null), expected, found, node);
+            bindRow(fa.rest, recordOf(onlyB, rest, fb.name), expected, found, node);
+            bindRow(fb.rest, recordOf(onlyA, rest, fa.name), expected, found, node);
+        } else if (fa.rest) bindRow(fa.rest, recordOf(onlyB, null, fb.name), expected, found, node);
+        else if (fb.rest) bindRow(fb.rest, recordOf(onlyA, null, fa.name), expected, found, node);
+        // A struct literal used where a named struct goes is one: (front = "a", back = "b") beside
+        // a Card is a Card, so it is written and made as one.
+        if (fa.name && !b.name && !b.rest && b.literal) setVar(b, 'name', fa.name);
+        if (fb.name && !a.name && !a.rest && a.literal) setVar(a, 'name', fb.name);
     };
 
     const bindRow = (v, t, expected, found, node) => {
@@ -649,8 +662,12 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
             }
             case 'tuple':
                 return tupleOf(node.items.map((child) => infer(child, env)));
-            case 'record':
-                return recordOf(new Map(node.fields.map((field) => [field.name, infer(field.value, env)])));
+            case 'record': {
+                const t = recordOf(new Map(node.fields.map((field) => [field.name, infer(field.value, env)])));
+                t.literal = true;
+                literals.push({ node, t });
+                return t;
+            }
             case 'field': {
                 // Priority.LOW is a constant of the enum Priority, and Priority.values all of them.
                 const target = node.target;
@@ -898,6 +915,7 @@ export const inferType = (root, { builtins, aliases = {}, typeOfRef = () => null
 
     try {
         const type = infer(root, preludeEnv);
+        nameLiterals();
         const holdsFn = (t) => {
             t = prune(t);
             return t.k === 'fn' || (t.k === 'list' && holdsFn(t.of)) || (t.k === 'tuple' && t.items.some(holdsFn)) || (t.k === 'record' && [...flatten(t).fields.values()].some(holdsFn));

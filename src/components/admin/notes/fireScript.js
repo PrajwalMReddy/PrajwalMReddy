@@ -1948,7 +1948,7 @@ export const evaluate = (
             case 'tuple':
                 return makeTuple(node.items.map((item) => run(item, scope)));
             case 'record':
-                return makeRecord(Object.fromEntries(node.fields.map((field) => [field.name, run(field.value, scope)])));
+                return makeRecord(Object.fromEntries(node.fields.map((field) => [field.name, run(field.value, scope)])), node.structName);
             case 'field':
                 return fieldOf(run(node.target, scope), node.name, node);
             case 'name': {
