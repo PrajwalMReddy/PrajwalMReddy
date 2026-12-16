@@ -750,7 +750,7 @@ a rating's `stars`, a status's `state`, a chart's `values`, …) gives the linke
 | Countdown | `passed` | bool | Whether the moment has passed. No value until a date is set. |
 | World clock | `times` | ClockTime list | Each clock as a struct, in the order shown: its label ("" when it has none), the city its time zone names, the time there now (hour 0–23, minute) and the date there now. |
 | Map | `pins` | Pin list | Each pin as a struct, in the order dropped: its label ("" when it has none), latitude, longitude, and a url that opens the place on OpenStreetMap. |
-| Sketch | `strokes` | number | Strokes drawn on the sketch. |
+| Sketch | `strokes` | number | Strokes and shapes drawn on the sketch. |
 | Voice memo | `recorded` | date | The day it was recorded. No value until something is recorded. |
 | Voice memo | `seconds` | number | The recording's length in whole seconds. No value until something is recorded. |
 | Voice memo | `minutes` | number | The recording's length in minutes (1.5 is a minute and a half). No value until something is recorded. |

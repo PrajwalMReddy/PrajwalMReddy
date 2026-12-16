@@ -2642,6 +2642,46 @@ body.dark-mode .admin-note-widget-palette .admin-note-text-tools button.is-activ
     box-shadow: 0 0 0 2px var(--nw-text), 0 0 0 5px var(--nw-focus);
 }
 
+/* The shapes button opens a row of shapes above it. */
+.admin-note-block .admin-nw-sketch-shapes {
+    position: relative;
+    display: inline-flex;
+}
+
+.admin-note-block .admin-nw .admin-nw-shape-btn {
+    width: auto;
+    gap: 1px;
+    padding: 0 0.25rem;
+}
+
+.admin-note-block .admin-nw-shape-caret {
+    font-size: 0.6rem;
+    line-height: 1;
+}
+
+.admin-note-block .admin-nw-sketch-menu {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 0;
+    z-index: 5;
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid var(--nw-line);
+    border-radius: var(--ui-radius-sm);
+    background: var(--nw-surface);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+
+.admin-note-block .admin-nw-sketch:focus {
+    outline: none;
+}
+
+.admin-note-block .admin-nw-sketch:focus-visible {
+    outline: 2px solid var(--nw-focus);
+    outline-offset: 1px;
+}
+
 .admin-note-block .admin-nw-width-dot {
     display: block;
     border-radius: 50%;

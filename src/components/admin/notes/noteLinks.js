@@ -422,7 +422,7 @@ export const WIDGET_OUTPUTS = {
         },
     },
     sketch: {
-        strokes: { type: 'number', description: 'Strokes drawn on the sketch.', get: (block) => (Array.isArray(block.strokes) ? block.strokes.length : 0) },
+        strokes: { type: 'number', description: 'Strokes and shapes drawn on the sketch.', get: (block) => (Array.isArray(block.strokes) ? block.strokes.length : 0) },
     },
     voice: {
         recorded: { type: 'date', description: 'The day it was recorded. No value until something is recorded.', get: (block) => (voiceSeconds(block) === null ? null : storedDate(block.recordedAt)) },

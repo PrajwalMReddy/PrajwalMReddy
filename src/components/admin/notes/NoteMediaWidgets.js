@@ -829,6 +829,13 @@ export const VoiceMemoWidget = ({ kit }) => {
 
 const SKETCH_WIDTHS = [2, 4, 8];
 const SKETCH_PAPERS = ['plain', 'grid', 'dots', 'lines'];
+// Shapes are kept as strokes with a kind (k) and two corners, or two ends, in p: { k: 'rect',
+// c, w, p: [x1, y1, x2, y2], f: 1 when filled }. A stroke without k is drawn freehand.
+const SKETCH_SHAPES = ['line', 'arrow', 'rect', 'ellipse'];
+const FILLABLE = ['rect', 'ellipse'];
+// Keys that pick a tool while the sketch has focus.
+const SKETCH_KEYS = { p: 'pen', h: 'marker', l: 'line', a: 'arrow', r: 'rect', o: 'ellipse', e: 'eraser' };
+const HISTORY_LIMIT = 50;
 
 const strokePath = (points) => {
     if (points.length < 4) return `M${points[0]} ${points[1]}l0.01 0`;
@@ -841,6 +848,31 @@ const strokePath = (points) => {
     return `${d}L${points[points.length - 2]} ${points[points.length - 1]}`;
 };
 
+// An arrow's head: two short lines back from its tip, longer for a thicker line.
+const arrowHead = ([x1, y1, x2, y2], width) => {
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    const length = Math.max(10, width * 3.5);
+    const side = (turn) => `M${x2} ${y2}L${x2 - length * Math.cos(angle + turn)} ${y2 - length * Math.sin(angle + turn)}`;
+    return side(0.45) + side(-0.45);
+};
+
+// The line a shape is drawn along, as points, for the eraser to find it.
+const outlineOf = (stroke) => {
+    const p = stroke.p || [];
+    if (!stroke.k || p.length < 4) return p;
+    const [x1, y1, x2, y2] = p;
+    if (stroke.k === 'rect') return [x1, y1, x2, y1, x2, y2, x1, y2, x1, y1];
+    if (stroke.k === 'ellipse') {
+        const out = [];
+        for (let i = 0; i <= 36; i += 1) {
+            const a = (i / 36) * Math.PI * 2;
+            out.push((x1 + x2) / 2 + ((x2 - x1) / 2) * Math.cos(a), (y1 + y2) / 2 + ((y2 - y1) / 2) * Math.sin(a));
+        }
+        return out;
+    }
+    return p.slice(0, 4);
+};
+
 const distanceToSegment = (px, py, ax, ay, bx, by) => {
     const dx = bx - ax;
     const dy = by - ay;
@@ -850,7 +882,18 @@ const distanceToSegment = (px, py, ax, ay, bx, by) => {
 };
 
 const strokeHit = (stroke, x, y, radius) => {
-    const p = stroke.p || [];
+    // A filled shape is hit anywhere inside it.
+    if (stroke.f && stroke.p?.length >= 4) {
+        const [x1, y1, x2, y2] = stroke.p;
+        const [left, right, top, bottom] = [Math.min(x1, x2), Math.max(x1, x2), Math.min(y1, y2), Math.max(y1, y2)];
+        if (stroke.k === 'rect' && x >= left && x <= right && y >= top && y <= bottom) return true;
+        if (stroke.k === 'ellipse') {
+            const rx = (right - left) / 2 || 1;
+            const ry = (bottom - top) / 2 || 1;
+            if (((x - (left + rx)) / rx) ** 2 + ((y - (top + ry)) / ry) ** 2 <= 1) return true;
+        }
+    }
+    const p = outlineOf(stroke);
     const reach = radius + (stroke.w || 2) / 2;
     if (p.length < 4) return Math.hypot(p[0] - x, p[1] - y) <= reach;
     for (let i = 0; i < p.length - 2; i += 2) {
@@ -859,32 +902,62 @@ const strokeHit = (stroke, x, y, radius) => {
     return false;
 };
 
-const PenIcon = () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+// Where a shape's second point goes. With Shift a line or arrow keeps to steps of 45° and a
+// rectangle or oval is a square or circle.
+const shapeEnd = (kind, [x0, y0], [x, y], shift) => {
+    if (!shift) return [x, y];
+    const dx = x - x0;
+    const dy = y - y0;
+    if (kind === 'line' || kind === 'arrow') {
+        const step = Math.PI / 4;
+        const angle = Math.round(Math.atan2(dy, dx) / step) * step;
+        const length = Math.hypot(dx, dy);
+        return [Math.round(x0 + length * Math.cos(angle)), Math.round(y0 + length * Math.sin(angle))];
+    }
+    const side = Math.max(Math.abs(dx), Math.abs(dy));
+    return [x0 + side * (Math.sign(dx) || 1), y0 + side * (Math.sign(dy) || 1)];
+};
+
+const icon = (children) => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
 );
-const MarkerIcon = () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg>
-);
-const EraserIcon = () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21" /><path d="M22 21H7" /><path d="m5 11 9 9" /></svg>
-);
+const PenIcon = () => icon(<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>);
+const MarkerIcon = () => icon(<><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></>);
+const EraserIcon = () => icon(<><path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L11 21" /><path d="M22 21H7" /><path d="m5 11 9 9" /></>);
+const SHAPE_ICONS = {
+    line: () => icon(<path d="M5 19 19 5" />),
+    arrow: () => icon(<><path d="M5 19 19 5" /><path d="M10 5h9v9" /></>),
+    rect: () => icon(<rect x="4" y="6" width="16" height="12" rx="1.5" />),
+    ellipse: () => icon(<ellipse cx="12" cy="12" rx="9" ry="6.5" />),
+};
+const FillIcon = () => icon(<><rect x="4" y="6" width="16" height="12" rx="1.5" fill="currentColor" fillOpacity="0.35" /></>);
+const SHAPE_LABELS = { line: 'sketchLine', arrow: 'sketchArrow', rect: 'sketchRect', ellipse: 'sketchEllipse' };
 
 export const SketchWidget = ({ kit }) => {
     const { block, set, readOnly, t, formatNumber, renderShell, renderTitle, iconButton } = kit;
     const surfaceRef = useRef(null);
     const svgRef = useRef(null);
+    const menuRef = useRef(null);
     const palette = usePalette(surfaceRef);
     const size = useElementSize(surfaceRef);
     const [tool, setTool] = useState('pen');
+    const [shape, setShape] = useState('line');
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [filled, setFilled] = useState(false);
     const [color, setColor] = useState('ink');
     const [width, setWidth] = useState(SKETCH_WIDTHS[0]);
     const [live, setLive] = useState(null);
     const [erased, setErased] = useState(() => new Set());
+    // This visit's history: earlier drawings to undo to, and undone ones to redo.
+    const [past, setPast] = useState([]);
+    const [future, setFuture] = useState([]);
+    // The stroke being drawn: { stroke, start, anchor (where a Shift line began, in p), last }.
     const liveRef = useRef(null);
     const erasingRef = useRef(false);
 
     const strokes = Array.isArray(block.strokes) ? block.strokes.filter((s) => Array.isArray(s?.p) && s.p.length >= 2) : [];
     const paper = SKETCH_PAPERS.includes(block.sketchPaper) ? block.sketchPaper : 'plain';
+    const isShape = SKETCH_SHAPES.includes(tool);
 
     // Drawing units: one unit is one screen pixel when the first stroke is drawn. Later the
     // drawing keeps its proportions; extra space (a wider or taller widget) is added on the
@@ -898,6 +971,7 @@ export const SketchWidget = ({ kit }) => {
         const aspect = w / h;
         return storedW / storedH < aspect ? { w: storedH * aspect, h: storedH } : { w: storedW, h: storedW / aspect };
     }, [size.width, size.height, block.sketchW, block.sketchH]);
+    const unit = view.w / Math.max(size.width || view.w, 1);
 
     const toPoint = (event) => {
         const svg = svgRef.current;
@@ -910,11 +984,32 @@ export const SketchWidget = ({ kit }) => {
         return [Math.round(clamp(local.x, 0, view.w)), Math.round(clamp(local.y, 0, view.h))];
     };
 
-    const commit = (nextStrokes) =>
-        set({ strokes: nextStrokes, sketchW: Math.round(view.w), sketchH: Math.round(view.h) });
+    const save = (nextStrokes) => set({ strokes: nextStrokes, sketchW: Math.round(view.w), sketchH: Math.round(view.h) });
+    // A change that can be undone.
+    const commit = (nextStrokes) => {
+        setPast((list) => [...list.slice(-(HISTORY_LIMIT - 1)), strokes]);
+        setFuture([]);
+        save(nextStrokes);
+    };
+    // Undo goes back through this visit's changes, then removes earlier strokes one at a time.
+    const canUndo = past.length > 0 || strokes.length > 0;
+    const undo = () => {
+        if (!canUndo) return;
+        setFuture((list) => [strokes, ...list].slice(0, HISTORY_LIMIT));
+        if (past.length) {
+            save(past[past.length - 1]);
+            setPast((list) => list.slice(0, -1));
+        } else save(strokes.slice(0, -1));
+    };
+    const redo = () => {
+        if (!future.length) return;
+        setPast((list) => [...list.slice(-(HISTORY_LIMIT - 1)), strokes]);
+        save(future[0]);
+        setFuture((list) => list.slice(1));
+    };
 
     const eraseAt = (x, y) => {
-        const radius = 6 * (view.w / Math.max(size.width || view.w, 1));
+        const radius = 6 * unit;
         setErased((current) => {
             let changed = false;
             const next = new Set(current);
@@ -928,10 +1023,57 @@ export const SketchWidget = ({ kit }) => {
         });
     };
 
+    // Moves the stroke being drawn to (x, y). A freehand stroke with Shift held runs straight from
+    // where Shift was pressed; let go, and it goes on freehand from there.
+    const drawTo = (x, y, shift) => {
+        const drawing = liveRef.current;
+        if (!drawing) return;
+        drawing.last = [x, y];
+        const { stroke } = drawing;
+        if (stroke.k) {
+            stroke.p = [...drawing.start, ...shapeEnd(stroke.k, drawing.start, [x, y], shift)];
+        } else if (shift) {
+            if (drawing.anchor === null) drawing.anchor = stroke.p.length;
+            stroke.p = [...stroke.p.slice(0, drawing.anchor), x, y];
+        } else {
+            drawing.anchor = null;
+            const p = stroke.p;
+            if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) < 2) return;
+            stroke.p = [...p, x, y];
+        }
+        setLive({ ...stroke });
+    };
+
+    // Pressing or letting go of Shift without moving changes the line at once.
+    useEffect(() => {
+        if (!live) return undefined;
+        const onKey = (event) => {
+            if (event.key !== 'Shift' || !liveRef.current?.last) return;
+            drawTo(...liveRef.current.last, event.type === 'keydown');
+        };
+        window.addEventListener('keydown', onKey);
+        window.addEventListener('keyup', onKey);
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            window.removeEventListener('keyup', onKey);
+        };
+    }, [Boolean(live)]);
+
+    // The shapes menu closes on a click anywhere else.
+    useEffect(() => {
+        if (!menuOpen) return undefined;
+        const close = (event) => {
+            if (!menuRef.current?.contains(event.target)) setMenuOpen(false);
+        };
+        document.addEventListener('pointerdown', close);
+        return () => document.removeEventListener('pointerdown', close);
+    }, [menuOpen]);
+
     const handlePointerDown = (event) => {
         if (readOnly || (event.pointerType === 'mouse' && event.button !== 0)) return;
         event.preventDefault();
         event.stopPropagation();
+        surfaceRef.current?.focus({ preventScroll: true });
         event.currentTarget.setPointerCapture?.(event.pointerId);
         const [x, y] = toPoint(event);
         if (tool === 'eraser') {
@@ -939,26 +1081,25 @@ export const SketchWidget = ({ kit }) => {
             eraseAt(x, y);
             return;
         }
-        const stroke = { c: color, w: tool === 'marker' ? width * 4 : width, p: [x, y] };
-        if (tool === 'marker') stroke.m = 1;
-        liveRef.current = stroke;
+        let stroke;
+        if (isShape) {
+            stroke = { k: tool, c: color, w: width, p: [x, y, x, y] };
+            if (filled && FILLABLE.includes(tool)) stroke.f = 1;
+        } else {
+            stroke = { c: color, w: tool === 'marker' ? width * 4 : width, p: [x, y] };
+            if (tool === 'marker') stroke.m = 1;
+        }
+        liveRef.current = { stroke, start: [x, y], anchor: null, last: [x, y] };
         setLive({ ...stroke });
     };
 
     const handlePointerMove = (event) => {
         if (readOnly) return;
         if (erasingRef.current) {
-            const [x, y] = toPoint(event);
-            eraseAt(x, y);
+            eraseAt(...toPoint(event));
             return;
         }
-        const stroke = liveRef.current;
-        if (!stroke) return;
-        const [x, y] = toPoint(event);
-        const p = stroke.p;
-        if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) < 2) return;
-        p.push(x, y);
-        setLive({ ...stroke, p: [...p] });
+        if (liveRef.current) drawTo(...toPoint(event), event.shiftKey);
     };
 
     const handlePointerUp = () => {
@@ -969,26 +1110,66 @@ export const SketchWidget = ({ kit }) => {
             setErased(new Set());
             return;
         }
-        const stroke = liveRef.current;
+        const drawing = liveRef.current;
         liveRef.current = null;
         setLive(null);
-        if (stroke) commit([...strokes, stroke]);
+        if (!drawing) return;
+        const { stroke } = drawing;
+        // A click with a shape tool, without dragging, draws nothing.
+        if (stroke.k && Math.hypot(stroke.p[2] - stroke.p[0], stroke.p[3] - stroke.p[1]) < 3 * unit) return;
+        commit([...strokes, stroke]);
     };
 
-    const renderStroke = (stroke, key, faded = false) => (
-        <path
-            key={key}
-            d={strokePath(stroke.p)}
-            fill="none"
-            stroke={palette[stroke.c] || palette.ink}
-            strokeWidth={stroke.w || 2}
-            strokeOpacity={stroke.m ? 0.35 : faded ? 0.25 : 1}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-        />
-    );
+    const handleKeyDown = (event) => {
+        if (readOnly) return;
+        const mod = event.ctrlKey || event.metaKey;
+        const key = event.key.toLowerCase();
+        if (mod && key === 'z') {
+            event.preventDefault();
+            if (event.shiftKey) redo();
+            else undo();
+        } else if (mod && key === 'y') {
+            event.preventDefault();
+            redo();
+        } else if (event.key === 'Escape' && liveRef.current) {
+            liveRef.current = null;
+            setLive(null);
+        } else if (!mod && !event.altKey && SKETCH_KEYS[key]) {
+            event.preventDefault();
+            const next = SKETCH_KEYS[key];
+            if (SKETCH_SHAPES.includes(next)) setShape(next);
+            setTool(next);
+        }
+    };
 
-    const gap = 24 * (view.w / Math.max(size.width || view.w, 1));
+    const renderStroke = (stroke, key, faded = false) => {
+        const ink = palette[stroke.c] || palette.ink;
+        const common = {
+            key,
+            fill: stroke.f ? ink : 'none',
+            fillOpacity: stroke.f ? 0.18 : undefined,
+            stroke: ink,
+            strokeWidth: stroke.w || 2,
+            strokeOpacity: stroke.m ? 0.35 : faded ? 0.25 : 1,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+        };
+        const p = stroke.p;
+        if (stroke.k && p.length >= 4) {
+            const [x1, y1, x2, y2] = p;
+            if (stroke.k === 'rect') {
+                return <rect {...common} x={Math.min(x1, x2)} y={Math.min(y1, y2)} width={Math.abs(x2 - x1)} height={Math.abs(y2 - y1)} rx={Math.min(3, Math.abs(x2 - x1) / 4, Math.abs(y2 - y1) / 4)} />;
+            }
+            if (stroke.k === 'ellipse') {
+                return <ellipse {...common} cx={(x1 + x2) / 2} cy={(y1 + y2) / 2} rx={Math.abs(x2 - x1) / 2} ry={Math.abs(y2 - y1) / 2} />;
+            }
+            const head = stroke.k === 'arrow' ? arrowHead(p, stroke.w || 2) : '';
+            return <path {...common} fill="none" d={`M${x1} ${y1}L${x2} ${y2}${head}`} />;
+        }
+        return <path {...common} fill="none" d={strokePath(p)} />;
+    };
+
+    const gap = 24 * unit;
     const paperPattern = paper === 'plain' ? null : (
         <defs>
             <pattern id={`nw-paper-${block.id}`} width={gap} height={gap} patternUnits="userSpaceOnUse">
@@ -999,7 +1180,9 @@ export const SketchWidget = ({ kit }) => {
         </defs>
     );
 
-    const toolButton = (key, label, icon) => (
+    const shortcut = (key) => Object.keys(SKETCH_KEYS).find((letter) => SKETCH_KEYS[letter] === key).toUpperCase();
+    const toolLabel = (key, labelKey) => `${t(detailKey(labelKey))} (${shortcut(key)})`;
+    const toolButton = (key, label, glyph) => (
         <button
             type="button"
             key={key}
@@ -1009,9 +1192,11 @@ export const SketchWidget = ({ kit }) => {
             title={label}
             onClick={() => setTool(key)}
         >
-            {icon}
+            {glyph}
         </button>
     );
+    const ShapeIcon = SHAPE_ICONS[isShape ? tool : shape];
+    const shapesLabel = `${t(detailKey('sketchShapes'))}: ${t(detailKey(SHAPE_LABELS[isShape ? tool : shape]))}`;
 
     const colorName = (key) => (key === 'ink' ? t(detailKey('sketchInk')) : t(`admin.notesSection.widgetColors.${key}`));
 
@@ -1030,7 +1215,8 @@ export const SketchWidget = ({ kit }) => {
                         <option key={key} value={key}>{t(detailKey(`sketchPaper_${key}`))}</option>
                     ))}
                 </select>
-                {iconButton(t(detailKey('sketchUndo')), '↶', () => commit(strokes.slice(0, -1)), { disabled: !strokes.length })}
+                {iconButton(`${t(detailKey('sketchUndo'))} (Ctrl+Z)`, '↶', undo, { disabled: !canUndo })}
+                {iconButton(`${t(detailKey('sketchRedo'))} (Ctrl+Shift+Z)`, '↷', redo, { disabled: !future.length })}
                 {iconButton(t('admin.actions.clear'), '⌫', () => commit([]), { disabled: !strokes.length })}
             </>
         ),
@@ -1039,6 +1225,8 @@ export const SketchWidget = ({ kit }) => {
                 ref={surfaceRef}
                 className={`admin-nw-sketch is-${tool}${readOnly ? ' is-readonly' : ''}`}
                 data-no-drag=""
+                tabIndex={readOnly ? undefined : 0}
+                onKeyDown={handleKeyDown}
             >
                 <svg
                     ref={svgRef}
@@ -1064,9 +1252,61 @@ export const SketchWidget = ({ kit }) => {
         bodyClassName: 'is-canvas',
         footer: readOnly ? null : (
             <div className="admin-nw-sketch-tools" role="toolbar" aria-label={t(detailKey('sketchTools'))}>
-                {toolButton('pen', t(detailKey('sketchPen')), <PenIcon />)}
-                {toolButton('marker', t(detailKey('sketchMarker')), <MarkerIcon />)}
-                {toolButton('eraser', t(detailKey('sketchEraser')), <EraserIcon />)}
+                {toolButton('pen', toolLabel('pen', 'sketchPen'), <PenIcon />)}
+                {toolButton('marker', toolLabel('marker', 'sketchMarker'), <MarkerIcon />)}
+                <span className="admin-nw-sketch-shapes" ref={menuRef}>
+                    <button
+                        type="button"
+                        className={`admin-nw-icon-btn admin-nw-tool admin-nw-shape-btn${isShape ? ' is-active' : ''}`}
+                        aria-haspopup="menu"
+                        aria-expanded={menuOpen}
+                        aria-label={shapesLabel}
+                        title={shapesLabel}
+                        onClick={() => setMenuOpen((open) => !open)}
+                    >
+                        <ShapeIcon />
+                        <span className="admin-nw-shape-caret" aria-hidden="true">▾</span>
+                    </button>
+                    {menuOpen && (
+                        <span className="admin-nw-sketch-menu" role="menu" aria-label={t(detailKey('sketchShapes'))}>
+                            {SKETCH_SHAPES.map((key) => {
+                                const Glyph = SHAPE_ICONS[key];
+                                const label = toolLabel(key, SHAPE_LABELS[key]);
+                                return (
+                                    <button
+                                        type="button"
+                                        key={key}
+                                        role="menuitemradio"
+                                        aria-checked={tool === key}
+                                        className={`admin-nw-icon-btn admin-nw-tool${tool === key ? ' is-active' : ''}`}
+                                        aria-label={label}
+                                        title={label}
+                                        onClick={() => {
+                                            setShape(key);
+                                            setTool(key);
+                                            setMenuOpen(false);
+                                        }}
+                                    >
+                                        <Glyph />
+                                    </button>
+                                );
+                            })}
+                        </span>
+                    )}
+                </span>
+                {FILLABLE.includes(tool) && (
+                    <button
+                        type="button"
+                        className={`admin-nw-icon-btn admin-nw-tool${filled ? ' is-active' : ''}`}
+                        aria-pressed={filled}
+                        aria-label={t(detailKey('sketchFill'))}
+                        title={t(detailKey('sketchFill'))}
+                        onClick={() => setFilled((on) => !on)}
+                    >
+                        <FillIcon />
+                    </button>
+                )}
+                {toolButton('eraser', toolLabel('eraser', 'sketchEraser'), <EraserIcon />)}
                 <span className="admin-nw-tool-sep" aria-hidden="true" />
                 {SKETCH_COLORS.map((key) => (
                     <button

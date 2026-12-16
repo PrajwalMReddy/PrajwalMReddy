@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-16
+    {
+        date: '2026-12-16',
+        area: 'notes',
+        en: 'Notes: the sketch can draw shapes. Hold Shift with the pen for a straight line; the Shapes button draws a line, arrow, rectangle or oval (Shift keeps a line to 45° steps and makes a square or circle), and rectangles and ovals can be filled. Undo now steps back through every change, the eraser included, with redo beside it, and keys pick tools while the sketch is selected: P pen, H highlighter, L line, A arrow, R rectangle, O oval, E eraser, Ctrl+Z and Ctrl+Shift+Z.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ರೇಕಾಚಿತ್ರದಲ್ಲಿ ಈಗ ಆಕಾರಗಳನ್ನು ಬಿಡಿಸಬಹುದು. ಬರೆಯುವಾಗ Shift ಒತ್ತಿ ಹಿಡಿದರೆ ನೇರ ಗೆರೆ ಬರುತ್ತದೆ; ಆಕಾರಗಳು ಎಂಬ ಗುಂಡಿಯಿಂದ ನೇರ ಗೆರೆ, ಬಾಣ, ಆಯತ ಅತವಾ ಅಂಡಾಕಾರ ಬಿಡಿಸಬಹುದು (Shift ಒತ್ತಿದರೆ ಗೆರೆ ೪೫° ಹೆಜ್ಜೆಗಳಲ್ಲಿ ನಿಲ್ಲುತ್ತದೆ, ಆಯತ ಚೌಕವಾಗುತ್ತದೆ, ಅಂಡಾಕಾರ ವೃತ್ತವಾಗುತ್ತದೆ), ಮತ್ತು ಆಯತ ಹಾಗೂ ಅಂಡಾಕಾರಗಳನ್ನು ತುಂಬಬಹುದು. ರದ್ದುಗೊಳಿಸಿ ಈಗ ಅಳಿಸಿದ್ದನ್ನೂ ಸೇರಿ ಪ್ರತಿ ಬದಲಾವಣೆಯನ್ನು ಹಿಂದಕ್ಕೆ ಒಯ್ಯುತ್ತದೆ, ಪಕ್ಕದಲ್ಲೇ ಮತ್ತೆ ಮಾಡಿ ಇದೆ; ರೇಕಾಚಿತ್ರವನ್ನು ಆರಿಸಿದಾಗ ಕೀಲಿಗಳು ಸಲಕರಣೆಗಳನ್ನು ಆರಿಸುತ್ತವೆ: P, H, L, A, R, O, E, Ctrl+Z ಮತ್ತು Ctrl+Shift+Z.',
+    },
     // 2026-12-15
     {
         date: '2026-12-15',
