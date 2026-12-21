@@ -1,8 +1,9 @@
 /**
- * A note's address: /admin/notes/<title as a slug>, such as /admin/notes/course-scheduling.
- * When two notes' titles give the same slug, each gets the end of its id too
- * (course-scheduling-f544cc), so an address always names one note. Old addresses that use the
- * whole id still open the note and are replaced by the new one.
+ * A note's address: /admin/notes/<title as a slug>-<the last 6 characters of its id>, such as
+ * /admin/notes/course-scheduling-f544cc. The id's end makes it unique and keeps a link working
+ * after the note is renamed; the title only makes it readable. Older addresses still open the
+ * note and are replaced by this one: the whole id, and the title alone (from when a unique title
+ * went without the id's end).
  */
 
 const MAX_SLUG = 60;
@@ -23,28 +24,18 @@ export const slugifyTitle = (title) => {
 
 const idOf = (note) => String(note?.id ?? note?._id ?? '');
 
-/** The last part of a note's address: its slug, with the end of its id when another note shares the slug. */
-export const noteSlug = (note, notes = []) => {
+/** The last part of a note's address: its slug and the end of its id. */
+export const noteSlug = (note) => {
     const slug = slugifyTitle(note?.title);
     const id = idOf(note);
-    const shared = notes.some((other) => idOf(other) !== id && slugifyTitle(other?.title) === slug);
-    return shared && id ? `${slug}-${id.slice(-ID_TAIL)}` : slug;
+    return id ? `${slug}-${id.slice(-ID_TAIL).toLowerCase()}` : slug;
 };
 
-export const notePath = (note, notes = []) => `/admin/notes/${encodeURIComponent(noteSlug(note, notes))}`;
+export const notePath = (note) => `/admin/notes/${encodeURIComponent(noteSlug(note))}`;
 
 /**
- * A link to a note from outside the notes page, where the other notes aren't known: its slug with
- * the end of its id, which always finds it. The notes page then shows its usual address.
- */
-export const noteLinkPath = (note) => {
-    const id = idOf(note);
-    return `/admin/notes/${encodeURIComponent(id ? `${slugifyTitle(note?.title)}-${id.slice(-ID_TAIL)}` : slugifyTitle(note?.title))}`;
-};
-
-/**
- * The note an address names: a whole id (old links), a slug only one note has, or a slug with the
- * end of an id. A slug several notes share, from before a second one took it, opens the first.
+ * The note an address names: a slug with the end of an id (the title part may be out of date),
+ * a whole id, or a title alone. A title several notes share opens the first of them.
  */
 export const findNoteBySlug = (param, notes = []) => {
     const wanted = String(param ?? '').trim();
@@ -52,14 +43,12 @@ export const findNoteBySlug = (param, notes = []) => {
     const byId = notes.find((note) => idOf(note) === wanted);
     if (byId) return byId;
     const lower = wanted.toLowerCase();
-    const exact = notes.filter((note) => slugifyTitle(note?.title) === lower);
-    if (exact.length === 1) return exact[0];
     const tail = new RegExp(`^(.*)-([0-9a-f]{${ID_TAIL}})$`).exec(lower);
     if (tail) {
-        const match = notes.find((note) => idOf(note).toLowerCase().endsWith(tail[2]) && slugifyTitle(note?.title) === tail[1]);
-        if (match) return match;
         const byTail = notes.filter((note) => idOf(note).toLowerCase().endsWith(tail[2]));
-        if (byTail.length === 1) return byTail[0];
+        // Two ids with the same end: the title tells them apart.
+        const match = byTail.length > 1 ? byTail.find((note) => slugifyTitle(note?.title) === tail[1]) : byTail[0];
+        if (match) return match;
     }
-    return exact[0] || null;
+    return notes.find((note) => slugifyTitle(note?.title) === lower) || null;
 };

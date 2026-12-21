@@ -26,6 +26,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-21',
         area: 'notes',
+        en: 'Notes: every note\'s address now ends with the end of its id (/admin/notes/course-scheduling-f544cc), so a link keeps working after the note is renamed and never opens a different note with the same title. Title-only addresses still open their note.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಪ್ರತಿ ಟಿಪ್ಪಣಿಯ ವಿಳಾಸವೂ ಈಗ ಅದರ ಗುರುತಿನ ಕೊನೆಯ ಬಾಗದಿಂದ ಮುಗಿಯುತ್ತದೆ (/admin/notes/course-scheduling-f544cc), ಹಾಗಾಗಿ ಟಿಪ್ಪಣಿಯ ಹೆಸರು ಬದಲಾದ ಮೇಲೂ ಕೊಂಡಿ ನಡೆಯುತ್ತದೆ, ಮತ್ತು ಅದೇ ತಲೆಬರಹದ ಬೇರೆ ಟಿಪ್ಪಣಿಯನ್ನು ಎಂದೂ ತೆರೆಯುವುದಿಲ್ಲ. ತಲೆಬರಹ ಮಾತ್ರ ಇರುವ ವಿಳಾಸಗಳೂ ಅವುಗಳ ಟಿಪ್ಪಣಿಯನ್ನು ತೆರೆಯುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-21',
+        area: 'notes',
         en: 'Notes: a note\'s address is now its title, such as /admin/notes/course-scheduling, and follows it when the title changes. When two notes\' titles would give the same address, each gets the end of its id (plan-f5abcd), so an address always opens one note. Old links with the whole id still work and change to the new address.',
         kn: 'ಟಿಪ್ಪಣಿಗಳು: ಟಿಪ್ಪಣಿಯ ವಿಳಾಸ ಈಗ ಅದರ ತಲೆಬರಹ, ಉದಾಹರಣೆಗೆ /admin/notes/course-scheduling, ಮತ್ತು ತಲೆಬರಹ ಬದಲಾದಾಗ ಅದೂ ಬದಲಾಗುತ್ತದೆ. ಎರಡು ಟಿಪ್ಪಣಿಗಳ ತಲೆಬರಹಗಳಿಂದ ಒಂದೇ ವಿಳಾಸ ಬರುವಂತಿದ್ದರೆ, ಪ್ರತಿಯೊಂದಕ್ಕೂ ಅದರ ಗುರುತಿನ ಕೊನೆಯ ಬಾಗ ಸೇರುತ್ತದೆ (plan-f5abcd), ಹಾಗಾಗಿ ಒಂದು ವಿಳಾಸ ಯಾವಾಗಲೂ ಒಂದೇ ಟಿಪ್ಪಣಿಯನ್ನು ತೆರೆಯುತ್ತದೆ. ಪೂರ್ತಿ ಗುರುತಿರುವ ಹಳೆಯ ಕೊಂಡಿಗಳೂ ನಡೆಯುತ್ತವೆ, ಮತ್ತು ಹೊಸ ವಿಳಾಸಕ್ಕೆ ಬದಲಾಗುತ್ತವೆ.',
     },

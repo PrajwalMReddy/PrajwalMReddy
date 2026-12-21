@@ -58,23 +58,13 @@ const NotesAdmin = () => {
     const navigate = useNavigate();
     const { t, formatNumber } = useContent();
     const [notes, setNotes] = useState([]);
-    // The note this address last opened stays open while its title changes under it (the
-    // address then follows), and when another note takes the same title.
-    const lastRouteRef = useRef(null);
-    const routeNote = useMemo(() => {
-        if (!routeParam) return null;
-        const last = lastRouteRef.current;
-        const kept = last && last.param === routeParam ? notes.find((n) => String(n.id) === last.id) : null;
-        return kept || findNoteBySlug(routeParam, notes);
-    }, [routeParam, notes]);
-    useEffect(() => {
-        if (routeNote) lastRouteRef.current = { param: routeParam, id: String(routeNote.id) };
-    }, [routeParam, routeNote]);
+    // The id's end in the address finds the note even while its title changes (the address then follows).
+    const routeNote = useMemo(() => (routeParam ? findNoteBySlug(routeParam, notes) : null), [routeParam, notes]);
     const id = routeNote ? String(routeNote.id) : undefined;
     // A note's address; one not in the list (not loaded yet) keeps its id.
     const pathOf = (noteOrId) => {
         const note = typeof noteOrId === 'object' ? noteOrId : notes.find((n) => String(n.id) === String(noteOrId));
-        return note ? notePath(note, notes) : `/admin/notes/${noteOrId?.id ?? noteOrId}`;
+        return note ? notePath(note) : `/admin/notes/${noteOrId?.id ?? noteOrId}`;
     };
     const [selectedId, setSelectedId] = useState(null);
     const [fireScriptHelpOpen, setFireScriptHelpOpen] = useState(false);
@@ -1021,10 +1011,10 @@ const NotesAdmin = () => {
         if (note) {
             selectNote(note);
             if (String(id) !== String(note.id)) {
-                navigate(notePath(note, notes));
+                navigate(notePath(note));
             }
         }
-    }, [selectNote, id, navigate, notes]);
+    }, [selectNote, id, navigate]);
 
     const startNewNote = useCallback((folder = '') => {
         flushPendingHistory();
@@ -1062,7 +1052,7 @@ const NotesAdmin = () => {
                 }
                 if (String(selectedId) !== String(routeNote.id)) selectNote(routeNote);
                 // An old id link, or a title that has changed, gives way to the note's address now.
-                if (routeParam !== noteSlug(routeNote, notes)) navigate(notePath(routeNote, notes), { replace: true });
+                if (routeParam !== noteSlug(routeNote)) navigate(notePath(routeNote), { replace: true });
             } else if (selectedId !== null) {
                 setSelectedId(null);
                 setDraft({ title: '', content: '', folder: '', pinned: false, blocks: [], definitions: '' });
@@ -1141,7 +1131,7 @@ const NotesAdmin = () => {
                 setExpandedFolders((current) => new Set([...current, savedNote.folder]));
             }
             if (String(id) !== savedId) {
-                navigate(notePath(savedNote, [...notes.filter((note) => String(note.id) !== savedId), savedNote]), { replace: true });
+                navigate(notePath(savedNote), { replace: true });
             }
         } catch (err) {
             setError(err.message);

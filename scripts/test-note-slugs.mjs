@@ -1,5 +1,5 @@
 // Note addresses: a title's slug, unique among the notes, and old id links still found.
-import { findNoteBySlug, noteLinkPath, notePath, noteSlug, slugifyTitle } from '../src/utils/noteSlug.js';
+import { findNoteBySlug, notePath, noteSlug, slugifyTitle } from '../src/utils/noteSlug.js';
 
 let passed = 0;
 let failed = 0;
@@ -25,14 +25,15 @@ check('accents and punctuation go', slugifyTitle('Café – Ideas') === 'cafe-id
 check('Kannada letters and vowel signs stay', slugifyTitle('ಕನ್ನಡ ಟಿಪ್ಪಣಿ') === 'ಕನ್ನಡ-ಟಿಪ್ಪಣಿ');
 check('an empty title is "note"', slugifyTitle('  ') === 'note');
 check('a long title is cut without a trailing hyphen', slugifyTitle('a '.repeat(80)).length <= 60 && !slugifyTitle('a '.repeat(80)).endsWith('-'));
-check('a unique title is its address', notePath(notes[0], notes) === '/admin/notes/course-scheduling');
-check('a shared slug gets the end of the id', noteSlug(notes[1], notes) === 'plan-f5abcd' && noteSlug(notes[2], notes) === 'plan-f50001');
-check('every address finds its note', notes.every((note) => findNoteBySlug(noteSlug(note, notes), notes) === note));
+check('every address has the end of the id', notePath(notes[0]) === '/admin/notes/course-scheduling-f544cc');
+check('notes sharing a title still get different addresses', noteSlug(notes[1]) === 'plan-f5abcd' && noteSlug(notes[2]) === 'plan-f50001');
+check('every address finds its note', notes.every((note) => findNoteBySlug(decodeURIComponent(notePath(note).split('/').pop()), notes) === note));
 check('an old id link finds its note', findNoteBySlug('6b1d7db0a2147c2d16f544cc', notes) === notes[0]);
-check('a link from outside the notes page finds its note', notes.every((note) => findNoteBySlug(decodeURIComponent(noteLinkPath(note).split('/').pop()), notes) === note));
+check('an old title-only link finds its note', findNoteBySlug('course-scheduling', notes) === notes[0]);
 check('a renamed note is still found by the end of its id', findNoteBySlug('old-title-f544cc', notes) === notes[0]);
+check('two ids with the same end are told apart by the title', findNoteBySlug('second-0abcde', [{ id: 'x10abcde', title: 'First' }, { id: 'y20abcde', title: 'Second' }])?.title === 'Second');
 check('an unknown address finds nothing', findNoteBySlug('nothing-here', notes) === null);
-check('a slug that only looks like it ends in an id still matches its title', findNoteBySlug('cafe-facade', [...notes, { id: 'ffff7db0a2147c2d16f50005', title: 'Cafe facade' }])?.title === 'Cafe facade');
+check('a title that only looks like it ends in an id is still found', findNoteBySlug('cafe-facade', [...notes, { id: 'ffff7db0a2147c2d16f50005', title: 'Cafe facade' }])?.title === 'Cafe facade');
 
 console.log(`note slugs: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
