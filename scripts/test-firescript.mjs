@@ -933,7 +933,16 @@ shows('{CD}.left', 'TimeLeft (days = 2, hours = 3, minutes = 30, seconds = 0)', 
 shows('{CP}.left', 'TimeLeft (days = 0, hours = 0, minutes = 0, seconds = 0)', 'TimeLeft');
 shows('{CD}.passed', 'false', 'bool');
 shows('{CP}.passed', 'true', 'bool');
-shows('{W}.times', '[ClockTime (label = "", city = "Kolkata", hour = 22, minute = 30, date = date "2026-12-11"), ClockTime (label = "Home", city = "New York", hour = 12, minute = 0, date = date "2026-12-11")]', 'ClockTime list');
+// The clocks' times follow from NOW in UTC, so this holds in any time zone the tests run in.
+{
+    const at = (offsetMinutes) => {
+        const d = new Date(NOW + offsetMinutes * 60000);
+        return { hour: d.getUTCHours(), minute: d.getUTCMinutes(), date: `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}` };
+    };
+    const kolkata = at(330);
+    const newYork = at(-300);
+    shows('{W}.times', `[ClockTime (label = "", city = "Kolkata", hour = ${kolkata.hour}, minute = ${kolkata.minute}, date = date "${kolkata.date}"), ClockTime (label = "Home", city = "New York", hour = ${newYork.hour}, minute = ${newYork.minute}, date = date "${newYork.date}")]`, 'ClockTime list');
+}
 shows('let clock = {W}.times[1] in f"{clock.label} in {clock.city}"', '"Home in New York"', 'string');
 shows('{M}.pins', '[Pin (label = "Cafe", latitude = 12.97, longitude = 77.59, url = "https://www.openstreetmap.org/?mlat=12.97&mlon=77.59#map=15/12.97/77.59"), Pin (label = "", latitude = 1, longitude = 2, url = "https://www.openstreetmap.org/?mlat=1&mlon=2#map=15/1/2")]', 'Pin list');
 shows('{N}.step', '0.5', 'number');

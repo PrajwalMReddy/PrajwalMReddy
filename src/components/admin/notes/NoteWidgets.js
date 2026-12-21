@@ -1,4 +1,5 @@
 import React from 'react';
+import { noteLinkPath } from '../../../utils/noteSlug';
 import { createPortal } from 'react-dom';
 import { useContent } from '../../../utils/ContentContext';
 import {
@@ -2019,7 +2020,7 @@ export const NoteBlock = ({
                     <div className="admin-nw-card-text">
                         <a
                             className="admin-nw-card-title"
-                            href={`/admin/notes/${linkedNote.id}`}
+                            href={noteLinkPath(linkedNote)}
                             onClick={readOnly ? undefined : open}
                             onDoubleClick={
                                 readOnly

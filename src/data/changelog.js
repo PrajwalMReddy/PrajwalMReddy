@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-21
+    {
+        date: '2026-12-21',
+        area: 'notes',
+        en: 'Notes: a note\'s address is now its title, such as /admin/notes/course-scheduling, and follows it when the title changes. When two notes\' titles would give the same address, each gets the end of its id (plan-f5abcd), so an address always opens one note. Old links with the whole id still work and change to the new address.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಟಿಪ್ಪಣಿಯ ವಿಳಾಸ ಈಗ ಅದರ ತಲೆಬರಹ, ಉದಾಹರಣೆಗೆ /admin/notes/course-scheduling, ಮತ್ತು ತಲೆಬರಹ ಬದಲಾದಾಗ ಅದೂ ಬದಲಾಗುತ್ತದೆ. ಎರಡು ಟಿಪ್ಪಣಿಗಳ ತಲೆಬರಹಗಳಿಂದ ಒಂದೇ ವಿಳಾಸ ಬರುವಂತಿದ್ದರೆ, ಪ್ರತಿಯೊಂದಕ್ಕೂ ಅದರ ಗುರುತಿನ ಕೊನೆಯ ಬಾಗ ಸೇರುತ್ತದೆ (plan-f5abcd), ಹಾಗಾಗಿ ಒಂದು ವಿಳಾಸ ಯಾವಾಗಲೂ ಒಂದೇ ಟಿಪ್ಪಣಿಯನ್ನು ತೆರೆಯುತ್ತದೆ. ಪೂರ್ತಿ ಗುರುತಿರುವ ಹಳೆಯ ಕೊಂಡಿಗಳೂ ನಡೆಯುತ್ತವೆ, ಮತ್ತು ಹೊಸ ವಿಳಾಸಕ್ಕೆ ಬದಲಾಗುತ್ತವೆ.',
+    },
     // 2026-12-16
     {
         date: '2026-12-16',

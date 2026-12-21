@@ -40,6 +40,7 @@ import FireScriptHelp from './notes/FireScriptHelp';
 import NoteDefinitions from './notes/NoteDefinitions';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import { confirmAction, notify } from '../../utils/adminDialog';
+import { findNoteBySlug, notePath, noteSlug } from '../../utils/noteSlug';
 
 // The add-widget menu, one flat list grouped loosely by purpose: writing, structure, links
 // and media, dates and tracking, study and play.
@@ -52,10 +53,29 @@ const WIDGET_ORDER = [
 ];
 
 const NotesAdmin = () => {
-    const { id } = useParams();
+    // The address names a note by its title (course-scheduling) or, in old links, by its id.
+    const { id: routeParam } = useParams();
     const navigate = useNavigate();
     const { t, formatNumber } = useContent();
     const [notes, setNotes] = useState([]);
+    // The note this address last opened stays open while its title changes under it (the
+    // address then follows), and when another note takes the same title.
+    const lastRouteRef = useRef(null);
+    const routeNote = useMemo(() => {
+        if (!routeParam) return null;
+        const last = lastRouteRef.current;
+        const kept = last && last.param === routeParam ? notes.find((n) => String(n.id) === last.id) : null;
+        return kept || findNoteBySlug(routeParam, notes);
+    }, [routeParam, notes]);
+    useEffect(() => {
+        if (routeNote) lastRouteRef.current = { param: routeParam, id: String(routeNote.id) };
+    }, [routeParam, routeNote]);
+    const id = routeNote ? String(routeNote.id) : undefined;
+    // A note's address; one not in the list (not loaded yet) keeps its id.
+    const pathOf = (noteOrId) => {
+        const note = typeof noteOrId === 'object' ? noteOrId : notes.find((n) => String(n.id) === String(noteOrId));
+        return note ? notePath(note, notes) : `/admin/notes/${noteOrId?.id ?? noteOrId}`;
+    };
     const [selectedId, setSelectedId] = useState(null);
     const [fireScriptHelpOpen, setFireScriptHelpOpen] = useState(false);
     const closeFireScriptHelp = useCallback(() => setFireScriptHelpOpen(false), []);
@@ -259,7 +279,7 @@ const NotesAdmin = () => {
                 if (targetNote?.folder) {
                     setExpandedFolders((curr) => new Set([...curr, targetNote.folder]));
                 }
-                navigate(`/admin/notes/${entry.noteId}`, { replace: true });
+                navigate(pathOf(entry.noteId), { replace: true });
             } else {
                 setSelectedId(null);
                 setDraft(entry.beforeDraft);
@@ -306,7 +326,7 @@ const NotesAdmin = () => {
                 if (targetNote?.folder) {
                     setExpandedFolders((curr) => new Set([...curr, targetNote.folder]));
                 }
-                navigate(`/admin/notes/${entry.noteId}`, { replace: true });
+                navigate(pathOf(entry.noteId), { replace: true });
             } else {
                 setSelectedId(null);
                 setDraft(entry.afterDraft);
@@ -1001,10 +1021,10 @@ const NotesAdmin = () => {
         if (note) {
             selectNote(note);
             if (String(id) !== String(note.id)) {
-                navigate(`/admin/notes/${note.id}`);
+                navigate(notePath(note, notes));
             }
         }
-    }, [selectNote, id, navigate]);
+    }, [selectNote, id, navigate, notes]);
 
     const startNewNote = useCallback((folder = '') => {
         flushPendingHistory();
@@ -1028,29 +1048,28 @@ const NotesAdmin = () => {
             setExpandedFolders((current) => new Set([...current, cleanFolder]));
         }
         setError('');
-        if (id) {
+        if (routeParam) {
             navigate('/admin/notes');
         }
-    }, [id, navigate, flushPendingHistory]);
+    }, [routeParam, navigate, flushPendingHistory]);
 
     useEffect(() => {
         if (!loading) {
-            if (id) {
-                if (String(selectedId) !== String(id)) {
-                    const target = notes.find((n) => String(n.id) === String(id));
-                    if (target) {
-                        selectNote(target);
-                    } else {
-                        navigate('/admin/notes', { replace: true });
-                    }
+            if (routeParam) {
+                if (!routeNote) {
+                    navigate('/admin/notes', { replace: true });
+                    return;
                 }
+                if (String(selectedId) !== String(routeNote.id)) selectNote(routeNote);
+                // An old id link, or a title that has changed, gives way to the note's address now.
+                if (routeParam !== noteSlug(routeNote, notes)) navigate(notePath(routeNote, notes), { replace: true });
             } else if (selectedId !== null) {
                 setSelectedId(null);
                 setDraft({ title: '', content: '', folder: '', pinned: false, blocks: [], definitions: '' });
                 setError('');
             }
         }
-    }, [id, notes, loading, selectedId, selectNote, navigate]);
+    }, [routeParam, routeNote, notes, loading, selectedId, selectNote, navigate]);
 
     const handleSave = useCallback(async (event) => {
         if (event?.preventDefault) event.preventDefault();
@@ -1122,7 +1141,7 @@ const NotesAdmin = () => {
                 setExpandedFolders((current) => new Set([...current, savedNote.folder]));
             }
             if (String(id) !== savedId) {
-                navigate(`/admin/notes/${savedId}`, { replace: true });
+                navigate(notePath(savedNote, [...notes.filter((note) => String(note.id) !== savedId), savedNote]), { replace: true });
             }
         } catch (err) {
             setError(err.message);
