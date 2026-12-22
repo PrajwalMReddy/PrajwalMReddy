@@ -111,6 +111,9 @@ const Blog = () => {
             {blogPosts.length === 0
                 ? (<p id="blog-subtitle">{t('blogEmpty')}</p>)
                 : (<p id="blog-subtitle">{t('blogSubtitle')}</p>)}
+            <p id="blog-feed">
+                <a href="/rss.xml" type="application/rss+xml">{t('blogFeed')}</a>
+            </p>
 
             {(<>
 

@@ -35,11 +35,15 @@
       "destination": "/api/index?path=/sitemap.xml"
     },
     {
+      "source": "/rss.xml",
+      "destination": "/api/index?path=/rss.xml"
+    },
+    {
       "source": "/api/:path*",
       "destination": "/api/index?path=/:path*"
     },
     {
-      "source": "/((?!api(?:/|$)|\\.well-known(?:/|$)|sitemap\\.xml$|robots\\.txt$).*)",
+      "source": "/((?!api(?:/|$)|\\.well-known(?:/|$)|sitemap\\.xml$|rss\\.xml$|robots\\.txt$).*)",
       "destination": "/index.html"
     }
   ]

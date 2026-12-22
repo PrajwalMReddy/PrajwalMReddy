@@ -22,6 +22,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-22
+    {
+        date: '2026-12-22',
+        area: 'site',
+        en: 'Site: the blog has an RSS feed at /rss.xml, for following new posts in a feed reader. The blog page links to it, and browsers and readers find it from any page.',
+        kn: 'ಜಾಲತಾಣ: ಮಿಂಬರಹಕ್ಕೆ ಈಗ /rss.xml ನಲ್ಲಿ RSS ಇದೆ, ಹೊಸ ಮಿಂಬರಹಗಳನ್ನು ಓದುವ ತಂತ್ರಾಂಶದಲ್ಲಿ ಪಡೆಯಲು. ಮಿಂಬರಹದ ಪುಟದಲ್ಲಿ ಅದರ ಕೊಂಡಿ ಇದೆ, ಮತ್ತು ಓದುವ ತಂತ್ರಾಂಶಗಳು ಯಾವ ಪುಟದಿಂದಲೂ ಅದನ್ನು ತಾವೇ ಕಂಡುಕೊಳ್ಳುತ್ತವೆ.',
+    },
     // 2026-12-21
     {
         date: '2026-12-21',
