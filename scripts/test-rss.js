@@ -6,7 +6,7 @@ const posts = [
     { slug: 'old', title: 'Old post', description: 'First', date: '2024-01-05', visibility: 'public' },
     { slug: 'new', title: 'Fish & <chips>', description: 'Says "hi"', date: '2026-03-01' },
     { slug: 'secret', title: 'Private', date: '2026-06-01', visibility: 'private' },
-    { title: 'On Substack', externalUrl: 'https://example.substack.com/p/x', source: 'substack', date: '2025-07-01' },
+    { slug: 'on-substack', title: 'On Substack', externalUrl: 'https://example.substack.com/p/x', source: 'substack', date: '2025-07-01' },
     { slug: 'undated', title: 'No date' },
 ];
 // A database stand-in, so the feed is built without a connection.
@@ -36,6 +36,8 @@ const check = (name, ok, detail = '') => {
     check('text is escaped', xml.includes('<description>Says &quot;hi&quot;</description>'));
     check('a post here links to its page', xml.includes('<link>https://www.prajwalmreddy.com/blog/new</link>'));
     check('a Substack post links there', xml.includes('<link>https://example.substack.com/p/x</link>'));
+    check('a Substack post is known by its Substack address', xml.includes('<guid isPermaLink="true">https://example.substack.com/p/x</guid>') && !xml.includes('/blog/undefined'));
+    check('no language is claimed, as posts are in English and Kannada', !xml.includes('<language>'));
     check('dates are RFC 822', xml.includes('<pubDate>Sun, 01 Mar 2026 00:00:00 GMT</pubDate>'));
     check('the build date is the newest post', xml.includes('<lastBuildDate>Sun, 01 Mar 2026 00:00:00 GMT</lastBuildDate>'));
 
