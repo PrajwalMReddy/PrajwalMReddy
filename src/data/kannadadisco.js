@@ -12,8 +12,8 @@ export const INTERVIEW = '/projects/kannadadisco/radio-mirchi-interview.mp3';
 
 export const IMAGES = {
     logo: image('logo.jpg', 603, 615),
-    appHome: image('app-home.png', 256, 465),
-    notification: image('notification.jpg', 565, 993),
+    appHome: image('app-home.jpg', 700, 1565),
+    appCourses: image('app-courses.jpg', 700, 1565),
     googlePlay: image('google-play.png', 1080, 312),
     appStore: image('app-store.png', 1080, 312),
 };

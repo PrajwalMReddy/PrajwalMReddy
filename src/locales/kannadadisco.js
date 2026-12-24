@@ -36,7 +36,8 @@ export const kannadadisco = {
             notifyLabel: "Smart notification",
             notifyTitle: "Never miss your learning routine.",
             notifyText: "You can schedule notifications so that you won't miss your daily learning.",
-            notifyAlt: "Setting the time of the daily notification in the app",
+            wordOfDay: "Word of the day",
+            appCoursesAlt: "The app's course: its lessons, numbered in order",
             benefits: [
                 { title: "Easy to learn", text: "The course includes content which is easy to understand for everyone" },
                 { title: "Access always available", text: "Courses anywhere at any time and without an internet connection" },
@@ -113,7 +114,8 @@ export const kannadadisco = {
             notifyLabel: "ನೆನಪೋಲೆ",
             notifyTitle: "ದಿನದ ಕಲಿಕೆಯನ್ನು ಎಂದೂ ತಪ್ಪಿಸಬೇಡಿ.",
             notifyText: "ದಿನದ ಕಲಿಕೆ ತಪ್ಪದಂತೆ, ನಿಮಗೆ ಬೇಕಾದ ಹೊತ್ತಿಗೆ ತಂತ್ರಾಂಶವೇ ನೆನಪಿಸುತ್ತದೆ.",
-            notifyAlt: "ದಿನವೂ ನೆನಪಿಸುವ ಹೊತ್ತನ್ನು ತಂತ್ರಾಂಶದಲ್ಲಿ ಆರಿಸುವುದು",
+            wordOfDay: "ಇಂದಿನ ಪದ",
+            appCoursesAlt: "ತಂತ್ರಾಂಶದ ಪಾಟಗಳು, ಒಂದಾದ ಮೇಲೊಂದು",
             benefits: [
                 { title: "ಕಲಿಯಲು ಸುಲಬ", text: "ಪಾಟಗಳು ಎಲ್ಲರಿಗೂ ಸುಲಬವಾಗಿ ತಿಳಿಯುತ್ತವೆ" },
                 { title: "ಯಾವಾಗಲೂ ಸಿಗುತ್ತದೆ", text: "ಎಲ್ಲಿಂದಲಾದರೂ, ಯಾವಾಗಲಾದರೂ, ಅಂತರ್ಜಾಲ ಇಲ್ಲದೆಯೂ ಕಲಿಯಿರಿ" },

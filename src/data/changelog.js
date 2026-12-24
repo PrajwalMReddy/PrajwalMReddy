@@ -26,6 +26,13 @@ export const CHANGELOG = [
     // 2026-12-24
     {
         date: '2026-12-24',
+        area: 'site',
+        en: 'Site: the KannadaDisco pages now use the colours and shapes of the redesigned app, light and dark, with its new screenshots. They have one header and one footer of their own in place of the site\'s, with a link back to the main site and the light/dark and language choices in the footer.',
+        kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋ ಪುಟಗಳು ಈಗ ಹೊಸ ರೂಪದ ತಂತ್ರಾಂಶದ ಬಣ್ಣಗಳನ್ನೇ ಬಳಸುತ್ತವೆ, ಬೆಳಕಿನಲ್ಲೂ ಕತ್ತಲಲ್ಲೂ, ಮತ್ತು ಅದರ ಹೊಸ ಚಿತ್ರಗಳನ್ನು ತೋರಿಸುತ್ತವೆ. ಜಾಲತಾಣದ ಪಟ್ಟಿ ಮತ್ತು ಅಡಿಬಾಗದ ಬದಲು ಈ ಪುಟಗಳಿಗೆ ತಮ್ಮದೇ ಒಂದು ಪಟ್ಟಿ ಮತ್ತು ಒಂದು ಅಡಿಬಾಗ ಇವೆ. ಮುಖ್ಯ ಜಾಲತಾಣಕ್ಕೆ ಮರಳುವ ಕೊಂಡಿ ಮೇಲೆ ಇದೆ, ಬಣ್ಣ ಮತ್ತು ನುಡಿಯ ಆಯ್ಕೆ ಕೆಳಗೆ ಇವೆ.',
+    },
+    // 2026-12-24
+    {
+        date: '2026-12-24',
         area: 'files',
         en: 'Files: a new admin page for PDFs. Upload them from any phone or computer (up to 50 MB each), read them on all your devices, and switch between them. The viewer remembers your page while you switch, zooms with a pinch, and opens PDFs that need a password. Files can be renamed, downloaded and deleted, and they are part of backups.',
         kn: 'ಕಡತಗಳು: PDFಗಳಿಗಾಗಿ ಆಡಳಿತದಲ್ಲಿ ಹೊಸ ಪುಟ. ಯಾವುದೇ ಸಾದನದಿಂದ ಅವನ್ನು ಏರಿಸಿ (ಒಂದೊಂದೂ ೫೦ MBವರೆಗೆ), ನಿಮ್ಮ ಎಲ್ಲಾ ಸಾದನಗಳಲ್ಲೂ ಓದಿ, ಮತ್ತು ಒಂದರಿಂದ ಇನ್ನೊಂದಕ್ಕೆ ಹೋಗಿ. ಬೇರೆ ಕಡತಕ್ಕೆ ಹೋಗಿ ಬಂದರೂ ನೀವು ಬಿಟ್ಟ ಪುಟವೇ ತೆರೆಯುತ್ತದೆ, ಎರಡು ಬೆರಳುಗಳಿಂದ ಹಿಗ್ಗಿಸಬಹುದು, ಮತ್ತು ಗುಪ್ತಪದ ಬೇಕಾದ PDFಗಳೂ ತೆರೆಯುತ್ತವೆ. ಕಡತಗಳ ಹೆಸರು ಮಾರ್ಪಾಡಿಸಬಹುದು, ಅವನ್ನು ಇಳಿಸಿಕೊಳ್ಳಬಹುದು ಮತ್ತು ಅಳಿಸಬಹುದು. ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಯಲ್ಲೂ ಅವು ಸೇರಿರುತ್ತವೆ.',

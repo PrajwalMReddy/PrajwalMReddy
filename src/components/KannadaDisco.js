@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
-import SideNav from './SideNav';
-import Footer from './Footer';
+import Settings from './Settings';
 import NotFound from './NotFound';
 import { useContent } from '../utils/ContentContext';
 import {
@@ -89,7 +88,13 @@ const HomePage = () => {
                     <h2>{k('notifyTitle')}</h2>
                     <p>{k('notifyText')}</p>
                 </div>
-                <img className="kd-phone" {...IMAGES.notification} alt={k('notifyAlt')} loading="lazy" />
+                {/* The app's card, with the word it opens on */}
+                <div className="kd-word">
+                    <p>{k('wordOfDay')}</p>
+                    <p lang="kn">ನಮಸ್ಕಾರ</p>
+                    <p lang="kn-Latn">namaskāra</p>
+                    <p lang="en">hello</p>
+                </div>
             </section>
             <section className="kd-section kd-benefits">
                 {k('benefits').map(({ title, text }) => (
@@ -118,9 +123,9 @@ const AboutPage = () => {
                 {words('Kannada')}
                 <p className="kd-panel kd-script" lang="kn" aria-hidden="true">ಕನ್ನಡ</p>
             </section>
-            <section className="kd-section kd-about">
+            <section className="kd-section kd-panel kd-about kd-about-app">
                 {words('App')}
-                <img className="kd-phone" {...IMAGES.appHome} alt={k('appHomeAlt')} loading="lazy" />
+                <img className="kd-phone" {...IMAGES.appCourses} alt={k('appCoursesAlt')} loading="lazy" />
             </section>
         </>
     );
@@ -287,6 +292,7 @@ const PageLinks = ({ pages }) => {
 
 const KannadaDisco = () => {
     const k = useText();
+    const { t } = useContent();
     const { slug = '' } = useParams();
     const nav = useRef(null);
     const page = PAGES.find((p) => p.slug === slug);
@@ -307,25 +313,28 @@ const KannadaDisco = () => {
     const { Page, label } = page;
 
     return (
-        <div id="app-root">
-            <SideNav />
-            <main className="kd">
+        // These pages have a header and footer of their own instead of the site's.
+        <div id="app-root" className="kd-root">
+            <div className="kd">
                 <header className="kd-top">
                     <div className="kd-bar">
                         <Link className="kd-brand" to={BASE}><img {...IMAGES.logo} alt="" />{k('name')}</Link>
+                        <Link className="kd-home-site" to="/"><span aria-hidden="true">← </span>{t('navName')}</Link>
                         <nav ref={nav} aria-label={k('navLabel')}><PageLinks pages={PAGES.filter((p) => !p.legal)} /></nav>
                     </div>
                     {slug ? <h1>{k(label)}</h1> : <Hero />}
                 </header>
-                <div className="kd-sheet"><Page /></div>
-                <div className="kd-foot">
-                    {slug && <div><h2>{k('heroTitle')}</h2><StoreLinks /></div>}
-                    <nav aria-label={`${k('navPrivacy')}, ${k('navTerms')}`}>
-                        <PageLinks pages={PAGES.filter((p) => p.legal)} />
-                    </nav>
-                </div>
-            </main>
-            <Footer />
+                <main className="kd-sheet"><Page /></main>
+                <footer className="kd-foot">
+                    {slug && <div className="kd-get"><h2>{k('heroTitle')}</h2><StoreLinks /></div>}
+                    <div className="kd-foot-row">
+                        <nav aria-label={`${k('navPrivacy')}, ${k('navTerms')}`}>
+                            <PageLinks pages={PAGES.filter((p) => p.legal)} />
+                        </nav>
+                        <Settings />
+                    </div>
+                </footer>
+            </div>
         </div>
     );
 };
