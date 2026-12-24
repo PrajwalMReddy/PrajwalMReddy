@@ -1,0 +1,47 @@
+[package]
+name = "prajwal-reddy"
+version = "1.0.0"
+description = "Desktop app of prajwalmreddy.com"
+authors = ["Prajwal Reddy"]
+edition = "2024"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.13", default-features = false, features = ["wry", "compression", "tray-icon"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-global-shortcut = "2.4"
+tauri-plugin-single-instance = "2.5"
+tauri-plugin-window-state = "2.5"
+
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.9"
+# Windows' own TLS and certificates, so nothing extra ships in the app
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default", "gzip"] }
+# These two must match the versions tauri itself uses
+webview2-com = "0.39"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
+notify-rust = "4"
+# These two must match the versions tauri itself uses
+javascriptcore-rs = "2.1"
+webkit2gtk = { version = "3.1", features = ["v2_40"] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true

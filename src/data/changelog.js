@@ -96,8 +96,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-24',
         area: 'site',
-        en: 'Desktop app: the website now has a small, fast Windows app, written in Rust. It opens with the site and its public content already in place, then brings in anything new in the background, and reopens on the page you left. Notes, tasks and budget always come from the server, and links to other sites open in the browser.',
-        kn: 'ಜಾಲತಾಣಕ್ಕೆ ಈಗ ವಿಂಡೋಸ್‌ಗಾಗಿ ಒಂದು ಸಣ್ಣ, ವೇಗದ ತಂತ್ರಾಂಶ ಇದೆ, ರಸ್ಟ್‌ನಲ್ಲಿ ಬರೆದದ್ದು. ಜಾಲತಾಣ ಮತ್ತು ಅದರ ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಒಳವಿಶಯದೊಂದಿಗೆ ಅದು ಕೂಡಲೇ ತೆರೆಯುತ್ತದೆ, ಹೊಸದೇನಾದರೂ ಇದ್ದರೆ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ತರುತ್ತದೆ, ಮತ್ತು ನೀವು ಬಿಟ್ಟ ಪುಟದಲ್ಲೇ ಮತ್ತೆ ತೆರೆಯುತ್ತದೆ. ಟಿಪ್ಪಣಿಗಳು, ಕೆಲಸಗಳು ಮತ್ತು ಮುಂಗಡಪತ್ರ ಯಾವಾಗಲೂ ಪರಿಚಾರಕದಿಂದಲೇ ಬರುತ್ತವೆ, ಮತ್ತು ಬೇರೆ ಜಾಲತಾಣಗಳ ಕೊಂಡಿಗಳು ಜಾಲವೀಕ್ಶಕದಲ್ಲಿ ತೆರೆಯುತ್ತವೆ.',
+        en: 'Desktop app: the website now has a small, fast app for Windows and Linux, written in Rust. It opens with the site and its public content already in place, then brings in anything new in the background, and reopens on the page you left. Notes, tasks and budget always come from the server, and links to other sites open in the browser.',
+        kn: 'ಜಾಲತಾಣಕ್ಕೆ ಈಗ ವಿಂಡೋಸ್ ಮತ್ತು ಲಿನಕ್ಸ್‌ಗಾಗಿ ಒಂದು ಸಣ್ಣ, ವೇಗದ ತಂತ್ರಾಂಶ ಇದೆ, ರಸ್ಟ್‌ನಲ್ಲಿ ಬರೆದದ್ದು. ಜಾಲತಾಣ ಮತ್ತು ಅದರ ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಒಳವಿಶಯದೊಂದಿಗೆ ಅದು ಕೂಡಲೇ ತೆರೆಯುತ್ತದೆ, ಹೊಸದೇನಾದರೂ ಇದ್ದರೆ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ತರುತ್ತದೆ, ಮತ್ತು ನೀವು ಬಿಟ್ಟ ಪುಟದಲ್ಲೇ ಮತ್ತೆ ತೆರೆಯುತ್ತದೆ. ಟಿಪ್ಪಣಿಗಳು, ಕೆಲಸಗಳು ಮತ್ತು ಮುಂಗಡಪತ್ರ ಯಾವಾಗಲೂ ಪರಿಚಾರಕದಿಂದಲೇ ಬರುತ್ತವೆ, ಮತ್ತು ಬೇರೆ ಜಾಲತಾಣಗಳ ಕೊಂಡಿಗಳು ಜಾಲವೀಕ್ಶಕದಲ್ಲಿ ತೆರೆಯುತ್ತವೆ.',
     },
     // 2026-12-22
     {

@@ -11,6 +11,8 @@
     "serve-dist": "npm run build:local && serve -s dist -l 5000",
     "hash-password": "node scripts/hash-password.js",
     "audit-db": "node scripts/audit-db.js",
+    "desktop:build": "node scripts/build-desktop.js",
+    "desktop:test": "cargo test --manifest-path desktop/Cargo.toml",
     "export-db": "node scripts/export-mongodb.js",
     "test": "node scripts/test-api-loads.js && node scripts/test-security.js && node scripts/test-backup-migrations.js && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-firescript.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-firescript-help.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-tables.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-note-slugs.mjs && node scripts/test-rss.js",
     "test:backup-db": "node scripts/test-backup-restore.js",

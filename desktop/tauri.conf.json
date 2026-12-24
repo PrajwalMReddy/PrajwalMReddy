@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Prajwal Reddy",
+  "version": "1.0.0",
+  "identifier": "com.prajwalmreddy.desktop",
+  "build": { "frontendDist": "./placeholder" },
+  "app": { "windows": [], "security": { "csp": null, "capabilities": [
+    {
+      "identifier": "site",
+      "description": "What the admin address may ask the app to do",
+      "windows": ["main", "window-*", "capture"],
+      "local": false,
+      "remote": { "urls": ["https://admin.prajwalmreddy.com/*"] },
+      "permissions": ["allow-set-schedule", "allow-hide-capture", "allow-open-page", "allow-save-file"]
+    }
+  ] } },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "publisher": "Prajwal Reddy",
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": { "installMode": "currentUser" }
+    }
+  }
+}
