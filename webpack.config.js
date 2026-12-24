@@ -54,6 +54,10 @@ module.exports = {
                     noErrorOnMissing: true,
                 },
                 {
+                    from: path.resolve(__dirname, 'public/settings-bridge.html'),
+                    to: 'settings-bridge.html',
+                },
+                {
                     from: path.resolve(__dirname, 'public/icons'),
                     to: 'icons',
                     noErrorOnMissing: true,

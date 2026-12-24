@@ -1,3 +1,4 @@
+import { readSharedSetting, writeSharedSetting } from './sharedSettings';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { translations, SUPPORTED_LANGUAGES, DEFAULT_LANGUAGE, tStatic, reportMissingTranslation, getActiveLanguage } from '../locales';
 
@@ -177,6 +178,7 @@ export const ContentProvider = ({ children }) => {
             const value = Boolean(typeof next === 'function' ? next(prev) : next);
             try {
                 localStorage.setItem('darkMode', String(value));
+                writeSharedSetting('darkMode', String(value));
             } catch {
                 /* ignore */
             }
@@ -267,6 +269,7 @@ export const ContentProvider = ({ children }) => {
 
     useEffect(() => {
         localStorage.setItem('language', language);
+        writeSharedSetting('language', language);
         if (typeof document !== 'undefined') {
             document.documentElement.lang = translations[language] ? language : DEFAULT_LANGUAGE;
         }
@@ -275,6 +278,37 @@ export const ContentProvider = ({ children }) => {
     useEffect(() => {
         applyDarkModeClass(darkMode);
     }, [darkMode]);
+
+    // The other host (www or admin) may have changed the theme or language while this tab was in
+    // the background. The first visit also shares a theme chosen before the cookie existed.
+    useEffect(() => {
+        try {
+            const chosen = localStorage.getItem('darkMode');
+            if (chosen !== null && readSharedSetting('darkMode') === null) writeSharedSetting('darkMode', chosen);
+        } catch {
+            /* ignore */
+        }
+        const onVisible = () => {
+            if (document.visibilityState !== 'visible') return;
+            const sharedLanguage = readSharedSetting('language');
+            if (sharedLanguage && translations[sharedLanguage]) setLanguage(sharedLanguage);
+            const sharedDark = readSharedSetting('darkMode');
+            if (sharedDark !== null) {
+                try {
+                    localStorage.setItem('darkMode', sharedDark);
+                } catch {
+                    /* ignore */
+                }
+                setDarkModeState(sharedDark === 'true');
+            }
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('focus', onVisible);
+        return () => {
+            document.removeEventListener('visibilitychange', onVisible);
+            window.removeEventListener('focus', onVisible);
+        };
+    }, []);
 
     // Until the visitor picks a mode, follow the device when it switches.
     useEffect(() => {

@@ -32,6 +32,13 @@
 <script>
 (function () {
     try {
+        // Theme and language are shared by www and admin in a cookie (src/utils/sharedSettings.js)
+        if (/(^|\.)prajwalmreddy\.com$/.test(location.hostname)) {
+            ['darkMode', 'language'].forEach(function (key) {
+                var shared = document.cookie.match(new RegExp('(?:^|; )' + key + '=([^;]*)'));
+                if (shared) localStorage.setItem(key, decodeURIComponent(shared[1]));
+            });
+        }
         var storedDark = localStorage.getItem('darkMode');
         var isDark = storedDark !== null
             ? storedDark === 'true'

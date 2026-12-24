@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
+    <title>Prajwal Reddy</title>
+</head>
+<body>
+<script>
+// Opened in a hidden frame by admin.prajwalmreddy.com (src/utils/carryOverSettings.js), once, to
+// bring over the admin choices saved in this browser for www. Only that address gets the message.
+(function () {
+    if (window.parent === window) return;
+    var keys = [
+        'darkMode', 'language', 'dashboard.newsFeed', 'admin_events_view_mode',
+        'admin_notifications_show_read', 'admin_networking_selected_tags',
+        'admin_notes_clipboard', 'admin_notes_custom_folders', 'admin_notes_expanded_folders',
+        'admin_todo_collapsed_columns', 'admin_todo_day_planner_data',
+        'admin_todo_expanded_subtasks', 'admin_todo_next_days_count', 'admin_todo_planner_open',
+        'admin_todo_selected_priorities', 'admin_todo_selected_tags'
+    ];
+    var values = {};
+    try {
+        keys.forEach(function (key) {
+            var value = localStorage.getItem(key);
+            if (value !== null) values[key] = value;
+        });
+    } catch (e) {}
+    window.parent.postMessage({ type: 'admin-settings', values: values }, 'https://admin.prajwalmreddy.com');
+})();
+</script>
+</body>
+</html>
