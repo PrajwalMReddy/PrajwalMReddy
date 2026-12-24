@@ -211,7 +211,7 @@ const MediaPage = () => {
                     ))}
                 </div>
             </section>
-            <section className="kd-section kd-panel kd-interview">
+            <section className="kd-section kd-panel">
                 <h2>{k('interview')}</h2>
                 <audio controls preload="none" src={INTERVIEW} aria-label={k('interview')} />
             </section>

@@ -702,6 +702,15 @@ body.dark-mode:has(#app-root.kd-root .kd) {
         grid-template-columns: minmax(0, 1fr);
     }
 
+    /* The header has room for the logo only, so the name moves above the title */
+    #app-root .kd-brand span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
     #app-root .kd .kd-name {
         display: block;
         padding: 1rem var(--g-inline) 0;
@@ -795,15 +804,5 @@ body.dark-mode:has(#app-root.kd-root .kd) {
         scrollbar-width: none;
         -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
         mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
-    }
-}
-
-@media (max-width: 768px) {
-    #app-root .kd-brand span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
     }
 }
