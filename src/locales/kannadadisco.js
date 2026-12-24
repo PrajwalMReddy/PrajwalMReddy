@@ -13,6 +13,10 @@ export const kannadadisco = {
             navMedia: "Media Coverage",
             navCommendations: "Commendations & Partnerships",
             navContact: "Contact Us",
+            navGalleryShort: "Gallery",
+            navMediaShort: "Media",
+            navCommendationsShort: "Commendations",
+            navContactShort: "Contact",
             navPrivacy: "Privacy Policy",
             navTerms: "Terms & Conditions",
 
@@ -91,6 +95,10 @@ export const kannadadisco = {
             navMedia: "ಸುದ್ದಿಯಲ್ಲಿ",
             navCommendations: "ಮೆಚ್ಚುಗೆ ಮತ್ತು ಸಹಯೋಗ",
             navContact: "ಸಂಪರ್ಕಿಸಿ",
+            navGalleryShort: "ಚಿತ್ರಶಾಲೆ",
+            navMediaShort: "ಸುದ್ದಿಯಲ್ಲಿ",
+            navCommendationsShort: "ಮೆಚ್ಚುಗೆ",
+            navContactShort: "ಸಂಪರ್ಕಿಸಿ",
             navPrivacy: "ಗೋಪ್ಯತೆಯ ನೀತಿ",
             navTerms: "ನಿಯಮಗಳು",
 

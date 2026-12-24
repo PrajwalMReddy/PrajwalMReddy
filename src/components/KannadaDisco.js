@@ -245,6 +245,13 @@ const ContactPage = () => {
     );
 };
 
+// Words with bold parts and links in them (see src/data/kannadadiscoLegal.js)
+const legalText = (text) => [].concat(text).map((part, i) => {
+    if (part.strong) return <strong key={i}>{part.strong}</strong>;
+    if (part.href) return <a key={i} href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>;
+    return part;
+});
+
 const LegalPage = ({ blocks }) => {
     const k = useText();
     return (
@@ -252,13 +259,11 @@ const LegalPage = ({ blocks }) => {
             {k('englishOnly') && <p className="kd-label">{k('englishOnly')}</p>}
             <div className="kd-legal" lang="en">
                 {blocks.map((block, i) => {
-                    if (typeof block === 'string') return <p key={i}>{block}</p>;
                     if (block.heading) return <h2 key={i}>{block.heading}</h2>;
+                    if (!block.list) return <p key={i}>{legalText(block)}</p>;
                     return (
                         <ul key={i}>
-                            {block.list.map((item) => (typeof item === 'string'
-                                ? <li key={item}>{item}</li>
-                                : <li key={item.text}><a href={item.href} target="_blank" rel="noopener noreferrer">{item.text}</a></li>))}
+                            {block.list.map((item, j) => <li key={j}>{legalText(item)}</li>)}
                         </ul>
                     );
                 })}
@@ -270,29 +275,29 @@ const PrivacyPage = () => <LegalPage blocks={PRIVACY} />;
 const TermsPage = () => <LegalPage blocks={TERMS} />;
 
 // Slugs are those of the old site, so an old address works with only its domain changed.
+// `short` is the name in the header, where all the links share one line.
 // Keep in step with STATIC_PAGES in lib/api-handlers/sitemap.js.
 const PAGES = [
     { slug: '', label: 'navHome', Page: HomePage },
     { slug: 'about-us', label: 'navAbout', Page: AboutPage },
     { slug: 'testimonial', label: 'navTestimonials', Page: TestimonialsPage },
-    { slug: 'photo-gallery', label: 'navGallery', Page: GalleryPage },
-    { slug: 'media-coverage', label: 'navMedia', Page: MediaPage },
-    { slug: 'commendations-partnerships', label: 'navCommendations', Page: CommendationsPage },
-    { slug: 'contact-us', label: 'navContact', Page: ContactPage },
+    { slug: 'photo-gallery', label: 'navGallery', short: 'navGalleryShort', Page: GalleryPage },
+    { slug: 'media-coverage', label: 'navMedia', short: 'navMediaShort', Page: MediaPage },
+    { slug: 'commendations-partnerships', label: 'navCommendations', short: 'navCommendationsShort', Page: CommendationsPage },
+    { slug: 'contact-us', label: 'navContact', short: 'navContactShort', Page: ContactPage },
     { slug: 'privacy-policy', label: 'navPrivacy', Page: PrivacyPage, legal: true },
     { slug: 'terms-conditions', label: 'navTerms', Page: TermsPage, legal: true },
 ];
 
 const PageLinks = ({ pages }) => {
     const k = useText();
-    return pages.map(({ slug, label }) => (
-        <NavLink key={slug} to={slug ? `${BASE}/${slug}` : BASE} end>{k(label)}</NavLink>
+    return pages.map(({ slug, label, short }) => (
+        <NavLink key={slug} to={slug ? `${BASE}/${slug}` : BASE} end>{k(short || label)}</NavLink>
     ));
 };
 
 const KannadaDisco = () => {
     const k = useText();
-    const { t } = useContent();
     const { slug = '' } = useParams();
     const nav = useRef(null);
     const page = PAGES.find((p) => p.slug === slug);
@@ -316,14 +321,15 @@ const KannadaDisco = () => {
         // These pages have a header and footer of their own instead of the site's.
         <div id="app-root" className="kd-root">
             <div className="kd">
-                <header className="kd-top">
-                    <div className="kd-bar">
-                        <Link className="kd-brand" to={BASE}><img {...IMAGES.logo} alt="" />{k('name')}</Link>
-                        <Link className="kd-home-site" to="/"><span aria-hidden="true">← </span>{t('navName')}</Link>
-                        <nav ref={nav} aria-label={k('navLabel')}><PageLinks pages={PAGES.filter((p) => !p.legal)} /></nav>
-                    </div>
-                    {slug ? <h1>{k(label)}</h1> : <Hero />}
+                <header className="kd-bar">
+                    <Link className="kd-brand" to={BASE}><img {...IMAGES.logo} alt="" /><span>{k('name')}</span></Link>
+                    <nav ref={nav} aria-label={k('navLabel')}><PageLinks pages={PAGES.filter((p) => !p.legal)} /></nav>
                 </header>
+                <div className="kd-top">
+                    {/* On phones the header has room for the logo only, so the name is here */}
+                    <p className="kd-name" aria-hidden="true">{k('name')}</p>
+                    {slug ? <h1>{k(label)}</h1> : <Hero />}
+                </div>
                 <main className="kd-sheet"><Page /></main>
                 <footer className="kd-foot">
                     {slug && <div className="kd-get"><h2>{k('heroTitle')}</h2><StoreLinks /></div>}

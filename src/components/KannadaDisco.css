@@ -136,72 +136,76 @@ body.dark-mode:has(#app-root.kd-root .kd) {
     background: var(--kd-panel);
 }
 
-#app-root .kd :is(.kd-top, .kd-foot, .kd-panel),
-#app-root .kd :is(.kd-top, .kd-foot, .kd-panel) :is(h1, h2, blockquote) {
+#app-root .kd :is(.kd-bar, .kd-top, .kd-foot, .kd-panel),
+#app-root .kd :is(.kd-bar, .kd-top, .kd-foot, .kd-panel) :is(h1, h2, blockquote) {
     color: var(--kd-on-night);
 }
 
-#app-root .kd :is(.kd-top, .kd-foot, .kd-panel) :is(.kd-lead, .kd-label, figcaption, nav a) {
+#app-root .kd :is(.kd-bar, .kd-top, .kd-foot, .kd-panel) :is(.kd-lead, .kd-label, figcaption, nav a) {
     color: var(--kd-on-night-mute);
 }
 
-#app-root .kd :is(.kd-top, .kd-foot) a:focus-visible {
+#app-root .kd :is(.kd-bar, .kd-top, .kd-foot) a:focus-visible {
     outline: 2px solid var(--kd-on-night);
-    outline-offset: 4px;
+    outline-offset: -2px;
 }
 
-/* ---------- Name and page links ---------- */
+/* ---------- Header: name and page links on one line, in reach while the page scrolls ---------- */
 
 #app-root .kd-bar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.9rem 2rem;
-    padding-block: calc(1.1rem + env(safe-area-inset-top, 0px)) 1.1rem;
+    gap: 1.5rem;
+    padding-block: calc(0.6rem + env(safe-area-inset-top, 0px)) 0.6rem;
+    background: var(--kd-night);
 }
 
 #app-root .kd-brand {
     display: flex;
+    flex: none;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.65rem;
     color: inherit;
-    font-size: 1.35rem;
+    font-size: 1.25rem;
     font-weight: 600;
     text-decoration: none;
 }
 
 /* The book alone: the name under it in the picture is cropped away */
 #app-root .kd-brand img {
-    width: 56px;
-    height: 46px;
+    width: 46px;
+    height: 35px;
+    padding: 1px 2px 4px;
     object-fit: cover;
     object-position: top;
     border-radius: 10px;
+    background: #F9F9F9;
 }
 
-#app-root .kd .kd-home-site {
-    color: var(--kd-on-night-mute);
-    text-underline-offset: 4px;
-}
-
-#app-root .kd .kd-home-site:hover {
-    color: var(--kd-on-night);
+#app-root .kd-name {
+    display: none;
 }
 
 #app-root .kd nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
     margin-inline: -0.85rem;
 }
 
 #app-root .kd-bar nav {
-    flex: 1 0 100%;
+    flex-wrap: nowrap;
 }
 
 #app-root .kd nav a {
-    padding: 0.35rem 0.85rem;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0 0.85rem;
     border-radius: 999px;
     text-decoration: none;
     white-space: nowrap;
@@ -656,11 +660,19 @@ body.dark-mode:has(#app-root.kd-root .kd) {
 
 /* ---------- Privacy policy and terms ---------- */
 
-#app-root .kd-legal > * + * {
+#app-root .kd-legal {
+    overflow-wrap: anywhere;
+}
+
+#app-root .kd-legal strong {
+    font-weight: 600;
+}
+
+#app-root .kd .kd-legal > * + * {
     margin-top: 1rem;
 }
 
-#app-root .kd-legal > h2 {
+#app-root .kd .kd-legal > h2 {
     margin-top: 2.25rem;
     font-size: 1.35rem;
 }
@@ -690,20 +702,11 @@ body.dark-mode:has(#app-root.kd-root .kd) {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    /* One row of links that scrolls sideways */
-    #app-root .kd-bar nav {
-        position: relative;
-        flex-wrap: nowrap;
-        flex-basis: calc(100% + 2 * var(--g-gutter));
-        margin-inline: calc(-1 * var(--g-gutter));
-        padding-inline: calc(var(--g-gutter) - 0.85rem);
-        box-sizing: border-box;
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-
-    #app-root .kd-bar nav a {
-        padding-block: 0.55rem;
+    #app-root .kd .kd-name {
+        display: block;
+        padding: 1rem var(--g-inline) 0;
+        font-weight: 600;
+        color: var(--kd-on-night-mute);
     }
 
     #app-root .kd-foot .settings-bottom {
@@ -772,5 +775,35 @@ body.dark-mode:has(#app-root.kd-root .kd) {
 
     #app-root .kd-press > div {
         order: 0;
+    }
+}
+
+/* Too narrow for everything: the logo stays, and the links beside it scroll sideways */
+@media (max-width: 900px) {
+    #app-root .kd-bar {
+        gap: 0.75rem;
+        padding-right: 0;
+    }
+
+    #app-root .kd-bar nav {
+        position: relative;
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        padding-right: 1.5rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+        mask-image: linear-gradient(90deg, #000 calc(100% - 2rem), transparent);
+    }
+}
+
+@media (max-width: 768px) {
+    #app-root .kd-brand span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 }

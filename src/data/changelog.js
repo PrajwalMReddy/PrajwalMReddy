@@ -27,6 +27,13 @@ export const CHANGELOG = [
     {
         date: '2026-12-24',
         area: 'site',
+        en: 'Site: the KannadaDisco privacy page now has the redesigned app\'s policy, dated 27 November 2026: the app collects nothing. The header of the KannadaDisco pages is now a single line that stays in reach while the page scrolls, without the link back to the main site.',
+        kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋದ ಗೋಪ್ಯತೆಯ ಪುಟದಲ್ಲಿ ಈಗ ಹೊಸ ರೂಪದ ತಂತ್ರಾಂಶದ ನೀತಿ ಇದೆ, ೨೭ ನವೆಂಬರ್ ೨೦೨೬ ರದ್ದು: ತಂತ್ರಾಂಶ ಯಾವ ಮಾಹಿತಿಯನ್ನೂ ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ. ಕನ್ನಡ ಡಿಸ್ಕೋ ಪುಟಗಳ ಮೇಲಿನ ಪಟ್ಟಿ ಈಗ ಒಂದೇ ಸಾಲಿನಲ್ಲಿದೆ ಮತ್ತು ಪುಟ ಸರಿಸಿದಾಗಲೂ ಮೇಲೆಯೇ ಇರುತ್ತದೆ. ಮುಖ್ಯ ಜಾಲತಾಣಕ್ಕೆ ಮರಳುವ ಕೊಂಡಿಯನ್ನು ತೆಗೆದಿದೆ.',
+    },
+    // 2026-12-24
+    {
+        date: '2026-12-24',
+        area: 'site',
         en: 'Site: the KannadaDisco pages now use the colours and shapes of the redesigned app, light and dark, with its new screenshots. They have one header and one footer of their own in place of the site\'s, with a link back to the main site and the light/dark and language choices in the footer.',
         kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋ ಪುಟಗಳು ಈಗ ಹೊಸ ರೂಪದ ತಂತ್ರಾಂಶದ ಬಣ್ಣಗಳನ್ನೇ ಬಳಸುತ್ತವೆ, ಬೆಳಕಿನಲ್ಲೂ ಕತ್ತಲಲ್ಲೂ, ಮತ್ತು ಅದರ ಹೊಸ ಚಿತ್ರಗಳನ್ನು ತೋರಿಸುತ್ತವೆ. ಜಾಲತಾಣದ ಪಟ್ಟಿ ಮತ್ತು ಅಡಿಬಾಗದ ಬದಲು ಈ ಪುಟಗಳಿಗೆ ತಮ್ಮದೇ ಒಂದು ಪಟ್ಟಿ ಮತ್ತು ಒಂದು ಅಡಿಬಾಗ ಇವೆ. ಮುಖ್ಯ ಜಾಲತಾಣಕ್ಕೆ ಮರಳುವ ಕೊಂಡಿ ಮೇಲೆ ಇದೆ, ಬಣ್ಣ ಮತ್ತು ನುಡಿಯ ಆಯ್ಕೆ ಕೆಳಗೆ ಇವೆ.',
     },
