@@ -27,6 +27,13 @@ export const CHANGELOG = [
     {
         date: '2026-12-24',
         area: 'site',
+        en: 'Site: the KannadaDisco terms page is now short and plain, and says what the app and its pages really do. It replaces the long template from the old site.',
+        kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋದ ನಿಯಮಗಳ ಪುಟ ಈಗ ಚಿಕ್ಕದಾಗಿದೆ ಮತ್ತು ಸರಳವಾಗಿದೆ. ತಂತ್ರಾಂಶ ಮತ್ತು ಅದರ ಪುಟಗಳು ನಿಜವಾಗಿ ಏನು ಮಾಡುತ್ತವೆ ಎಂದು ಅದು ಹೇಳುತ್ತದೆ. ಹಳೆಯ ಜಾಲತಾಣದ ಉದ್ದದ ನಿಯಮಗಳ ಬದಲಿಗೆ ಇದು ಬಂದಿದೆ.',
+    },
+    // 2026-12-24
+    {
+        date: '2026-12-24',
+        area: 'site',
         en: 'Site: the header of the KannadaDisco pages no longer links to Commendations & Partnerships. The page still opens from its own address, /kannadadisco/commendations-partnerships.',
         kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋ ಪುಟಗಳ ಮೇಲಿನ ಪಟ್ಟಿಯಿಂದ ಮೆಚ್ಚುಗೆ ಮತ್ತು ಸಹಯೋಗ ಪುಟದ ಕೊಂಡಿಯನ್ನು ತೆಗೆದಿದೆ. ಆ ಪುಟ ತನ್ನ ವಿಳಾಸದಲ್ಲಿ ಈಗಲೂ ತೆರೆಯುತ್ತದೆ: /kannadadisco/commendations-partnerships.',
     },

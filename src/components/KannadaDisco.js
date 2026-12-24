@@ -248,6 +248,7 @@ const ContactPage = () => {
 // Words with bold parts and links in them (see src/data/kannadadiscoLegal.js)
 const legalText = (text) => [].concat(text).map((part, i) => {
     if (part.strong) return <strong key={i}>{part.strong}</strong>;
+    if (part.href?.startsWith('/')) return <Link key={i} to={part.href}>{part.text}</Link>;
     if (part.href) return <a key={i} href={part.href} target="_blank" rel="noopener noreferrer">{part.text}</a>;
     return part;
 });
