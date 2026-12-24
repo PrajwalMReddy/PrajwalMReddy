@@ -13,7 +13,7 @@ import BudgetAdmin from './components/admin/BudgetAdmin';
 import TodoAdmin from './components/admin/TodoAdmin';
 import NotesAdmin from './components/admin/NotesAdmin';
 import NetworkingAdmin from './components/admin/NetworkingAdmin';
-import FilesAdmin from './components/admin/FilesAdmin';
+import LibraryAdmin from './components/admin/LibraryAdmin';
 import ChangelogAdmin from './components/admin/ChangelogAdmin';
 import AdminNotFound from './components/admin/AdminNotFound';
 import Home from './components/Home';
@@ -154,12 +154,13 @@ function App() {
                         <Route path="/admin/networking" element={
                             <ProtectedRoute><NetworkingAdmin /></ProtectedRoute>
                         } />
-                        <Route path="/admin/files" element={
-                            <ProtectedRoute><FilesAdmin /></ProtectedRoute>
+                        <Route path="/admin/library" element={
+                            <ProtectedRoute><LibraryAdmin /></ProtectedRoute>
                         } />
-                        <Route path="/admin/files/:id" element={
-                            <ProtectedRoute><FilesAdmin /></ProtectedRoute>
+                        <Route path="/admin/library/:id" element={
+                            <ProtectedRoute><LibraryAdmin /></ProtectedRoute>
                         } />
+                        <Route path="/admin/files/*" element={<Navigate to="/admin/library" replace />} />
                         <Route path="/admin/changelog" element={
                             <ProtectedRoute><ChangelogAdmin /></ProtectedRoute>
                         } />

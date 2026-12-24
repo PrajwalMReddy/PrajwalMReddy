@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import 'pdfjs-dist/legacy/web/pdf_viewer.css';
 import { useContent } from '../../../utils/ContentContext';
-import { loadFile } from '../../../utils/filesApi';
+import { loadFile } from '../../../utils/libraryApi';
 import { DOCUMENT_OPTIONS, loadViewer, pdfjsLib } from './pdfjs';
 import { FitIcon, MinusIcon, NextIcon, PlusIcon, PreviousIcon } from './icons';
 
-// Where each file was left, so switching back returns to the same page and zoom.
-const places = new Map();
+// The zoom each file was left at. The page is kept on the server, so it follows you between devices.
+const zooms = new Map();
 
 const distance = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 
-const PdfViewer = ({ file }) => {
+const PdfViewer = ({ file, onPage }) => {
     const { t, formatNumber } = useContent();
     const containerRef = useRef(null);
     const viewerRef = useRef(null);
@@ -24,6 +24,8 @@ const PdfViewer = ({ file }) => {
     const [password, setPassword] = useState('');
     const [passwordWrong, setPasswordWrong] = useState(false);
     const submitPassword = useRef(null);
+    const reportPage = useRef(onPage);
+    reportPage.current = onPage;
 
     useEffect(() => {
         const container = containerRef.current;
@@ -70,11 +72,13 @@ const PdfViewer = ({ file }) => {
             });
             linkService.setViewer(viewer);
             eventBus.on('pagesinit', () => {
-                const place = places.get(file.id);
-                viewer.currentScaleValue = place?.scale || 'auto';
-                if (place) viewer.currentPageNumber = Math.min(place.page, pdf.numPages);
+                viewer.currentScaleValue = zooms.get(file.id) || 'auto';
+                if (file.page > 1) viewer.currentPageNumber = Math.min(file.page, pdf.numPages);
             });
-            eventBus.on('pagechanging', ({ pageNumber }) => setPage(pageNumber));
+            eventBus.on('pagechanging', ({ pageNumber }) => {
+                setPage(pageNumber);
+                reportPage.current(file.id, pageNumber);
+            });
             eventBus.on('scalechanging', ({ scale }) => setZoom(scale));
             viewer.setDocument(pdf);
             linkService.setDocument(pdf);
@@ -101,7 +105,7 @@ const PdfViewer = ({ file }) => {
 
         return () => {
             if (viewer?.pdfDocument) {
-                places.set(file.id, { page: viewer.currentPageNumber, scale: viewer.currentScaleValue });
+                zooms.set(file.id, viewer.currentScaleValue);
                 viewer.setDocument(null);
             }
             viewerRef.current = null;
@@ -168,55 +172,55 @@ const PdfViewer = ({ file }) => {
     const ready = status === 'ready';
 
     return (
-        <div className="files-pdf">
-            <div className="files-pdf-stage">
-                <div className="files-pdf-scroll" ref={containerRef} tabIndex={0} role="document" aria-label={file.name}>
+        <div className="library-pdf">
+            <div className="library-pdf-stage">
+                <div className="library-pdf-scroll" ref={containerRef} tabIndex={0} role="document" aria-label={file.name}>
                     <div className="pdfViewer" />
                 </div>
 
                 {status === 'loading' && (
-                    <div className="files-pdf-message" role="status">
-                        <p>{t('admin.files.opening')}</p>
-                        <progress value={progress} max="1" aria-label={t('admin.files.opening')} />
+                    <div className="library-pdf-message" role="status">
+                        <p>{t('admin.library.opening')}</p>
+                        <progress value={progress} max="1" aria-label={t('admin.library.opening')} />
                     </div>
                 )}
                 {status === 'error' && (
-                    <div className="files-pdf-message" role="alert">
-                        <p>{t('admin.files.openFailed')}</p>
-                        <button type="button" className="files-btn" onClick={() => setAttempt((n) => n + 1)}>
-                            {t('admin.files.retry')}
+                    <div className="library-pdf-message" role="alert">
+                        <p>{t('admin.library.openFailed')}</p>
+                        <button type="button" className="library-btn" onClick={() => setAttempt((n) => n + 1)}>
+                            {t('admin.library.retry')}
                         </button>
                     </div>
                 )}
                 {status === 'password' && (
-                    <form className="files-pdf-message" onSubmit={sendPassword}>
-                        <label htmlFor="files-password">{t('admin.files.passwordNeeded')}</label>
+                    <form className="library-pdf-message" onSubmit={sendPassword}>
+                        <label htmlFor="library-password">{t('admin.library.passwordNeeded')}</label>
                         <input
-                            id="files-password"
+                            id="library-password"
                             type="password"
                             autoComplete="off"
                             autoFocus
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                         />
-                        {passwordWrong && <p className="files-error" role="alert">{t('admin.files.passwordWrong')}</p>}
-                        <button type="submit" className="files-btn files-btn-primary">{t('admin.files.open')}</button>
+                        {passwordWrong && <p className="library-error" role="alert">{t('admin.library.passwordWrong')}</p>}
+                        <button type="submit" className="library-btn library-btn-primary">{t('admin.library.open')}</button>
                     </form>
                 )}
             </div>
 
-            <div className={`files-pdf-controls${ready ? '' : ' is-waiting'}`}>
-                <div className="files-control-group">
-                    <button type="button" className="files-icon-btn" disabled={page <= 1} onClick={() => goToPage(page - 1)} title={t('admin.files.previousPage')} aria-label={t('admin.files.previousPage')}>
+            <div className={`library-pdf-controls${ready ? '' : ' is-waiting'}`}>
+                <div className="library-control-group">
+                    <button type="button" className="library-icon-btn" disabled={page <= 1} onClick={() => goToPage(page - 1)} title={t('admin.library.previousPage')} aria-label={t('admin.library.previousPage')}>
                         <PreviousIcon />
                     </button>
-                    <span className="files-page-number">
+                    <span className="library-page-number">
                         <input
                             type="text"
                             inputMode="numeric"
                             value={pageInput ?? page}
                            
-                            aria-label={t('admin.files.pageNumber')}
+                            aria-label={t('admin.library.pageNumber')}
                             onFocus={(e) => e.target.select()}
                             onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ''))}
                             onBlur={commitPage}
@@ -224,19 +228,19 @@ const PdfViewer = ({ file }) => {
                         />
                         <span>/ {formatNumber(pageCount)}</span>
                     </span>
-                    <button type="button" className="files-icon-btn" disabled={page >= pageCount} onClick={() => goToPage(page + 1)} title={t('admin.files.nextPage')} aria-label={t('admin.files.nextPage')}>
+                    <button type="button" className="library-icon-btn" disabled={page >= pageCount} onClick={() => goToPage(page + 1)} title={t('admin.library.nextPage')} aria-label={t('admin.library.nextPage')}>
                         <NextIcon />
                     </button>
                 </div>
-                <div className="files-control-group">
-                    <button type="button" className="files-icon-btn" onClick={() => viewerRef.current?.decreaseScale()} title={t('admin.files.zoomOut')} aria-label={t('admin.files.zoomOut')}>
+                <div className="library-control-group">
+                    <button type="button" className="library-icon-btn" onClick={() => viewerRef.current?.decreaseScale()} title={t('admin.library.zoomOut')} aria-label={t('admin.library.zoomOut')}>
                         <MinusIcon />
                     </button>
-                    <span className="files-zoom">{formatNumber(Math.round(zoom * 100))}%</span>
-                    <button type="button" className="files-icon-btn" onClick={() => viewerRef.current?.increaseScale()} title={t('admin.files.zoomIn')} aria-label={t('admin.files.zoomIn')}>
+                    <span className="library-zoom">{formatNumber(Math.round(zoom * 100))}%</span>
+                    <button type="button" className="library-icon-btn" onClick={() => viewerRef.current?.increaseScale()} title={t('admin.library.zoomIn')} aria-label={t('admin.library.zoomIn')}>
                         <PlusIcon />
                     </button>
-                    <button type="button" className="files-icon-btn" onClick={() => { viewerRef.current.currentScaleValue = 'page-width'; }} title={t('admin.files.fitWidth')} aria-label={t('admin.files.fitWidth')}>
+                    <button type="button" className="library-icon-btn" onClick={() => { viewerRef.current.currentScaleValue = 'page-width'; }} title={t('admin.library.fitWidth')} aria-label={t('admin.library.fitWidth')}>
                         <FitIcon />
                     </button>
                 </div>

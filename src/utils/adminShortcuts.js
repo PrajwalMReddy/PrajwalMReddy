@@ -30,7 +30,7 @@ import { useEffect, useRef } from 'react';
  * field, unless the entry sets `inInput: true`.
  */
 
-export const SHORTCUT_PAGES = ['global', 'dashboard', 'todo', 'notes', 'budget', 'networking', 'files', 'cms', 'konami'];
+export const SHORTCUT_PAGES = ['global', 'dashboard', 'todo', 'notes', 'budget', 'networking', 'library', 'cms', 'konami'];
 
 export const SHORTCUTS = {
     global: [
@@ -41,7 +41,7 @@ export const SHORTCUTS = {
         { id: 'global.goNotes', keys: 'mod+g n', go: '/admin/notes' },
         { id: 'global.goBudget', keys: 'mod+g b', go: '/admin/budget' },
         { id: 'global.goNetworking', keys: 'mod+g p', go: '/admin/networking' },
-        { id: 'global.goFiles', keys: 'mod+g f', go: '/admin/files' },
+        { id: 'global.goLibrary', keys: 'mod+g r', go: '/admin/library' },
         { id: 'global.goCms', keys: 'mod+g c', go: '/admin/cms' },
         { id: 'global.goKonami', keys: 'mod+g k', go: '/admin/konami' },
         { id: 'global.goChangelog', keys: 'mod+g l', go: '/admin/changelog' },
@@ -80,12 +80,14 @@ export const SHORTCUTS = {
     networking: [
         { id: 'networking.new', keys: 'mod+alt+n', target: 'new' },
     ],
-    files: [
-        { id: 'files.new', keys: 'mod+alt+n', target: 'new' },
-        { id: 'files.previous', keys: 'mod+alt+[', target: 'tabs-prev' },
-        { id: 'files.next', keys: 'mod+alt+]', target: 'tabs-next' },
-        { id: 'files.fullScreen', keys: 'mod+alt+f', target: 'fullscreen' },
-        { id: 'files.exitFullScreen', keys: 'escape', inInput: true },
+    library: [
+        { id: 'library.new', keys: 'mod+alt+n', target: 'new' },
+        { id: 'library.upload', keys: 'mod+alt+u', target: 'upload' },
+        { id: 'library.read', keys: 'mod+alt+r', target: 'read' },
+        { id: 'library.previous', keys: 'mod+alt+[' },
+        { id: 'library.next', keys: 'mod+alt+]' },
+        { id: 'library.fullScreen', keys: 'mod+alt+f', target: 'fullscreen' },
+        { id: 'library.exitFullScreen', keys: 'escape', inInput: true },
     ],
     cms: [
         { id: 'cms.prevTab', keys: 'mod+alt+[', target: 'tabs-prev' },

@@ -11148,6 +11148,46 @@ body.dark-mode .memo-news-flat-item {
     border-bottom: none;
 }
 
+/* Floated, so a long headline wraps beside it and the row keeps its height */
+.memo-news-save {
+    display: inline-flex;
+    float: right;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 -12px 0 8px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text-muted);
+    cursor: pointer;
+}
+
+.memo-news-save:hover {
+    background: var(--ui-hover);
+    color: var(--ui-text);
+}
+
+.memo-news-save:focus-visible {
+    outline: 2px solid var(--ui-accent-text);
+    outline-offset: -2px;
+}
+
+.memo-news-save:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.memo-news-save.is-saved {
+    color: var(--ui-accent-text);
+}
+
+.memo-news-save.is-saved svg {
+    fill: currentColor;
+}
+
 .memo-news-more-wrap {
     margin-top: 1.25rem;
     text-align: center;

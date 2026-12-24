@@ -1,0 +1,589 @@
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import AdminLayout from './AdminLayout';
+import { useContent } from '../../utils/ContentContext';
+import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
+import { confirmAction, notify } from '../../utils/adminDialog';
+import {
+    ACCEPTED_FILES, MAX_FILE_BYTES, deleteItem, downloadName, fileType, listItems, loadFile, saveLink, updateItem, uploadFile,
+} from '../../utils/libraryApi';
+import LinkView from './library/LinkView';
+import MediaView from './library/MediaView';
+import {
+    AudioIcon, BackIcon, CheckIcon, DeleteIcon, DownloadIcon, ExitFullScreenIcon, FileIcon, FullScreenIcon, ImageIcon,
+    LinkIcon, MoreIcon, OpenIcon, RenameIcon, UploadIcon, VideoIcon,
+} from './library/icons';
+import '../../admin-library.css';
+
+const PdfViewer = lazy(() => import(/* webpackChunkName: "pdf-viewer" */ './library/PdfViewer'));
+
+const TYPE_ICONS = { website: LinkIcon, video: VideoIcon, image: ImageIcon, audio: AudioIcon, pdf: FileIcon };
+const STATUSES = ['unread', 'read', 'all'];
+const LINKS_AT_ONCE = 3;
+
+// The web addresses in pasted text: one, or a whole list of open tabs
+const findLinks = (text) => [...new Set(String(text || '').split(/\s+/).filter((word) => /^https?:\/\/\S+\.\S+/i.test(word)))];
+
+const isTyping = (target) => target.closest?.('input, textarea, select, [contenteditable="true"]');
+
+const LibraryAdmin = () => {
+    const { t, formatNumber, language } = useContent();
+    const { id } = useParams();
+    const navigate = useNavigate();
+    const [items, setItems] = useState(null); // null while loading
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [status, setStatus] = useState('unread');
+    const [search, setSearch] = useState('');
+    const [linkText, setLinkText] = useState('');
+    const [busy, setBusy] = useState(null); // { label, name, progress } while saving links or uploading
+    const [dragging, setDragging] = useState(false);
+    const [fullScreen, setFullScreen] = useState(false);
+    const [newName, setNewName] = useState(null); // text while renaming
+    const [menuOpen, setMenuOpen] = useState(false);
+    const inputRef = useRef(null);
+    const menuRef = useRef(null);
+    const dragDepth = useRef(0);
+    const working = useRef(false);
+    const pageSave = useRef({ timer: null, id: null, page: null });
+
+    const current = items?.find((item) => item.id === id) || null;
+
+    const visible = useMemo(() => {
+        const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+        return (items || []).filter((item) => {
+            // A search looks through everything, read or not
+            if (!words.length) return status === 'all' || item.read === (status === 'read');
+            const text = [item.name, item.site, item.description, item.url].join(' ').toLowerCase();
+            return words.every((word) => text.includes(word));
+        });
+    }, [items, status, search]);
+
+    // The switcher always holds the open item, even once it is marked read
+    const choices = current && !visible.includes(current) ? [current, ...visible] : visible;
+
+    const refresh = useCallback(async () => {
+        setLoadFailed(false);
+        try {
+            setItems(await listItems());
+        } catch (error) {
+            console.error('Library failed to load:', error);
+            setLoadFailed(true);
+        }
+    }, []);
+
+    useEffect(() => {
+        refresh();
+    }, [refresh]);
+
+    // Something saved on another device shows up when this one is looked at again
+    useEffect(() => {
+        const onVisible = () => {
+            if (document.visibilityState === 'visible' && !working.current) listItems().then(setItems).catch(() => {});
+        };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => document.removeEventListener('visibilitychange', onVisible);
+    }, []);
+
+    useEffect(() => {
+        setNewName(null);
+        setMenuOpen(false);
+        if (!id) setFullScreen(false);
+    }, [id]);
+
+    useEffect(() => {
+        if (!menuOpen) return undefined;
+        const onPointerDown = (e) => {
+            if (!menuRef.current?.contains(e.target)) setMenuOpen(false);
+        };
+        document.addEventListener('pointerdown', onPointerDown);
+        return () => document.removeEventListener('pointerdown', onPointerDown);
+    }, [menuOpen]);
+
+    const step = (by) => {
+        if (!choices.length) return false;
+        const at = choices.indexOf(current);
+        const next = at < 0 ? 0 : (at + by + choices.length) % choices.length;
+        navigate(`/admin/library/${choices[next].id}`, { replace: at >= 0 });
+        return true;
+    };
+
+    useAdminShortcuts({
+        'library.previous': () => step(-1),
+        'library.next': () => step(1),
+        'library.exitFullScreen': () => {
+            if (menuOpen) setMenuOpen(false);
+            else if (fullScreen) setFullScreen(false);
+            else return false;
+            return true;
+        },
+    });
+
+    const replaceItem = (updated) =>
+        setItems((prev) => (prev || []).map((item) => (item.id === updated.id ? updated : item)));
+    const addItem = (added) => setItems((prev) => [added, ...(prev || []).filter((item) => item.id !== added.id)]);
+
+    // The page being read is saved a moment after it settles, and at once when the PDF is closed
+    const savePage = useCallback(() => {
+        const pending = pageSave.current;
+        clearTimeout(pending.timer);
+        if (!pending.id) return;
+        updateItem(pending.id, { page: pending.page }).catch(() => {});
+        pending.id = null;
+    }, []);
+    const handlePage = useCallback((itemId, page) => {
+        const pending = pageSave.current;
+        if (pending.id && pending.id !== itemId) savePage();
+        clearTimeout(pending.timer);
+        Object.assign(pending, { id: itemId, page, timer: setTimeout(savePage, 1500) });
+        setItems((prev) => prev && prev.map((item) => (item.id === itemId ? { ...item, page } : item)));
+    }, [savePage]);
+    useEffect(() => savePage, [id, savePage]);
+    useEffect(() => {
+        const onHide = () => document.visibilityState === 'hidden' && savePage();
+        document.addEventListener('visibilitychange', onHide);
+        return () => document.removeEventListener('visibilitychange', onHide);
+    }, [savePage]);
+
+    const formatSize = (bytes) => (bytes < 1024 * 1024
+        ? t('admin.library.kilobytes', { n: formatNumber(Math.max(1, Math.round(bytes / 1024))) })
+        : t('admin.library.megabytes', { n: formatNumber((bytes / 1024 / 1024).toFixed(1)) }));
+
+    const formatDay = (value) => formatNumber(new Date(value).toLocaleDateString(
+        language === 'kn' ? 'kn-IN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }
+    ));
+
+    const saveLinks = async (urls) => {
+        if (!urls.length || working.current) return false;
+        working.current = true;
+        const failed = [];
+        let done = 0;
+        let repeated = 0;
+        const show = () => setBusy({
+            name: urls.length === 1 ? urls[0] : '',
+            label: urls.length === 1
+                ? t('admin.library.savingLink')
+                : t('admin.library.savingLinks', { n: formatNumber(done), total: formatNumber(urls.length) }),
+            progress: done / urls.length,
+        });
+        show();
+        const queue = [...urls];
+        const worker = async () => {
+            while (queue.length) {
+                const url = queue.shift();
+                try {
+                    const { existed, ...item } = await saveLink(url);
+                    if (existed) repeated += 1;
+                    else addItem(item);
+                } catch (error) {
+                    console.error('Link not saved:', error);
+                    failed.push(url);
+                }
+                done += 1;
+                show();
+            }
+        };
+        await Promise.all(Array.from({ length: LINKS_AT_ONCE }, worker));
+        working.current = false;
+        setBusy(null);
+
+        const saved = urls.length - repeated - failed.length;
+        if (saved) notify(saved === 1 ? t('admin.library.linkSaved') : t('admin.library.linksSaved', { n: formatNumber(saved) }));
+        if (repeated) {
+            notify(repeated === 1 ? t('admin.library.alreadySaved') : t('admin.library.alreadySavedMany', { n: formatNumber(repeated) }), { type: 'info' });
+        }
+        if (failed.length) {
+            notify(t('admin.library.linksFailed'), { type: 'error' });
+            setLinkText(failed.join(' ')); // still there to try again
+        }
+        return !failed.length;
+    };
+
+    const handleAdd = (e) => {
+        e.preventDefault();
+        const text = linkText.trim();
+        if (!text) return;
+        const links = findLinks(text);
+        // A single address may be typed without https://
+        if (!links.length && /^[^\s/]+\.[^\s]+$/.test(text)) links.push(text);
+        if (!links.length) {
+            notify(t('admin.library.notLink'), { type: 'error' });
+            return;
+        }
+        if (working.current) return;
+        setLinkText('');
+        saveLinks(links);
+    };
+
+    const uploadAll = async (list) => {
+        const chosen = Array.from(list || []);
+        if (!chosen.length || working.current) return;
+        const good = chosen.filter((file) => {
+            let problem = null;
+            if (!fileType(file)) problem = 'notSupported';
+            else if (!file.size) problem = 'emptyFile';
+            else if (file.size > MAX_FILE_BYTES) problem = 'tooLarge';
+            if (problem) notify(t(`admin.library.${problem}`, { name: file.name }), { type: 'error' });
+            return !problem;
+        });
+
+        working.current = true;
+        const added = [];
+        for (let i = 0; i < good.length; i++) {
+            const file = good[i];
+            const label = good.length > 1
+                ? t('admin.library.uploadingMany', { n: formatNumber(i + 1), total: formatNumber(good.length) })
+                : t('admin.library.uploading');
+            const show = (progress) => setBusy({ name: file.name, label, progress });
+            show(0);
+            try {
+                const entry = await uploadFile(file, show);
+                added.push(entry);
+                addItem(entry);
+            } catch (error) {
+                console.error('Upload failed:', error);
+                notify(t(error.status === 415 ? 'admin.library.notSupported' : 'admin.library.uploadFailed', { name: file.name }), { type: 'error' });
+            }
+        }
+        working.current = false;
+        setBusy(null);
+        if (added.length === 1) {
+            notify(t('admin.library.uploaded', { name: added[0].name }));
+            navigate(`/admin/library/${added[0].id}`);
+        } else if (added.length) {
+            notify(t('admin.library.uploadedMany', { n: formatNumber(added.length) }));
+        }
+    };
+
+    // Leaving the page would cut an upload short
+    useEffect(() => {
+        if (!busy) return undefined;
+        const warn = (e) => {
+            e.preventDefault();
+            e.returnValue = '';
+        };
+        window.addEventListener('beforeunload', warn);
+        return () => window.removeEventListener('beforeunload', warn);
+    }, [Boolean(busy)]);
+
+    // Pasting anywhere on the page saves the links or files on the clipboard
+    const onPaste = useRef(null);
+    onPaste.current = (e) => {
+        if (isTyping(e.target) || document.body.hasAttribute('data-admin-dialog')) return;
+        if (e.clipboardData.files.length) {
+            e.preventDefault();
+            uploadAll(e.clipboardData.files);
+            return;
+        }
+        const links = findLinks(e.clipboardData.getData('text'));
+        if (!links.length) return;
+        e.preventDefault();
+        saveLinks(links);
+    };
+    useEffect(() => {
+        const listener = (e) => onPaste.current(e);
+        document.addEventListener('paste', listener);
+        return () => document.removeEventListener('paste', listener);
+    }, []);
+
+    const canDrop = (e) => Array.from(e.dataTransfer?.types || []).some((type) => type === 'Files' || type === 'text/uri-list');
+    const dragHandlers = {
+        onDragEnter: (e) => {
+            if (!canDrop(e)) return;
+            dragDepth.current += 1;
+            setDragging(true);
+        },
+        onDragLeave: (e) => {
+            if (!canDrop(e)) return;
+            dragDepth.current -= 1;
+            if (dragDepth.current <= 0) setDragging(false);
+        },
+        onDragOver: (e) => canDrop(e) && e.preventDefault(),
+        onDrop: (e) => {
+            if (!canDrop(e)) return;
+            e.preventDefault();
+            dragDepth.current = 0;
+            setDragging(false);
+            if (e.dataTransfer.files.length) uploadAll(e.dataTransfer.files);
+            else saveLinks(findLinks(e.dataTransfer.getData('text/uri-list')));
+        },
+    };
+
+    const toggleRead = async (item) => {
+        const read = !item.read;
+        replaceItem({ ...item, read });
+        try {
+            await updateItem(item.id, { read });
+        } catch (error) {
+            replaceItem(item);
+            notify(t('admin.library.changeFailed'), { type: 'error' });
+        }
+    };
+
+    const handleDownload = async () => {
+        setMenuOpen(false);
+        try {
+            const href = URL.createObjectURL(await loadFile(current));
+            const link = document.createElement('a');
+            link.href = href;
+            link.download = downloadName(current);
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(href), 60000);
+        } catch (error) {
+            notify(t('admin.library.downloadFailed'), { type: 'error' });
+        }
+    };
+
+    const handleRename = async (e) => {
+        e.preventDefault();
+        const name = newName.trim();
+        setNewName(null);
+        if (!name || name === current.name) return;
+        try {
+            replaceItem(await updateItem(current.id, { name }));
+        } catch (error) {
+            notify(t('admin.library.changeFailed'), { type: 'error' });
+        }
+    };
+
+    const handleDelete = async () => {
+        const item = current;
+        setMenuOpen(false);
+        if (!(await confirmAction(t('admin.library.deleteConfirm'), { itemName: item.name }))) return;
+        try {
+            if (pageSave.current.id === item.id) pageSave.current.id = null;
+            await deleteItem(item.id);
+            setItems((prev) => prev.filter((other) => other.id !== item.id));
+            notify(t('admin.dialog.deletedNamed', { name: item.name }));
+            navigate('/admin/library', { replace: true });
+        } catch (error) {
+            notify(t('admin.library.deleteFailed'), { type: 'error' });
+        }
+    };
+
+    const describe = (item) => {
+        if (item.source === 'link') return `${item.site} · ${formatDay(item.createdAt)}`;
+        return `${t(`admin.library.types.${item.type}`)} · ${formatSize(item.size)} · ${formatDay(item.createdAt)}`;
+    };
+
+    const uploadButton = (
+        <button
+            type="button"
+            className="library-btn"
+            data-shortcut="upload"
+            disabled={Boolean(busy)}
+            onClick={() => inputRef.current.click()}
+            title={`${t('admin.library.uploadTitle')} (${shortcutHint('library.upload')})`}
+        >
+            <UploadIcon />
+            <span>{t('admin.library.upload')}</span>
+        </button>
+    );
+
+    const fullScreenLabel = t(fullScreen ? 'admin.library.exitFullScreen' : 'admin.library.fullScreen');
+    const readLabel = (item) => t(item.read ? 'admin.library.markUnread' : 'admin.library.markRead');
+
+    return (
+        <AdminLayout title={t('admin.library.title')} actions={uploadButton}>
+            <input
+                ref={inputRef}
+                type="file"
+                accept={ACCEPTED_FILES}
+                multiple
+                hidden
+                onChange={(e) => {
+                    uploadAll(e.target.files);
+                    e.target.value = '';
+                }}
+            />
+
+            <div className={`library-shell${id ? ' is-open' : ''}${fullScreen ? ' is-full' : ''}`} {...dragHandlers}>
+                <aside className="library-sidebar">
+                    <div className="library-tools">
+                        <form className="library-add" onSubmit={handleAdd}>
+                            <input
+                                type="text"
+                                inputMode="url"
+                                autoCapitalize="none"
+                                autoComplete="off"
+                                spellCheck="false"
+                                data-shortcut="new"
+                                value={linkText}
+                                placeholder={t('admin.library.addPlaceholder')}
+                                aria-label={t('admin.library.addPlaceholder')}
+                                onChange={(e) => setLinkText(e.target.value)}
+                            />
+                            <button type="submit" className="library-btn library-btn-primary" disabled={Boolean(busy) || !linkText.trim()}>
+                                {t('admin.library.add')}
+                            </button>
+                        </form>
+                        {items && items.length > 0 && (
+                            <>
+                                <input
+                                    type="search"
+                                    className="library-search"
+                                    data-shortcut="search"
+                                    value={search}
+                                    placeholder={t('admin.library.search')}
+                                    aria-label={t('admin.library.search')}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                />
+                                <div className="library-status" role="group" aria-label={t('admin.library.show')}>
+                                    {STATUSES.map((value) => {
+                                        const count = value === 'all' ? items.length : items.filter((item) => item.read === (value === 'read')).length;
+                                        const active = !search.trim() && status === value;
+                                        return (
+                                            <button
+                                                key={value}
+                                                type="button"
+                                                className={active ? 'active' : ''}
+                                                aria-pressed={active}
+                                                onClick={() => {
+                                                    setStatus(value);
+                                                    setSearch('');
+                                                }}
+                                            >
+                                                {t(`admin.library.status.${value}`)} <span>{formatNumber(count)}</span>
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </>
+                        )}
+                    </div>
+
+                    {busy && (
+                        <div className="library-upload" role="status">
+                            {busy.name && <span className="library-upload-name">{busy.name}</span>}
+                            <span className="library-meta">{busy.label}</span>
+                            <progress value={busy.progress} max="1" aria-label={busy.label} />
+                        </div>
+                    )}
+                    {loadFailed && !items && (
+                        <div className="library-empty" role="alert">
+                            <p>{t('admin.library.loadFailed')}</p>
+                            <button type="button" className="library-btn" onClick={refresh}>{t('admin.library.retry')}</button>
+                        </div>
+                    )}
+                    {!items && !loadFailed && <p className="library-empty">{t('admin.library.loading')}</p>}
+                    {items && !items.length && !busy && (
+                        <div className="library-empty">
+                            <p>{t('admin.library.empty')}</p>
+                            <p className="library-meta">{t('admin.library.emptyHint')}</p>
+                        </div>
+                    )}
+                    {items && items.length > 0 && !visible.length && (
+                        <p className="library-empty">
+                            {t(search.trim() ? 'admin.library.noMatches' : `admin.library.none.${status}`)}
+                        </p>
+                    )}
+                    {visible.length > 0 && (
+                        <ul className="library-list" aria-label={t('admin.library.title')}>
+                            {visible.map((item) => {
+                                const Icon = TYPE_ICONS[item.type] || FileIcon;
+                                return (
+                                    <li key={item.id} className={`library-item${item.id === id ? ' active' : ''}${item.read ? ' is-read' : ''}`}>
+                                        <button
+                                            type="button"
+                                            className="library-item-open"
+                                            aria-current={item.id === id ? 'page' : undefined}
+                                            onClick={() => navigate(`/admin/library/${item.id}`)}
+                                        >
+                                            <Icon />
+                                            <span className="library-item-text">
+                                                <span className="library-item-name">{item.name}</span>
+                                                <span className="library-meta">{describe(item)}</span>
+                                            </span>
+                                        </button>
+                                        {item.source === 'link' && (
+                                            <a className="library-icon-btn" href={item.url} target="_blank" rel="noopener noreferrer" title={t('admin.library.openWebsite')} aria-label={`${t('admin.library.openWebsite')}: ${item.name}`}>
+                                                <OpenIcon />
+                                            </a>
+                                        )}
+                                        <button type="button" className="library-icon-btn library-check" aria-pressed={item.read} onClick={() => toggleRead(item)} title={readLabel(item)} aria-label={`${readLabel(item)}: ${item.name}`}>
+                                            <CheckIcon />
+                                        </button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </aside>
+
+                <section className="library-viewer" aria-label={current?.name || t('admin.library.title')}>
+                    {id && (
+                        <div className="library-toolbar">
+                            <button type="button" className="library-icon-btn library-back" onClick={() => navigate('/admin/library')} title={t('admin.library.back')} aria-label={t('admin.library.back')}>
+                                <BackIcon />
+                            </button>
+                            {current && (newName !== null ? (
+                                <form className="library-rename" onSubmit={handleRename}>
+                                    <input
+                                        type="text"
+                                        autoFocus
+                                        maxLength={300}
+                                        value={newName}
+                                        aria-label={t('admin.library.newName')}
+                                        onChange={(e) => setNewName(e.target.value)}
+                                        onKeyDown={(e) => {
+                                            if (e.key !== 'Escape') return;
+                                            e.stopPropagation();
+                                            setNewName(null);
+                                        }}
+                                    />
+                                    <button type="submit" className="library-btn library-btn-primary">{t('admin.library.save')}</button>
+                                </form>
+                            ) : (
+                                <>
+                                    <h2 className="library-title" title={current.name}>{current.name}</h2>
+                                    {/* Where the list is hidden (phone, full screen), the name is the switcher */}
+                                    <select
+                                        className="library-switcher"
+                                        value={current.id}
+                                        aria-label={t('admin.library.switchItem')}
+                                        onChange={(e) => navigate(`/admin/library/${e.target.value}`, { replace: true })}
+                                    >
+                                        {choices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                                    </select>
+                                    <div className="library-control-group">
+                                        <button type="button" className="library-icon-btn library-check" data-shortcut="read" aria-pressed={current.read} onClick={() => toggleRead(current)} title={`${readLabel(current)} (${shortcutHint('library.read')})`} aria-label={readLabel(current)}><CheckIcon /></button>
+                                        <button type="button" className="library-icon-btn library-full" data-shortcut="fullscreen" aria-pressed={fullScreen} onClick={() => setFullScreen((on) => !on)} title={`${fullScreenLabel} (${shortcutHint('library.fullScreen')})`} aria-label={fullScreenLabel}>
+                                            {fullScreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
+                                        </button>
+                                        <div className="library-menu" ref={menuRef}>
+                                            <button type="button" className="library-icon-btn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} title={t('admin.library.more')} aria-label={t('admin.library.more')}><MoreIcon /></button>
+                                            {menuOpen && (
+                                                <div className="library-menu-list">
+                                                    <button type="button" onClick={() => { setMenuOpen(false); setNewName(current.name); }}><RenameIcon />{t('admin.library.rename')}</button>
+                                                    {current.source === 'file' && <button type="button" onClick={handleDownload}><DownloadIcon />{t('admin.library.download')}</button>}
+                                                    <button type="button" className="is-danger" onClick={handleDelete}><DeleteIcon />{t('admin.library.delete')}</button>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </>
+                            ))}
+                        </div>
+                    )}
+                    {!current && (
+                        <p className="library-placeholder">
+                            {id && items ? t('admin.library.notFound') : t(id ? 'admin.library.opening' : 'admin.library.choose')}
+                        </p>
+                    )}
+                    {current?.source === 'link' && <LinkView key={current.id} item={current} />}
+                    {current?.type === 'pdf' && (
+                        <Suspense fallback={<p className="library-placeholder">{t('admin.library.opening')}</p>}>
+                            <PdfViewer file={current} onPage={handlePage} />
+                        </Suspense>
+                    )}
+                    {current?.source === 'file' && current.type !== 'pdf' && <MediaView item={current} />}
+                </section>
+
+                {dragging && <div className="library-drop" aria-hidden="true">{t('admin.library.dropHere')}</div>}
+            </div>
+        </AdminLayout>
+    );
+};
+
+export default LibraryAdmin;

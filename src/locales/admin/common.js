@@ -283,6 +283,10 @@ export const adminCommon = {
 
         // News & Executive Briefing
         news: {
+            saveToLibrary: 'Save to Library',
+            openInLibrary: 'Saved: open in Library',
+            savedToLibrary: 'Saved to your Library',
+            saveFailed: 'This story could not be saved. Please try again.',
             recentNews: 'Recent News',
             seeMoreNews: 'See More News',
             loading: 'Loading Recent News...',
@@ -621,6 +625,10 @@ export const adminCommon = {
 
         // News & Executive Briefing
         news: {
+            saveToLibrary: 'ಪುಸ್ತಕಾಲಯದಲ್ಲಿ ಉಳಿಸಿ',
+            openInLibrary: 'ಉಳಿಸಲಾಗಿದೆ: ಪುಸ್ತಕಾಲಯದಲ್ಲಿ ತೆರೆಯಿರಿ',
+            savedToLibrary: 'ಪುಸ್ತಕಾಲಯದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ',
+            saveFailed: 'ಈ ಸುದ್ದಿಯನ್ನು ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
             recentNews: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳು',
             seeMoreNews: 'ಇನ್ನಶ್ಟು ಸುದ್ದಿಗಳನ್ನು ನೋಡಿ',
             loading: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳನ್ನು ತುಂಬಿಸಲಾಗುತ್ತಿದೆ...',

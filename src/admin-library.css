@@ -1,0 +1,697 @@
+/* Library (/admin/library): saved links and files beside a viewer.
+   Below 900px the list is the page, and an opened item covers the screen. */
+.library-shell {
+    position: relative;
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    /* Fills the window under the page title, so only the PDF scrolls */
+    height: calc(100dvh - 182px);
+    min-height: 460px;
+    margin-bottom: -2.25rem;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow);
+    overflow: hidden;
+}
+
+.library-sidebar {
+    min-height: 0;
+    overflow-y: auto;
+    border-right: 1px solid var(--ui-border);
+}
+
+/* Adding, searching and filtering stay in view above the list */
+.library-tools {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    background: var(--ui-surface);
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.library-add {
+    display: flex;
+    gap: 8px;
+}
+
+.library-add input,
+.library-search {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: var(--ui-control-h);
+    padding: 0 12px;
+    background: var(--ui-input-bg);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius);
+    color: var(--ui-text);
+    font-size: 16px; /* iOS zooms the page into smaller fields */
+}
+
+.library-add input::placeholder,
+.library-search::placeholder {
+    color: var(--ui-text-muted);
+    opacity: 1;
+}
+
+.library-status {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--ui-chrome);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+}
+
+.library-status button {
+    flex: 1;
+    min-height: 32px;
+    padding: 0 6px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.library-status button span {
+    color: var(--ui-text-muted);
+}
+
+.library-status button.active,
+.library-status button.active span {
+    color: var(--ui-accent-text);
+}
+
+.library-status button.active {
+    background: var(--ui-surface);
+    border-color: var(--ui-accent-text);
+}
+
+.library-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+}
+
+.library-item {
+    display: flex;
+    align-items: center;
+    padding-right: 4px;
+    border-radius: var(--ui-radius-sm);
+}
+
+.library-item-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.library-item-open svg {
+    flex-shrink: 0;
+    color: var(--ui-text-muted);
+}
+
+.library-item:hover {
+    background: var(--ui-hover);
+}
+
+.library-item.active {
+    background: var(--ui-accent-tint);
+}
+
+.library-item.active .library-item-open svg,
+.library-item.active .library-item-name {
+    color: var(--ui-accent-text);
+}
+
+.library-item.is-read:not(.active) .library-item-name {
+    color: var(--ui-text-muted);
+}
+
+.library-item-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.library-item-name {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.library-meta {
+    font-size: 13px;
+    color: var(--ui-text-muted);
+}
+
+.library-empty {
+    padding: 24px 18px;
+}
+
+.library-empty p {
+    margin: 0 0 8px;
+}
+
+.library-upload {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.library-upload-name {
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.library-shell progress {
+    width: 100%;
+    height: 6px;
+    accent-color: var(--ui-accent-text);
+}
+
+/* ---------- Buttons ---------- */
+
+.library-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: var(--ui-control-h);
+    padding: 0 16px;
+    background: var(--ui-chrome);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius);
+    color: var(--ui-text);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.library-btn:hover:not(:disabled) {
+    background: var(--ui-hover);
+}
+
+.library-btn-primary {
+    background: var(--ui-accent);
+    border-color: transparent;
+    color: var(--ui-on-fill);
+}
+
+.library-btn-primary:hover:not(:disabled) {
+    background: var(--ui-accent-hover);
+}
+
+.library-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    cursor: pointer;
+}
+
+.library-icon-btn:hover:not(:disabled) {
+    background: var(--ui-hover);
+}
+
+/* The tick is quiet until the item is read */
+.library-check {
+    color: var(--ui-text-muted);
+}
+
+.library-check[aria-pressed='true'] {
+    color: var(--ui-success);
+}
+
+.library-btn:disabled,
+.library-icon-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.library-btn:focus-visible,
+.library-icon-btn:focus-visible,
+.library-item-open:focus-visible,
+.library-status button:focus-visible,
+.library-pdf-scroll:focus-visible {
+    outline: 2px solid var(--ui-accent-text);
+    outline-offset: -2px;
+}
+
+.library-control-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+/* ---------- Viewer ---------- */
+
+.library-viewer {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--ui-surface);
+}
+
+.library-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 48px;
+    box-sizing: border-box;
+    padding: 6px 10px 6px 16px;
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.library-back,
+.library-switcher {
+    display: none;
+}
+
+.library-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.library-switcher {
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    padding: 0 8px;
+    background: var(--ui-input-bg);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    font-size: 16px; /* iOS zooms the page into smaller fields */
+    text-overflow: ellipsis;
+}
+
+.library-rename {
+    display: flex;
+    flex: 1;
+    gap: 8px;
+    min-width: 0;
+}
+
+.library-rename input,
+.library-pdf-message input,
+.library-page-number input {
+    min-width: 0;
+    background: var(--ui-input-bg);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    font-size: 16px;
+}
+
+.library-rename input {
+    flex: 1;
+    padding: 0 10px;
+}
+
+.library-placeholder {
+    margin: auto;
+    padding: 24px;
+    color: var(--ui-text-muted);
+    text-align: center;
+}
+
+.library-pdf {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.library-pdf-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    background: var(--ui-page-bg);
+}
+
+/* pdf.js needs its scroller positioned absolutely */
+.library-pdf-scroll {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-x pan-y;
+    -webkit-overflow-scrolling: touch;
+}
+
+.library-pdf-scroll .pdfViewer {
+    --page-border: 0;
+    --page-margin: 10px auto;
+    --pdfViewer-padding-bottom: 0;
+    line-height: 1;
+}
+
+.library-pdf-scroll .pdfViewer .page {
+    border: 0;
+    margin: 10px auto;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.library-pdf-message {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    background: var(--ui-page-bg);
+    text-align: center;
+}
+
+.library-pdf-message p {
+    margin: 0;
+}
+
+.library-pdf-message progress,
+.library-pdf-message input {
+    width: min(260px, 100%);
+}
+
+.library-pdf-message input {
+    height: 42px;
+    padding: 0 12px;
+}
+
+.library-error {
+    color: var(--ui-danger);
+}
+
+.library-pdf-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--ui-border);
+    font-size: 15px;
+}
+
+/* Kept in place while a PDF opens, so nothing jumps */
+.library-pdf-controls.is-waiting > * {
+    visibility: hidden;
+}
+
+.library-page-number {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.library-page-number input {
+    width: 46px;
+    height: 32px;
+    padding: 0 4px;
+    text-align: center;
+}
+
+.library-zoom {
+    min-width: 48px;
+    text-align: center;
+}
+
+.library-drop {
+    position: absolute;
+    inset: 8px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--ui-surface) 92%, transparent);
+    border: 2px dashed var(--ui-accent-text);
+    border-radius: var(--ui-radius);
+    color: var(--ui-text);
+    font-size: 18px;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+/* ---------- More menu ---------- */
+
+.library-menu {
+    position: relative;
+}
+
+.library-menu-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    z-index: 4;
+    min-width: 180px;
+    padding: 4px;
+    background: var(--ui-surface-raised);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-modal-shadow);
+}
+
+.library-menu-list button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 42px;
+    padding: 0 12px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.library-menu-list button:hover {
+    background: var(--ui-hover);
+}
+
+.library-menu-list .is-danger {
+    color: var(--ui-danger);
+}
+
+/* ---------- Links and media ---------- */
+
+.library-link-view {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 24px;
+    background: var(--ui-page-bg);
+}
+
+.library-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 620px;
+    margin: 0 auto;
+}
+
+.library-card.has-video {
+    max-width: 960px;
+}
+
+.library-card p,
+.library-card h3 {
+    margin: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.library-card-title {
+    color: var(--ui-text-strong);
+    font-size: var(--ui-section-size);
+    line-height: 1.3;
+}
+
+.library-card-text {
+    font-size: var(--ui-body-size);
+    line-height: 1.55;
+}
+
+.library-card-image {
+    width: 100%;
+    max-height: 340px;
+    object-fit: cover;
+    border-radius: var(--ui-radius);
+}
+
+.library-embed {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000000;
+    border: 0;
+    border-radius: var(--ui-radius);
+}
+
+.library-media {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 12px;
+    overflow: auto;
+    background: var(--ui-page-bg);
+}
+
+.library-media img,
+.library-media video {
+    max-width: 100%;
+    max-height: 100%;
+}
+
+.library-media audio {
+    width: min(480px, 100%);
+}
+
+/* ---------- Full screen ----------
+   Above the site header (1000) and below dialogs and notices (3000 and up). */
+
+.library-shell.is-full {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+}
+
+.library-shell.is-full .library-sidebar,
+.library-shell.is-full .library-title {
+    display: none;
+}
+
+.library-shell.is-full .library-switcher {
+    display: block;
+}
+
+@media (max-width: 900px) {
+    .library-shell {
+        grid-template-columns: minmax(0, 1fr);
+        height: auto;
+        min-height: 0;
+        margin-bottom: 0;
+    }
+
+    .library-sidebar {
+        border-right: 0;
+    }
+
+    .library-tools {
+        position: static;
+    }
+
+    .library-shell:not(.is-open) {
+        overflow: visible;
+    }
+
+    .library-link-view {
+        padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .library-item {
+        min-height: 60px;
+    }
+
+    .library-shell:not(.is-open) .library-viewer,
+    .library-shell.is-open .library-sidebar,
+    .library-shell.is-open .library-title,
+    .library-full {
+        display: none;
+    }
+
+    .library-shell.is-open {
+        position: fixed;
+        inset: 0;
+        z-index: 1100;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .library-back {
+        display: inline-flex;
+    }
+
+    .library-shell.is-open .library-switcher {
+        display: block;
+    }
+
+    .library-icon-btn {
+        width: 42px;
+        height: 42px;
+    }
+
+    .library-toolbar {
+        gap: 4px;
+        padding: calc(6px + env(safe-area-inset-top, 0px)) 6px 6px;
+    }
+
+    .library-toolbar .library-control-group {
+        gap: 0;
+    }
+
+    .library-pdf-controls {
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+}

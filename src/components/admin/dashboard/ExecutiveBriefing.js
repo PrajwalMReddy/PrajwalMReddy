@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
+import { listItems, saveLink } from '../../../utils/libraryApi';
+import { notify } from '../../../utils/adminDialog';
+import { cleanUrl } from '../../../../lib/webAddress';
+import SaveStory from './SaveStory';
 
 function formatNewsDate(dateString, t, formatNumber) {
     if (!dateString) return '';
@@ -66,6 +70,32 @@ const ExecutiveBriefing = () => {
     const [error, setError] = useState(null);
     const [feed, setFeed] = useState(readSavedFeed);
     const [feedInfo, setFeedInfo] = useState(null);
+
+    const [saved, setSaved] = useState({}); // address → Library item id, or 'saving'
+
+    // Without this list the buttons still work: the server never saves an address twice
+    useEffect(() => {
+        listItems()
+            .then((items) => setSaved((prev) => ({
+                ...Object.fromEntries(items.filter((item) => item.url).map((item) => [item.url, item.id])),
+                ...prev,
+            })))
+            .catch(() => {});
+    }, []);
+
+    const handleSaveStory = async (story) => {
+        const url = cleanUrl(story.url);
+        setSaved((prev) => ({ ...prev, [url]: 'saving' }));
+        try {
+            const item = await saveLink(url, { name: story.title, site: story.source });
+            setSaved((prev) => ({ ...prev, [url]: item.id }));
+            notify(t('admin.news.savedToLibrary'));
+        } catch (err) {
+            console.error('Story not saved:', err);
+            setSaved(({ [url]: _, ...rest }) => rest);
+            notify(t('admin.news.saveFailed'), { type: 'error' });
+        }
+    };
 
     const loadNews = useCallback(async (forceFresh = false) => {
         try {
@@ -210,6 +240,7 @@ const ExecutiveBriefing = () => {
                         <ul className="memo-news-flat-list">
                             {newsArticles.map((item, idx) => (
                                 <li key={item.id || item.url || idx} className="memo-news-flat-item">
+                                    <SaveStory story={item} saved={saved[cleanUrl(item.url)]} onSave={handleSaveStory} />
                                     <div>
                                         <a
                                             href={item.url}

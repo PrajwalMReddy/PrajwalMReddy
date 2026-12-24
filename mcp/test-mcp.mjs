@@ -363,26 +363,27 @@ try {
         await tool('delete_todo', { id: todo.id });
     });
 
-    // ----- Files -----
-    await test('files: upload in parts, read back, list, rename, delete, back up', async () => {
+    // ----- Library -----
+    await test('library files: upload in parts, read back, list, rename, delete, back up', async () => {
         const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(3 * 1024 * 1024, 7)]);
         const send = (method, url, body) => call(method, url, { headers: session, body });
-        assert.strictEqual((await call('GET', '/api/files')).status, 401);
-        assert.strictEqual((await send('POST', '/api/files', { name: 'x.pdf', size: 60 * 1024 * 1024 })).status, 413);
+        assert.strictEqual((await call('GET', '/api/library')).status, 401);
+        assert.strictEqual((await send('POST', '/api/library', { name: 'x.html', size: 9, mime: 'text/html' })).status, 415);
+        assert.strictEqual((await send('POST', '/api/library', { name: 'x.pdf', size: 60 * 1024 * 1024 })).status, 413);
 
-        const { data: made } = await send('POST', '/api/files', { name: 'Tax ಕಡತ.pdf', size: pdf.length });
+        const { data: made } = await send('POST', '/api/library', { name: 'Tax ಕಡತ.pdf', size: pdf.length });
         assert.strictEqual(made.chunkCount, 2);
         const part = (n) => pdf.subarray(n * made.chunkSize, (n + 1) * made.chunkSize);
-        const put = (n, bytes) => send('PUT', `/api/files/${made.id}/chunks/${n}`, { data: bytes.toString('base64') });
+        const put = (n, bytes) => send('PUT', `/api/library/${made.id}/chunks/${n}`, { data: bytes.toString('base64') });
         assert.strictEqual((await put(0, Buffer.alloc(made.chunkSize, 1))).status, 415);
         assert.strictEqual((await put(0, part(0))).status, 200);
         assert.strictEqual((await put(1, part(0))).status, 400);
         assert.strictEqual((await put(2, part(1))).status, 404);
-        assert.strictEqual((await send('POST', `/api/files/${made.id}/complete`)).status, 409);
-        assert.strictEqual((await tool('list_files')).total, 0, 'an unfinished upload is not listed');
+        assert.strictEqual((await send('POST', `/api/library/${made.id}/complete`)).status, 409);
+        assert.strictEqual((await tool('list_library')).total, 0, 'an unfinished upload is not listed');
         await put(1, part(1));
         await put(1, part(1));
-        assert.strictEqual((await send('POST', `/api/files/${made.id}/complete`)).status, 200);
+        assert.strictEqual((await send('POST', `/api/library/${made.id}/complete`)).status, 200);
         assert.strictEqual((await put(1, part(1))).status, 409);
 
         const { connectToDatabase: db } = require('../lib/db.js');
@@ -395,12 +396,44 @@ try {
         assert.deepStrictEqual([first.docs.length, second.docs.length, second.next], [1, 1, null]);
         assert.ok(JSON.stringify(first).length < 4 * 1024 * 1024, 'a backup page fits in one response');
 
-        assert.strictEqual((await tool('list_files', { search: 'ಕಡತ' })).files[0].id, made.id);
-        assert.strictEqual((await tool('rename_file', { id: made.id, name: ' Tax/2026.pdf ' })).updated.name, 'Tax 2026.pdf');
-        await tool('delete_file', { id: made.id });
-        assert.strictEqual((await tool('list_files')).total, 0);
+        assert.strictEqual((await tool('list_library', { search: 'ಕಡತ' })).items[0].id, made.id);
+        assert.strictEqual((await tool('update_library_item', { id: made.id, name: ' Tax  2026.pdf ' })).updated.name, 'Tax 2026.pdf');
+        await tool('delete_library_item', { id: made.id });
+        assert.strictEqual((await tool('list_library')).total, 0);
         assert.strictEqual(await (await db()).collection('file_chunks').countDocuments(), 0);
-        assert.match(await toolError('delete_file', { id: made.id }), /not found/i);
+        assert.match(await toolError('delete_library_item', { id: made.id }), /not found/i);
+    });
+
+    await test('library links: save, no repeats, mark read, delete; private addresses are never fetched', async () => {
+        const { isPublicAddress, readMeta, embedUrl } = require('../lib/linkPreview.js');
+        ['127.0.0.1', '10.1.2.3', '169.254.169.254', '192.168.1.1', '172.20.0.1', '100.64.0.1', '0.0.0.0', '::1', '::ffff:127.0.0.1', 'fe80::1', 'fd00::1', '2002:7f00:1::'].forEach((ip) =>
+            assert.strictEqual(isPublicAddress(ip), false, ip));
+        ['8.8.8.8', '2606:4700:4700::1111'].forEach((ip) => assert.strictEqual(isPublicAddress(ip), true, ip));
+        assert.strictEqual(readMeta(`<meta content='A > "B"' property="og:title">`)['og:title'], 'A > "B"');
+        assert.strictEqual(embedUrl('https://youtu.be/dQw4w9WgXcQ?t=3'), 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+        assert.strictEqual(embedUrl('https://notyoutube.com/watch?v=dQw4w9WgXcQ'), null);
+
+        for (const bad of ['', 'javascript:alert(1)', 'file:///etc/passwd', 'localhost:3000', 'https://me:pw@example.com']) {
+            assert.match(await toolError('save_to_library', { url: bad }), /not a web address/, bad);
+        }
+        // .invalid never resolves, and the metadata address is refused: both are saved without a preview
+        const { saved } = await tool('save_to_library', { url: 'www.page.invalid/story?utm_source=x&id=4' });
+        assert.deepStrictEqual([saved.url, saved.name, saved.type, saved.read], ['https://www.page.invalid/story?id=4', 'page.invalid/story', 'website', false]);
+        assert.strictEqual((await tool('save_to_library', { url: 'https://www.page.invalid/story?id=4' })).alreadySaved.id, saved.id);
+        const inside = (await tool('save_to_library', { url: 'http://169.254.169.254/latest', name: 'Inside' })).saved;
+        assert.strictEqual(inside.description, undefined);
+
+        // A story from the news card keeps its headline and publisher
+        const story = (await call('POST', '/api/library', { headers: session, body: { url: 'https://news.google.com/rss/articles/abc?oc=5', name: 'Headline', site: 'The Paper' } })).data;
+        assert.deepStrictEqual([story.name, story.site, story.description], ['Headline', 'The Paper', '']);
+        await tool('delete_library_item', { id: story.id });
+
+        assert.strictEqual((await tool('update_library_item', { id: saved.id, read: true })).updated.read, true);
+        assert.deepStrictEqual((await tool('list_library', { status: 'unread' })).items.map((i) => i.id), [inside.id]);
+        assert.strictEqual((await tool('list_library', { search: 'story' })).total, 1);
+        await tool('delete_library_item', { id: saved.id });
+        await tool('delete_library_item', { id: inside.id });
+        assert.strictEqual((await tool('list_library')).total, 0);
     });
 
     // ----- Website content -----

@@ -52,8 +52,8 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
             document.title = t('pageTitles.adminNetworking');
         } else if (location.pathname.startsWith('/admin/budget')) {
             document.title = t('pageTitles.adminBudget');
-        } else if (location.pathname.startsWith('/admin/files')) {
-            document.title = t('pageTitles.adminFiles');
+        } else if (location.pathname.startsWith('/admin/library')) {
+            document.title = t('pageTitles.adminLibrary');
         } else if (location.pathname.startsWith('/admin/cms')) {
             document.title = t('pageTitles.adminCms');
         } else if (location.pathname.startsWith('/admin/konami')) {
@@ -125,10 +125,10 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
                             {t('admin.nav.networking')}
                         </Link>
                         <Link
-                            to="/admin/files"
-                            className={`admin-nav-item ${location.pathname.startsWith('/admin/files') ? 'active' : ''}`}
+                            to="/admin/library"
+                            className={`admin-nav-item ${location.pathname.startsWith('/admin/library') ? 'active' : ''}`}
                         >
-                            {t('admin.nav.files')}
+                            {t('admin.nav.library')}
                         </Link>
                         <span className="admin-nav-divider" aria-hidden="true" />
                         <Link
@@ -221,11 +221,11 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
                             {t('admin.nav.networking')}
                         </Link>
                         <Link
-                            to="/admin/files"
-                            className={`admin-mobile-nav-item ${location.pathname.startsWith('/admin/files') ? 'active' : ''}`}
+                            to="/admin/library"
+                            className={`admin-mobile-nav-item ${location.pathname.startsWith('/admin/library') ? 'active' : ''}`}
                             onClick={() => setMobileMenuOpen(false)}
                         >
-                            {t('admin.nav.files')}
+                            {t('admin.nav.library')}
                         </Link>
                         <span className="admin-mobile-nav-divider" aria-hidden="true" />
                         <Link

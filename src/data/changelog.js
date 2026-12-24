@@ -15,7 +15,7 @@ export const CHANGELOG_AREAS = [
     'notes',
     'budget',
     'networking',
-    'files',
+    'library',
     'cms',
     'konami',
     'data',
@@ -37,6 +37,12 @@ export const CHANGELOG = [
         en: 'Site: the KannadaDisco privacy page now has the redesigned app\'s policy, dated 27 November 2026: the app collects nothing. The header of the KannadaDisco pages is now a single line that stays in reach while the page scrolls, without the link back to the main site.',
         kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋದ ಗೋಪ್ಯತೆಯ ಪುಟದಲ್ಲಿ ಈಗ ಹೊಸ ರೂಪದ ತಂತ್ರಾಂಶದ ನೀತಿ ಇದೆ, ೨೭ ನವೆಂಬರ್ ೨೦೨೬ ರದ್ದು: ತಂತ್ರಾಂಶ ಯಾವ ಮಾಹಿತಿಯನ್ನೂ ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ. ಕನ್ನಡ ಡಿಸ್ಕೋ ಪುಟಗಳ ಮೇಲಿನ ಪಟ್ಟಿ ಈಗ ಒಂದೇ ಸಾಲಿನಲ್ಲಿದೆ ಮತ್ತು ಪುಟ ಸರಿಸಿದಾಗಲೂ ಮೇಲೆಯೇ ಇರುತ್ತದೆ. ಮುಖ್ಯ ಜಾಲತಾಣಕ್ಕೆ ಮರಳುವ ಕೊಂಡಿಯನ್ನು ತೆಗೆದಿದೆ.',
     },
+    {
+        date: '2026-12-24',
+        area: 'library',
+        en: 'Library: the Files page is now a reading list too. Paste one or many web addresses and each is saved with its title and picture, YouTube and Vimeo videos play in place, and pictures, sound and video can be uploaded beside PDFs. Mark things as read, search, and carry on reading a PDF at the same page on another device. Stories in Recent News on the dashboard have a button that saves them here.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಕಡತಗಳ ಪುಟ ಈಗ ಓದುವ ಪಟ್ಟಿಯೂ ಆಗಿದೆ. ಒಂದು ಅಥವಾ ಹಲವು ಕೊಂಡಿಗಳನ್ನು ಅಂಟಿಸಿದರೆ ಪ್ರತಿಯೊಂದೂ ತನ್ನ ತಲೆಬರಹ ಮತ್ತು ಚಿತ್ರದೊಂದಿಗೆ ಉಳಿಯುತ್ತದೆ, ಯೂಟ್ಯೂಬ್ ಮತ್ತು ವಿಮಿಯೋ ಚಿತ್ರಗಳು ಇಲ್ಲೇ ಓಡುತ್ತವೆ, ಮತ್ತು PDFಗಳ ಜೊತೆಗೆ ಚಿತ್ರ, ದನಿ ಹಾಗೂ ಓಡುವ ಚಿತ್ರಗಳನ್ನೂ ಏರಿಸಬಹುದು. ಓದಿದ್ದನ್ನು ಗುರುತಿಸಿ, ಹುಡುಕಿ, ಮತ್ತು ಒಂದು ಸಾದನದಲ್ಲಿ ಬಿಟ್ಟ PDF ಪುಟದಿಂದಲೇ ಇನ್ನೊಂದರಲ್ಲಿ ಮುಂದುವರಿಸಿ. ಹಲಗೆಯಲ್ಲಿರುವ ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳನ್ನೂ ಒಂದೇ ಒತ್ತಿಗೆ ಇಲ್ಲಿ ಉಳಿಸಬಹುದು.',
+    },
     // 2026-12-24
     {
         date: '2026-12-24',
@@ -47,7 +53,7 @@ export const CHANGELOG = [
     // 2026-12-24
     {
         date: '2026-12-24',
-        area: 'files',
+        area: 'library',
         en: 'Files: a new admin page for PDFs. Upload them from any phone or computer (up to 50 MB each), read them on all your devices, and switch between them. The viewer remembers your page while you switch, zooms with a pinch, and opens PDFs that need a password. Files can be renamed, downloaded and deleted, and they are part of backups.',
         kn: 'ಕಡತಗಳು: PDFಗಳಿಗಾಗಿ ಆಡಳಿತದಲ್ಲಿ ಹೊಸ ಪುಟ. ಯಾವುದೇ ಸಾದನದಿಂದ ಅವನ್ನು ಏರಿಸಿ (ಒಂದೊಂದೂ ೫೦ MBವರೆಗೆ), ನಿಮ್ಮ ಎಲ್ಲಾ ಸಾದನಗಳಲ್ಲೂ ಓದಿ, ಮತ್ತು ಒಂದರಿಂದ ಇನ್ನೊಂದಕ್ಕೆ ಹೋಗಿ. ಬೇರೆ ಕಡತಕ್ಕೆ ಹೋಗಿ ಬಂದರೂ ನೀವು ಬಿಟ್ಟ ಪುಟವೇ ತೆರೆಯುತ್ತದೆ, ಎರಡು ಬೆರಳುಗಳಿಂದ ಹಿಗ್ಗಿಸಬಹುದು, ಮತ್ತು ಗುಪ್ತಪದ ಬೇಕಾದ PDFಗಳೂ ತೆರೆಯುತ್ತವೆ. ಕಡತಗಳ ಹೆಸರು ಮಾರ್ಪಾಡಿಸಬಹುದು, ಅವನ್ನು ಇಳಿಸಿಕೊಳ್ಳಬಹುದು ಮತ್ತು ಅಳಿಸಬಹುದು. ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಯಲ್ಲೂ ಅವು ಸೇರಿರುತ್ತವೆ.',
     },

@@ -1,13 +1,35 @@
 /**
- * The Files page's requests. PDFs travel in parts (see lib/api-handlers/files.js), and each part
- * is safe to send or fetch again, so a dropped connection only repeats that part.
+ * The Library page's requests. Files travel in parts (see lib/api-handlers/library.js), and each
+ * part is safe to send or fetch again, so a dropped connection only repeats that part.
  */
-const API = '/api/files';
+const API = '/api/library';
 const ATTEMPTS = 4;
 const PARALLEL = 3;
 const KEEP_OPEN = 4;
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024; // keep in step with MAX_BYTES on the server
+
+// The files that can be uploaded, by extension. Keep in step with ALLOWED_MIME on the server.
+const FILE_TYPES = {
+    pdf: 'application/pdf',
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif',
+    mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', wav: 'audio/wav', weba: 'audio/webm',
+    mp4: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime',
+};
+const TYPES = new Set(Object.values(FILE_TYPES));
+export const ACCEPTED_FILES = [...TYPES, ...Object.keys(FILE_TYPES).map((ext) => `.${ext}`)].join(',');
+
+const extensionOf = (name) => (name.match(/\.(\w+)$/) || [])[1]?.toLowerCase();
+
+/** The type a chosen file is stored as, or null when it can't be uploaded. */
+export const fileType = (file) => (TYPES.has(file.type) ? file.type : FILE_TYPES[extensionOf(file.name)] || null);
+
+/** The name to save a file under, with an extension even if it was renamed without one. */
+export const downloadName = ({ name, mime }) => {
+    if (FILE_TYPES[extensionOf(name)]) return name;
+    const ext = Object.keys(FILE_TYPES).find((key) => FILE_TYPES[key] === mime);
+    return ext ? `${name}.${ext}` : name;
+};
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -69,18 +91,26 @@ const keep = (id, blob) => {
     if (opened.size > KEEP_OPEN) opened.delete(opened.keys().next().value);
 };
 
-export const listFiles = () => json('');
+export const listItems = () => json('');
 
-export const renameFile = (id, name) => json(`/${id}`, { method: 'PUT', body: { name } });
+/**
+ * Saves a web address. The result has existed: true when it was already in the Library.
+ * details: { name, site } to use instead of what the page says.
+ */
+export const saveLink = (url, details) => json('', { method: 'POST', body: { ...details, url } });
 
-export const deleteFile = async (id) => {
+/** changes: any of { name, read, page } */
+export const updateItem = (id, changes) => json(`/${id}`, { method: 'PUT', body: changes });
+
+export const deleteItem = async (id) => {
     await request(`/${id}`, { method: 'DELETE' });
     opened.delete(id);
 };
 
-/** Uploads one PDF and resolves to its entry in the list. onProgress gets 0…1. */
+/** Uploads one file and resolves to its entry in the list. onProgress gets 0…1. */
 export async function uploadFile(file, onProgress = () => {}) {
-    const { id, chunkSize, chunkCount } = await json('', { method: 'POST', body: { name: file.name, size: file.size } });
+    const mime = fileType(file);
+    const { id, chunkSize, chunkCount } = await json('', { method: 'POST', body: { name: file.name, size: file.size, mime } });
     try {
         let done = 0;
         await inParallel(chunkCount, async (n) => {
@@ -90,7 +120,7 @@ export async function uploadFile(file, onProgress = () => {}) {
             onProgress(done / chunkCount);
         });
         const entry = await json(`/${id}/complete`, { method: 'POST', attempts: ATTEMPTS });
-        keep(id, new Blob([file], { type: 'application/pdf' }));
+        keep(id, new Blob([file], { type: mime }));
         return entry;
     } catch (error) {
         request(`/${id}`, { method: 'DELETE' }).catch(() => {}); // the server also clears unfinished uploads
@@ -98,8 +128,8 @@ export async function uploadFile(file, onProgress = () => {}) {
     }
 }
 
-/** The whole PDF as a Blob. onProgress gets 0…1. */
-export async function loadFile({ id, chunkCount }, { signal, onProgress = () => {} } = {}) {
+/** The whole file as a Blob. onProgress gets 0…1. */
+export async function loadFile({ id, chunkCount, mime }, { signal, onProgress = () => {} } = {}) {
     if (opened.has(id)) {
         const blob = opened.get(id);
         keep(id, blob);
@@ -113,7 +143,7 @@ export async function loadFile({ id, chunkCount }, { signal, onProgress = () => 
         done += 1;
         onProgress(done / chunkCount);
     });
-    const blob = new Blob(parts, { type: 'application/pdf' });
+    const blob = new Blob(parts, { type: mime });
     keep(id, blob);
     return blob;
 }
