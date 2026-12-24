@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { NavLink, useParams } from 'react-router-dom';
+import { Link, NavLink, useParams } from 'react-router-dom';
 import SideNav from './SideNav';
 import Footer from './Footer';
 import NotFound from './NotFound';
 import { useContent } from '../utils/ContentContext';
 import {
-    APP_STORE, BASE, CLIPPINGS, FLYER, GALLERY, IMAGES, INTERVIEW, LETTERS, PLAY_STORE, PRESS, TESTIMONIALS,
+    APP_STORE, BASE, CLIPPINGS, FELICITATION, FLYER, FLYER_PREVIEW, GALLERY, IMAGES, INTERVIEW, LETTERS, PLAY_STORE, PRESS, TESTIMONIALS,
 } from '../data/kannadadisco';
 import { PRIVACY, TERMS } from '../data/kannadadiscoLegal';
 import './KannadaDisco.css';
@@ -57,27 +57,33 @@ const StoreLinks = () => {
     );
 };
 
+const Hero = () => {
+    const k = useText();
+    return (
+        <div className="kd-hero">
+            <div>
+                <h1>{k('heroTitle')}</h1>
+                <p className="kd-lead">{k('heroText')}</p>
+                <StoreLinks />
+            </div>
+            <img className="kd-phone" {...IMAGES.appHome} alt={k('appHomeAlt')} />
+        </div>
+    );
+};
+
 const HomePage = () => {
     const k = useText();
     return (
         <>
-            <section className="kd-split kd-hero">
-                <div>
-                    <h1>{k('heroTitle')}</h1>
-                    <p className="kd-lead">{k('heroText')}</p>
-                    <StoreLinks />
-                </div>
-                <img className="kd-phone" {...IMAGES.appHome} alt={k('appHomeAlt')} />
-            </section>
             <section className="kd-section">
                 <p className="kd-label">{k('courseLabel')}</p>
                 <h2>{k('courseTitle')}</h2>
                 <p>{k('courseText')}</p>
-                <ul className="kd-columns">
+                <ul className="kd-tiles">
                     {k('courseItems').map((item) => <li key={item}>{item}</li>)}
                 </ul>
             </section>
-            <section className="kd-section kd-split">
+            <section className="kd-section kd-panel kd-notify">
                 <div>
                     <p className="kd-label">{k('notifyLabel')}</p>
                     <h2>{k('notifyTitle')}</h2>
@@ -99,19 +105,31 @@ const HomePage = () => {
 
 const AboutPage = () => {
     const k = useText();
-    return ['Kannada', 'App'].map((part) => (
-        <section className="kd-section" key={part}>
+    const words = (part) => (
+        <div>
             <p className="kd-label">{k(`about${part}Label`)}</p>
             <h2>{k(`about${part}Title`)}</h2>
             <p>{k(`about${part}Text`)}</p>
-        </section>
-    ));
+        </div>
+    );
+    return (
+        <>
+            <section className="kd-section kd-about">
+                {words('Kannada')}
+                <p className="kd-panel kd-script" lang="kn" aria-hidden="true">ಕನ್ನಡ</p>
+            </section>
+            <section className="kd-section kd-about">
+                {words('App')}
+                <img className="kd-phone" {...IMAGES.appHome} alt={k('appHomeAlt')} loading="lazy" />
+            </section>
+        </>
+    );
 };
 
 const TestimonialsPage = () => (
-    <div className="kd-quotes">
-        {TESTIMONIALS.map(({ name, lang, text }) => (
-            <figure key={name}>
+    <div className="kd-section kd-quotes">
+        {TESTIMONIALS.map(({ name, lang, text }, i) => (
+            <figure key={name} className={i === 0 ? 'kd-panel' : undefined}>
                 <blockquote lang={lang}>{text}</blockquote>
                 <figcaption>{name}</figcaption>
             </figure>
@@ -119,11 +137,11 @@ const TestimonialsPage = () => (
     </div>
 );
 
-const ImageGroups = ({ groups }) => {
+const ImageGroups = ({ groups, className }) => {
     const k = useText();
     const { formatNumber } = useContent();
     return groups.map(({ captionKey, photos }) => (
-        <section className="kd-section" key={captionKey}>
+        <section className={`kd-section ${className}`} key={captionKey}>
             <h2>{k(captionKey)}</h2>
             <div className="kd-images">
                 {photos.map((photo, i) => (
@@ -142,13 +160,25 @@ const GalleryPage = () => {
     const k = useText();
     return (
         <>
-            <ImageGroups groups={GALLERY} />
-            <p className="kd-section"><a className="kd-button" href={FLYER} download>{k('flyer')}</a></p>
+            <ImageGroups groups={GALLERY} className="kd-row" />
+            <div className="kd-section kd-pair">
+                <section>
+                    <ZoomImage image={FELICITATION} alt={k('galleryFelicitation')} />
+                    <h2>{k('galleryFelicitation')}</h2>
+                </section>
+                <section>
+                    <ZoomImage image={FLYER_PREVIEW} alt={k('flyerTitle')} />
+                    <div>
+                        <h2>{k('flyerTitle')}</h2>
+                        <a className="kd-button" href={FLYER} download>{k('flyer')}</a>
+                    </div>
+                </section>
+            </div>
         </>
     );
 };
 
-const CommendationsPage = () => <ImageGroups groups={LETTERS} />;
+const CommendationsPage = () => <ImageGroups groups={LETTERS} className="kd-letters" />;
 
 const MediaPage = () => {
     const k = useText();
@@ -176,7 +206,7 @@ const MediaPage = () => {
                     ))}
                 </div>
             </section>
-            <section className="kd-section">
+            <section className="kd-section kd-panel kd-interview">
                 <h2>{k('interview')}</h2>
                 <audio controls preload="none" src={INTERVIEW} aria-label={k('interview')} />
             </section>
@@ -195,21 +225,25 @@ const ContactPage = () => {
         window.location.href = `mailto:${['prajwalmsreddy', 'gmail.com'].join('@')}?subject=${subject}&body=${body}`;
     };
     return (
-        <form className="kd-section kd-form" onSubmit={onSubmit}>
-            <p>{k('contactText')}</p>
-            <label>{k('contactName')}<input name="name" autoComplete="name" required /></label>
-            <label>{k('contactEmail')}<input name="email" type="email" autoComplete="email" required /></label>
-            <label>{k('contactMessage')}<textarea name="message" rows="6" required /></label>
-            <button type="submit" className="kd-button">{k('contactSend')}</button>
-            <p>{k('contactDirect')}</p>
-        </form>
+        <div className="kd-section kd-contact">
+            <div>
+                <p className="kd-lead">{k('contactText')}</p>
+                <p>{k('contactDirect')}</p>
+            </div>
+            <form className="kd-form" onSubmit={onSubmit}>
+                <label>{k('contactName')}<input name="name" autoComplete="name" required /></label>
+                <label>{k('contactEmail')}<input name="email" type="email" autoComplete="email" required /></label>
+                <label>{k('contactMessage')}<textarea name="message" rows="6" required /></label>
+                <button type="submit" className="kd-button">{k('contactSend')}</button>
+            </form>
+        </div>
     );
 };
 
 const LegalPage = ({ blocks }) => {
     const k = useText();
     return (
-        <>
+        <div className="kd-section">
             {k('englishOnly') && <p className="kd-label">{k('englishOnly')}</p>}
             <div className="kd-legal" lang="en">
                 {blocks.map((block, i) => {
@@ -224,7 +258,7 @@ const LegalPage = ({ blocks }) => {
                     );
                 })}
             </div>
-        </>
+        </div>
     );
 };
 const PrivacyPage = () => <LegalPage blocks={PRIVACY} />;
@@ -254,6 +288,7 @@ const PageLinks = ({ pages }) => {
 const KannadaDisco = () => {
     const k = useText();
     const { slug = '' } = useParams();
+    const nav = useRef(null);
     const page = PAGES.find((p) => p.slug === slug);
     const title = page && (slug ? k('titleSuffix', { page: k(page.label) }) : k('titleHome'));
 
@@ -263,6 +298,9 @@ const KannadaDisco = () => {
 
     useEffect(() => {
         window.scrollTo(0, 0);
+        // On a phone the links are one row that scrolls sideways: bring this page's link into view.
+        const active = nav.current?.querySelector('.active');
+        if (active) nav.current.scrollLeft = active.offsetLeft - 20;
     }, [slug]);
 
     if (!page) return <NotFound />;
@@ -272,15 +310,20 @@ const KannadaDisco = () => {
         <div id="app-root">
             <SideNav />
             <main className="kd">
-                <header className="kd-header">
-                    <img {...IMAGES.logo} alt={k('logoAlt')} />
-                    <nav aria-label={k('navLabel')}><PageLinks pages={PAGES.filter((p) => !p.legal)} /></nav>
+                <header className="kd-top">
+                    <div className="kd-bar">
+                        <Link className="kd-brand" to={BASE}><img {...IMAGES.logo} alt="" />{k('name')}</Link>
+                        <nav ref={nav} aria-label={k('navLabel')}><PageLinks pages={PAGES.filter((p) => !p.legal)} /></nav>
+                    </div>
+                    {slug ? <h1>{k(label)}</h1> : <Hero />}
                 </header>
-                {slug && <h1>{k(label)}</h1>}
-                <Page />
-                <nav className="kd-legal-links" aria-label={`${k('navPrivacy')}, ${k('navTerms')}`}>
-                    <PageLinks pages={PAGES.filter((p) => p.legal)} />
-                </nav>
+                <div className="kd-sheet"><Page /></div>
+                <div className="kd-foot">
+                    {slug && <div><h2>{k('heroTitle')}</h2><StoreLinks /></div>}
+                    <nav aria-label={`${k('navPrivacy')}, ${k('navTerms')}`}>
+                        <PageLinks pages={PAGES.filter((p) => p.legal)} />
+                    </nav>
+                </div>
             </main>
             <Footer />
         </div>

@@ -5,7 +5,6 @@ export const kannadadisco = {
             titleSuffix: "{page} | KannadaDisco | Prajwal Reddy",
             titleHome: "KannadaDisco | Prajwal Reddy",
             navLabel: "KannadaDisco pages",
-            logoAlt: "KannadaDisco logo: an open book",
 
             navHome: "Home",
             navAbout: "About",
@@ -53,6 +52,7 @@ export const kannadadisco = {
 
             galleryMinister: "Presenting the app to the Minister for Kannada & Culture, Mr. Shivaraj Tangadagi, and his team at the Vidhana Soudha",
             galleryFelicitation: "Felicitation by the Secretary of the Kannada Development Authority, Mr. Santosh Hangal",
+            flyerTitle: "The KannadaDisco flyer",
             flyer: "Download the flyer (PDF)",
 
             commendMinister: "Commended and recognized by the Karnataka State Minister for Kannada & Culture, Mr. Shivaraj S. Tangadagi",
@@ -82,7 +82,6 @@ export const kannadadisco = {
             titleSuffix: "{page} | ಕನ್ನಡ ಡಿಸ್ಕೋ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             titleHome: "ಕನ್ನಡ ಡಿಸ್ಕೋ | ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
             navLabel: "ಕನ್ನಡ ಡಿಸ್ಕೋ ಪುಟಗಳು",
-            logoAlt: "ಕನ್ನಡ ಡಿಸ್ಕೋ ಗುರುತು: ತೆರೆದ ಪುಸ್ತಕ",
 
             navHome: "ಮನೆ",
             navAbout: "ಬಗ್ಗೆ",
@@ -130,6 +129,7 @@ export const kannadadisco = {
 
             galleryMinister: "ವಿದಾನಸೌದದಲ್ಲಿ ಕನ್ನಡ ಮತ್ತು ಸಂಸ್ಕೃತಿ ಸಚಿವರಾದ ಶಿವರಾಜ ತಂಗಡಗಿ ಮತ್ತು ಅವರ ತಂಡಕ್ಕೆ ತಂತ್ರಾಂಶವನ್ನು ತೋರಿಸಿದ್ದು",
             galleryFelicitation: "ಕನ್ನಡ ಅಬಿವೃದ್ದಿ ಪ್ರಾದಿಕಾರದ ಕಾರ್ಯದರ್ಶಿ ಸಂತೋಶ ಹಾನಗಲ್ಲ ಅವರಿಂದ ಸನ್ಮಾನ",
+            flyerTitle: "ಕನ್ನಡ ಡಿಸ್ಕೋ ಕರಪತ್ರ",
             flyer: "ಕರಪತ್ರ ಇಳಿಸಿಕೊಳ್ಳಿ (PDF)",
 
             commendMinister: "ಕರ್ನಾಟಕದ ಕನ್ನಡ ಮತ್ತು ಸಂಸ್ಕೃತಿ ಸಚಿವರಾದ ಶಿವರಾಜ ಎಸ್. ತಂಗಡಗಿ ಅವರ ಮೆಚ್ಚುಗೆ",

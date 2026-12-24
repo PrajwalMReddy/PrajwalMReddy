@@ -60,8 +60,9 @@ export const GALLERY = [
             image('minister-presentation-4.jpg', 1382, 1600),
         ],
     },
-    { captionKey: 'galleryFelicitation', photos: [image('kda-felicitation.jpg', 1288, 1600)] },
 ];
+export const FELICITATION = image('kda-felicitation.jpg', 1288, 1600);
+export const FLYER_PREVIEW = image('flyer.jpg', 1375, 1945);
 
 export const LETTERS = [
     {
