@@ -26,6 +26,12 @@ export const CHANGELOG = [
     // 2026-12-24
     {
         date: '2026-12-24',
+        area: 'library',
+        en: 'Library: links and files are now added in one place, the search bar is always there, and the page is laid out like To-Do and Networking.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಕೊಂಡಿಗಳನ್ನೂ ಕಡತಗಳನ್ನೂ ಈಗ ಒಂದೇ ಕಡೆ ಸೇರಿಸಬಹುದು, ಹುಡುಕುವ ಜಾಗ ಯಾವಾಗಲೂ ಕಾಣುತ್ತದೆ, ಮತ್ತು ಪುಟವು ಕೆಲಸಗಳು ಮತ್ತು ನಂಟುಗಳು ಪುಟಗಳಂತೆಯೇ ಇದೆ.',
+    },
+    {
+        date: '2026-12-24',
         area: 'site',
         en: 'Site: the KannadaDisco terms page is now short and plain, and says what the app and its pages really do. It replaces the long template from the old site.',
         kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋದ ನಿಯಮಗಳ ಪುಟ ಈಗ ಚಿಕ್ಕದಾಗಿದೆ ಮತ್ತು ಸರಳವಾಗಿದೆ. ತಂತ್ರಾಂಶ ಮತ್ತು ಅದರ ಪುಟಗಳು ನಿಜವಾಗಿ ಏನು ಮಾಡುತ್ತವೆ ಎಂದು ಅದು ಹೇಳುತ್ತದೆ. ಹಳೆಯ ಜಾಲತಾಣದ ಉದ್ದದ ನಿಯಮಗಳ ಬದಲಿಗೆ ಇದು ಬಂದಿದೆ.',

@@ -1,16 +1,35 @@
 /* Library (/admin/library): saved links and files beside a viewer.
    Below 900px the list is the page, and an opened item covers the screen. */
+/* The add card, tabs and search use the To-Do page's styles */
+.library-page {
+    position: relative;
+}
+
+.library-page .library-add {
+    max-width: none;
+    margin: 0 0 1.5rem;
+}
+
+.library-add input[type='text'] {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.library-page .library-nav-bar {
+    margin-bottom: 1rem;
+}
+
 .library-shell {
     position: relative;
     display: grid;
     grid-template-columns: 360px minmax(0, 1fr);
-    /* Fills the window under the page title, so only the PDF scrolls */
-    height: calc(100dvh - 182px);
-    min-height: 460px;
+    /* Fills the window under the page title, with room for a page of a PDF */
+    height: calc(100dvh - 368px);
+    min-height: 400px;
     margin-bottom: -2.25rem;
     background: var(--ui-surface);
     border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius);
+    border-radius: var(--ui-radius-lg);
     box-shadow: var(--ui-shadow);
     overflow: hidden;
 }
@@ -19,80 +38,6 @@
     min-height: 0;
     overflow-y: auto;
     border-right: 1px solid var(--ui-border);
-}
-
-/* Adding, searching and filtering stay in view above the list */
-.library-tools {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 12px;
-    background: var(--ui-surface);
-    border-bottom: 1px solid var(--ui-border);
-}
-
-.library-add {
-    display: flex;
-    gap: 8px;
-}
-
-.library-add input,
-.library-search {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
-    height: var(--ui-control-h);
-    padding: 0 12px;
-    background: var(--ui-input-bg);
-    border: 1px solid var(--ui-border-input);
-    border-radius: var(--ui-radius);
-    color: var(--ui-text);
-    font-size: 16px; /* iOS zooms the page into smaller fields */
-}
-
-.library-add input::placeholder,
-.library-search::placeholder {
-    color: var(--ui-text-muted);
-    opacity: 1;
-}
-
-.library-status {
-    display: flex;
-    gap: 2px;
-    padding: 3px;
-    background: var(--ui-chrome);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius);
-}
-
-.library-status button {
-    flex: 1;
-    min-height: 32px;
-    padding: 0 6px;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: var(--ui-radius-sm);
-    color: var(--ui-text);
-    font-size: 14px;
-    font-weight: 500;
-    cursor: pointer;
-}
-
-.library-status button span {
-    color: var(--ui-text-muted);
-}
-
-.library-status button.active,
-.library-status button.active span {
-    color: var(--ui-accent-text);
-}
-
-.library-status button.active {
-    background: var(--ui-surface);
-    border-color: var(--ui-accent-text);
 }
 
 .library-list {
@@ -182,8 +127,7 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--ui-border);
+    padding-top: 14px;
 }
 
 .library-upload-name {
@@ -192,7 +136,7 @@
     overflow-wrap: anywhere;
 }
 
-.library-shell progress {
+.library-page progress {
     width: 100%;
     height: 6px;
     accent-color: var(--ui-accent-text);
@@ -268,7 +212,6 @@
 .library-btn:focus-visible,
 .library-icon-btn:focus-visible,
 .library-item-open:focus-visible,
-.library-status button:focus-visible,
 .library-pdf-scroll:focus-visible {
     outline: 2px solid var(--ui-accent-text);
     outline-offset: -2px;
@@ -624,6 +567,25 @@
     display: block;
 }
 
+.library-shell.is-empty {
+    display: block;
+    height: auto;
+    min-height: 0;
+}
+
+.library-shell.is-empty .library-viewer {
+    display: none;
+}
+
+.library-shell.is-empty .library-sidebar {
+    border-right: 0;
+}
+
+.library-shell.is-empty .library-empty {
+    padding: 48px 24px;
+    text-align: center;
+}
+
 @media (max-width: 900px) {
     .library-shell {
         grid-template-columns: minmax(0, 1fr);
@@ -634,10 +596,6 @@
 
     .library-sidebar {
         border-right: 0;
-    }
-
-    .library-tools {
-        position: static;
     }
 
     .library-shell:not(.is-open) {
@@ -693,5 +651,24 @@
         justify-content: space-between;
         gap: 8px;
         padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* On a phone the link box has its own line, with the two buttons under it */
+@media (max-width: 768px) {
+    body .admin-page .library-add .admin-todo-form-row {
+        display: flex;
+        flex-flow: row wrap;
+    }
+
+    body .admin-page .library-add input[type='text'] {
+        flex: 1 0 100%;
+        height: var(--ui-control-h);
+        font-size: 16px; /* iOS zooms the page into smaller fields */
+    }
+
+    .library-add .library-btn {
+        flex: 1 1 0;
+        white-space: nowrap;
     }
 }

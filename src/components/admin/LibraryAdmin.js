@@ -11,7 +11,7 @@ import LinkView from './library/LinkView';
 import MediaView from './library/MediaView';
 import {
     AudioIcon, BackIcon, CheckIcon, DeleteIcon, DownloadIcon, ExitFullScreenIcon, FileIcon, FullScreenIcon, ImageIcon,
-    LinkIcon, MoreIcon, OpenIcon, RenameIcon, UploadIcon, VideoIcon,
+    LinkIcon, MoreIcon, OpenIcon, RenameIcon, SearchIcon, UploadIcon, VideoIcon,
 } from './library/icons';
 import '../../admin-library.css';
 
@@ -41,6 +41,7 @@ const LibraryAdmin = () => {
     const [newName, setNewName] = useState(null); // text while renaming
     const [menuOpen, setMenuOpen] = useState(false);
     const inputRef = useRef(null);
+    const linkRef = useRef(null);
     const menuRef = useRef(null);
     const dragDepth = useRef(0);
     const working = useRef(false);
@@ -201,7 +202,10 @@ const LibraryAdmin = () => {
     const handleAdd = (e) => {
         e.preventDefault();
         const text = linkText.trim();
-        if (!text) return;
+        if (!text) {
+            linkRef.current.focus();
+            return;
+        }
         const links = findLinks(text);
         // A single address may be typed without https://
         if (!links.length && /^[^\s/]+\.[^\s]+$/.test(text)) links.push(text);
@@ -367,218 +371,234 @@ const LibraryAdmin = () => {
         return `${t(`admin.library.types.${item.type}`)} · ${formatSize(item.size)} · ${formatDay(item.createdAt)}`;
     };
 
-    const uploadButton = (
-        <button
-            type="button"
-            className="library-btn"
-            data-shortcut="upload"
-            disabled={Boolean(busy)}
-            onClick={() => inputRef.current.click()}
-            title={`${t('admin.library.uploadTitle')} (${shortcutHint('library.upload')})`}
-        >
-            <UploadIcon />
-            <span>{t('admin.library.upload')}</span>
-        </button>
-    );
-
     const fullScreenLabel = t(fullScreen ? 'admin.library.exitFullScreen' : 'admin.library.fullScreen');
     const readLabel = (item) => t(item.read ? 'admin.library.markUnread' : 'admin.library.markRead');
 
     return (
-        <AdminLayout title={t('admin.library.title')} actions={uploadButton}>
-            <input
-                ref={inputRef}
-                type="file"
-                accept={ACCEPTED_FILES}
-                multiple
-                hidden
-                onChange={(e) => {
-                    uploadAll(e.target.files);
-                    e.target.value = '';
-                }}
-            />
-
-            <div className={`library-shell${id ? ' is-open' : ''}${fullScreen ? ' is-full' : ''}`} {...dragHandlers}>
-                <aside className="library-sidebar">
-                    <div className="library-tools">
-                        <form className="library-add" onSubmit={handleAdd}>
-                            <input
-                                type="text"
-                                inputMode="url"
-                                autoCapitalize="none"
-                                autoComplete="off"
-                                spellCheck="false"
-                                data-shortcut="new"
-                                value={linkText}
-                                placeholder={t('admin.library.addPlaceholder')}
-                                aria-label={t('admin.library.addPlaceholder')}
-                                onChange={(e) => setLinkText(e.target.value)}
-                            />
-                            <button type="submit" className="library-btn library-btn-primary" disabled={Boolean(busy) || !linkText.trim()}>
-                                {t('admin.library.add')}
-                            </button>
-                        </form>
-                        {items && items.length > 0 && (
-                            <>
-                                <input
-                                    type="search"
-                                    className="library-search"
-                                    data-shortcut="search"
-                                    value={search}
-                                    placeholder={t('admin.library.search')}
-                                    aria-label={t('admin.library.search')}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                />
-                                <div className="library-status" role="group" aria-label={t('admin.library.show')}>
-                                    {STATUSES.map((value) => {
-                                        const count = value === 'all' ? items.length : items.filter((item) => item.read === (value === 'read')).length;
-                                        const active = !search.trim() && status === value;
-                                        return (
-                                            <button
-                                                key={value}
-                                                type="button"
-                                                className={active ? 'active' : ''}
-                                                aria-pressed={active}
-                                                onClick={() => {
-                                                    setStatus(value);
-                                                    setSearch('');
-                                                }}
-                                            >
-                                                {t(`admin.library.status.${value}`)} <span>{formatNumber(count)}</span>
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </>
-                        )}
+        <AdminLayout title={t('admin.library.title')}>
+            <div className="library-page" {...dragHandlers}>
+                <form className="admin-form admin-todo-form library-add" onSubmit={handleAdd}>
+                    <h3>{t('admin.library.addTitle')}</h3>
+                    <div className="admin-todo-form-row">
+                        <input
+                            ref={linkRef}
+                            type="text"
+                            inputMode="url"
+                            autoCapitalize="none"
+                            autoComplete="off"
+                            spellCheck="false"
+                            data-shortcut="new"
+                            value={linkText}
+                            placeholder={t('admin.library.addPlaceholder')}
+                            aria-label={t('admin.library.addPlaceholder')}
+                            onChange={(e) => setLinkText(e.target.value)}
+                        />
+                        <input
+                            ref={inputRef}
+                            type="file"
+                            accept={ACCEPTED_FILES}
+                            multiple
+                            hidden
+                            onChange={(e) => {
+                                uploadAll(e.target.files);
+                                e.target.value = '';
+                            }}
+                        />
+                        <button
+                            type="button"
+                            className="library-btn"
+                            data-shortcut="upload"
+                            disabled={Boolean(busy)}
+                            onClick={() => inputRef.current.click()}
+                            title={`${t('admin.library.uploadTitle')} (${shortcutHint('library.upload')})`}
+                        >
+                            <UploadIcon />
+                            <span>{t('admin.library.chooseFiles')}</span>
+                        </button>
+                        <button type="submit" className="library-btn library-btn-primary" disabled={Boolean(busy)}>
+                            {t('admin.library.add')}
+                        </button>
                     </div>
-
                     {busy && (
                         <div className="library-upload" role="status">
-                            {busy.name && <span className="library-upload-name">{busy.name}</span>}
                             <span className="library-meta">{busy.label}</span>
+                            {busy.name && <span className="library-upload-name">{busy.name}</span>}
                             <progress value={busy.progress} max="1" aria-label={busy.label} />
                         </div>
                     )}
-                    {loadFailed && !items && (
-                        <div className="library-empty" role="alert">
-                            <p>{t('admin.library.loadFailed')}</p>
-                            <button type="button" className="library-btn" onClick={refresh}>{t('admin.library.retry')}</button>
-                        </div>
-                    )}
-                    {!items && !loadFailed && <p className="library-empty">{t('admin.library.loading')}</p>}
-                    {items && !items.length && !busy && (
-                        <div className="library-empty">
-                            <p>{t('admin.library.empty')}</p>
-                            <p className="library-meta">{t('admin.library.emptyHint')}</p>
-                        </div>
-                    )}
-                    {items && items.length > 0 && !visible.length && (
-                        <p className="library-empty">
-                            {t(search.trim() ? 'admin.library.noMatches' : `admin.library.none.${status}`)}
-                        </p>
-                    )}
-                    {visible.length > 0 && (
-                        <ul className="library-list" aria-label={t('admin.library.title')}>
-                            {visible.map((item) => {
-                                const Icon = TYPE_ICONS[item.type] || FileIcon;
+                </form>
+
+                <div className="admin-todo-nav-bar library-nav-bar">
+                    <div className="admin-todo-nav-main">
+                        <div className="admin-tabs" role="group" aria-label={t('admin.library.show')}>
+                            {STATUSES.map((value) => {
+                                const active = !search.trim() && status === value;
+                                const count = (items || []).filter((item) => value === 'all' || item.read === (value === 'read')).length;
                                 return (
-                                    <li key={item.id} className={`library-item${item.id === id ? ' active' : ''}${item.read ? ' is-read' : ''}`}>
-                                        <button
-                                            type="button"
-                                            className="library-item-open"
-                                            aria-current={item.id === id ? 'page' : undefined}
-                                            onClick={() => navigate(`/admin/library/${item.id}`)}
-                                        >
-                                            <Icon />
-                                            <span className="library-item-text">
-                                                <span className="library-item-name">{item.name}</span>
-                                                <span className="library-meta">{describe(item)}</span>
-                                            </span>
-                                        </button>
-                                        {item.source === 'link' && (
-                                            <a className="library-icon-btn" href={item.url} target="_blank" rel="noopener noreferrer" title={t('admin.library.openWebsite')} aria-label={`${t('admin.library.openWebsite')}: ${item.name}`}>
-                                                <OpenIcon />
-                                            </a>
-                                        )}
-                                        <button type="button" className="library-icon-btn library-check" aria-pressed={item.read} onClick={() => toggleRead(item)} title={readLabel(item)} aria-label={`${readLabel(item)}: ${item.name}`}>
-                                            <CheckIcon />
-                                        </button>
-                                    </li>
+                                    <button
+                                        key={value}
+                                        type="button"
+                                        className={`admin-tab ${active ? 'active' : ''}`}
+                                        aria-pressed={active}
+                                        onClick={() => {
+                                            setStatus(value);
+                                            setSearch('');
+                                        }}
+                                    >
+                                        {t(`admin.library.status.${value}`)}
+                                        {items && <span className="admin-tab-badge">{formatNumber(count)}</span>}
+                                    </button>
                                 );
                             })}
-                        </ul>
-                    )}
-                </aside>
-
-                <section className="library-viewer" aria-label={current?.name || t('admin.library.title')}>
-                    {id && (
-                        <div className="library-toolbar">
-                            <button type="button" className="library-icon-btn library-back" onClick={() => navigate('/admin/library')} title={t('admin.library.back')} aria-label={t('admin.library.back')}>
-                                <BackIcon />
-                            </button>
-                            {current && (newName !== null ? (
-                                <form className="library-rename" onSubmit={handleRename}>
-                                    <input
-                                        type="text"
-                                        autoFocus
-                                        maxLength={300}
-                                        value={newName}
-                                        aria-label={t('admin.library.newName')}
-                                        onChange={(e) => setNewName(e.target.value)}
-                                        onKeyDown={(e) => {
-                                            if (e.key !== 'Escape') return;
-                                            e.stopPropagation();
-                                            setNewName(null);
-                                        }}
-                                    />
-                                    <button type="submit" className="library-btn library-btn-primary">{t('admin.library.save')}</button>
-                                </form>
-                            ) : (
-                                <>
-                                    <h2 className="library-title" title={current.name}>{current.name}</h2>
-                                    {/* Where the list is hidden (phone, full screen), the name is the switcher */}
-                                    <select
-                                        className="library-switcher"
-                                        value={current.id}
-                                        aria-label={t('admin.library.switchItem')}
-                                        onChange={(e) => navigate(`/admin/library/${e.target.value}`, { replace: true })}
-                                    >
-                                        {choices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                                    </select>
-                                    <div className="library-control-group">
-                                        <button type="button" className="library-icon-btn library-check" data-shortcut="read" aria-pressed={current.read} onClick={() => toggleRead(current)} title={`${readLabel(current)} (${shortcutHint('library.read')})`} aria-label={readLabel(current)}><CheckIcon /></button>
-                                        <button type="button" className="library-icon-btn library-full" data-shortcut="fullscreen" aria-pressed={fullScreen} onClick={() => setFullScreen((on) => !on)} title={`${fullScreenLabel} (${shortcutHint('library.fullScreen')})`} aria-label={fullScreenLabel}>
-                                            {fullScreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
-                                        </button>
-                                        <div className="library-menu" ref={menuRef}>
-                                            <button type="button" className="library-icon-btn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} title={t('admin.library.more')} aria-label={t('admin.library.more')}><MoreIcon /></button>
-                                            {menuOpen && (
-                                                <div className="library-menu-list">
-                                                    <button type="button" onClick={() => { setMenuOpen(false); setNewName(current.name); }}><RenameIcon />{t('admin.library.rename')}</button>
-                                                    {current.source === 'file' && <button type="button" onClick={handleDownload}><DownloadIcon />{t('admin.library.download')}</button>}
-                                                    <button type="button" className="is-danger" onClick={handleDelete}><DeleteIcon />{t('admin.library.delete')}</button>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </>
-                            ))}
                         </div>
-                    )}
-                    {!current && (
-                        <p className="library-placeholder">
-                            {id && items ? t('admin.library.notFound') : t(id ? 'admin.library.opening' : 'admin.library.choose')}
-                        </p>
-                    )}
-                    {current?.source === 'link' && <LinkView key={current.id} item={current} />}
-                    {current?.type === 'pdf' && (
-                        <Suspense fallback={<p className="library-placeholder">{t('admin.library.opening')}</p>}>
-                            <PdfViewer file={current} onPage={handlePage} />
-                        </Suspense>
-                    )}
-                    {current?.source === 'file' && current.type !== 'pdf' && <MediaView item={current} />}
-                </section>
+                        <div className="admin-todo-search-wrap">
+                            <span className="admin-todo-search-icon"><SearchIcon /></span>
+                            <input
+                                type="text"
+                                inputMode="search"
+                                className="admin-todo-search-input"
+                                data-shortcut="search"
+                                value={search}
+                                placeholder={t('admin.library.search')}
+                                aria-label={t('admin.library.search')}
+                                onChange={(e) => setSearch(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key !== 'Escape' || !search) return;
+                                    e.stopPropagation();
+                                    setSearch('');
+                                }}
+                            />
+                            {search && (
+                                <button type="button" className="admin-todo-search-clear" onClick={() => setSearch('')} aria-label={t('admin.library.clearSearch')} title={t('admin.library.clearSearch')}>
+                                    ✕
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                </div>
+
+                <div className={`library-shell${id ? ' is-open' : ''}${fullScreen ? ' is-full' : ''}${items && !items.length && !id ? ' is-empty' : ''}`}>
+                    <aside className="library-sidebar">
+                        {loadFailed && !items && (
+                            <div className="library-empty" role="alert">
+                                <p>{t('admin.library.loadFailed')}</p>
+                                <button type="button" className="library-btn" onClick={refresh}>{t('admin.library.retry')}</button>
+                            </div>
+                        )}
+                        {!items && !loadFailed && <p className="library-empty">{t('admin.library.loading')}</p>}
+                        {items && !items.length && !busy && (
+                            <div className="library-empty">
+                                <p>{t('admin.library.empty')}</p>
+                                <p className="library-meta">{t('admin.library.emptyHint')}</p>
+                            </div>
+                        )}
+                        {items && items.length > 0 && !visible.length && (
+                            <p className="library-empty">
+                                {t(search.trim() ? 'admin.library.noMatches' : `admin.library.none.${status}`)}
+                            </p>
+                        )}
+                        {visible.length > 0 && (
+                            <ul className="library-list" aria-label={t('admin.library.title')}>
+                                {visible.map((item) => {
+                                    const Icon = TYPE_ICONS[item.type] || FileIcon;
+                                    return (
+                                        <li key={item.id} className={`library-item${item.id === id ? ' active' : ''}${item.read ? ' is-read' : ''}`}>
+                                            <button
+                                                type="button"
+                                                className="library-item-open"
+                                                aria-current={item.id === id ? 'page' : undefined}
+                                                onClick={() => navigate(`/admin/library/${item.id}`)}
+                                            >
+                                                <Icon />
+                                                <span className="library-item-text">
+                                                    <span className="library-item-name">{item.name}</span>
+                                                    <span className="library-meta">{describe(item)}</span>
+                                                </span>
+                                            </button>
+                                            {item.source === 'link' && (
+                                                <a className="library-icon-btn" href={item.url} target="_blank" rel="noopener noreferrer" title={t('admin.library.openWebsite')} aria-label={`${t('admin.library.openWebsite')}: ${item.name}`}>
+                                                    <OpenIcon />
+                                                </a>
+                                            )}
+                                            <button type="button" className="library-icon-btn library-check" aria-pressed={item.read} onClick={() => toggleRead(item)} title={readLabel(item)} aria-label={`${readLabel(item)}: ${item.name}`}>
+                                                <CheckIcon />
+                                            </button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </aside>
+
+                    <section className="library-viewer" aria-label={current?.name || t('admin.library.title')}>
+                        {id && (
+                            <div className="library-toolbar">
+                                <button type="button" className="library-icon-btn library-back" onClick={() => navigate('/admin/library')} title={t('admin.library.back')} aria-label={t('admin.library.back')}>
+                                    <BackIcon />
+                                </button>
+                                {current && (newName !== null ? (
+                                    <form className="library-rename" onSubmit={handleRename}>
+                                        <input
+                                            type="text"
+                                            autoFocus
+                                            maxLength={300}
+                                            value={newName}
+                                            aria-label={t('admin.library.newName')}
+                                            onChange={(e) => setNewName(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key !== 'Escape') return;
+                                                e.stopPropagation();
+                                                setNewName(null);
+                                            }}
+                                        />
+                                        <button type="submit" className="library-btn library-btn-primary">{t('admin.library.save')}</button>
+                                    </form>
+                                ) : (
+                                    <>
+                                        <h2 className="library-title" title={current.name}>{current.name}</h2>
+                                        {/* Where the list is hidden (phone, full screen), the name is the switcher */}
+                                        <select
+                                            className="library-switcher"
+                                            value={current.id}
+                                            aria-label={t('admin.library.switchItem')}
+                                            onChange={(e) => navigate(`/admin/library/${e.target.value}`, { replace: true })}
+                                        >
+                                            {choices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                                        </select>
+                                        <div className="library-control-group">
+                                            <button type="button" className="library-icon-btn library-check" data-shortcut="read" aria-pressed={current.read} onClick={() => toggleRead(current)} title={`${readLabel(current)} (${shortcutHint('library.read')})`} aria-label={readLabel(current)}><CheckIcon /></button>
+                                            <button type="button" className="library-icon-btn library-full" data-shortcut="fullscreen" aria-pressed={fullScreen} onClick={() => setFullScreen((on) => !on)} title={`${fullScreenLabel} (${shortcutHint('library.fullScreen')})`} aria-label={fullScreenLabel}>
+                                                {fullScreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
+                                            </button>
+                                            <div className="library-menu" ref={menuRef}>
+                                                <button type="button" className="library-icon-btn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} title={t('admin.library.more')} aria-label={t('admin.library.more')}><MoreIcon /></button>
+                                                {menuOpen && (
+                                                    <div className="library-menu-list">
+                                                        <button type="button" onClick={() => { setMenuOpen(false); setNewName(current.name); }}><RenameIcon />{t('admin.library.rename')}</button>
+                                                        {current.source === 'file' && <button type="button" onClick={handleDownload}><DownloadIcon />{t('admin.library.download')}</button>}
+                                                        <button type="button" className="is-danger" onClick={handleDelete}><DeleteIcon />{t('admin.library.delete')}</button>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </>
+                                ))}
+                            </div>
+                        )}
+                        {!current && (
+                            <p className="library-placeholder">
+                                {id && items ? t('admin.library.notFound') : t(id ? 'admin.library.opening' : 'admin.library.choose')}
+                            </p>
+                        )}
+                        {current?.source === 'link' && <LinkView key={current.id} item={current} />}
+                        {current?.type === 'pdf' && (
+                            <Suspense fallback={<p className="library-placeholder">{t('admin.library.opening')}</p>}>
+                                <PdfViewer file={current} onPage={handlePage} />
+                            </Suspense>
+                        )}
+                        {current?.source === 'file' && current.type !== 'pdf' && <MediaView item={current} />}
+                    </section>
+                </div>
 
                 {dragging && <div className="library-drop" aria-hidden="true">{t('admin.library.dropHere')}</div>}
             </div>
