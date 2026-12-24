@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { notePath } from '../../../utils/noteSlug';
+import { siteHref } from '../../../utils/siteUrls';
 import { useNavigate } from 'react-router-dom';
 import { useContent } from '../../../utils/ContentContext';
 import { renderMarkdownWithFootnotes } from '../../../utils/markdownUtils';
@@ -163,7 +164,7 @@ const PinnedNotesDashboard = () => {
                             {formatUpdatedAt(activeNote.updatedAt, language, formatNumber)}
                         </span>
                         <a
-                            href={notePath(activeNote)}
+                            href={siteHref(notePath(activeNote))}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="admin-view-toggle-btn admin-pinned-action-btn"

@@ -1,5 +1,6 @@
 import React from 'react';
-import {BrowserRouter as Router, Navigate, Route, Routes, useParams} from 'react-router-dom';
+import {Navigate, Route, Routes, useParams} from 'react-router-dom';
+import Router from './components/SiteRouter';
 import { ContentProvider } from './utils/ContentContext';
 import {KonamiProvider} from './utils/KonamiContext';
 import {AuthProvider} from './utils/AuthContext';
@@ -47,6 +48,7 @@ import { Analytics } from '@vercel/analytics/react';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 
 import { tStatic } from './locales';
+import { hasAdminPages } from './utils/siteUrls';
 
 // Wrapper to validate Konami code
 const KonamiValidator = () => {
@@ -112,6 +114,8 @@ function App() {
 
                         <Route path="/konami/:code" element={<KonamiValidator />}/>
 
+                        {/* Only on admin.prajwalmreddy.com (see siteUrls.js); a 404 on the public site */}
+                        {hasAdminPages() && <>
                         <Route path="/admin/login" element={<AdminLogin />} />
                         <Route path="/admin" element={
                             <ProtectedRoute><AdminDashboard /></ProtectedRoute>
@@ -152,6 +156,7 @@ function App() {
                         <Route path="/admin/*" element={
                             <ProtectedRoute><AdminNotFound /></ProtectedRoute>
                         } />
+                        </>}
 
                         <Route path="*" element={<NotFound/>}/>
                     </Routes>

@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useContent } from '../utils/ContentContext';
-import { otherHostUrl } from '../utils/siteUrls';
+import { isOtherHost, siteHref } from '../utils/siteUrls';
 import Settings from './Settings';
 
 const Footer = () => {
@@ -24,8 +24,8 @@ const Footer = () => {
                     navigator.vibrate(60);
                 } catch (_) {}
             }
-            const adminUrl = otherHostUrl('/admin/login');
-            if (adminUrl) window.location.assign(adminUrl);
+            const loginHref = siteHref('/admin/login');
+            if (isOtherHost(loginHref)) window.location.assign(loginHref);
             else navigate('/admin/login');
         }
     };

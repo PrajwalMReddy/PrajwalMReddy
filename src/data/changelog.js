@@ -26,8 +26,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-24',
         area: 'admin',
-        en: 'Admin: the admin pages now have their own address, admin.prajwalmreddy.com, which opens the dashboard. Old www.prajwalmreddy.com/admin links go there by themselves. The new address asks you to sign in once, and choices kept in the browser, such as theme, language and today\'s day plan, start fresh there.',
-        kn: 'ಆಡಳಿತ: ಆಡಳಿತದ ಪುಟಗಳಿಗೆ ಈಗ ತಮ್ಮದೇ ವಿಳಾಸ ಇದೆ, admin.prajwalmreddy.com, ಮತ್ತು ಅದು ನೇರವಾಗಿ ಹಲಗೆಯನ್ನು ತೆರೆಯುತ್ತದೆ. ಹಳೆಯ www.prajwalmreddy.com/admin ಕೊಂಡಿಗಳು ತಾವೇ ಅಲ್ಲಿಗೆ ಹೋಗುತ್ತವೆ. ಹೊಸ ವಿಳಾಸದಲ್ಲಿ ಒಮ್ಮೆ ಒಳಬರಬೇಕು, ಮತ್ತು ಬಣ್ಣ, ನುಡಿ ಹಾಗೂ ಇಂದಿನ ಹಮ್ಮುಗೆಯಂತಹ ಜಾಲವೀಕ್ಶಕದಲ್ಲಿ ಉಳಿದಿದ್ದ ಆಯ್ಕೆಗಳು ಅಲ್ಲಿ ಹೊಸದಾಗಿ ಶುರುವಾಗುತ್ತವೆ.',
+        en: 'Admin: the admin pages now have their own address, admin.prajwalmreddy.com, with short addresses such as admin.prajwalmreddy.com/notes. The admin pages no longer open on the public site: prajwalmreddy.com/admin is now a page that does not exist. The new address asks you to sign in once, and choices kept in the browser, such as theme, language and today\'s day plan, start fresh there.',
+        kn: 'ಆಡಳಿತ: ಆಡಳಿತದ ಪುಟಗಳಿಗೆ ಈಗ ತಮ್ಮದೇ ವಿಳಾಸ ಇದೆ, admin.prajwalmreddy.com, ಮತ್ತು ಅಲ್ಲಿನ ವಿಳಾಸಗಳು ಚಿಕ್ಕವು, ಉದಾಹರಣೆಗೆ admin.prajwalmreddy.com/notes. ಆಡಳಿತದ ಪುಟಗಳು ಇನ್ನು ಜಾಲತಾಣದಲ್ಲಿ ತೆರೆಯುವುದಿಲ್ಲ: prajwalmreddy.com/admin ಎಂಬ ಪುಟ ಈಗ ಇಲ್ಲ. ಹೊಸ ವಿಳಾಸದಲ್ಲಿ ಒಮ್ಮೆ ಒಳಬರಬೇಕು, ಮತ್ತು ಬಣ್ಣ, ನುಡಿ ಹಾಗೂ ಇಂದಿನ ಹಮ್ಮುಗೆಯಂತಹ ಜಾಲವೀಕ್ಶಕದಲ್ಲಿ ಉಳಿದಿದ್ದ ಆಯ್ಕೆಗಳು ಅಲ್ಲಿ ಹೊಸದಾಗಿ ಶುರುವಾಗುತ್ತವೆ.',
     },
     // 2026-12-24
     {

@@ -393,7 +393,7 @@ try {
         const paths = pages.map((p) => p.path);
         assert.ok(paths.includes('/blog/local-post'));
         assert.ok(!paths.includes('/blog/sub-post'));
-        assert.ok(pages.some((p) => p.path === '/admin/notes' && p.admin));
+        assert.ok(pages.some((p) => p.url === 'https://admin.prajwalmreddy.com/notes' && p.admin));
         assert.ok(!(await tool('list_site_pages', { includeAdmin: false })).some((p) => p.admin));
         const pub = await call('GET', '/api/site/pages');
         assert.strictEqual(pub.status, 200);

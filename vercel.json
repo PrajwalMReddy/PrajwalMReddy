@@ -7,25 +7,29 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/",
-      "has": [{ "type": "host", "value": "admin.prajwalmreddy.com" }],
-      "destination": "/admin",
-      "permanent": false
-    },
-    {
       "source": "/admin",
-      "has": [{ "type": "host", "value": "www.prajwalmreddy.com" }],
-      "destination": "https://admin.prajwalmreddy.com/admin",
+      "has": [{ "type": "host", "value": "admin.prajwalmreddy.com" }],
+      "destination": "/",
       "permanent": false
     },
     {
       "source": "/admin/:path*",
-      "has": [{ "type": "host", "value": "www.prajwalmreddy.com" }],
-      "destination": "https://admin.prajwalmreddy.com/admin/:path*",
+      "has": [{ "type": "host", "value": "admin.prajwalmreddy.com" }],
+      "destination": "/:path*",
       "permanent": false
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "admin.prajwalmreddy.com" }],
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
+import { siteHref } from '../../utils/siteUrls';
 
 // Shown for any /admin/... address that is not an admin page. Keeps the admin header and
 // menu, and offers the admin pages instead of the public site's 404.
@@ -24,7 +25,7 @@ const AdminNotFound = () => {
             <section className="admin-not-found">
                 <p className="admin-not-found-code" aria-hidden="true">{t('admin.notFound.code')}</p>
                 <p className="admin-not-found-message">
-                    {t('admin.notFound.message')} <code className="admin-not-found-path">{pathname}</code>
+                    {t('admin.notFound.message')} <code className="admin-not-found-path">{siteHref(pathname)}</code>
                 </p>
                 <h2 className="admin-not-found-subheading">{t('admin.notFound.goTo')}</h2>
                 <ul className="admin-not-found-links">

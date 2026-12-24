@@ -64,7 +64,7 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(async () => {
           const cachedPage = await caches.match(request);
-          // A redirected response (/ on the admin address) can't answer a navigation
+          // A redirected response (such as an old /admin address) can't answer a navigation
           if (cachedPage && !cachedPage.redirected) return cachedPage;
           return (await caches.match('/index.html')) || caches.match('/');
         })

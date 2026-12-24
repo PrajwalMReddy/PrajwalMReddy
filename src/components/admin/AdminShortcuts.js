@@ -108,12 +108,14 @@ const AdminShortcuts = ({ helpOpen, setHelpOpen }) => {
     const location = useLocation();
     const navigate = useNavigate();
     const page = getShortcutPage(location.pathname);
+    const pageRef = useRef(page);
+    pageRef.current = page;
     const helpOpenRef = useRef(helpOpen);
     helpOpenRef.current = helpOpen;
 
     useEffect(() => {
         setShortcutAppActions({
-            getPage: () => getShortcutPage(window.location.pathname),
+            getPage: () => pageRef.current,
             openHelp: () => setHelpOpen(true),
             navigate: (path) => navigate(path),
             isHelpOpen: () => helpOpenRef.current,

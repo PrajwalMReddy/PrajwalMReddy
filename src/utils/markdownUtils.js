@@ -1,3 +1,4 @@
+import { siteHref } from './siteUrls';
 import { Marked } from 'marked';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -105,7 +106,7 @@ chatMarked.use({
             const content = this.parser ? this.parser.parseInline(tokens) : text;
             let finalHref = (href || '').trim();
             if (finalHref.startsWith('note:')) {
-                finalHref = `/admin/notes/${finalHref.replace(/^note:/, '')}`;
+                finalHref = siteHref(`/admin/notes/${finalHref.replace(/^note:/, '')}`);
             } else if (finalHref && !/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(finalHref)) {
                 finalHref = `https://${finalHref}`;
             }
@@ -189,7 +190,7 @@ contentMarked.use({
             const content = this.parser ? this.parser.parseInline(tokens) : text;
             let finalHref = (href || '').trim();
             if (finalHref.startsWith('note:')) {
-                finalHref = `/admin/notes/${finalHref.replace(/^note:/, '')}`;
+                finalHref = siteHref(`/admin/notes/${finalHref.replace(/^note:/, '')}`);
             } else if (finalHref && !/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(finalHref)) {
                 finalHref = `https://${finalHref}`;
             }
