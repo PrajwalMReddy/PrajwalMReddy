@@ -5,6 +5,26 @@
   "buildCommand": "npm run build",
   "devCommand": null,
   "outputDirectory": "dist",
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "admin.prajwalmreddy.com" }],
+      "destination": "/admin",
+      "permanent": false
+    },
+    {
+      "source": "/admin",
+      "has": [{ "type": "host", "value": "www.prajwalmreddy.com" }],
+      "destination": "https://admin.prajwalmreddy.com/admin",
+      "permanent": false
+    },
+    {
+      "source": "/admin/:path*",
+      "has": [{ "type": "host", "value": "www.prajwalmreddy.com" }],
+      "destination": "https://admin.prajwalmreddy.com/admin/:path*",
+      "permanent": false
+    }
+  ],
   "headers": [
     {
       "source": "/assets/(.*)",

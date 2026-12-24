@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../utils/AuthContext';
 import { useContent } from '../../utils/ContentContext';
+import SiteLink from '../SiteLink';
 import AdminShortcuts from './AdminShortcuts';
 import AdminDialogHost from './AdminDialogHost';
 
@@ -138,9 +139,9 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
 
                     {/* Desktop Right Header Actions */}
                     <div className="admin-header-right">
-                        <Link to="/" className="admin-header-link" title={t('admin.nav.viewSite')}>
+                        <SiteLink to="/" className="admin-header-link" title={t('admin.nav.viewSite')}>
                             {t('admin.nav.site')}
-                        </Link>
+                        </SiteLink>
                         <button
                             type="button"
                             className="admin-header-logout"
@@ -229,7 +230,7 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
                     </nav>
 
                     <div className="admin-mobile-drawer-footer">
-                        <Link
+                        <SiteLink
                             to="/"
                             className="admin-mobile-link"
                             onClick={() => setMobileMenuOpen(false)}
@@ -240,7 +241,7 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
                                 <polyline points="9 22 9 12 15 12 15 22"></polyline>
                             </svg>
                             <span>{t('admin.nav.site')}</span>
-                        </Link>
+                        </SiteLink>
                         <button
                             type="button"
                             className="admin-mobile-logout"

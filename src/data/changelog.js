@@ -22,6 +22,20 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-24
+    {
+        date: '2026-12-24',
+        area: 'admin',
+        en: 'Admin: the admin pages now have their own address, admin.prajwalmreddy.com, which opens the dashboard. Old www.prajwalmreddy.com/admin links go there by themselves. The new address asks you to sign in once, and choices kept in the browser, such as theme, language and today\'s day plan, start fresh there.',
+        kn: 'ಆಡಳಿತ: ಆಡಳಿತದ ಪುಟಗಳಿಗೆ ಈಗ ತಮ್ಮದೇ ವಿಳಾಸ ಇದೆ, admin.prajwalmreddy.com, ಮತ್ತು ಅದು ನೇರವಾಗಿ ಹಲಗೆಯನ್ನು ತೆರೆಯುತ್ತದೆ. ಹಳೆಯ www.prajwalmreddy.com/admin ಕೊಂಡಿಗಳು ತಾವೇ ಅಲ್ಲಿಗೆ ಹೋಗುತ್ತವೆ. ಹೊಸ ವಿಳಾಸದಲ್ಲಿ ಒಮ್ಮೆ ಒಳಬರಬೇಕು, ಮತ್ತು ಬಣ್ಣ, ನುಡಿ ಹಾಗೂ ಇಂದಿನ ಹಮ್ಮುಗೆಯಂತಹ ಜಾಲವೀಕ್ಶಕದಲ್ಲಿ ಉಳಿದಿದ್ದ ಆಯ್ಕೆಗಳು ಅಲ್ಲಿ ಹೊಸದಾಗಿ ಶುರುವಾಗುತ್ತವೆ.',
+    },
+    // 2026-12-24
+    {
+        date: '2026-12-24',
+        area: 'site',
+        en: 'Desktop app: the website now has a small, fast Windows app, written in Rust. It opens with the site and its public content already in place, then brings in anything new in the background, and reopens on the page you left. Notes, tasks and budget always come from the server, and links to other sites open in the browser.',
+        kn: 'ಜಾಲತಾಣಕ್ಕೆ ಈಗ ವಿಂಡೋಸ್‌ಗಾಗಿ ಒಂದು ಸಣ್ಣ, ವೇಗದ ತಂತ್ರಾಂಶ ಇದೆ, ರಸ್ಟ್‌ನಲ್ಲಿ ಬರೆದದ್ದು. ಜಾಲತಾಣ ಮತ್ತು ಅದರ ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಒಳವಿಶಯದೊಂದಿಗೆ ಅದು ಕೂಡಲೇ ತೆರೆಯುತ್ತದೆ, ಹೊಸದೇನಾದರೂ ಇದ್ದರೆ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ತರುತ್ತದೆ, ಮತ್ತು ನೀವು ಬಿಟ್ಟ ಪುಟದಲ್ಲೇ ಮತ್ತೆ ತೆರೆಯುತ್ತದೆ. ಟಿಪ್ಪಣಿಗಳು, ಕೆಲಸಗಳು ಮತ್ತು ಮುಂಗಡಪತ್ರ ಯಾವಾಗಲೂ ಪರಿಚಾರಕದಿಂದಲೇ ಬರುತ್ತವೆ, ಮತ್ತು ಬೇರೆ ಜಾಲತಾಣಗಳ ಕೊಂಡಿಗಳು ಜಾಲವೀಕ್ಶಕದಲ್ಲಿ ತೆರೆಯುತ್ತವೆ.',
+    },
     // 2026-12-22
     {
         date: '2026-12-22',

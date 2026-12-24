@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useContent } from '../utils/ContentContext';
 import { useAuth } from '../utils/AuthContext';
+import SiteLink from './SiteLink';
 
 const SideNav = () => {
     const { t } = useContent();
@@ -45,13 +46,14 @@ const SideNav = () => {
                     onClick={() => setIsOpen(false)}>{t('contact')}</NavLink></li>
                 {authenticated && (
                     <li className="nav-element">
-                        <NavLink
+                        <SiteLink
+                            as={NavLink}
                             to="/admin"
                             className="nav-link"
                             onClick={() => setIsOpen(false)}
                         >
                             {t('navAdmin')}
-                        </NavLink>
+                        </SiteLink>
                     </li>
                 )}
             </ul>
