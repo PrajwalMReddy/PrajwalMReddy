@@ -24,6 +24,7 @@ import Now from './components/Now';
 import ResearchPost from './components/ResearchPost';
 import BengaluruTeluguDictionary from './components/BengaluruTeluguDictionary';
 import Photography from './components/Photography';
+import KannadaDisco from './components/KannadaDisco';
 import Contact from './components/Contact';
 import './styles.css';
 import NotFound from "./components/NotFound";
@@ -107,6 +108,8 @@ function App() {
                         <Route path="/research/bengaluru-telugu-dictionary" element={<BengaluruTeluguDictionary/>}/>
                         <Route path="/research/:slug" element={<ResearchPost/>}/>
                         <Route path="/photography" element={<Photography/>}/>
+                        <Route path="/kannadadisco" element={<KannadaDisco/>}/>
+                        <Route path="/kannadadisco/:slug" element={<KannadaDisco/>}/>
                         <Route path="/collections" element={<Navigate to="/collections/now" replace/>}/>
                         <Route path="/collections/now" element={<Now/>}/>
                         <Route path="/collections/archive" element={<Now key="archive" archive/>}/>

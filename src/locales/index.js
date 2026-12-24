@@ -8,6 +8,7 @@ import {meta} from './meta.js';
 import {research} from './research.js';
 import {now} from './now.js';
 import {photography} from './photography.js';
+import {kannadadisco} from './kannadadisco.js';
 import {settings} from './settings.js';
 import {experience} from './experience.js';
 import {konami} from './konami.js';
@@ -46,6 +47,7 @@ const modules = [
     research,
     now,
     photography,
+    kannadadisco,
     experience,
     konami,
     admin,

@@ -1,0 +1,290 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { NavLink, useParams } from 'react-router-dom';
+import SideNav from './SideNav';
+import Footer from './Footer';
+import NotFound from './NotFound';
+import { useContent } from '../utils/ContentContext';
+import {
+    APP_STORE, BASE, CLIPPINGS, FLYER, GALLERY, IMAGES, INTERVIEW, LETTERS, PLAY_STORE, PRESS, TESTIMONIALS,
+} from '../data/kannadadisco';
+import { PRIVACY, TERMS } from '../data/kannadadiscoLegal';
+import './KannadaDisco.css';
+
+// The words of these pages live under "kannadadisco" in the locales.
+const useText = () => {
+    const { t } = useContent();
+    return (key, params) => t(`kannadadisco.${key}`, params);
+};
+
+/** An image that opens larger, over the page, when chosen. */
+const ZoomImage = ({ image, alt }) => {
+    const k = useText();
+    const dialog = useRef(null);
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        if (open) dialog.current.showModal();
+    }, [open]);
+
+    return (
+        <>
+            <button type="button" className="kd-zoom" aria-label={k('openImage', { name: alt })} onClick={() => setOpen(true)}>
+                <img {...image} alt={alt} loading="lazy" />
+            </button>
+            {open && (
+                <dialog
+                    ref={dialog}
+                    className="kd-dialog"
+                    aria-label={alt}
+                    onClose={() => setOpen(false)}
+                    onClick={() => dialog.current.close()}
+                >
+                    <button type="button" className="kd-dialog-close" aria-label={k('closeImage')}>×</button>
+                    <img src={image.src} alt={alt} />
+                </dialog>
+            )}
+        </>
+    );
+};
+
+const StoreLinks = () => {
+    const k = useText();
+    return (
+        <div className="kd-stores">
+            <a href={PLAY_STORE} target="_blank" rel="noopener noreferrer"><img {...IMAGES.googlePlay} alt={k('googlePlay')} /></a>
+            <a href={APP_STORE} target="_blank" rel="noopener noreferrer"><img {...IMAGES.appStore} alt={k('appStore')} /></a>
+        </div>
+    );
+};
+
+const HomePage = () => {
+    const k = useText();
+    return (
+        <>
+            <section className="kd-split kd-hero">
+                <div>
+                    <h1>{k('heroTitle')}</h1>
+                    <p className="kd-lead">{k('heroText')}</p>
+                    <StoreLinks />
+                </div>
+                <img className="kd-phone" {...IMAGES.appHome} alt={k('appHomeAlt')} />
+            </section>
+            <section className="kd-section">
+                <p className="kd-label">{k('courseLabel')}</p>
+                <h2>{k('courseTitle')}</h2>
+                <p>{k('courseText')}</p>
+                <ul className="kd-columns">
+                    {k('courseItems').map((item) => <li key={item}>{item}</li>)}
+                </ul>
+            </section>
+            <section className="kd-section kd-split">
+                <div>
+                    <p className="kd-label">{k('notifyLabel')}</p>
+                    <h2>{k('notifyTitle')}</h2>
+                    <p>{k('notifyText')}</p>
+                </div>
+                <img className="kd-phone" {...IMAGES.notification} alt={k('notifyAlt')} loading="lazy" />
+            </section>
+            <section className="kd-section kd-benefits">
+                {k('benefits').map(({ title, text }) => (
+                    <div key={title}>
+                        <h2>{title}</h2>
+                        <p>{text}</p>
+                    </div>
+                ))}
+            </section>
+        </>
+    );
+};
+
+const AboutPage = () => {
+    const k = useText();
+    return ['Kannada', 'App'].map((part) => (
+        <section className="kd-section" key={part}>
+            <p className="kd-label">{k(`about${part}Label`)}</p>
+            <h2>{k(`about${part}Title`)}</h2>
+            <p>{k(`about${part}Text`)}</p>
+        </section>
+    ));
+};
+
+const TestimonialsPage = () => (
+    <div className="kd-quotes">
+        {TESTIMONIALS.map(({ name, lang, text }) => (
+            <figure key={name}>
+                <blockquote lang={lang}>{text}</blockquote>
+                <figcaption>{name}</figcaption>
+            </figure>
+        ))}
+    </div>
+);
+
+const ImageGroups = ({ groups }) => {
+    const k = useText();
+    const { formatNumber } = useContent();
+    return groups.map(({ captionKey, photos }) => (
+        <section className="kd-section" key={captionKey}>
+            <h2>{k(captionKey)}</h2>
+            <div className="kd-images">
+                {photos.map((photo, i) => (
+                    <ZoomImage
+                        key={photo.src}
+                        image={photo}
+                        alt={k('photoAlt', { caption: k(captionKey), number: formatNumber(i + 1) })}
+                    />
+                ))}
+            </div>
+        </section>
+    ));
+};
+
+const GalleryPage = () => {
+    const k = useText();
+    return (
+        <>
+            <ImageGroups groups={GALLERY} />
+            <p className="kd-section"><a className="kd-button" href={FLYER} download>{k('flyer')}</a></p>
+        </>
+    );
+};
+
+const CommendationsPage = () => <ImageGroups groups={LETTERS} />;
+
+const MediaPage = () => {
+    const k = useText();
+    const { formatDate } = useContent();
+    return (
+        <>
+            {PRESS.map(({ name, date, url, image, text }) => (
+                <article className="kd-section kd-press" key={name}>
+                    <div>
+                        <h2><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></h2>
+                        <p className="kd-label"><time dateTime={date}>{formatDate(date)}</time></p>
+                        {text.map((paragraph) => <p lang="en" key={paragraph}>{paragraph}</p>)}
+                    </div>
+                    <ZoomImage image={image} alt={name} />
+                </article>
+            ))}
+            <section className="kd-section">
+                <h2>{k('clippings')}</h2>
+                <div className="kd-images">
+                    {CLIPPINGS.map(({ name, date, image }) => (
+                        <figure key={name}>
+                            <ZoomImage image={image} alt={name} />
+                            <figcaption>{name}, <time dateTime={date}>{formatDate(date)}</time></figcaption>
+                        </figure>
+                    ))}
+                </div>
+            </section>
+            <section className="kd-section">
+                <h2>{k('interview')}</h2>
+                <audio controls preload="none" src={INTERVIEW} aria-label={k('interview')} />
+            </section>
+        </>
+    );
+};
+
+// There is no server behind this form: it opens the message in the visitor's own email app.
+const ContactPage = () => {
+    const k = useText();
+    const onSubmit = (e) => {
+        e.preventDefault();
+        const { name, email, message } = Object.fromEntries(new FormData(e.currentTarget));
+        const subject = encodeURIComponent(k('contactSubject', { name }));
+        const body = encodeURIComponent(`${message}\n\n${name}\n${k('contactReply', { email })}`);
+        window.location.href = `mailto:${['prajwalmsreddy', 'gmail.com'].join('@')}?subject=${subject}&body=${body}`;
+    };
+    return (
+        <form className="kd-section kd-form" onSubmit={onSubmit}>
+            <p>{k('contactText')}</p>
+            <label>{k('contactName')}<input name="name" autoComplete="name" required /></label>
+            <label>{k('contactEmail')}<input name="email" type="email" autoComplete="email" required /></label>
+            <label>{k('contactMessage')}<textarea name="message" rows="6" required /></label>
+            <button type="submit" className="kd-button">{k('contactSend')}</button>
+            <p>{k('contactDirect')}</p>
+        </form>
+    );
+};
+
+const LegalPage = ({ blocks }) => {
+    const k = useText();
+    return (
+        <>
+            {k('englishOnly') && <p className="kd-label">{k('englishOnly')}</p>}
+            <div className="kd-legal" lang="en">
+                {blocks.map((block, i) => {
+                    if (typeof block === 'string') return <p key={i}>{block}</p>;
+                    if (block.heading) return <h2 key={i}>{block.heading}</h2>;
+                    return (
+                        <ul key={i}>
+                            {block.list.map((item) => (typeof item === 'string'
+                                ? <li key={item}>{item}</li>
+                                : <li key={item.text}><a href={item.href} target="_blank" rel="noopener noreferrer">{item.text}</a></li>))}
+                        </ul>
+                    );
+                })}
+            </div>
+        </>
+    );
+};
+const PrivacyPage = () => <LegalPage blocks={PRIVACY} />;
+const TermsPage = () => <LegalPage blocks={TERMS} />;
+
+// Slugs are those of the old site, so an old address works with only its domain changed.
+// Keep in step with STATIC_PAGES in lib/api-handlers/sitemap.js.
+const PAGES = [
+    { slug: '', label: 'navHome', Page: HomePage },
+    { slug: 'about-us', label: 'navAbout', Page: AboutPage },
+    { slug: 'testimonial', label: 'navTestimonials', Page: TestimonialsPage },
+    { slug: 'photo-gallery', label: 'navGallery', Page: GalleryPage },
+    { slug: 'media-coverage', label: 'navMedia', Page: MediaPage },
+    { slug: 'commendations-partnerships', label: 'navCommendations', Page: CommendationsPage },
+    { slug: 'contact-us', label: 'navContact', Page: ContactPage },
+    { slug: 'privacy-policy', label: 'navPrivacy', Page: PrivacyPage, legal: true },
+    { slug: 'terms-conditions', label: 'navTerms', Page: TermsPage, legal: true },
+];
+
+const PageLinks = ({ pages }) => {
+    const k = useText();
+    return pages.map(({ slug, label }) => (
+        <NavLink key={slug} to={slug ? `${BASE}/${slug}` : BASE} end>{k(label)}</NavLink>
+    ));
+};
+
+const KannadaDisco = () => {
+    const k = useText();
+    const { slug = '' } = useParams();
+    const page = PAGES.find((p) => p.slug === slug);
+    const title = page && (slug ? k('titleSuffix', { page: k(page.label) }) : k('titleHome'));
+
+    useEffect(() => {
+        if (title) document.title = title;
+    }, [title]);
+
+    useEffect(() => {
+        window.scrollTo(0, 0);
+    }, [slug]);
+
+    if (!page) return <NotFound />;
+    const { Page, label } = page;
+
+    return (
+        <div id="app-root">
+            <SideNav />
+            <main className="kd">
+                <header className="kd-header">
+                    <img {...IMAGES.logo} alt={k('logoAlt')} />
+                    <nav aria-label={k('navLabel')}><PageLinks pages={PAGES.filter((p) => !p.legal)} /></nav>
+                </header>
+                {slug && <h1>{k(label)}</h1>}
+                <Page />
+                <nav className="kd-legal-links" aria-label={`${k('navPrivacy')}, ${k('navTerms')}`}>
+                    <PageLinks pages={PAGES.filter((p) => p.legal)} />
+                </nav>
+            </main>
+            <Footer />
+        </div>
+    );
+};
+
+export default KannadaDisco;

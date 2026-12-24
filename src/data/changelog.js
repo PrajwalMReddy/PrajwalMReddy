@@ -25,6 +25,13 @@ export const CHANGELOG = [
     // 2026-12-24
     {
         date: '2026-12-24',
+        area: 'site',
+        en: 'Site: KannadaDisco, the Kannada learning app, now has its pages here, at /kannadadisco: the app, testimonials, photo gallery, media coverage with the Radio Mirchi interview, commendations, contact, privacy policy and terms. They replace the old kannadadisco.com, which is no longer ours.',
+        kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಕಲಿಸುವ ತಂತ್ರಾಂಶವಾದ ಕನ್ನಡ ಡಿಸ್ಕೋದ ಪುಟಗಳು ಈಗ ಇಲ್ಲೇ ಇವೆ, /kannadadisco ನಲ್ಲಿ: ತಂತ್ರಾಂಶದ ಬಗ್ಗೆ, ಅನಿಸಿಕೆಗಳು, ಚಿತ್ರಶಾಲೆ, ರೇಡಿಯೊ ಮಿರ್ಚಿ ಸಂದರ್ಶನದೊಂದಿಗೆ ಸುದ್ದಿಗಳು, ಮೆಚ್ಚುಗೆಗಳು, ಸಂಪರ್ಕ, ಗೋಪ್ಯತೆಯ ನೀತಿ ಮತ್ತು ನಿಯಮಗಳು. ಹಳೆಯ kannadadisco.com ಈಗ ನಮ್ಮದಲ್ಲ, ಅದರ ಬದಲಿಗೆ ಇವು ಇವೆ.',
+    },
+    // 2026-12-24
+    {
+        date: '2026-12-24',
         area: 'admin',
         en: 'Admin: the admin pages now have their own address, admin.prajwalmreddy.com, with short addresses such as admin.prajwalmreddy.com/notes. The admin pages no longer open on the public site: prajwalmreddy.com/admin is now a page that does not exist. The new address asks you to sign in once. Theme and language are shared with the public site, and the choices admin had saved in the browser, such as note folders, today\'s day plan and filters, move over the first time it opens.',
         kn: 'ಆಡಳಿತ: ಆಡಳಿತದ ಪುಟಗಳಿಗೆ ಈಗ ತಮ್ಮದೇ ವಿಳಾಸ ಇದೆ, admin.prajwalmreddy.com, ಮತ್ತು ಅಲ್ಲಿನ ವಿಳಾಸಗಳು ಚಿಕ್ಕವು, ಉದಾಹರಣೆಗೆ admin.prajwalmreddy.com/notes. ಆಡಳಿತದ ಪುಟಗಳು ಇನ್ನು ಜಾಲತಾಣದಲ್ಲಿ ತೆರೆಯುವುದಿಲ್ಲ: prajwalmreddy.com/admin ಎಂಬ ಪುಟ ಈಗ ಇಲ್ಲ. ಹೊಸ ವಿಳಾಸದಲ್ಲಿ ಒಮ್ಮೆ ಒಳಬರಬೇಕು. ಬಣ್ಣ ಮತ್ತು ನುಡಿಯ ಆಯ್ಕೆ ಎರಡೂ ವಿಳಾಸಗಳಲ್ಲಿ ಒಂದೇ ಆಗಿರುತ್ತದೆ, ಮತ್ತು ಜಾಲವೀಕ್ಶಕದಲ್ಲಿ ಉಳಿದಿದ್ದ ಆಡಳಿತದ ಆಯ್ಕೆಗಳು, ಉದಾಹರಣೆಗೆ ಇಂದಿನ ಹಮ್ಮುಗೆ, ಮೊದಲ ಸಲ ತೆರೆದಾಗ ತಾವೇ ಅಲ್ಲಿಗೆ ಬರುತ್ತವೆ.',
