@@ -276,6 +276,7 @@ const TermsPage = () => <LegalPage blocks={TERMS} />;
 
 // Slugs are those of the old site, so an old address works with only its domain changed.
 // `short` is the name in the header, where all the links share one line.
+// `unlisted` pages have no link: they open only from their own address.
 // Keep in step with STATIC_PAGES in lib/api-handlers/sitemap.js.
 const PAGES = [
     { slug: '', label: 'navHome', Page: HomePage },
@@ -283,7 +284,7 @@ const PAGES = [
     { slug: 'testimonial', label: 'navTestimonials', Page: TestimonialsPage },
     { slug: 'photo-gallery', label: 'navGallery', short: 'navGalleryShort', Page: GalleryPage },
     { slug: 'media-coverage', label: 'navMedia', short: 'navMediaShort', Page: MediaPage },
-    { slug: 'commendations-partnerships', label: 'navCommendations', short: 'navCommendationsShort', Page: CommendationsPage },
+    { slug: 'commendations-partnerships', label: 'navCommendations', Page: CommendationsPage, unlisted: true },
     { slug: 'contact-us', label: 'navContact', short: 'navContactShort', Page: ContactPage },
     { slug: 'privacy-policy', label: 'navPrivacy', Page: PrivacyPage, legal: true },
     { slug: 'terms-conditions', label: 'navTerms', Page: TermsPage, legal: true },
@@ -323,7 +324,7 @@ const KannadaDisco = () => {
             <div className="kd">
                 <header className="kd-bar">
                     <Link className="kd-brand" to={BASE}><img {...IMAGES.logo} alt="" /><span>{k('name')}</span></Link>
-                    <nav ref={nav} aria-label={k('navLabel')}><PageLinks pages={PAGES.filter((p) => !p.legal)} /></nav>
+                    <nav ref={nav} aria-label={k('navLabel')}><PageLinks pages={PAGES.filter((p) => !p.legal && !p.unlisted)} /></nav>
                 </header>
                 <div className="kd-top">
                     {/* On phones the header has room for the logo only, so the name is here */}

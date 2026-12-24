@@ -26,6 +26,13 @@ export const CHANGELOG = [
     // 2026-12-24
     {
         date: '2026-12-24',
+        area: 'site',
+        en: 'Site: the header of the KannadaDisco pages no longer links to Commendations & Partnerships. The page still opens from its own address, /kannadadisco/commendations-partnerships.',
+        kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋ ಪುಟಗಳ ಮೇಲಿನ ಪಟ್ಟಿಯಿಂದ ಮೆಚ್ಚುಗೆ ಮತ್ತು ಸಹಯೋಗ ಪುಟದ ಕೊಂಡಿಯನ್ನು ತೆಗೆದಿದೆ. ಆ ಪುಟ ತನ್ನ ವಿಳಾಸದಲ್ಲಿ ಈಗಲೂ ತೆರೆಯುತ್ತದೆ: /kannadadisco/commendations-partnerships.',
+    },
+    // 2026-12-24
+    {
+        date: '2026-12-24',
         area: 'admin',
         en: 'Admin: questions such as "Delete this file?" now open at the top of the window, where the browser\'s own would, instead of in the middle. On phones they stay at the bottom, within reach of your thumb.',
         kn: 'ಆಡಳಿತ: ಅಳಿಸುವ ಮುನ್ನ ಕೇಳುವಂತಹ ಪ್ರಶ್ನೆಗಳು ಈಗ ಪರದೆಯ ನಡುವೆ ಅಲ್ಲ, ಮೇಲೆ ಕಾಣುತ್ತವೆ, ಜಾಲವೀಕ್ಶಕದ ಪ್ರಶ್ನೆಗಳಂತೆಯೇ. ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಅವು ಕೆಳಗೆ, ಬೆರಳಿಗೆ ಎಟುಕುವಲ್ಲೇ ಇರುತ್ತವೆ.',
