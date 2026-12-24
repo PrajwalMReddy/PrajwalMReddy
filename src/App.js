@@ -13,6 +13,7 @@ import BudgetAdmin from './components/admin/BudgetAdmin';
 import TodoAdmin from './components/admin/TodoAdmin';
 import NotesAdmin from './components/admin/NotesAdmin';
 import NetworkingAdmin from './components/admin/NetworkingAdmin';
+import FilesAdmin from './components/admin/FilesAdmin';
 import ChangelogAdmin from './components/admin/ChangelogAdmin';
 import AdminNotFound from './components/admin/AdminNotFound';
 import Home from './components/Home';
@@ -152,6 +153,12 @@ function App() {
                         } />
                         <Route path="/admin/networking" element={
                             <ProtectedRoute><NetworkingAdmin /></ProtectedRoute>
+                        } />
+                        <Route path="/admin/files" element={
+                            <ProtectedRoute><FilesAdmin /></ProtectedRoute>
+                        } />
+                        <Route path="/admin/files/:id" element={
+                            <ProtectedRoute><FilesAdmin /></ProtectedRoute>
                         } />
                         <Route path="/admin/changelog" element={
                             <ProtectedRoute><ChangelogAdmin /></ProtectedRoute>

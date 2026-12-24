@@ -206,6 +206,8 @@ async function getBackupPage({ name, after = null, includeSensitive = false } = 
     const db = await connectToDatabase();
     const filter = after ? { _id: { $gt: BSON.EJSON.parse(after, { relaxed: false }) } } : {};
     const cursor = db.collection(name).find(filter).sort({ _id: 1 }).limit(PAGE_MAX_DOCS);
+    // Parts of a PDF are 2 MB each and a page holds one, so don't fetch a full batch every time
+    if (name === 'file_chunks') cursor.batchSize(2);
 
     const docs = [];
     let bytes = 0;

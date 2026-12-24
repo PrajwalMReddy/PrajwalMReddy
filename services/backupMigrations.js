@@ -44,6 +44,7 @@ const STRING_ID_COLLECTIONS = new Set([
     'cms_projects',
     'cms_quotes',
     'cms_research',
+    'file_chunks',
 ]);
 
 class BackupVersionError extends Error {

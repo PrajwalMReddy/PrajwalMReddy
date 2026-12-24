@@ -363,6 +363,46 @@ try {
         await tool('delete_todo', { id: todo.id });
     });
 
+    // ----- Files -----
+    await test('files: upload in parts, read back, list, rename, delete, back up', async () => {
+        const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(3 * 1024 * 1024, 7)]);
+        const send = (method, url, body) => call(method, url, { headers: session, body });
+        assert.strictEqual((await call('GET', '/api/files')).status, 401);
+        assert.strictEqual((await send('POST', '/api/files', { name: 'x.pdf', size: 60 * 1024 * 1024 })).status, 413);
+
+        const { data: made } = await send('POST', '/api/files', { name: 'Tax ಕಡತ.pdf', size: pdf.length });
+        assert.strictEqual(made.chunkCount, 2);
+        const part = (n) => pdf.subarray(n * made.chunkSize, (n + 1) * made.chunkSize);
+        const put = (n, bytes) => send('PUT', `/api/files/${made.id}/chunks/${n}`, { data: bytes.toString('base64') });
+        assert.strictEqual((await put(0, Buffer.alloc(made.chunkSize, 1))).status, 415);
+        assert.strictEqual((await put(0, part(0))).status, 200);
+        assert.strictEqual((await put(1, part(0))).status, 400);
+        assert.strictEqual((await put(2, part(1))).status, 404);
+        assert.strictEqual((await send('POST', `/api/files/${made.id}/complete`)).status, 409);
+        assert.strictEqual((await tool('list_files')).total, 0, 'an unfinished upload is not listed');
+        await put(1, part(1));
+        await put(1, part(1));
+        assert.strictEqual((await send('POST', `/api/files/${made.id}/complete`)).status, 200);
+        assert.strictEqual((await put(1, part(1))).status, 409);
+
+        const { connectToDatabase: db } = require('../lib/db.js');
+        const stored = await (await db()).collection('file_chunks').find({}).sort({ _id: 1 }).toArray();
+        assert.ok(Buffer.concat(stored.map((c) => Buffer.from(c.data.buffer))).equals(pdf));
+
+        const { getBackupPage } = require('../services/databaseManager.js');
+        const first = await getBackupPage({ name: 'file_chunks' });
+        const second = await getBackupPage({ name: 'file_chunks', after: first.next });
+        assert.deepStrictEqual([first.docs.length, second.docs.length, second.next], [1, 1, null]);
+        assert.ok(JSON.stringify(first).length < 4 * 1024 * 1024, 'a backup page fits in one response');
+
+        assert.strictEqual((await tool('list_files', { search: 'ಕಡತ' })).files[0].id, made.id);
+        assert.strictEqual((await tool('rename_file', { id: made.id, name: ' Tax/2026.pdf ' })).updated.name, 'Tax 2026.pdf');
+        await tool('delete_file', { id: made.id });
+        assert.strictEqual((await tool('list_files')).total, 0);
+        assert.strictEqual(await (await db()).collection('file_chunks').countDocuments(), 0);
+        assert.match(await toolError('delete_file', { id: made.id }), /not found/i);
+    });
+
     // ----- Website content -----
     await test('website content: read, replace, and Konami levels share one copy', async () => {
         const home = await tool('get_cms_content', { type: 'home' });

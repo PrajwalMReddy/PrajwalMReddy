@@ -15,6 +15,7 @@ export const CHANGELOG_AREAS = [
     'notes',
     'budget',
     'networking',
+    'files',
     'cms',
     'konami',
     'data',
@@ -22,6 +23,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-24
+    {
+        date: '2026-12-24',
+        area: 'files',
+        en: 'Files: a new admin page for PDFs. Upload them from any phone or computer (up to 50 MB each), read them on all your devices, and switch between them. The viewer remembers your page while you switch, zooms with a pinch, and opens PDFs that need a password. Files can be renamed, downloaded and deleted, and they are part of backups.',
+        kn: 'ಕಡತಗಳು: PDFಗಳಿಗಾಗಿ ಆಡಳಿತದಲ್ಲಿ ಹೊಸ ಪುಟ. ಯಾವುದೇ ಸಾದನದಿಂದ ಅವನ್ನು ಏರಿಸಿ (ಒಂದೊಂದೂ ೫೦ MBವರೆಗೆ), ನಿಮ್ಮ ಎಲ್ಲಾ ಸಾದನಗಳಲ್ಲೂ ಓದಿ, ಮತ್ತು ಒಂದರಿಂದ ಇನ್ನೊಂದಕ್ಕೆ ಹೋಗಿ. ಬೇರೆ ಕಡತಕ್ಕೆ ಹೋಗಿ ಬಂದರೂ ನೀವು ಬಿಟ್ಟ ಪುಟವೇ ತೆರೆಯುತ್ತದೆ, ಎರಡು ಬೆರಳುಗಳಿಂದ ಹಿಗ್ಗಿಸಬಹುದು, ಮತ್ತು ಗುಪ್ತಪದ ಬೇಕಾದ PDFಗಳೂ ತೆರೆಯುತ್ತವೆ. ಕಡತಗಳ ಹೆಸರು ಮಾರ್ಪಾಡಿಸಬಹುದು, ಅವನ್ನು ಇಳಿಸಿಕೊಳ್ಳಬಹುದು ಮತ್ತು ಅಳಿಸಬಹುದು. ಉಳಿಸಿಟ್ಟ ಪ್ರತಿಯಲ್ಲೂ ಅವು ಸೇರಿರುತ್ತವೆ.',
+    },
     // 2026-12-24
     {
         date: '2026-12-24',

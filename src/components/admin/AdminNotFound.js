@@ -12,6 +12,7 @@ const ADMIN_PAGES = [
     { to: '/admin/notes', label: 'admin.nav.notes' },
     { to: '/admin/budget', label: 'admin.nav.budget' },
     { to: '/admin/networking', label: 'admin.nav.networking' },
+    { to: '/admin/files', label: 'admin.nav.files' },
     { to: '/admin/cms', label: 'admin.nav.cms' },
     { to: '/admin/konami', label: 'admin.nav.konami' },
 ];

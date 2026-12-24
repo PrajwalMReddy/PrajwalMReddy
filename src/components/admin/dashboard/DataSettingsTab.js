@@ -23,6 +23,8 @@ const KNOWN_COLLECTIONS = {
     budget_plans: 'budget',
     networking_people: 'networking',
     networking_interactions: 'networking',
+    files: 'files',
+    file_chunks: 'files',
     oauth_clients: 'access',
     oauth_codes: 'access',
     oauth_tokens: 'access',

@@ -92,6 +92,11 @@ module.exports = {
                     to: 'img',
                     noErrorOnMissing: true,
                 },
+                // Fonts, character maps and image decoders for the Files page's PDF viewer
+                ...['cmaps', 'standard_fonts', 'wasm', 'iccs'].map((dir) => ({
+                    from: path.resolve(__dirname, 'node_modules/pdfjs-dist', dir),
+                    to: `pdfjs/${dir}`,
+                })),
                 {
                     from: path.resolve(__dirname, 'public/research'),
                     to: 'research',

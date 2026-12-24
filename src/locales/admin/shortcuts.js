@@ -15,6 +15,7 @@ export const adminShortcuts = {
                 notes: 'Notes',
                 budget: 'Budget',
                 networking: 'Networking',
+                files: 'Files',
                 cms: 'CMS',
                 konami: 'Konami',
             },
@@ -27,6 +28,7 @@ export const adminShortcuts = {
                     goNotes: 'Go to Notes',
                     goBudget: 'Go to Budget',
                     goNetworking: 'Go to Networking',
+                    goFiles: 'Go to Files',
                     goCms: 'Go to CMS',
                     goKonami: 'Go to Konami',
                     goChangelog: 'Go to Changelog',
@@ -65,6 +67,13 @@ export const adminShortcuts = {
                 networking: {
                     new: 'Add a contact',
                 },
+                files: {
+                    new: 'Upload a PDF',
+                    previous: 'Previous PDF',
+                    next: 'Next PDF',
+                    fullScreen: 'Full screen on or off',
+                    exitFullScreen: 'Leave full screen',
+                },
                 cms: {
                     prevTab: 'Previous section',
                     nextTab: 'Next section',
@@ -92,6 +101,7 @@ export const adminShortcuts = {
                 notes: 'ಟಿಪ್ಪಣಿಗಳು',
                 budget: 'ಮುಂಗಡಪತ್ರ',
                 networking: 'ನಂಟುಗಳು',
+                files: 'ಕಡತಗಳು',
                 cms: 'ಒಳವಿಶಯ',
                 konami: 'ಕೊನಮಿ',
             },
@@ -104,6 +114,7 @@ export const adminShortcuts = {
                     goNotes: 'ಟಿಪ್ಪಣಿಗಳು ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goBudget: 'ಮುಂಗಡಪತ್ರ ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goNetworking: 'ನಂಟುಗಳು ಪುಟಕ್ಕೆ ಹೋಗಿ',
+                    goFiles: 'ಕಡತಗಳು ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goCms: 'ಒಳವಿಶಯ ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goKonami: 'ಕೊನಮಿ ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goChangelog: 'ಮಾರ್ಪಾಡುಗಳ ಪುಟಕ್ಕೆ ಹೋಗಿ',
@@ -141,6 +152,13 @@ export const adminShortcuts = {
                 },
                 networking: {
                     new: 'ಹೊಸ ನಂಟನ್ನು ಸೇರಿಸಿ',
+                },
+                files: {
+                    new: 'PDF ಏರಿಸಿ',
+                    previous: 'ಹಿಂದಿನ PDF',
+                    next: 'ಮುಂದಿನ PDF',
+                    fullScreen: 'ಪೂರ್ತಿ ಪರದೆ ತೆರೆಯಿರಿ/ಮುಚ್ಚಿ',
+                    exitFullScreen: 'ಪೂರ್ತಿ ಪರದೆಯಿಂದ ಹೊರಬನ್ನಿ',
                 },
                 cms: {
                     prevTab: 'ಹಿಂದಿನ ಬಾಗ',
