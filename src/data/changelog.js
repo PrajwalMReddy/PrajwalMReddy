@@ -25,6 +25,13 @@ export const CHANGELOG = [
     // 2026-12-24
     {
         date: '2026-12-24',
+        area: 'konami',
+        en: 'Level editor: a tidier toolbar. All the tools, including Select & Move, now sit together in one bar, with the level\'s name, width, Fill Floor and Clear in a row above it.',
+        kn: 'ಹಂತ ಸಂಪಾದಕ: ಸಾದನಗಳ ಪಟ್ಟಿ ಈಗ ಅಚ್ಚುಕಟ್ಟಾಗಿದೆ. ಆಯ್ಕೆ ಮತ್ತು ಸರಿಸುವ ಸಾದನವೂ ಸೇರಿ ಎಲ್ಲಾ ಸಾದನಗಳು ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ. ಹಂತದ ಹೆಸರು, ಅಗಲ, ನೆಲ ತುಂಬಿಸುವ ಮತ್ತು ತೆರವುಗೊಳಿಸುವ ಗುಂಡಿಗಳು ಅದರ ಮೇಲಿನ ಸಾಲಿನಲ್ಲಿವೆ.',
+    },
+    // 2026-12-24
+    {
+        date: '2026-12-24',
         area: 'site',
         en: 'Site: the KannadaDisco pages have a look of their own, taken from the app: its blues, its curved sheet and its rounded panels, with the site\'s menu and footer around them. The photo gallery lines up and shows the flyer, letters and press cuttings sit beside their titles, and every page ends with the links to get the app.',
         kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋ ಪುಟಗಳಿಗೆ ಈಗ ತಮ್ಮದೇ ನೋಟ ಇದೆ, ತಂತ್ರಾಂಶದಿಂದಲೇ ತೆಗೆದುಕೊಂಡದ್ದು: ಅದರ ನೀಲಿ ಬಣ್ಣಗಳು ಮತ್ತು ದುಂಡು ಮೂಲೆಗಳು. ಜಾಲತಾಣದ ಪಟ್ಟಿ ಮೇಲೆ ಮತ್ತು ಅಡಿಬಾಗ ಕೆಳಗೆ ಹಾಗೆಯೇ ಇವೆ. ಚಿತ್ರಶಾಲೆ ಅಚ್ಚುಕಟ್ಟಾಗಿದೆ ಮತ್ತು ಕರಪತ್ರವನ್ನೂ ತೋರಿಸುತ್ತದೆ, ಪತ್ರಗಳು ಮತ್ತು ಸುದ್ದಿಗಳು ತಮ್ಮ ಹೆಸರಿನ ಪಕ್ಕದಲ್ಲೇ ಇವೆ, ಮತ್ತು ತಂತ್ರಾಂಶವನ್ನು ಪಡೆಯುವ ಕೊಂಡಿಗಳು ಪ್ರತಿ ಪುಟದ ಕೊನೆಯಲ್ಲಿ ಇವೆ.',

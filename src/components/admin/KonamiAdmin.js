@@ -17,6 +17,9 @@ const TOOL_DEFS = [
     { id: '.', key: 'eraser', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg>, className: 'konami-cell-empty' },
 ];
 
+// Selects and moves existing cells instead of drawing one, so it is not a cell type
+const SELECT_TOOL = { id: 'SELECT', key: 'selectGroup', titleKey: 'selectGroupTitle', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" strokeDasharray="3 3"/><path d="m14 14 5-5m-4 0h4v4"/></svg> };
+
 function createDefaultGrid(width = DEFAULT_WIDTH) {
     const grid = [];
     for (let r = 0; r < GRID_HEIGHT; r++) {
@@ -708,64 +711,35 @@ const KonamiAdmin = () => {
                 {/* Level Metadata & Tools Panel */}
                 {currentLevel && (
                     <div className="konami-toolbar-panel">
-                        {/* Meta Settings */}
-                        <div className="konami-meta-controls">
-                            <label className="konami-input-group">
-                                <span>{t('editor.nameLabel')}</span>
-                                <input
-                                    type="text"
-                                    value={currentLevel.name || ''}
-                                    onChange={(e) => handleNameChange(e.target.value)}
-                                    style={{ width: '130px' }}
-                                />
-                            </label>
+                        {/* Level settings, with the actions that change the whole level */}
+                        <div className="konami-toolbar-row">
+                            <div className="konami-meta-controls">
+                                <label className="konami-input-group">
+                                    <span>{t('editor.nameLabel')}</span>
+                                    <input
+                                        type="text"
+                                        value={currentLevel.name || ''}
+                                        onChange={(e) => handleNameChange(e.target.value)}
+                                        style={{ width: '130px' }}
+                                    />
+                                </label>
 
-                            <label className="konami-input-group">
-                                <span>{t('editor.widthLabel')}</span>
-                                <input
-                                    type="number"
-                                    min="1"
-                                    value={widthInput}
-                                    onChange={handleWidthInputChange}
-                                    onBlur={handleWidthInputBlur}
-                                    onKeyDown={handleWidthInputKeyDown}
-                                    style={{ width: '85px' }}
-                                    title={t('editor.widthTitle')}
-                                />
-                            </label>
-                        </div>
+                                <label className="konami-input-group">
+                                    <span>{t('editor.widthLabel')}</span>
+                                    <input
+                                        type="number"
+                                        min="1"
+                                        value={widthInput}
+                                        onChange={handleWidthInputChange}
+                                        onBlur={handleWidthInputBlur}
+                                        onKeyDown={handleWidthInputKeyDown}
+                                        style={{ width: '85px' }}
+                                        title={t('editor.widthTitle')}
+                                    />
+                                </label>
+                            </div>
 
-                        {/* Palette Selector */}
-                        <div className="konami-palette">
-                            {TOOL_DEFS.map((tool) => (
-                                <button
-                                    key={tool.id}
-                                    type="button"
-                                    className={`konami-tool-btn ${activeTool === tool.id ? 'active' : ''}`}
-                                    onClick={() => setActiveTool(tool.id)}
-                                >
-                                    <span>{tool.icon}</span>
-                                    <span>{t(`editor.${tool.key}`)}</span>
-                                </button>
-                            ))}
-                        </div>
-
-                        {/* Bulk Edit Actions Group */}
-                        <div className="konami-bulk-group" role="group" aria-label={t('editor.bulkActions')}>
-                            <span className="konami-bulk-label">{t('editor.bulkActions')}</span>
-                            <div className="konami-bulk-actions">
-                                <button
-                                    type="button"
-                                    className={`konami-bulk-btn ${activeTool === 'SELECT' ? 'active' : ''}`}
-                                    onClick={() => setActiveTool(prev => prev === 'SELECT' ? '#' : 'SELECT')}
-                                    title={t('editor.selectGroupTitle')}
-                                >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <rect x="3" y="3" width="18" height="18" rx="2" strokeDasharray="3 3"/>
-                                        <path d="m14 14 5-5m-4 0h4v4"/>
-                                    </svg>
-                                    <span>{t('editor.selectGroup')}</span>
-                                </button>
+                            <div className="konami-level-actions" role="group" aria-label={t('editor.bulkActions')}>
                                 <button
                                     type="button"
                                     className="konami-bulk-btn"
@@ -789,6 +763,23 @@ const KonamiAdmin = () => {
                                     <span>{t('editor.clear')}</span>
                                 </button>
                             </div>
+                        </div>
+
+                        {/* Drawing tools: one is always active */}
+                        <div className="konami-palette" role="group" aria-label={t('editor.tools')}>
+                            {[SELECT_TOOL, ...TOOL_DEFS].map((tool) => (
+                                <button
+                                    key={tool.id}
+                                    type="button"
+                                    className={`konami-tool-btn ${activeTool === tool.id ? 'active' : ''}`}
+                                    aria-pressed={activeTool === tool.id}
+                                    onClick={() => setActiveTool(tool.id)}
+                                    title={tool.titleKey ? t(`editor.${tool.titleKey}`) : undefined}
+                                >
+                                    {tool.icon}
+                                    <span>{t(`editor.${tool.key}`)}</span>
+                                </button>
+                            ))}
                         </div>
                     </div>
                 )}

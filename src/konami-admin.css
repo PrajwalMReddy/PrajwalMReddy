@@ -179,11 +179,17 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     border-radius: var(--ui-radius);
     padding: 14px 18px;
     display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: var(--ui-shadow);
+}
+
+.konami-toolbar-row {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    box-shadow: var(--ui-shadow);
+    gap: 12px 16px;
 }
 
 .konami-meta-controls {
@@ -210,60 +216,54 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     font-size: 13px;
 }
 
+/* Drawing tools: a single segmented control */
 .konami-palette {
     display: flex;
-    align-items: center;
-    gap: 8px;
     flex-wrap: wrap;
+    align-self: flex-start;
+    gap: 2px;
+    max-width: 100%;
+    padding: 3px;
+    background: var(--ui-chrome);
+    border: 1px solid var(--card-border, var(--ui-border));
+    border-radius: var(--ui-radius-sm);
 }
 
 .konami-tool-btn {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--ui-chrome);
-    border: 2px solid transparent;
+    background: transparent;
+    border: 1px solid transparent;
     color: var(--ui-text);
     padding: 6px 12px;
     border-radius: var(--ui-radius-sm);
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.konami-tool-btn:hover {
-    transform: translateY(-1px);
-}
-
-.konami-tool-btn.active {
-    border-color: var(--ui-accent);
-    background: color-mix(in srgb, var(--ui-accent-text) 12%, transparent);
-    font-weight: 700;
-}
-
-/* Bulk Edit Actions in Toolbar */
-.konami-bulk-group {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding-left: 14px;
-    border-left: 1px solid var(--card-border, var(--ui-border));
-}
-
-.konami-bulk-label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--ui-text-muted);
+    transition: background 0.15s ease, border-color 0.15s ease;
     white-space: nowrap;
 }
 
-.konami-bulk-actions {
+.konami-tool-btn svg {
+    flex-shrink: 0;
+}
+
+.konami-tool-btn:hover {
+    background: var(--ui-hover);
+}
+
+.konami-tool-btn.active {
+    background: var(--ui-surface);
+    border-color: var(--ui-accent-text);
+    color: var(--ui-accent-text);
+}
+
+/* Actions on the whole level */
+.konami-level-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex-wrap: wrap;
 }
 
@@ -293,14 +293,6 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     transform: translateY(-1px);
 }
 
-.konami-bulk-btn.active {
-    background: color-mix(in srgb, var(--ui-accent-text) 12%, transparent);
-    border-color: var(--ui-accent);
-    color: var(--ui-accent-hover);
-    font-weight: 700;
-    box-shadow: 0 0 0 1px var(--ui-accent);
-}
-
 .konami-bulk-btn-danger {
     color: var(--ui-danger);
 }
@@ -309,10 +301,6 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     background: color-mix(in srgb, var(--ui-danger-fill) 85%, #000000);
     border-color: var(--ui-danger);
     color: #ffffff;
-}
-
-body.dark-mode .konami-bulk-group {
-    border-left-color: rgba(255, 255, 255, 0.1);
 }
 
 body.dark-mode .konami-bulk-btn {
@@ -324,13 +312,6 @@ body.dark-mode .konami-bulk-btn {
 body.dark-mode .konami-bulk-btn:hover {
     background: rgba(255, 255, 255, 0.1);
     border-color: rgba(255, 255, 255, 0.2);
-}
-
-body.dark-mode .konami-bulk-btn.active {
-    background: color-mix(in srgb, var(--ui-accent-text) 25%, transparent);
-    border-color: var(--g-link);
-    color: var(--g-link);
-    box-shadow: 0 0 0 1px var(--g-link);
 }
 
 body.dark-mode .konami-bulk-btn-danger {
