@@ -26,6 +26,13 @@ export const CHANGELOG = [
     // 2026-12-24
     {
         date: '2026-12-24',
+        area: 'admin',
+        en: 'Admin: questions such as "Delete this file?" now open at the top of the window, where the browser\'s own would, instead of in the middle. On phones they stay at the bottom, within reach of your thumb.',
+        kn: 'ಆಡಳಿತ: ಅಳಿಸುವ ಮುನ್ನ ಕೇಳುವಂತಹ ಪ್ರಶ್ನೆಗಳು ಈಗ ಪರದೆಯ ನಡುವೆ ಅಲ್ಲ, ಮೇಲೆ ಕಾಣುತ್ತವೆ, ಜಾಲವೀಕ್ಶಕದ ಪ್ರಶ್ನೆಗಳಂತೆಯೇ. ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಅವು ಕೆಳಗೆ, ಬೆರಳಿಗೆ ಎಟುಕುವಲ್ಲೇ ಇರುತ್ತವೆ.',
+    },
+    // 2026-12-24
+    {
+        date: '2026-12-24',
         area: 'site',
         en: 'Site: the KannadaDisco privacy page now has the redesigned app\'s policy, dated 27 November 2026: the app collects nothing. The header of the KannadaDisco pages is now a single line that stays in reach while the page scrolls, without the link back to the main site.',
         kn: 'ಜಾಲತಾಣ: ಕನ್ನಡ ಡಿಸ್ಕೋದ ಗೋಪ್ಯತೆಯ ಪುಟದಲ್ಲಿ ಈಗ ಹೊಸ ರೂಪದ ತಂತ್ರಾಂಶದ ನೀತಿ ಇದೆ, ೨೭ ನವೆಂಬರ್ ೨೦೨೬ ರದ್ದು: ತಂತ್ರಾಂಶ ಯಾವ ಮಾಹಿತಿಯನ್ನೂ ಸಂಗ್ರಹಿಸುವುದಿಲ್ಲ. ಕನ್ನಡ ಡಿಸ್ಕೋ ಪುಟಗಳ ಮೇಲಿನ ಪಟ್ಟಿ ಈಗ ಒಂದೇ ಸಾಲಿನಲ್ಲಿದೆ ಮತ್ತು ಪುಟ ಸರಿಸಿದಾಗಲೂ ಮೇಲೆಯೇ ಇರುತ್ತದೆ. ಮುಖ್ಯ ಜಾಲತಾಣಕ್ಕೆ ಮರಳುವ ಕೊಂಡಿಯನ್ನು ತೆಗೆದಿದೆ.',
