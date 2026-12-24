@@ -5,6 +5,7 @@ import { ContentProvider } from './utils/ContentContext';
 import {KonamiProvider} from './utils/KonamiContext';
 import {AuthProvider} from './utils/AuthContext';
 import ProtectedRoute from './components/admin/ProtectedRoute';
+import DesktopCapture from './components/admin/DesktopCapture';
 import AdminLogin from './components/admin/AdminLogin';
 import AdminDashboard from './components/admin/AdminDashboard';
 import CmsAdmin from './components/admin/CmsAdmin';
@@ -121,6 +122,7 @@ function App() {
                         {/* Only on admin.prajwalmreddy.com (see siteUrls.js); a 404 on the public site */}
                         {hasAdminPages() && <>
                         <Route path="/admin/login" element={<AdminLogin />} />
+                        <Route path="/admin/desktop" element={<DesktopCapture />} />
                         <Route path="/admin" element={
                             <ProtectedRoute><AdminDashboard /></ProtectedRoute>
                         } />

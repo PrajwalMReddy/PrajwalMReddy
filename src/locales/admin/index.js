@@ -11,6 +11,7 @@ import { adminChangelog } from './changelog.js';
 import { adminNotFound } from './notFound.js';
 import { adminShortcuts } from './shortcuts.js';
 import { adminFireScript } from './fireScript.js';
+import { adminDesktop } from './desktop.js';
 
 const adminModules = [
     adminCommon,
@@ -26,6 +27,7 @@ const adminModules = [
     adminNotFound,
     adminShortcuts,
     adminFireScript,
+    adminDesktop,
 ];
 
 const isPlainObject = (v) => v && typeof v === 'object' && !Array.isArray(v);

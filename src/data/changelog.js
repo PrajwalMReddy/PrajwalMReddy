@@ -103,8 +103,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-24',
         area: 'site',
-        en: 'Desktop app: the website now has a small, fast app for Windows and Linux, written in Rust. It opens with the site and its public content already in place, then brings in anything new in the background, and reopens on the page you left. Notes, tasks and budget always come from the server, and links to other sites open in the browser.',
-        kn: 'ಜಾಲತಾಣಕ್ಕೆ ಈಗ ವಿಂಡೋಸ್ ಮತ್ತು ಲಿನಕ್ಸ್‌ಗಾಗಿ ಒಂದು ಸಣ್ಣ, ವೇಗದ ತಂತ್ರಾಂಶ ಇದೆ, ರಸ್ಟ್‌ನಲ್ಲಿ ಬರೆದದ್ದು. ಜಾಲತಾಣ ಮತ್ತು ಅದರ ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಒಳವಿಶಯದೊಂದಿಗೆ ಅದು ಕೂಡಲೇ ತೆರೆಯುತ್ತದೆ, ಹೊಸದೇನಾದರೂ ಇದ್ದರೆ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ತರುತ್ತದೆ, ಮತ್ತು ನೀವು ಬಿಟ್ಟ ಪುಟದಲ್ಲೇ ಮತ್ತೆ ತೆರೆಯುತ್ತದೆ. ಟಿಪ್ಪಣಿಗಳು, ಕೆಲಸಗಳು ಮತ್ತು ಮುಂಗಡಪತ್ರ ಯಾವಾಗಲೂ ಪರಿಚಾರಕದಿಂದಲೇ ಬರುತ್ತವೆ, ಮತ್ತು ಬೇರೆ ಜಾಲತಾಣಗಳ ಕೊಂಡಿಗಳು ಜಾಲವೀಕ್ಶಕದಲ್ಲಿ ತೆರೆಯುತ್ತವೆ.',
+        en: 'Desktop app: the website now has a small, fast app for Windows and Linux, written in Rust. It opens with the site and its public content already in place, then brings in anything new in the background, and reopens on the page you left. Notes, tasks and budget always come from the server, and links to other sites open in the browser. Closing the window keeps it in the tray, where it still notifies you of reminders and note countdowns; Ctrl+Shift+Space opens a small box to save a note or task from anywhere; and saving a backup or PDF asks where to put it.',
+        kn: 'ಜಾಲತಾಣಕ್ಕೆ ಈಗ ವಿಂಡೋಸ್ ಮತ್ತು ಲಿನಕ್ಸ್‌ಗಾಗಿ ಒಂದು ಸಣ್ಣ, ವೇಗದ ತಂತ್ರಾಂಶ ಇದೆ, ರಸ್ಟ್‌ನಲ್ಲಿ ಬರೆದದ್ದು. ಜಾಲತಾಣ ಮತ್ತು ಅದರ ಎಲ್ಲರಿಗೂ ಕಾಣುವ ಒಳವಿಶಯದೊಂದಿಗೆ ಅದು ಕೂಡಲೇ ತೆರೆಯುತ್ತದೆ, ಹೊಸದೇನಾದರೂ ಇದ್ದರೆ ಹಿನ್ನೆಲೆಯಲ್ಲಿ ತರುತ್ತದೆ, ಮತ್ತು ನೀವು ಬಿಟ್ಟ ಪುಟದಲ್ಲೇ ಮತ್ತೆ ತೆರೆಯುತ್ತದೆ. ಟಿಪ್ಪಣಿಗಳು, ಕೆಲಸಗಳು ಮತ್ತು ಮುಂಗಡಪತ್ರ ಯಾವಾಗಲೂ ಪರಿಚಾರಕದಿಂದಲೇ ಬರುತ್ತವೆ, ಮತ್ತು ಬೇರೆ ಜಾಲತಾಣಗಳ ಕೊಂಡಿಗಳು ಜಾಲವೀಕ್ಶಕದಲ್ಲಿ ತೆರೆಯುತ್ತವೆ. ಕಿಟಕಿಯನ್ನು ಮುಚ್ಚಿದರೂ ಅದು ಹಿನ್ನೆಲೆಯಲ್ಲಿ ನಡೆಯುತ್ತಾ ನೆನಪುಗಳನ್ನೂ ಟಿಪ್ಪಣಿಗಳ ಎಣಿಕೆ ಮುಗಿದದ್ದನ್ನೂ ತಿಳಿಸುತ್ತದೆ; Ctrl+Shift+Space ಒತ್ತಿದರೆ ಎಲ್ಲಿಂದಲಾದರೂ ಟಿಪ್ಪಣಿ ಅತವಾ ಕೆಲಸವನ್ನು ಉಳಿಸಲು ಒಂದು ಸಣ್ಣ ಪೆಟ್ಟಿಗೆ ತೆರೆಯುತ್ತದೆ; ಮತ್ತು ಉಳಿಸಿಟ್ಟ ಪ್ರತಿ ಅತವಾ PDF ಎಲ್ಲಿ ಇಡಬೇಕೆಂದು ಕೇಳುತ್ತದೆ.',
     },
     // 2026-12-22
     {

@@ -1,0 +1,66 @@
+/* Quick capture box of the desktop app (/admin/desktop): fills its small window. */
+.desktop-capture {
+    /* Over the page, so that the site's own spacing around pages doesn't apply */
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--ui-border-strong);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+}
+
+.desktop-capture-kinds {
+    display: flex;
+    gap: 6px;
+}
+
+.desktop-capture button {
+    padding: 6px 14px;
+    border: 1px solid var(--ui-border-input);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ui-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.desktop-capture button[aria-pressed='true'],
+.desktop-capture .desktop-capture-save {
+    border-color: var(--ui-success-fill);
+    background: var(--ui-success-fill);
+    color: var(--ui-on-fill);
+}
+
+.desktop-capture button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.desktop-capture textarea {
+    flex: 1;
+    min-height: 0;
+    padding: 10px;
+    border: 1px solid var(--ui-border-input);
+    border-radius: 6px;
+    background: var(--ui-surface-muted);
+    color: var(--ui-text);
+    font: inherit;
+    resize: none;
+}
+
+.desktop-capture-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--ui-text-muted);
+    font-size: 0.85rem;
+}
