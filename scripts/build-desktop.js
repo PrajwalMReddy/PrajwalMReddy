@@ -41,7 +41,7 @@ if (process.argv.includes('--linux')) {
         env: { ...process.env, CARGO_TARGET_DIR: target },
         shell: true,
     });
-    const { version } = JSON.parse(fs.readFileSync(path.join(desktop, 'tauri.conf.json'), 'utf8'));
+    const [, version] = fs.readFileSync(path.join(desktop, 'Cargo.toml'), 'utf8').match(/^version = "(.+)"/m);
     const name = `Prajwal Reddy_${version}_x64-setup.exe`;
     fs.copyFileSync(path.join(target, 'release', 'bundle', 'nsis', name), path.join(release, name));
 }

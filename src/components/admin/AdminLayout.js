@@ -54,6 +54,8 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
             document.title = t('pageTitles.adminBudget');
         } else if (location.pathname.startsWith('/admin/library')) {
             document.title = t('pageTitles.adminLibrary');
+        } else if (location.pathname.startsWith('/admin/screen-time')) {
+            document.title = t('pageTitles.adminScreenTime');
         } else if (location.pathname.startsWith('/admin/cms')) {
             document.title = t('pageTitles.adminCms');
         } else if (location.pathname.startsWith('/admin/konami')) {
@@ -129,6 +131,12 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
                             className={`admin-nav-item ${location.pathname.startsWith('/admin/library') ? 'active' : ''}`}
                         >
                             {t('admin.nav.library')}
+                        </Link>
+                        <Link
+                            to="/admin/screen-time"
+                            className={`admin-nav-item ${location.pathname.startsWith('/admin/screen-time') ? 'active' : ''}`}
+                        >
+                            {t('admin.nav.screenTime')}
                         </Link>
                         <span className="admin-nav-divider" aria-hidden="true" />
                         <Link
@@ -226,6 +234,13 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
                             onClick={() => setMobileMenuOpen(false)}
                         >
                             {t('admin.nav.library')}
+                        </Link>
+                        <Link
+                            to="/admin/screen-time"
+                            className={`admin-mobile-nav-item ${location.pathname.startsWith('/admin/screen-time') ? 'active' : ''}`}
+                            onClick={() => setMobileMenuOpen(false)}
+                        >
+                            {t('admin.nav.screenTime')}
                         </Link>
                         <span className="admin-mobile-nav-divider" aria-hidden="true" />
                         <Link

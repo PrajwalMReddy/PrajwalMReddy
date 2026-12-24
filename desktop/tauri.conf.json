@@ -1,7 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Prajwal Reddy",
-  "version": "1.0.0",
   "identifier": "com.prajwalmreddy.desktop",
   "build": { "frontendDist": "./placeholder" },
   "app": { "windows": [], "security": { "csp": null, "capabilities": [
@@ -11,9 +10,20 @@
       "windows": ["main", "window-*", "capture"],
       "local": false,
       "remote": { "urls": ["https://admin.prajwalmreddy.com/*"] },
-      "permissions": ["allow-set-schedule", "allow-hide-capture", "allow-open-page", "allow-save-file"]
+      "permissions": [
+        "allow-set-schedule", "allow-hide-capture", "allow-open-page", "allow-save-file",
+        "allow-take-usage", "allow-usage-saved", "allow-set-usage-rules", "allow-forget-usage"
+      ]
     }
   ] } },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/PrajwalMReddy/PrajwalMReddy/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVCRkM0QTI3RjRCRDYzMUIKUldRYlk3MzBKMHI4Nndmdm1oWUF6LzNQUGVPOEN0RVl3b0JnQVRMdGMyR01ZcUdUTXM3SkI4MHgK",
+      "requireSignedVersion": true,
+      "windows": { "installMode": "quiet" }
+    }
+  },
   "bundle": {
     "active": true,
     "targets": ["nsis"],

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-usage-saved"
+description = "Enables the usage_saved command without any pre-configured scope."
+commands.allow = ["usage_saved"]
+
+[[permission]]
+identifier = "deny-usage-saved"
+description = "Denies the usage_saved command without any pre-configured scope."
+commands.deny = ["usage_saved"]

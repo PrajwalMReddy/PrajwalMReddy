@@ -15,6 +15,7 @@ import TodoAdmin from './components/admin/TodoAdmin';
 import NotesAdmin from './components/admin/NotesAdmin';
 import NetworkingAdmin from './components/admin/NetworkingAdmin';
 import LibraryAdmin from './components/admin/LibraryAdmin';
+import ScreenTimeAdmin from './components/admin/ScreenTimeAdmin';
 import ChangelogAdmin from './components/admin/ChangelogAdmin';
 import AdminNotFound from './components/admin/AdminNotFound';
 import Home from './components/Home';
@@ -161,6 +162,9 @@ function App() {
                         } />
                         <Route path="/admin/library/:id" element={
                             <ProtectedRoute><LibraryAdmin /></ProtectedRoute>
+                        } />
+                        <Route path="/admin/screen-time" element={
+                            <ProtectedRoute><ScreenTimeAdmin /></ProtectedRoute>
                         } />
                         <Route path="/admin/files/*" element={<Navigate to="/admin/library" replace />} />
                         <Route path="/admin/changelog" element={

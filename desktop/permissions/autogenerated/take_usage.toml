@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-take-usage"
+description = "Enables the take_usage command without any pre-configured scope."
+commands.allow = ["take_usage"]
+
+[[permission]]
+identifier = "deny-take-usage"
+description = "Denies the take_usage command without any pre-configured scope."
+commands.deny = ["take_usage"]

@@ -15,3 +15,13 @@ export const hideCapture = () => invoke('hide_capture');
 
 /** Opens an address of this host in a normal app window. */
 export const openPage = (path) => invoke('open_page', { path });
+
+/** What was recorded and not saved yet: { device, deviceName, days: [{ day, revision, entries }] } */
+export const takeUsage = () => invoke('take_usage');
+
+export const markUsageSaved = (day, revision) => invoke('usage_saved', { day, revision });
+
+export const forgetUsage = () => invoke('forget_usage');
+
+/** { paused, ignored: [key], limits: [{ key, seconds, title, body }] } */
+export const setUsageRules = (rules) => invoke('set_usage_rules', { rules });

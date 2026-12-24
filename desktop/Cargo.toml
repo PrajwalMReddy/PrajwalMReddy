@@ -1,6 +1,6 @@
 [package]
 name = "prajwal-reddy"
-version = "1.0.0"
+version = "1.1.0"
 description = "Desktop app of prajwalmreddy.com"
 authors = ["Prajwal Reddy"]
 edition = "2024"
@@ -19,6 +19,7 @@ tauri-plugin-single-instance = "2.5"
 tauri-plugin-window-state = "2.5"
 
 [target.'cfg(windows)'.dependencies]
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["native-tls"] }
 tauri-winrt-notification = "0.9"
 # Windows' own TLS and certificates, so nothing extra ships in the app
 ureq = { version = "3", default-features = false, features = ["native-tls-no-default", "gzip"] }
@@ -27,7 +28,15 @@ webview2-com = "0.39"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Dwm",
+    "Win32_Storage_FileSystem",
     "Win32_System_Com",
+    "Win32_System_Ole",
+    "Win32_System_Power",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
@@ -35,6 +44,9 @@ windows = { version = "0.62", features = [
 [target.'cfg(target_os = "linux")'.dependencies]
 ureq = { version = "3", default-features = false, features = ["rustls", "gzip"] }
 notify-rust = "4"
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls"] }
+libc = "0.2"
+x11rb = { version = "0.13", features = ["screensaver"] }
 # These two must match the versions tauri itself uses
 javascriptcore-rs = "2.1"
 webkit2gtk = { version = "3.1", features = ["v2_40"] }

@@ -1,7 +1,7 @@
 //! What the desktop app does beyond showing the site: tray, quick capture, notifications, saving
 //! files where the user chooses. The site decides what to notify about (src/utils/desktop.js).
 
-use crate::{App, open_window, routes::ADMIN};
+use crate::{App, open_window, routes::ADMIN, updates};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -43,7 +43,7 @@ pub struct Schedule {
     items: Vec<Item>,
     /// What was already announced, with its time: (key, at).
     shown: Vec<(String, u64)>,
-    kannada: bool,
+    pub kannada: bool,
 }
 
 impl Schedule {
@@ -69,6 +69,19 @@ fn labels(kannada: bool) -> [&'static str; 3] {
     } else {
         ["Open", "Quick capture", "Quit"]
     }
+}
+
+fn update_label(version: &str, kannada: bool) -> String {
+    if kannada {
+        format!("ಆವೃತ್ತಿ {} ಹಾಕಿ", kannada_digits(version))
+    } else {
+        format!("Update to {version}")
+    }
+}
+
+pub fn kannada_digits(text: &str) -> String {
+    let digit = |c: char| c.to_digit(10).and_then(|n| char::from_u32('೦' as u32 + n)).unwrap_or(c);
+    text.chars().map(digit).collect()
 }
 
 fn now_ms() -> u64 {
@@ -118,7 +131,7 @@ pub fn setup(app: &AppHandle) {
                 (due, next)
             };
             for item in due {
-                notify(&app, item);
+                notify(&app, &item.title, &item.body, move |app| open_path(app, &item.path));
             }
             // Short steps, because a sleeping computer's clock jumps
             let step = Duration::from_millis(next.unwrap_or(u64::MAX).clamp(50, 10_000));
@@ -151,7 +164,8 @@ fn build_tray(app: &AppHandle, kannada: bool) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main(app),
             "capture" => toggle_capture(app),
-            "quit" => app.exit(0),
+            "update" => updates::install(app, true),
+            "quit" => updates::quit(app),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -170,16 +184,29 @@ fn build_tray(app: &AppHandle, kannada: bool) -> tauri::Result<()> {
     tray.build(app).map(|_| ())
 }
 
+/// Shows a newly downloaded version in the menu.
+pub fn refresh_tray(app: &AppHandle) {
+    let state = app.state::<Arc<App>>();
+    let kannada = state.schedule.lock().unwrap().kannada;
+    if state.tray.load(Ordering::Relaxed) {
+        let _ = build_tray(app, kannada);
+    }
+}
+
 fn tray_menu(app: &AppHandle, kannada: bool) -> tauri::Result<Menu<tauri::Wry>> {
     let [open, capture, quit] = labels(kannada);
-    Menu::with_items(
+    let menu = Menu::with_items(
         app,
         &[
             &MenuItem::with_id(app, "open", open, true, None::<&str>)?,
             &MenuItem::with_id(app, "capture", capture, true, Some(CAPTURE_SHORTCUT))?,
-            &MenuItem::with_id(app, "quit", quit, true, None::<&str>)?,
         ],
-    )
+    )?;
+    if let Some(version) = updates::ready_version(&app.state::<Arc<App>>()) {
+        menu.append(&MenuItem::with_id(app, "update", update_label(&version, kannada), true, None::<&str>)?)?;
+    }
+    menu.append(&MenuItem::with_id(app, "quit", quit, true, None::<&str>)?)?;
+    Ok(menu)
 }
 
 pub fn show_main(app: &AppHandle) {
@@ -218,7 +245,7 @@ pub fn toggle_capture(app: &AppHandle) {
 
 /// Opens a page of the admin address. In a window of its own, so that nothing half-written in
 /// the main one is lost, unless the main one already shows it or only the sign-in page.
-fn open_path(app: &AppHandle, path: &str) {
+pub fn open_path(app: &AppHandle, path: &str) {
     let Some(url) = admin_url(path) else { return };
     if let Some(main) = app.get_webview_window("main") {
         let current = main.url().ok();
@@ -245,7 +272,7 @@ fn admin_url(path: &str) -> Option<Url> {
 }
 
 #[cfg(windows)]
-fn notify(app: &AppHandle, item: Item) {
+pub fn notify(app: &AppHandle, title: &str, body: &str, clicked: impl Fn(&AppHandle) + Send + 'static) {
     use tauri_winrt_notification::Toast;
     // Windows shows notifications only for installed programs; the installer registers this id.
     let id = if cfg!(debug_assertions) || std::env::var_os("DESKTOP_TEST_TOAST").is_some() {
@@ -253,32 +280,32 @@ fn notify(app: &AppHandle, item: Item) {
     } else {
         &app.config().identifier
     };
-    let clicked = app.clone();
+    let handle = app.clone();
     let _ = Toast::new(id)
-        .title(&item.title)
-        .text1(&item.body)
+        .title(title)
+        .text1(body)
         .on_activated(move |_| {
-            open_path(&clicked, &item.path);
+            clicked(&handle);
             Ok(())
         })
         .show();
 }
 
 #[cfg(target_os = "linux")]
-fn notify(app: &AppHandle, item: Item) {
-    let app = app.clone();
+pub fn notify(app: &AppHandle, title: &str, body: &str, clicked: impl Fn(&AppHandle) + Send + 'static) {
+    let (app, title, body) = (app.clone(), title.to_owned(), body.to_owned());
     thread::spawn(move || {
         let shown = notify_rust::Notification::new()
             .appname("Prajwal Reddy")
             .icon("prajwal-reddy")
-            .summary(&item.title)
-            .body(&item.body)
+            .summary(&title)
+            .body(&body)
             .action("default", "default")
             .show();
         if let Ok(shown) = shown {
             shown.wait_for_action(|action| {
                 if action == "default" {
-                    open_path(&app, &item.path);
+                    clicked(&app);
                 }
             });
         }

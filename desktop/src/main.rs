@@ -12,6 +12,8 @@ compile_error!("The desktop app runs on Windows and Linux.");
 mod native;
 mod routes;
 mod shell;
+mod updates;
+mod usage;
 mod webview;
 
 use serde::{Deserialize, Serialize};
@@ -27,13 +29,16 @@ use std::{
     time::{Duration, Instant},
 };
 use tauri::{
-    AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
     webview::{Color, NewWindowResponse},
 };
-use tauri_plugin_window_state::StateFlags;
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 /// How long a window stays open before returning to it checks for a new version again.
 const CHECK_EVERY: Duration = Duration::from_secs(10 * 60);
+
+/// What is remembered of the main window. Not whether it was hidden: it always opens.
+const WINDOW_STATE: StateFlags = StateFlags::all().difference(StateFlags::VISIBLE);
 
 /// Runs before the site's code. The app keeps the site's files itself, so the service worker
 /// would only be a second, slower copy. `__used` tells whether a reload could interrupt anything.
@@ -51,7 +56,8 @@ if (window === window.top) {
             return isCall ? Promise.reject(new TypeError('uses messages')) : fetch.apply(this, arguments);
         };
         // For src/utils/desktop.js: what this version of the app can do
-        window.__DESKTOP__ = { functions: ['set_schedule', 'hide_capture', 'open_page', 'save_file'] };
+        window.__DESKTOP__ = { functions: ['set_schedule', 'hide_capture', 'open_page', 'save_file',
+            'take_usage', 'usage_saved', 'set_usage_rules', 'forget_usage'] };
         // Files the site makes (backups, PDFs, recordings) are saved by clicking a blob: link with a
         // name. Ask where to put them, and leave the click to the engine if that is not possible.
         const { click } = HTMLAnchorElement.prototype;
@@ -93,6 +99,8 @@ struct Saved {
     url: Option<String>,
     /// The site's colour mode, so the window opens in the right colour.
     dark: Option<bool>,
+    /// The newest version of the app that a notification was shown for.
+    announced: Option<String>,
 }
 
 pub struct App {
@@ -105,6 +113,10 @@ pub struct App {
     schedule: Mutex<native::Schedule>,
     /// There is a tray icon to come back from, so closing the window only hides it.
     tray: AtomicBool,
+    /// A newer version of the app, waiting to be installed.
+    update: Mutex<Option<updates::Ready>>,
+    /// Screen time not saved on the site yet.
+    usage: Mutex<usage::Usage>,
 }
 
 impl App {
@@ -121,6 +133,8 @@ impl App {
             windows: AtomicUsize::new(0),
             schedule: Mutex::new(native::load_schedule(&dir)),
             tray: AtomicBool::new(false),
+            update: Mutex::new(None),
+            usage: Mutex::new(usage::load(&dir)),
             dir,
         }
     }
@@ -157,16 +171,21 @@ fn main() {
             }
         }))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             native::set_schedule,
             native::hide_capture,
             native::open_page,
-            native::save_file
+            native::save_file,
+            usage::take_usage,
+            usage::usage_saved,
+            usage::set_usage_rules,
+            usage::forget_usage
         ])
         .plugin(
             tauri_plugin_window_state::Builder::default()
-                .with_state_flags(StateFlags::all() & !StateFlags::VISIBLE)
+                .with_state_flags(WINDOW_STATE)
                 .with_filter(|label| label == "main")
                 .build(),
         )
@@ -181,10 +200,17 @@ fn main() {
             open_window(app.handle(), url, None)?;
             native::setup(app.handle());
             check_for_update(app.handle(), true);
+            updates::start(app.handle());
+            usage::start(app.handle());
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("the app could not start");
+        .build(tauri::generate_context!())
+        .expect("the app could not start")
+        .run(|app, event| {
+            if let RunEvent::Exit = event {
+                usage::save(app);
+            }
+        });
 }
 
 /// `label` is given for the quick capture box only: a small window that stays hidden until called.
@@ -282,11 +308,7 @@ fn open_window(app: &AppHandle, url: Url, label: Option<&str>) -> tauri::Result<
                 api.prevent_close();
                 let _ = events_window.hide();
             }
-            if let Ok(url) = events_window.url() {
-                if routes::is_site(&url) && !url.path().starts_with("/api") {
-                    state.save(|saved| saved.url = Some(url.into()));
-                }
-            }
+            remember_url(&events_window, &state);
         }
         WindowEvent::Focused(true) => check_for_update(&app, false),
         WindowEvent::Focused(false) => {
@@ -297,6 +319,24 @@ fn open_window(app: &AppHandle, url: Url, label: Option<&str>) -> tauri::Result<
         _ => {}
     });
     Ok(window)
+}
+
+/// The page to open next time.
+fn remember_url(window: &WebviewWindow, state: &App) {
+    if let Ok(url) = window.url() {
+        if routes::is_site(&url) && !url.path().starts_with("/api") {
+            state.save(|saved| saved.url = Some(url.into()));
+        }
+    }
+}
+
+/// An update ends the app without closing its windows, so keep the page and window size first.
+fn remember_page(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        remember_url(&window, &app.state::<Arc<App>>());
+    }
+    let _ = app.save_window_state(WINDOW_STATE);
+    usage::save(app);
 }
 
 /// Gets the site's newest code in the background. At launch, windows nobody has touched yet

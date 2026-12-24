@@ -5,6 +5,7 @@ import { adminBudget } from './budget.js';
 import { adminNotes } from './notes.js';
 import { adminNetworking } from './networking.js';
 import { adminLibrary } from './library.js';
+import { adminScreenTime } from './screenTime.js';
 import { adminUi } from './ui.js';
 import { adminMessages } from './messages.js';
 import { adminChangelog } from './changelog.js';
@@ -21,6 +22,7 @@ const adminModules = [
     adminNotes,
     adminNetworking,
     adminLibrary,
+    adminScreenTime,
     adminUi,
     adminMessages,
     adminChangelog,

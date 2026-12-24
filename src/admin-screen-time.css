@@ -1,0 +1,243 @@
+/* Screen time (/admin/screen-time). Cards, figures and chart colours come from the budget statistics
+   ("bs-" in admin-theme.css): green for focus, orange for distracting, grey in between. */
+.screen-time .is-focus { --kind: var(--bs-series-3); }
+.screen-time .is-neutral { --kind: var(--ui-text-muted); }
+.screen-time .is-distracting { --kind: var(--bs-series-2); }
+
+.screen-time-bar,
+.screen-time-dates,
+.screen-time-actions,
+.screen-time-ignored,
+.screen-time-paused {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.screen-time-bar,
+.screen-time-paused {
+    justify-content: space-between;
+}
+
+.screen-time p {
+    margin: 0;
+}
+
+.screen-time-dates button,
+.screen-time-button {
+    min-height: 36px;
+    padding: 0 12px;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.screen-time-dates button {
+    min-width: 36px;
+    font-size: 1.1rem;
+}
+
+.screen-time-dates button:hover:not(:disabled),
+.screen-time-button:hover {
+    background: var(--ui-hover);
+}
+
+.screen-time-dates button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.screen-time-button.is-danger {
+    border-color: var(--ui-danger-border);
+    color: var(--ui-danger);
+}
+
+.screen-time-empty {
+    display: grid;
+    justify-items: start;
+    gap: 0.75rem;
+}
+
+.screen-time-note {
+    color: var(--ui-text-muted);
+    font-size: 0.9rem;
+}
+
+.screen-time ul,
+.screen-time ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.screen-time .screen-time-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    color: var(--ui-text);
+    font-size: 0.85rem;
+}
+
+.screen-time-legend li::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 3px;
+    background: var(--kind);
+}
+
+.screen-time .screen-time-bars {
+    display: flex;
+    gap: clamp(2px, 0.6vw, 10px);
+}
+
+.screen-time-bars li {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.screen-time-stack {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 1px;
+    height: 180px;
+    border-bottom: 1px solid var(--bs-axis);
+}
+
+.screen-time-stack span {
+    max-width: 44px;
+    width: 100%;
+    min-height: 2px;
+    margin: 0 auto;
+    background: var(--kind);
+}
+
+.screen-time-bars li:hover .screen-time-stack {
+    background: var(--ui-hover);
+}
+
+.screen-time-bar-label {
+    display: block;
+    height: 1.4em;
+    margin-top: 6px;
+    color: var(--ui-text-muted);
+    font-size: 0.75rem;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.screen-time-insights li,
+.screen-time-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--ui-border);
+}
+
+.screen-time-insights li {
+    justify-content: space-between;
+}
+
+.screen-time-insights li:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.screen-time .screen-time-list {
+    margin: 0.75rem 0;
+}
+
+.screen-time-name {
+    display: flex;
+    flex: 2 1 0;
+    flex-direction: column;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.screen-time-name span {
+    color: var(--ui-text-muted);
+    font-size: 0.8rem;
+}
+
+.screen-time-amount {
+    flex: 3 1 0;
+    min-width: 0;
+}
+
+.screen-time-track {
+    height: 6px;
+    margin-top: 4px;
+    border-radius: 3px;
+    background: var(--bs-track);
+    overflow: hidden;
+}
+
+.screen-time-track span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--kind);
+}
+
+.screen-time-list select,
+.screen-time-list input {
+    flex: 0 0 auto;
+    width: 130px;
+    height: 36px;
+    margin: 0;
+    padding: 0 8px;
+    box-sizing: border-box;
+    background: var(--ui-input-bg);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    font: inherit;
+    font-size: 0.875rem;
+}
+
+.screen-time-ignored,
+.screen-time-actions {
+    margin-top: 1rem;
+}
+
+.screen-time-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+    .screen-time-list li {
+        flex-wrap: wrap;
+    }
+
+    .screen-time-name,
+    .screen-time-amount {
+        flex: 1 1 40%;
+    }
+
+    .screen-time-list select,
+    .screen-time-list input {
+        flex: 1 1 100px;
+        width: auto;
+        min-width: 0;
+    }
+
+    .screen-time-insights li {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}

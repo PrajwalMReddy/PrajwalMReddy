@@ -16,6 +16,7 @@ export const CHANGELOG_AREAS = [
     'budget',
     'networking',
     'library',
+    'screenTime',
     'cms',
     'konami',
     'data',
@@ -24,6 +25,18 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2026-12-24
+    {
+        date: '2026-12-24',
+        area: 'screenTime',
+        en: 'Screen time: a new page shows which apps and websites your time on the computer goes to, by hour, day, week or month. It points out what stands out and how to improve, and you can sort each one as focus, neutral or distracting, and set a daily limit that the desktop app reminds you of. The desktop app does the recording, and saves only names and site addresses. MCP can read it too.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಗಣಕದಲ್ಲಿ ನಿಮ್ಮ ಹೊತ್ತು ಯಾವ ತಂತ್ರಾಂಶಗಳಿಗೆ ಮತ್ತು ಜಾಲತಾಣಗಳಿಗೆ ಹೋಗುತ್ತದೆ ಎಂದು ಹೊಸ ಪುಟವೊಂದು ಗಂಟೆ, ದಿನ, ವಾರ ಮತ್ತು ತಿಂಗಳ ಲೆಕ್ಕದಲ್ಲಿ ತೋರಿಸುತ್ತದೆ. ಎದ್ದು ಕಾಣುವುದನ್ನೂ ಉತ್ತಮಗೊಳಿಸುವ ಬಗೆಯನ್ನೂ ಅದು ಹೇಳುತ್ತದೆ. ಪ್ರತಿಯೊಂದರ ಬಗೆಯನ್ನು ಆರಿಸಿ ದಿನದ ಮಿತಿಯನ್ನೂ ಇಡಬಹುದು; ಮಿತಿ ಮುಗಿದಾಗ ಗಣಕದ ತಂತ್ರಾಂಶ ತಿಳಿಸುತ್ತದೆ. ದಾಕಲಿಸುವುದು ಗಣಕದ ತಂತ್ರಾಂಶ, ಮತ್ತು ಹೆಸರು ಹಾಗೂ ಜಾಲತಾಣದ ವಿಳಾಸ ಮಾತ್ರ ಉಳಿಯುತ್ತವೆ. MCP ಮೂಲಕವೂ ಇದನ್ನು ನೋಡಬಹುದು.',
+    },
+    {
+        date: '2026-12-24',
+        area: 'site',
+        en: 'Desktop app: it now keeps itself up to date. It downloads new versions by itself and accepts only signed ones. On Windows they are installed when you quit the app, or at once if you choose Update in the tray menu; Linux asks for your password first.',
+        kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ ಈಗ ತಾನಾಗಿಯೇ ಹೊಸದಾಗುತ್ತದೆ. ಹೊಸ ಆವೃತ್ತಿಗಳನ್ನು ತಾನೇ ಇಳಿಸಿಕೊಳ್ಳುತ್ತದೆ, ಮತ್ತು ಸಹಿ ಇರುವವನ್ನು ಮಾತ್ರ ಒಪ್ಪುತ್ತದೆ. ವಿಂಡೋಸ್‌ನಲ್ಲಿ ತಂತ್ರಾಂಶವನ್ನು ಮುಚ್ಚಿದಾಗ, ಅಥವಾ ಪಟ್ಟಿಯಲ್ಲಿ ಆರಿಸಿದರೆ ಕೂಡಲೇ, ಹೊಸ ಆವೃತ್ತಿಯನ್ನು ಹಾಕಲಾಗುತ್ತದೆ; ಲಿನಕ್ಸ್ ಮೊದಲು ಗುಪ್ತಪದವನ್ನು ಕೇಳುತ್ತದೆ.',
+    },
     {
         date: '2026-12-24',
         area: 'library',

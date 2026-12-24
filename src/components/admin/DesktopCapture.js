@@ -3,6 +3,7 @@ import { useAuth } from '../../utils/AuthContext';
 import { useContent } from '../../utils/ContentContext';
 import { hasDesktop, hideCapture, openPage, setSchedule } from '../../utils/desktop';
 import { buildSchedule } from '../../utils/desktopSchedule';
+import { syncUsage, syncUsageRules } from '../../utils/screenTimeApi';
 import { siteHref } from '../../utils/siteUrls';
 import { REMINDERS_API } from './dashboard/reminderUtils';
 import { TODO_API } from './todo/todoUtils';
@@ -19,7 +20,7 @@ const getJson = async (url) => {
 /**
  * The desktop app's quick capture box (/admin/desktop). The app keeps this page loaded in a small
  * hidden window, so it also tells the app what to notify about: the app calls desktopSync() now
- * and then, and the site's own reminder rules decide.
+ * and then, and the site's own reminder rules decide. It also saves the screen time the app recorded.
  */
 const DesktopCapture = () => {
     const { t, language, formatNumber } = useContent();
@@ -37,6 +38,8 @@ const DesktopCapture = () => {
         } catch {
             // Offline or signed out: the app keeps the last list
         }
+        // On its own, so that a failure here doesn't hold up the notifications
+        syncUsage().then(() => syncUsageRules({ t, formatNumber })).catch(() => {});
     }, [t, formatNumber, language]);
 
     useEffect(() => {

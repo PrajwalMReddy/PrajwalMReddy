@@ -16,6 +16,7 @@ export const adminShortcuts = {
                 budget: 'Budget',
                 networking: 'Networking',
                 library: 'Library',
+                'screen-time': 'Screen time',
                 cms: 'CMS',
                 konami: 'Konami',
             },
@@ -29,6 +30,7 @@ export const adminShortcuts = {
                     goBudget: 'Go to Budget',
                     goNetworking: 'Go to Networking',
                     goLibrary: 'Go to Library',
+                    goScreenTime: 'Go to Screen time',
                     goCms: 'Go to CMS',
                     goKonami: 'Go to Konami',
                     goChangelog: 'Go to Changelog',
@@ -76,6 +78,10 @@ export const adminShortcuts = {
                     fullScreen: 'Full screen on or off',
                     exitFullScreen: 'Leave full screen',
                 },
+                'screen-time': {
+                    prevTab: 'Shorter period',
+                    nextTab: 'Longer period',
+                },
                 cms: {
                     prevTab: 'Previous section',
                     nextTab: 'Next section',
@@ -104,6 +110,7 @@ export const adminShortcuts = {
                 budget: 'ಮುಂಗಡಪತ್ರ',
                 networking: 'ನಂಟುಗಳು',
                 library: 'ಪುಸ್ತಕಾಲಯ',
+                'screen-time': 'ಪರದೆಯ ಹೊತ್ತು',
                 cms: 'ಒಳವಿಶಯ',
                 konami: 'ಕೊನಮಿ',
             },
@@ -117,6 +124,7 @@ export const adminShortcuts = {
                     goBudget: 'ಮುಂಗಡಪತ್ರ ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goNetworking: 'ನಂಟುಗಳು ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goLibrary: 'ಪುಸ್ತಕಾಲಯ ಪುಟಕ್ಕೆ ಹೋಗಿ',
+                    goScreenTime: 'ಪರದೆಯ ಹೊತ್ತು ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goCms: 'ಒಳವಿಶಯ ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goKonami: 'ಕೊನಮಿ ಪುಟಕ್ಕೆ ಹೋಗಿ',
                     goChangelog: 'ಮಾರ್ಪಾಡುಗಳ ಪುಟಕ್ಕೆ ಹೋಗಿ',
@@ -163,6 +171,10 @@ export const adminShortcuts = {
                     next: 'ಮುಂದಿನದು',
                     fullScreen: 'ಪೂರ್ತಿ ಪರದೆ ತೆರೆಯಿರಿ/ಮುಚ್ಚಿ',
                     exitFullScreen: 'ಪೂರ್ತಿ ಪರದೆಯಿಂದ ಹೊರಬನ್ನಿ',
+                },
+                'screen-time': {
+                    prevTab: 'ಚಿಕ್ಕ ಅವದಿ',
+                    nextTab: 'ದೊಡ್ಡ ಅವದಿ',
                 },
                 cms: {
                     prevTab: 'ಹಿಂದಿನ ಬಾಗ',

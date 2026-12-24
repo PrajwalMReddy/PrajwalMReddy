@@ -1,0 +1,44 @@
+const MINUTE = 60;
+const LATE_HOURS = [23, 0, 1, 2, 3, 4];
+
+/**
+ * What stands out in a period and what to do about it, most useful first.
+ * now and before are summaries from lib/screenTime.js; the day counts are days with recordings.
+ * Returns [{ id, item?, seconds?, count?, percent?, hour?, suggestLimit? }]; the page words them.
+ */
+export function screenTimeInsights({ now, nowDays, before, beforeDays, overLimit = [] }) {
+    const found = [];
+    if (!nowDays) return found;
+    const perDay = (seconds) => seconds / nowDays;
+
+    overLimit.slice(0, 2).forEach(({ item, count }) => found.push({ id: 'overLimit', item, count }));
+
+    const worst = now.items.find((item) => item.kind === 'distracting' && !item.limit);
+    if (worst && perDay(worst.seconds) >= 20 * MINUTE) {
+        // A third less is a change that can be kept up
+        const suggestLimit = Math.max(10, Math.round((perDay(worst.seconds) / MINUTE) * (2 / 3) / 5) * 5);
+        found.push({ id: 'topDistraction', item: worst, seconds: perDay(worst.seconds), suggestLimit });
+    }
+
+    const late = perDay(LATE_HOURS.reduce((sum, hour) => sum + now.hours[hour], 0));
+    if (late >= 20 * MINUTE) found.push({ id: 'late', seconds: late });
+
+    if (beforeDays) {
+        const old = new Map(before.items.map((item) => [item.key, item.seconds / beforeDays]));
+        const rise = now.items
+            .filter((item) => item.kind !== 'focus')
+            .map((item) => ({ item, seconds: perDay(item.seconds) - (old.get(item.key) || 0) }))
+            .filter(({ item, seconds }) => seconds >= 20 * MINUTE && seconds >= (old.get(item.key) || 0) * 0.25)
+            .sort((a, b) => b.seconds - a.seconds)[0];
+        if (rise && rise.item !== worst) found.push({ id: 'rise', ...rise });
+
+        const less = before.kinds.distracting / beforeDays - perDay(now.kinds.distracting);
+        if (less >= 10 * MINUTE) found.push({ id: 'lessDistraction', seconds: less });
+    }
+
+    if (now.focusHours && now.kinds.focus >= 2 * 60 * MINUTE) {
+        const hour = now.focusHours.indexOf(Math.max(...now.focusHours));
+        found.push({ id: 'bestHour', hour });
+    }
+    return found;
+}

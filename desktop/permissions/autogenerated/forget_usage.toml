@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-forget-usage"
+description = "Enables the forget_usage command without any pre-configured scope."
+commands.allow = ["forget_usage"]
+
+[[permission]]
+identifier = "deny-forget-usage"
+description = "Denies the forget_usage command without any pre-configured scope."
+commands.deny = ["forget_usage"]

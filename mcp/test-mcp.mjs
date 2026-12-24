@@ -363,6 +363,38 @@ try {
         await tool('delete_todo', { id: todo.id });
     });
 
+    // ----- Screen time -----
+    await test('screen time: save a day twice, totals, kinds, limits, ignored items, delete', async () => {
+        const send = (method, url, body) => call(method, url, { headers: session, body });
+        assert.strictEqual((await call('GET', '/api/screen-time?from=2026-03-01&to=2026-03-02')).status, 401);
+        assert.strictEqual((await send('GET', '/api/screen-time?from=2026-03-02&to=2026-03-01')).status, 400);
+        const entries = [
+            { app: 'chrome', name: 'Google Chrome', site: 'YouTube.com', hours: { 9: 1200, 22: 600, 30: 50 } },
+            { app: 'code', name: 'Visual Studio Code', site: '', hours: { 10: 3000 } },
+            { app: '', hours: { 1: 5 } },
+        ];
+        const day = '/api/screen-time/days/abcdef123456_2026-03-01';
+        for (let i = 0; i < 2; i++) assert.strictEqual((await send('PUT', day, { deviceName: 'PC', entries })).data.saved, 2);
+        assert.strictEqual((await send('PUT', '/api/screen-time/days/abcdef123456_2026-02-30', { entries })).status, 400);
+        const got = await tool('get_screen_time', { from: '2026-03-01' });
+        assert.strictEqual(got.totalMinutes, 80);
+        assert.deepStrictEqual(got.minutesByKind, { focus: 50, neutral: 0, distracting: 30 });
+        assert.deepStrictEqual(got.items.map((i) => [i.key, i.minutes]), [['app:code', 50], ['site:youtube.com', 30]]);
+
+        const limited = await tool('update_screen_time_item', { key: 'site:youtube.com', dailyLimitMinutes: 20 });
+        assert.deepStrictEqual(limited.updated, { key: 'site:youtube.com', limit: 20 });
+        await tool('update_screen_time_item', { key: 'site:youtube.com', kind: 'neutral' });
+        const [item] = (await tool('get_screen_time', { from: '2026-03-01' })).items.slice(1);
+        assert.deepStrictEqual([item.kind, item.dailyLimitMinutes], ['neutral', 20], 'one change keeps the other');
+        assert.match(await toolError('update_screen_time_item', { key: 'nonsense' }), /item key/);
+
+        await send('PUT', '/api/screen-time/settings', { item: { key: 'app:code', ignored: true } });
+        assert.strictEqual((await send('PUT', day, { entries })).data.saved, 1);
+        assert.strictEqual((await send('DELETE', '/api/screen-time')).data.deleted, 1);
+        const after = (await send('GET', '/api/screen-time?from=2026-03-01&to=2026-03-01')).data;
+        assert.deepStrictEqual([after.days.length, after.settings.items.length], [0, 2], 'settings stay');
+    });
+
     // ----- Library -----
     await test('library files: upload in parts, read back, list, rename, delete, back up', async () => {
         const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(3 * 1024 * 1024, 7)]);

@@ -30,7 +30,7 @@ import { useEffect, useRef } from 'react';
  * field, unless the entry sets `inInput: true`.
  */
 
-export const SHORTCUT_PAGES = ['global', 'dashboard', 'todo', 'notes', 'budget', 'networking', 'library', 'cms', 'konami'];
+export const SHORTCUT_PAGES = ['global', 'dashboard', 'todo', 'notes', 'budget', 'networking', 'library', 'screen-time', 'cms', 'konami'];
 
 export const SHORTCUTS = {
     global: [
@@ -42,6 +42,7 @@ export const SHORTCUTS = {
         { id: 'global.goBudget', keys: 'mod+g b', go: '/admin/budget' },
         { id: 'global.goNetworking', keys: 'mod+g p', go: '/admin/networking' },
         { id: 'global.goLibrary', keys: 'mod+g r', go: '/admin/library' },
+        { id: 'global.goScreenTime', keys: 'mod+g s', go: '/admin/screen-time' },
         { id: 'global.goCms', keys: 'mod+g c', go: '/admin/cms' },
         { id: 'global.goKonami', keys: 'mod+g k', go: '/admin/konami' },
         { id: 'global.goChangelog', keys: 'mod+g l', go: '/admin/changelog' },
@@ -88,6 +89,10 @@ export const SHORTCUTS = {
         { id: 'library.next', keys: 'mod+alt+]' },
         { id: 'library.fullScreen', keys: 'mod+alt+f', target: 'fullscreen' },
         { id: 'library.exitFullScreen', keys: 'escape', inInput: true },
+    ],
+    'screen-time': [
+        { id: 'screen-time.prevTab', keys: 'mod+alt+[', target: 'tabs-prev' },
+        { id: 'screen-time.nextTab', keys: 'mod+alt+]', target: 'tabs-next' },
     ],
     cms: [
         { id: 'cms.prevTab', keys: 'mod+alt+[', target: 'tabs-prev' },

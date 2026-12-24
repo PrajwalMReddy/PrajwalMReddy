@@ -7,6 +7,7 @@ A small Windows and Linux app of [prajwalmreddy.com](https://www.prajwalmreddy.c
 npm run desktop:build             # Windows installer, in desktop/release/
 npm run desktop:build -- --linux  # .deb and .rpm, built in Docker
 npm run desktop:test
+npm run desktop:release           # both, signed and ready to publish as an update
 ```
 
 Building for Windows needs Rust and the Visual Studio C++ build tools; building for Linux needs only Docker.
@@ -38,6 +39,8 @@ content is what a signed-out visitor sees, and only for the public address.
 | Tray | Closing the main window keeps the app running; Quit is in the tray menu. Without a tray, starting the app again brings the window back. |
 | Quick capture | Ctrl+Shift+Space, or the tray menu, opens a small box for a note or task. Where the app can't take the shortcut (Wayland, or another program has it), set one in the system that runs `prajwal-reddy --capture`. |
 | Notifications | Reminders at 9:00 on their day and when their warning starts, and note countdowns as they end. Only while the app is running. |
+| Screen time | Records which app or website is in front (`src/usage.rs`), for `/screen-time` on the admin site. |
+| Updates | Checks this repository's GitHub releases 10 seconds after launch and every 6 hours (`src/updates.rs`). |
 | Save dialogs | Files the site makes (backups, PDFs, recordings) ask where to go. |
 
 The capture box is a page of the site (`src/components/admin/DesktopCapture.js`), kept loaded in a hidden window. It
@@ -47,6 +50,28 @@ also works out what to notify about, with the site's own rules (`src/utils/deskt
 Only `admin.prajwalmreddy.com` may call the app, and only the commands in `tauri.conf.json`. The site asks
 `hasDesktop()` (`src/utils/desktop.js`) before using one, because an installed app can be older than the site: when
 you add a command, add its name to `__DESKTOP__` in `main.rs`.
+
+### Screen time
+
+Every 5 seconds the app notes what is in front, unless nobody has touched the computer for 2 minutes and no video keeps
+the display on. It adds the time up by day and hour in `usage.json`; the site uploads whole days with the usual sign-in
+(`src/utils/screenTimeApi.js`), after which the app forgets them. It never keeps window titles or full addresses.
+
+Websites are read from the address bar of Chrome, Edge, Firefox and related browsers, on Windows only. Private windows
+count only as the browser; they are recognised by the browser's own words for them, in English. On Linux it needs X11.
+To check a browser by hand, open it and run the ignored test in `src/usage/windows.rs` with its window handle in `WINDOW`.
+
+## Releasing an update
+
+1. Raise `version` in `Cargo.toml`.
+2. Run `npm run desktop:release`. It builds and signs everything into `release/desktop-v<version>/`.
+3. Publish the four files there as a GitHub release, at the address it prints. Installed apps find it by themselves.
+
+The app reads `latest.json` from the repository's **latest** release, so any other release made here must not be marked
+as the latest one.
+
+The signing key is `~/.tauri/prajwal-reddy-desktop.key`, outside the project, and has no password. Keep a copy somewhere
+safe: installed apps accept only updates signed with it, so without it they can never be updated again. Never commit it.
 
 ## Kept in step with the site
 
