@@ -27,6 +27,12 @@ export const CHANGELOG = [
     // 2026-12-25
     {
         date: '2026-12-25',
+        area: 'screenTime',
+        en: 'Screen time: every app and website now starts as neutral. Once you choose focus or distracting for one, that choice is kept.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಎಲ್ಲಾ ತಂತ್ರಾಂಶಗಳು ಮತ್ತು ಜಾಲತಾಣಗಳು ಈಗ ಸಾಮಾನ್ಯ ಎಂದೇ ಶುರುವಾಗುತ್ತವೆ. ಯಾವುದಾದರೂ ಒಂದಕ್ಕೆ ನೀವು ಬೇರೆ ಬಗೆಯನ್ನು ಆರಿಸಿದರೆ, ಅದು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-25',
         area: 'site',
         en: 'Desktop app: it starts by itself when you sign in to the computer, with only its tray icon showing. The system\'s own startup settings can turn that off.',
         kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ: ಗಣಕಕ್ಕೆ ಒಳಬಂದಾಗ ಅದು ತಾನಾಗಿಯೇ ಶುರುವಾಗುತ್ತದೆ, ಮತ್ತು ಅದರ ಚಿಹ್ನೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಬೇಡವಾದರೆ ಗಣಕದ ಅಳವಡಿಕೆಗಳಲ್ಲಿ ಇದನ್ನು ನಿಲ್ಲಿಸಬಹುದು.',

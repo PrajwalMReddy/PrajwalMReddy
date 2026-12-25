@@ -378,14 +378,17 @@ try {
         assert.strictEqual((await send('PUT', '/api/screen-time/days/abcdef123456_2026-02-30', { entries })).status, 400);
         const got = await tool('get_screen_time', { from: '2026-03-01' });
         assert.strictEqual(got.totalMinutes, 80);
-        assert.deepStrictEqual(got.minutesByKind, { focus: 50, neutral: 0, distracting: 30 });
+        assert.deepStrictEqual(got.minutesByKind, { focus: 0, neutral: 80, distracting: 0 }, 'neutral until chosen');
         assert.deepStrictEqual(got.items.map((i) => [i.key, i.minutes]), [['app:code', 50], ['site:youtube.com', 30]]);
 
         const limited = await tool('update_screen_time_item', { key: 'site:youtube.com', dailyLimitMinutes: 20 });
         assert.deepStrictEqual(limited.updated, { key: 'site:youtube.com', limit: 20 });
-        await tool('update_screen_time_item', { key: 'site:youtube.com', kind: 'neutral' });
+        await tool('update_screen_time_item', { key: 'site:youtube.com', kind: 'distracting' });
         const [item] = (await tool('get_screen_time', { from: '2026-03-01' })).items.slice(1);
-        assert.deepStrictEqual([item.kind, item.dailyLimitMinutes], ['neutral', 20], 'one change keeps the other');
+        assert.deepStrictEqual([item.kind, item.dailyLimitMinutes], ['distracting', 20], 'one change keeps the other');
+        assert.strictEqual((await send('PUT', day, { deviceName: 'PC', entries })).data.saved, 2);
+        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByKind,
+            { focus: 0, neutral: 50, distracting: 30 }, 'a chosen kind stays');
         assert.match(await toolError('update_screen_time_item', { key: 'nonsense' }), /item key/);
 
         await send('PUT', '/api/screen-time/settings', { item: { key: 'app:code', ignored: true } });
@@ -393,6 +396,7 @@ try {
         assert.strictEqual((await send('DELETE', '/api/screen-time')).data.deleted, 1);
         const after = (await send('GET', '/api/screen-time?from=2026-03-01&to=2026-03-01')).data;
         assert.deepStrictEqual([after.days.length, after.settings.items.length], [0, 2], 'settings stay');
+        assert.strictEqual(after.settings.items.find((i) => i.key === 'site:youtube.com').kind, 'distracting');
     });
 
     // ----- Library -----
