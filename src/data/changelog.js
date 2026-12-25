@@ -27,6 +27,30 @@ export const CHANGELOG = [
     // 2026-12-25
     {
         date: '2026-12-25',
+        area: 'site',
+        en: 'The About page has a clearer order: title, place and time, photo and bio, then the invitation to get in touch and the links. On the homepage the invitation also comes before the links. The CMS fields follow the same order.',
+        kn: 'ನನ್ನ ಬಗ್ಗೆ ಪುಟದ ಸರದಿ ಈಗ ಸರಳವಾಗಿದೆ: ತಲೆಬರಹ, ಊರು ಮತ್ತು ಹೊತ್ತು, ಚಿತ್ರ ಮತ್ತು ಪರಿಚಯ, ಆಮೇಲೆ ಸಂಪರ್ಕಿಸಲು ಕರೆಯುವ ಮಾತು ಮತ್ತು ಕೊಂಡಿಗಳು. ಮನೆಪುಟದಲ್ಲೂ ಆ ಮಾತು ಕೊಂಡಿಗಳ ಮೊದಲು ಬರುತ್ತದೆ. ಒಳವಿಶಯದ ಜಾಗಗಳೂ ಇದೇ ಸರದಿಯಲ್ಲಿವೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'cms',
+        en: 'CMS: pictures can be uploaded from your device for the About photo, Photography, Projects and Research. Choose a file or drop it on the field. Large photos are made smaller, and details the camera saved, such as the place, are left out.',
+        kn: 'ಒಳವಿಶಯ: ಪರಿಚಯದ ಚಿತ್ರ, ಚಿತ್ರಶಾಲೆ, ಯೋಜನೆಗಳು ಮತ್ತು ಸಂಶೋದನೆಗೆ ನಿಮ್ಮ ಸಾದನದಿಂದ ಚಿತ್ರಗಳನ್ನು ಏರಿಸಬಹುದು. ಕಡತ ಆರಿಸಿ ಅಥವಾ ಎಳೆದು ತಂದು ಬಿಡಿ. ದೊಡ್ಡ ಚಿತ್ರಗಳನ್ನು ಚಿಕ್ಕದಾಗಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು ಚಿತ್ರ ತೆಗೆದ ಜಾಗದಂತಹ ವಿವರಗಳನ್ನು ಬಿಡಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'mcp',
+        en: 'MCP: the new list_cms_images tool lists the pictures the website can use.',
+        kn: 'MCP: ಜಾಲತಾಣದಲ್ಲಿ ಬಳಸಬಹುದಾದ ಚಿತ್ರಗಳನ್ನು ತೋರಿಸುವ list_cms_images ಎಂಬ ಹೊಸ ಸಾದನ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'site',
+        en: 'The sign-in check, error messages and the CMS image picker now follow the site\'s colours and font, in light and dark.',
+        kn: 'ಪ್ರವೇಶ ಒರೆಹಚ್ಚುವ ಪುಟ, ತಪ್ಪು ತಿಳಿಸುವ ಸಂದೇಶಗಳು ಮತ್ತು ಚಿತ್ರ ಆರಿಸುವ ಜಾಗ ಈಗ ಜಾಲತಾಣದ ಬಣ್ಣ ಮತ್ತು ಅಕ್ಕರಗಳಲ್ಲಿವೆ, ಬೆಳಕು ಮತ್ತು ಕತ್ತಲೆ ಎರಡರಲ್ಲೂ.',
+    },
+    {
+        date: '2026-12-25',
         area: 'screenTime',
         en: 'Screen Time: categories are small labels in one row, with the box for a new one at the end. Click a name to rename it.',
         kn: 'ಪರದೆಯ ಹೊತ್ತು: ಬಗೆಗಳು ಈಗ ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ಚಿಕ್ಕದಾಗಿ ಕಾಣುತ್ತವೆ, ಹೊಸ ಬಗೆ ಸೇರಿಸುವ ಜಾಗ ಕೊನೆಯಲ್ಲಿದೆ. ಹೆಸರು ಬದಲಿಸಲು ಅದರ ಮೇಲೆ ಒತ್ತಿ.',

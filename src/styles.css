@@ -57,26 +57,23 @@ table {
 
 /* Global Variables */
 :root {
-    --primary-color: #2C3E50;
-    --primary-color-rgb: 44, 62, 80;
-    --secondary-color: #4A6B8A;
-    --accent-color: var(--ui-text-muted);
-    --highlight-color: #95A5A6;
-    --background: #F5F7FA;
-    --text: #2C3E50;
-    --gray: #E8EDF2;
-    --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    --font-family: 'Anek Latin', 'Anek Kannada', 'Noto Sans Kannada', system-ui, sans-serif;
+}
+
+/* The older variable names, on the shared palette (--g-*, site.css) in both modes. On body, so that
+   whatever is drawn outside a page's own wrapper follows the theme too. */
+body {
+    --background: var(--g-bg);
+    --text: var(--g-ink);
+    --gray: var(--g-surface);
+    --primary-color: var(--g-ink);
+    --primary-color-rgb: var(--g-ink-rgb);
+    --secondary-color: var(--g-mute);
+    --accent-color: var(--g-mute);
+    --highlight-color: var(--g-mute);
 }
 
 body.dark-mode {
-    --background: var(--ui-page-bg);
-    --text: #F5F7FA;
-    --gray: var(--ui-chrome);
-    --primary-color: #F5F7FA;
-    --primary-color-rgb: 245, 247, 250;
-    --secondary-color: var(--ui-text-muted);
-    --accent-color: #4A6B8A;
-    --highlight-color: var(--ui-text-muted);
     background-color: var(--background) !important;
     color: var(--text) !important;
 }
@@ -90,12 +87,10 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    font-family: "Calibri", sans-serif;
+    font-family: var(--ui-font);
     --nav-width: 17%;
-    --background: #F5F7FA;
-    --text: #2C3E50;
-    --gray: #E8EDF2;
     background-color: var(--background);
+    color: var(--text);
 }
 
 html {

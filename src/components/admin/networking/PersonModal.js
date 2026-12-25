@@ -527,8 +527,8 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
                         disabled={submitting}
                         style={{
                             background: 'transparent',
-                            border: '1px solid rgba(239, 68, 68, 0.35)',
-                            color: '#dc2626',
+                            border: '1px solid var(--ui-danger-border)',
+                            color: 'var(--ui-danger)',
                             marginRight: 'auto',
                         }}
                     >

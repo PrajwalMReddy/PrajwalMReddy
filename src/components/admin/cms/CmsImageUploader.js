@@ -1,5 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
+import { confirmAction, notify } from '../../../utils/adminDialog';
+import { ACCEPTED_IMAGES, deleteImage, uploadImage } from '../../../utils/cmsImages';
 
 export function normalizeImageUrl(input) {
     if (!input || typeof input !== 'string') return '';
@@ -45,16 +47,19 @@ const CmsImageUploader = ({
     value = '',
     onChange,
     folder = 'photography',
-    label = 'Image Location or URL',
-    helpText = 'Type the full source path (e.g. /projects/pulsar.png, /photography/farm-life-1.jpeg) or an external URL.',
+    label,
+    helpText,
 }) => {
     const { t } = useContent();
     const [isLibraryOpen, setIsLibraryOpen] = useState(false);
     const [imageError, setImageError] = useState(false);
     const [libraryImages, setLibraryImages] = useState([]);
     const [loadingLibrary, setLoadingLibrary] = useState(false);
-    const [activeFolderTab, setActiveFolderTab] = useState(folder);
+    const [activeFolderTab, setActiveFolderTab] = useState(['projects', 'photography'].includes(folder) ? folder : 'uploads');
     const [librarySearch, setLibrarySearch] = useState('');
+    const [uploading, setUploading] = useState(false);
+    const [dropping, setDropping] = useState(false);
+    const fileRef = useRef(null);
 
     const trimmedValue = typeof value === 'string' ? value.trim() : '';
     const hasValue = Boolean(trimmedValue);
@@ -100,6 +105,35 @@ const CmsImageUploader = ({
         setIsLibraryOpen(false);
     };
 
+    const upload = async (file) => {
+        setDropping(false);
+        if (!file || uploading) return;
+        setUploading(true);
+        try {
+            const image = await uploadImage(file);
+            setImageError(false);
+            onChange(image.url);
+            setIsLibraryOpen(false);
+        } catch (error) {
+            console.error('Image not uploaded:', error);
+            notify(t(`admin.ui.cmsImageUploader.errors.${error.code || 'failed'}`), { type: 'error' });
+        }
+        setUploading(false);
+    };
+
+    const removeImage = async (img) => {
+        const ok = await confirmAction(t('admin.ui.cmsImageUploader.deleteConfirm'), { itemName: img.filename, detail: t('admin.ui.cmsImageUploader.deleteDetail') });
+        if (!ok) return;
+        try {
+            await deleteImage(img.id);
+            setLibraryImages((images) => images.filter((image) => image.id !== img.id));
+        } catch {
+            notify(t('admin.ui.cmsImageUploader.deleteFailed'), { type: 'error' });
+        }
+    };
+
+    const hasFile = (event) => Array.from(event.dataTransfer.types).includes('Files');
+
     const isLocalHosted =
         hasValue &&
         !trimmedValue.startsWith('http://') &&
@@ -116,7 +150,21 @@ const CmsImageUploader = ({
     });
 
     return (
-        <div className="cms-uploader-container" style={{ margin: '0.4rem 0' }}>
+        <div
+            className={`cms-uploader-container${dropping ? ' is-dropping' : ''}`}
+            style={{ margin: '0.4rem 0' }}
+            onDragOver={(event) => {
+                if (!hasFile(event)) return;
+                event.preventDefault();
+                setDropping(true);
+            }}
+            onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDropping(false); }}
+            onDrop={(event) => {
+                if (!hasFile(event)) return;
+                event.preventDefault();
+                upload(event.dataTransfer.files[0]);
+            }}
+        >
             {/* Field Label and Library Toggle */}
             <div
                 style={{
@@ -129,18 +177,39 @@ const CmsImageUploader = ({
                 <label className="cms-form-label" style={{ margin: 0, fontWeight: 600, fontSize: '0.88rem' }}>
                     {label}
                 </label>
-                <button
-                    type="button"
-                    className={`cms-btn cms-btn-sm ${isLibraryOpen ? 'cms-btn-primary' : 'cms-btn-secondary'}`}
-                    onClick={() => {
-                        const next = !isLibraryOpen;
-                        setIsLibraryOpen(next);
-                        if (next) fetchLibrary(activeFolderTab);
-                    }}
-                    style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem' }}
-                >
-                    {isLibraryOpen ? t('admin.ui.cmsImageUploader.hideLibrary') : t('admin.ui.cmsImageUploader.browseImageLibrary')}
-                </button>
+                <span className="cms-uploader-actions">
+                    <input
+                        ref={fileRef}
+                        type="file"
+                        accept={ACCEPTED_IMAGES}
+                        hidden
+                        onChange={(event) => {
+                            upload(event.target.files[0]);
+                            event.target.value = ''; // so that the same file can be chosen again
+                        }}
+                    />
+                    <button
+                        type="button"
+                        className="cms-btn cms-btn-sm cms-btn-primary"
+                        disabled={uploading}
+                        onClick={() => fileRef.current.click()}
+                        style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem' }}
+                    >
+                        {t(`admin.ui.cmsImageUploader.${uploading ? 'uploading' : 'upload'}`)}
+                    </button>
+                    <button
+                        type="button"
+                        className={`cms-btn cms-btn-sm ${isLibraryOpen ? 'cms-btn-primary' : 'cms-btn-secondary'}`}
+                        onClick={() => {
+                            const next = !isLibraryOpen;
+                            setIsLibraryOpen(next);
+                            if (next) fetchLibrary(activeFolderTab);
+                        }}
+                        style={{ fontSize: '0.8rem', padding: '0.25rem 0.65rem' }}
+                    >
+                        {isLibraryOpen ? t('admin.ui.cmsImageUploader.hideLibrary') : t('admin.ui.cmsImageUploader.browseImageLibrary')}
+                    </button>
+                </span>
             </div>
 
             {/* Direct Location / URL Input */}
@@ -157,7 +226,7 @@ const CmsImageUploader = ({
                         fontSize: '0.88rem',
                         fontFamily: 'monospace',
                         borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid var(--ui-border-input)',
                     }}
                 />
             </div>
@@ -170,8 +239,8 @@ const CmsImageUploader = ({
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         padding: '0.6rem 0.8rem',
-                        background: '#f8fafc',
-                        border: '1px solid #e2e8f0',
+                        background: 'var(--ui-surface-muted)',
+                        border: '1px solid var(--ui-border)',
                         borderRadius: '8px',
                         marginBottom: '0.6rem',
                         gap: '0.75rem',
@@ -187,8 +256,8 @@ const CmsImageUploader = ({
                                     height: '46px',
                                     borderRadius: '6px',
                                     objectFit: 'cover',
-                                    border: '1px solid #cbd5e1',
-                                    background: '#ffffff',
+                                    border: '1px solid var(--ui-border-input)',
+                                    background: 'var(--ui-surface)',
                                     flexShrink: 0,
                                 }}
                                 onError={() => setImageError(true)}
@@ -199,8 +268,8 @@ const CmsImageUploader = ({
                                     width: '46px',
                                     height: '46px',
                                     borderRadius: '6px',
-                                    background: '#fee2e2',
-                                    color: '#b91c1c',
+                                    background: 'var(--ui-danger-soft)',
+                                    color: 'var(--ui-danger)',
                                     fontSize: '0.68rem',
                                     fontWeight: 600,
                                     display: 'flex',
@@ -208,7 +277,7 @@ const CmsImageUploader = ({
                                     justifyContent: 'center',
                                     textAlign: 'center',
                                     flexShrink: 0,
-                                    border: '1px solid #fca5a5',
+                                    border: '1px solid var(--ui-danger-border)',
                                     padding: '2px',
                                 }}
                             >
@@ -220,7 +289,7 @@ const CmsImageUploader = ({
                                 style={{
                                     fontWeight: 600,
                                     fontSize: '0.86rem',
-                                    color: '#1e293b',
+                                    color: 'var(--ui-text-strong)',
                                     overflow: 'hidden',
                                     textOverflow: 'ellipsis',
                                     whiteSpace: 'nowrap',
@@ -231,11 +300,11 @@ const CmsImageUploader = ({
                             </div>
                             <div style={{ fontSize: '0.76rem', marginTop: '2px' }}>
                                 {imageError ? (
-                                    <span style={{ color: '#ef4444' }}>
+                                    <span style={{ color: 'var(--ui-danger)' }}>
                                         {t('admin.ui.cmsImageUploader.couldNotLoadPreviewFrom').split('{p0}').map((part, i, arr) => (<React.Fragment key={i}>{part}{i < arr.length - 1 && <code>{previewSrc}</code>}</React.Fragment>))}
                                     </span>
                                 ) : isLocalHosted ? (
-                                    <span style={{ color: '#059669', fontWeight: 500 }}>{t('admin.ui.cmsImageUploader.hostedImage', { p0: previewSrc })}</span>
+                                    <span style={{ color: 'var(--ui-success)', fontWeight: 500 }}>{t('admin.ui.cmsImageUploader.hostedImage', { p0: previewSrc })}</span>
                                 ) : (
                                     <span style={{ color: 'var(--ui-accent-text)', fontWeight: 500 }}>
                                         {t('admin.ui.cmsImageUploader.externalImageLink')}
@@ -262,11 +331,11 @@ const CmsImageUploader = ({
             {isLibraryOpen && (
                 <div
                     style={{
-                        border: '1px solid #cbd5e1',
+                        border: '1px solid var(--ui-border-input)',
                         borderRadius: '8px',
                         padding: '0.75rem',
-                        background: '#ffffff',
-                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.05)',
+                        background: 'var(--ui-surface)',
+                        boxShadow: 'var(--ui-shadow)',
                         marginBottom: '0.6rem',
                     }}
                 >
@@ -280,11 +349,19 @@ const CmsImageUploader = ({
                             gap: '0.5rem',
                             marginBottom: '0.65rem',
                             paddingBottom: '0.5rem',
-                            borderBottom: '1px solid #f1f5f9',
+                            borderBottom: '1px solid var(--ui-border)',
                         }}
                     >
                         {/* Folder Picker Tabs */}
-                        <div style={{ display: 'flex', gap: '0.3rem' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
+                            <button
+                                type="button"
+                                className={`cms-btn cms-btn-sm ${activeFolderTab === 'uploads' ? 'cms-btn-primary' : 'cms-btn-secondary'}`}
+                                onClick={() => setActiveFolderTab('uploads')}
+                                style={{ fontSize: '0.76rem', padding: '0.2rem 0.5rem' }}
+                            >
+                                {t('admin.ui.cmsImageUploader.uploaded')}
+                            </button>
                             <button
                                 type="button"
                                 className={`cms-btn cms-btn-sm ${activeFolderTab === 'projects' ? 'cms-btn-primary' : 'cms-btn-secondary'}`}
@@ -320,8 +397,10 @@ const CmsImageUploader = ({
                             style={{
                                 padding: '0.25rem 0.5rem',
                                 fontSize: '0.8rem',
-                                border: '1px solid #cbd5e1',
+                                border: '1px solid var(--ui-border-input)',
                                 borderRadius: '4px',
+                                background: 'var(--ui-input-bg)',
+                                color: 'var(--ui-text)',
                                 width: '150px',
                             }}
                         />
@@ -334,9 +413,9 @@ const CmsImageUploader = ({
                         </p>
                     ) : filteredImages.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: '1.25rem', color: 'var(--ui-text-muted)', fontSize: '0.85rem' }}>
-                            <p style={{ margin: 0 }}>{t('admin.ui.cmsImageUploader.noImagesFoundIn').split('{p0}').map((part, i, arr) => (<React.Fragment key={i}>{part}{i < arr.length - 1 && <code>{`public/${activeFolderTab}/`}</code>}</React.Fragment>))}</p>
-                            <p style={{ margin: '0.25rem 0 0', fontSize: '0.78rem', color: 'var(--ui-text-muted, #5e748d)' }}>
-                                {t('admin.ui.cmsImageUploader.addImagesHelp').split('{p0}').map((part, i, arr) => (<React.Fragment key={i}>{part}{i < arr.length - 1 && <code>{`public/${activeFolderTab}/`}</code>}</React.Fragment>))}
+                            <p style={{ margin: 0 }}>{t('admin.ui.cmsImageUploader.noImages')}</p>
+                            <p style={{ margin: '0.25rem 0 0', fontSize: '0.78rem', color: 'var(--ui-text-muted)' }}>
+                                {activeFolderTab === 'uploads' && !librarySearch && t('admin.ui.cmsImageUploader.addImagesHelp')}
                             </p>
                         </div>
                     ) : (
@@ -367,7 +446,7 @@ const CmsImageUploader = ({
                                             borderRadius: '6px',
                                             overflow: 'hidden',
                                             border: isSelected ? '2px solid var(--ui-accent-text)' : '1px solid var(--ui-border)',
-                                            background: '#f8fafc',
+                                            background: 'var(--ui-surface-muted)',
                                             boxShadow: isSelected ? 'var(--ui-focus-ring)' : 'none',
                                             aspectRatio: '1',
                                             transition: 'transform 0.1s ease',
@@ -390,7 +469,7 @@ const CmsImageUploader = ({
                                                 bottom: 0,
                                                 left: 0,
                                                 right: 0,
-                                                background: 'rgba(15, 23, 42, 0.8)',
+                                                background: 'rgba(17, 32, 31, 0.8)',
                                                 color: '#ffffff',
                                                 fontSize: '0.62rem',
                                                 padding: '1px 3px',
@@ -423,6 +502,17 @@ const CmsImageUploader = ({
                                                 ✓
                                             </div>
                                         )}
+                                        {img.id && (
+                                            <button
+                                                type="button"
+                                                className="cms-uploader-delete"
+                                                aria-label={t('admin.ui.cmsImageUploader.deleteImage', { name: img.filename })}
+                                                title={t('admin.ui.cmsImageUploader.deleteImage', { name: img.filename })}
+                                                onClick={(event) => { event.stopPropagation(); removeImage(img); }}
+                                            >
+                                                ×
+                                            </button>
+                                        )}
                                     </div>
                                 );
                             })}
@@ -431,11 +521,9 @@ const CmsImageUploader = ({
                 </div>
             )}
 
-            {helpText && (
-                <p className="cms-form-help" style={{ margin: '0.35rem 0 0', fontSize: '0.8rem', color: 'var(--ui-text-muted)' }}>
-                    {helpText}
-                </p>
-            )}
+            <p className="cms-form-help" style={{ margin: '0.35rem 0 0', fontSize: '0.8rem', color: 'var(--ui-text-muted)' }}>
+                {helpText || t('admin.ui.cmsImageUploader.help')}
+            </p>
         </div>
     );
 };

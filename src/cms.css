@@ -809,6 +809,39 @@ button.cms-tag:disabled {
     box-sizing: border-box;
 }
 
+.cms-uploader-container.is-dropping {
+    border-radius: var(--ui-radius);
+    outline: 2px dashed var(--ui-accent-text);
+    outline-offset: 6px;
+}
+
+.cms-uploader-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.4rem;
+}
+
+.cms-uploader-delete {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    background: rgba(17, 32, 31, 0.8);
+    border: 0;
+    border-radius: 50%;
+    color: #ffffff;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.cms-uploader-delete:hover {
+    background: var(--ui-danger-fill);
+}
+
 
 
 /* Fullscreen Photo Modal */

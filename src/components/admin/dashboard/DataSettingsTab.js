@@ -415,9 +415,9 @@ const DataSettingsTab = () => {
 
     // Meter color calculation based on percentage used
     const getMeterColor = (pct) => {
-        if (pct >= 90) return 'linear-gradient(90deg, #ef4444 0%, #dc2626 100%)';
-        if (pct >= 75) return 'linear-gradient(90deg, #f59e0b 0%, #d97706 100%)';
-        return 'linear-gradient(90deg, #10b981 0%, #059669 100%)';
+        if (pct >= 90) return 'var(--ui-danger)';
+        if (pct >= 75) return 'var(--ui-warning)';
+        return 'var(--ui-success)';
     };
 
     const selectedColsCount = useMemo(() => {

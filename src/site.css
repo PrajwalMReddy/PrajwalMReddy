@@ -1557,10 +1557,19 @@ body.dark-mode #app-root .footer-logo {
     outline-offset: 2px;
 }
 
-/* The closing line is plain text, like the notes elsewhere on the site */
+/* Homepage: the invitation sits close to the links it introduces */
+#app-root #contact-section .contact-notice:has(+ #contact-list:not(.contact-cards)) {
+    margin-bottom: 0.5rem !important;
+}
+
+#app-root #contact-section .contact-notice + #contact-list:not(.contact-cards) {
+    margin-top: 0 !important;
+}
+
+/* The line above the links is plain text, like the notes elsewhere on the site */
 #app-root #contact-section:has(.contact-cards) .contact-notice {
     max-width: 720px;
-    margin-top: 1.5rem !important;
+    margin: 0.35rem 0 1rem !important;
     padding: 0 !important;
     background: none;
     border: 0;
@@ -1596,8 +1605,8 @@ body.dark-mode #app-root .footer-logo {
 }
 
 #app-root .about-place {
-    margin: 0.6rem 0 0;
-    font-size: 0.98rem;
+    margin: 0.5rem 0 0;
+    font-size: 1rem;
     color: var(--g-mute);
 }
 

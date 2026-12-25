@@ -522,7 +522,6 @@ const CmsProjects = ({ data, onSave, saving }) => {
                                         onChange={(imgVal) =>
                                             setEditingProject({ ...editingProject, image: imgVal })
                                         }
-                                        helpText="Choose from existing images or upload a new one."
                                     />
                                 </div>
                             </div>

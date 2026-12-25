@@ -10,8 +10,8 @@ const ProtectedRoute = ({ children }) => {
 
     if (loading) {
         return (
-            <div className="admin-loading">
-                <p>{t('admin.login.checkingSession')}</p>
+            <div className="admin-page admin-loading">
+                <p role="status">{t('admin.login.checkingSession')}</p>
             </div>
         );
     }

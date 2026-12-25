@@ -120,14 +120,11 @@
 
 .dictionary-note {
     font-size: 0.95em;
-    color: #555;
+    color: var(--g-mute);
     font-style: italic;
     margin-top: 1em;
 }
 
-body.dark-mode .dictionary-note {
-    color: #a0aec0;
-}
 
 @media (max-width: 900px) {
     .dictionary-two-col {

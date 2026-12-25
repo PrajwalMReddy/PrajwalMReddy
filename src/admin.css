@@ -44,6 +44,10 @@ body.dark-mode .admin-page,
     min-height: 100vh;
 }
 
+.admin-loading {
+    color: var(--ui-text-muted);
+}
+
 .admin-login-card {
     background: var(--ui-surface);
     border: 1px solid var(--card-border);

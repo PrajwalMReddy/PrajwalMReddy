@@ -273,66 +273,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
                 </div>
             </div>
 
-            {/* SECTION 1: PAGE HEADINGS & NOTICE */}
-            <div className="cms-form-card">
-                <div className="cms-form-card-header">
-                    <h3 className="cms-form-heading" style={{ fontSize: '1.05rem', margin: 0 }}>
-                        {t('admin.about.headingsTitle')} ({langTab === 'en' ? t('admin.labels.english') : t('admin.labels.kannada')})
-                    </h3>
-                    <p className="cms-form-card-sub">
-                        {t('admin.about.headingsDesc')}
-                    </p>
-                </div>
-
-                <div className="cms-form-row" style={{ marginBottom: '0.85rem' }}>
-                    <div className="cms-form-group">
-                        <label className="cms-form-label">{t('admin.about.dedicatedPageTitle')}</label>
-                        <input
-                            type="text"
-                            className="cms-input"
-                            value={formState.heading[langTab] || ''}
-                            onChange={(e) => handleTextChange('heading', langTab, e.target.value)}
-                            placeholder={tStatic('admin.examples.aboutHeading', langTab)}
-                        />
-                    </div>
-                    <div className="cms-form-group">
-                        <label className="cms-form-label">{t('admin.about.homeSectionTitle')}</label>
-                        <input
-                            type="text"
-                            className="cms-input"
-                            value={formState.homeHeading[langTab] || ''}
-                            onChange={(e) => handleTextChange('homeHeading', langTab, e.target.value)}
-                            placeholder={tStatic('admin.examples.contactHeading', langTab)}
-                        />
-                    </div>
-                </div>
-
-                <div className="cms-form-row" style={{ marginBottom: '0.85rem' }}>
-                    <div className="cms-form-group">
-                        <label className="cms-form-label">{t('admin.about.findMeHereLabel')}</label>
-                        <input
-                            type="text"
-                            className="cms-input"
-                            value={formState.subheading[langTab] || ''}
-                            onChange={(e) => handleTextChange('subheading', langTab, e.target.value)}
-                            placeholder={tStatic('admin.examples.findMeHere', langTab)}
-                        />
-                    </div>
-                </div>
-
-                <div className="cms-form-group">
-                    <label className="cms-form-label">{t('admin.about.closingNoticeLabel')}</label>
-                    <input
-                        type="text"
-                        className="cms-input"
-                        value={formState.notice[langTab] || ''}
-                        onChange={(e) => handleTextChange('notice', langTab, e.target.value)}
-                        placeholder={tStatic('admin.examples.notice', langTab)}
-                    />
-                </div>
-            </div>
-
-            {/* SECTION 2: WHO YOU ARE. Whatever is blank stays off the page. */}
+            {/* The cards and their fields follow the order of the About page (src/components/About.js) */}
             <div className="cms-form-card">
                 <div className="cms-form-card-header">
                     <h3 className="cms-form-heading" style={{ fontSize: '1.05rem', margin: 0 }}>
@@ -342,26 +283,18 @@ const CmsAbout = ({ data, onSave, saving }) => {
                 </div>
 
                 <div className="cms-form-group" style={{ marginBottom: '0.85rem' }}>
-                    <label className="cms-form-label" htmlFor="cms-about-intro">{t('admin.about.introLabel')}</label>
-                    <textarea
-                        id="cms-about-intro"
-                        className="cms-textarea"
-                        rows={5}
-                        value={formState.intro[langTab] || ''}
-                        onChange={(e) => handleTextChange('intro', langTab, e.target.value)}
-                        placeholder={t('admin.about.introPlaceholder')}
+                    <label className="cms-form-label" htmlFor="cms-about-heading">{t('admin.about.titleLabel')}</label>
+                    <input
+                        id="cms-about-heading"
+                        type="text"
+                        className="cms-input"
+                        value={formState.heading[langTab] || ''}
+                        onChange={(e) => handleTextChange('heading', langTab, e.target.value)}
+                        placeholder={tStatic('admin.examples.aboutHeading', langTab)}
                     />
                 </div>
 
-                <CmsImageUploader
-                    folder="img"
-                    label={t('admin.about.photoLabel')}
-                    helpText={t('admin.about.photoHelp')}
-                    value={formState.photo}
-                    onChange={(photo) => setFormState((prev) => ({ ...prev, photo }))}
-                />
-
-                <div className="cms-form-row" style={{ marginTop: '0.85rem' }}>
+                <div className="cms-form-row" style={{ marginBottom: '0.85rem' }}>
                     <div className="cms-form-group">
                         <label className="cms-form-label" htmlFor="cms-about-location">{t('admin.about.locationLabel')}</label>
                         <input
@@ -388,9 +321,74 @@ const CmsAbout = ({ data, onSave, saving }) => {
                         </select>
                     </div>
                 </div>
+
+                <CmsImageUploader
+                    folder="img"
+                    label={t('admin.about.photoLabel')}
+                    value={formState.photo}
+                    onChange={(photo) => setFormState((prev) => ({ ...prev, photo }))}
+                />
+
+                <div className="cms-form-group" style={{ marginTop: '0.85rem' }}>
+                    <label className="cms-form-label" htmlFor="cms-about-intro">{t('admin.about.introLabel')}</label>
+                    <textarea
+                        id="cms-about-intro"
+                        className="cms-textarea"
+                        rows={5}
+                        value={formState.intro[langTab] || ''}
+                        onChange={(e) => handleTextChange('intro', langTab, e.target.value)}
+                        placeholder={t('admin.about.introPlaceholder')}
+                    />
+                </div>
             </div>
 
-            {/* SECTION 3: CONTACT & SOCIAL LINKS */}
+            <div className="cms-form-card">
+                <div className="cms-form-card-header">
+                    <h3 className="cms-form-heading" style={{ fontSize: '1.05rem', margin: 0 }}>
+                        {t('admin.about.contactTitle')} ({langTab === 'en' ? t('admin.labels.english') : t('admin.labels.kannada')})
+                    </h3>
+                    <p className="cms-form-card-sub">{t('admin.about.contactDesc')}</p>
+                </div>
+
+                <div className="cms-form-row" style={{ marginBottom: '0.85rem' }}>
+                    <div className="cms-form-group">
+                        <label className="cms-form-label" htmlFor="cms-about-subheading">{t('admin.about.subheadingLabel')}</label>
+                        <input
+                            id="cms-about-subheading"
+                            type="text"
+                            className="cms-input"
+                            value={formState.subheading[langTab] || ''}
+                            onChange={(e) => handleTextChange('subheading', langTab, e.target.value)}
+                            placeholder={tStatic('admin.examples.findMeHere', langTab)}
+                        />
+                    </div>
+                    <div className="cms-form-group">
+                        <label className="cms-form-label" htmlFor="cms-about-home-heading">{t('admin.about.homeHeadingLabel')}</label>
+                        <input
+                            id="cms-about-home-heading"
+                            type="text"
+                            className="cms-input"
+                            value={formState.homeHeading[langTab] || ''}
+                            onChange={(e) => handleTextChange('homeHeading', langTab, e.target.value)}
+                            placeholder={tStatic('admin.examples.contactHeading', langTab)}
+                        />
+                    </div>
+                </div>
+
+                <div className="cms-form-group">
+                    <label className="cms-form-label" htmlFor="cms-about-notice">{t('admin.about.noticeLabel')}</label>
+                    <input
+                        id="cms-about-notice"
+                        type="text"
+                        className="cms-input"
+                        value={formState.notice[langTab] || ''}
+                        onChange={(e) => handleTextChange('notice', langTab, e.target.value)}
+                        placeholder={tStatic('admin.examples.notice', langTab)}
+                    />
+                </div>
+            </div>
+
+            {/* The links under the invitation */}
             <div className="cms-form-card" style={{ marginBottom: 0 }}>
                 <div className="cms-form-card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <div>
@@ -631,7 +629,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
                                     />
                                 </div>
 
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid #f1f5f9' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingTop: '0.5rem', borderTop: '1px solid var(--ui-border)' }}>
                                     <label className="cms-checkbox-label">
                                         <input
                                             type="checkbox"

@@ -474,7 +474,7 @@ const CmsBlog = ({
                                                 {post.date && externalHost && <span className="cms-meta-dot">•</span>}
 
                                                 {externalHost && (
-                                                    <span style={{ fontSize: '0.735rem', color: 'var(--ui-text-muted, #5e748d)' }}>
+                                                    <span style={{ fontSize: '0.735rem', color: 'var(--ui-text-muted)' }}>
                                                         {externalHost}
                                                     </span>
                                                 )}
@@ -708,9 +708,9 @@ const CmsBlog = ({
                                                             (() => {
                                                                 try {
                                                                     JSON.parse(editingPost.customDataString);
-                                                                    return <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 600 }}>{t('admin.ui.cmsBlog.validJson')}</span>;
+                                                                    return <span style={{ fontSize: '0.75rem', color: 'var(--ui-success)', fontWeight: 600 }}>{t('admin.ui.cmsBlog.validJson')}</span>;
                                                                 } catch (err) {
-                                                                    return <span style={{ fontSize: '0.75rem', color: '#dc2626', fontWeight: 600 }}>{t('admin.ui.cmsBlog.invalidJson')}</span>;
+                                                                    return <span style={{ fontSize: '0.75rem', color: 'var(--ui-danger)', fontWeight: 600 }}>{t('admin.ui.cmsBlog.invalidJson')}</span>;
                                                                 }
                                                             })()
                                                         )}

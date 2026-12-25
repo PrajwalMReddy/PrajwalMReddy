@@ -82,9 +82,9 @@ class ErrorBoundary extends React.Component {
 
     render() {
         if (this.state.hasError) {
-            return (<div style={{padding: '20px', color: 'red'}}>
-                <h1>{tStatic('somethingWentWrong', undefined)}</h1>
-                <pre>{this.state.error?.toString()}</pre>
+            return (<div role="alert" style={{ width: '100%', maxWidth: '40rem', margin: '0 auto', padding: '4rem 1.5rem', boxSizing: 'border-box' }}>
+                <h1 style={{ color: 'var(--ui-danger)', fontSize: 'var(--ui-title-size)' }}>{tStatic('somethingWentWrong', undefined)}</h1>
+                <pre style={{ marginTop: '1rem', color: 'var(--ui-text-muted)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{this.state.error?.toString()}</pre>
             </div>);
         }
         return this.props.children;

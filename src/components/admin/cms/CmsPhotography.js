@@ -276,7 +276,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
-                                                background: '#f1f5f9',
+                                                background: 'var(--ui-surface-muted)',
                                                 color: 'var(--ui-text-muted)',
                                                 fontSize: '0.75rem',
                                                 textAlign: 'center',
@@ -369,7 +369,6 @@ const CmsPhotography = ({ data, onSave, saving }) => {
                                         onChange={(newFilename) =>
                                             setEditingPhoto((prev) => ({ ...prev, filename: newFilename }))
                                         }
-                                        helpText="Select from Vercel hosted pictures, upload a file, or paste an external image link."
                                     />
                                 </div>
 
@@ -612,7 +611,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
                                 marginTop: '1rem',
                                 color: '#ffffff',
                                 textAlign: 'center',
-                                background: 'rgba(15, 23, 42, 0.85)',
+                                background: 'rgba(17, 32, 31, 0.85)',
                                 padding: '0.5rem 1.2rem',
                                 borderRadius: '9999px',
                                 fontSize: '0.85rem',

@@ -20,7 +20,7 @@ class ComponentErrorBoundary extends React.Component {
             return (
                 <div className="blog-post-error">
                     <p>{errorLabel} <code>{this.props.componentName}</code></p>
-                    <p style={{ fontSize: '0.85rem', color: '#64748b' }}>{this.state.error?.message}</p>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--ui-text-muted)' }}>{this.state.error?.message}</p>
                 </div>
             );
         }

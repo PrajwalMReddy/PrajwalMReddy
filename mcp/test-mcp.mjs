@@ -628,6 +628,44 @@ try {
         assert.strictEqual(savedItem.note.en, 'Good');
     });
 
+    await test('CMS pictures: upload, show to everyone, list, back up, delete', async () => {
+        const send = (method, url, body) => call(method, url, { headers: session, body });
+        const png = Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), Buffer.alloc(1900 * 1024, 7)]);
+        const upload = (bytes, name) => send('POST', '/api/cms/upload', { name, data: bytes.toString('base64') });
+        assert.strictEqual((await call('POST', '/api/cms/upload', { body: { data: png.toString('base64') } })).status, 401);
+        assert.strictEqual((await upload(Buffer.from('<svg onload="x"/>'), 'a.png')).status, 415);
+        assert.strictEqual((await upload(Buffer.alloc(0), 'a.png')).status, 400);
+        assert.strictEqual((await upload(Buffer.concat([png, Buffer.alloc(200 * 1024)]), 'a.png')).status, 413);
+        process.env.LIBRARY_TOTAL_MB = '0';
+        assert.strictEqual((await upload(png, 'a.png')).status, 507);
+        delete process.env.LIBRARY_TOTAL_MB;
+
+        const { status, data: made } = await upload(png, '../ನನ್ನ ಚಿತ್ರ.png');
+        assert.strictEqual(status, 201);
+        assert.strictEqual(made.filename, '.. ನನ್ನ ಚಿತ್ರ.png');
+        const seen = await call('GET', made.url);
+        assert.strictEqual(seen.status, 200);
+        assert.strictEqual(seen.headers['content-type'], 'image/png');
+        assert.match(seen.headers['cache-control'], /^public/);
+        assert.ok(Buffer.from(seen.data.data).equals(png));
+        assert.strictEqual((await call('GET', '/api/cms/images/nothing.png')).status, 404);
+
+        const names = (reply) => reply.data.images.filter((i) => i.folder === 'uploads').length;
+        assert.strictEqual(names(await call('GET', '/api/cms/upload?folder=uploads')), 0, 'only the admin sees the list');
+        assert.strictEqual(names(await send('GET', '/api/cms/upload?folder=uploads')), 1);
+        assert.strictEqual((await tool('list_cms_images', { search: 'ಚಿತ್ರ' }))[0].url, made.url);
+        assert.ok((await tool('list_cms_images')).some((i) => i.folder === 'projects'));
+
+        const { getBackupPage } = require('../services/databaseManager.js');
+        const page = await getBackupPage({ name: 'cms_images' });
+        assert.strictEqual(page.docs.length, 1);
+        assert.ok(JSON.stringify(page).length < 4 * 1024 * 1024, 'a backup page fits in one response');
+
+        assert.strictEqual((await call('DELETE', `/api/cms/upload?id=${made.id}`)).status, 401);
+        assert.strictEqual((await send('DELETE', `/api/cms/upload?id=${made.id}`)).status, 200);
+        assert.strictEqual((await call('GET', made.url)).status, 404);
+    });
+
     await test('site pages: admin pages only for admins, external posts left out', async () => {
         await tool('update_cms_content', { type: 'blog', data: [
             { slug: 'local-post', title: 'Local' },
