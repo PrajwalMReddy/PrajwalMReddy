@@ -27,6 +27,12 @@ export const CHANGELOG = [
     // 2026-12-25
     {
         date: '2026-12-25',
+        area: 'screenTime',
+        en: 'Screen Time: categories are small labels in one row, with the box for a new one at the end. Click a name to rename it.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಬಗೆಗಳು ಈಗ ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ಚಿಕ್ಕದಾಗಿ ಕಾಣುತ್ತವೆ, ಹೊಸ ಬಗೆ ಸೇರಿಸುವ ಜಾಗ ಕೊನೆಯಲ್ಲಿದೆ. ಹೆಸರು ಬದಲಿಸಲು ಅದರ ಮೇಲೆ ಒತ್ತಿ.',
+    },
+    {
+        date: '2026-12-25',
         area: 'library',
         en: 'Library: selecting text in a PDF opens a small bar beside it. It shows what a word means in Kannada or English and many other languages, translates between Kannada and English with Google Translate, reads the text aloud, copies it, saves it to a note with a link to the page it is from, and searches the web.',
         kn: 'ಪುಸ್ತಕಾಲಯ: PDFನಲ್ಲಿ ಪದಗಳನ್ನು ಆಯ್ದರೆ ಪಕ್ಕದಲ್ಲೇ ಒಂದು ಸಣ್ಣ ಪಟ್ಟಿ ತೆರೆಯುತ್ತದೆ. ಅದು ಕನ್ನಡ, ಆಂಗ್ಲ ಮತ್ತು ಇತರ ಹಲವು ನುಡಿಗಳ ಪದಗಳ ಅರ್ತ ತೋರಿಸುತ್ತದೆ, Google Translate ಬಳಸಿ ಕನ್ನಡ ಮತ್ತು ಆಂಗ್ಲದ ನಡುವೆ ಅನುವಾದಿಸುತ್ತದೆ, ಓದಿ ಹೇಳುತ್ತದೆ, ನಕಲಿಸುತ್ತದೆ, ಕಡತದ ಕೊಂಡಿಯೊಂದಿಗೆ ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಉಳಿಸುತ್ತದೆ ಮತ್ತು ಅಂತರ್ಜಾಲದಲ್ಲಿ ಹುಡುಕುತ್ತದೆ.',
