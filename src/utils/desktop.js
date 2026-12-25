@@ -21,9 +21,7 @@ export const takeUsage = () => invoke('take_usage');
 
 export const markUsageSaved = (day, revision) => invoke('usage_saved', { day, revision });
 
-export const forgetUsage = () => invoke('forget_usage');
-
-/** { paused, ignored: [key], limits: [{ key, seconds, title, body }] } */
+/** { limits: [{ key, seconds, title, body }] } */
 export const setUsageRules = (rules) => invoke('set_usage_rules', { rules });
 
 /** A notification; clicking it opens `path`, an address of this host. */

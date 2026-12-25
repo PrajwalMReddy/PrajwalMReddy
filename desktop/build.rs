@@ -8,7 +8,6 @@ fn main() {
         "take_usage",
         "usage_saved",
         "set_usage_rules",
-        "forget_usage",
         "backup_status",
         "choose_backup_folder",
         "stop_backups",

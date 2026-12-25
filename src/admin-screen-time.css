@@ -5,18 +5,14 @@
 .screen-time .is-distracting { --kind: var(--bs-series-2); }
 
 .screen-time-bar,
-.screen-time-dates,
-.screen-time-actions,
-.screen-time-ignored,
-.screen-time-paused {
+.screen-time-dates {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
 }
 
-.screen-time-bar,
-.screen-time-paused {
+.screen-time-bar {
     justify-content: space-between;
 }
 
@@ -49,11 +45,6 @@
 .screen-time-dates button:disabled {
     opacity: 0.4;
     cursor: default;
-}
-
-.screen-time-button.is-danger {
-    border-color: var(--ui-danger-border);
-    color: var(--ui-danger);
 }
 
 .screen-time-empty {
@@ -635,11 +626,6 @@
 
 .screen-time-options input {
     width: 100px;
-}
-
-.screen-time-ignored,
-.screen-time-actions {
-    margin-top: 1rem;
 }
 
 @media (max-width: 900px) {

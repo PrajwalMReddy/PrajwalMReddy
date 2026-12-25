@@ -56,8 +56,6 @@ struct Limit {
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Rules {
-    paused: bool,
-    ignored: HashSet<String>,
     limits: Vec<Limit>,
 }
 
@@ -80,10 +78,6 @@ impl Usage {
     fn add(&mut self, front: Front, day: &str, hour: u32, seconds: f64) -> Option<Limit> {
         let site = front.site.unwrap_or_default();
         let key = key_of(&front.app, &site);
-        let ignored = &self.rules.ignored;
-        if self.rules.paused || ignored.contains(&key) || ignored.contains(&key_of(&front.app, "")) {
-            return None;
-        }
         let today = self.days.entry(day.to_owned()).or_default();
         today.revision += 1;
         let at = today.entries.iter().position(|e| e.app == front.app && e.site == site).unwrap_or_else(|| {
@@ -162,9 +156,6 @@ pub fn start(app: &AppHandle) {
             // A longer gap means the computer was asleep, not that someone was looking
             let passed = last.elapsed().min(LOOK_EVERY * 2);
             last = Instant::now();
-            if state.usage.lock().unwrap().rules.paused {
-                continue;
-            }
             let Some(front) = watcher.look() else { continue };
             let (day, hour) = platform::local_time();
             let reached = state.usage.lock().unwrap().add(front, &day, hour, passed.as_secs_f64());
@@ -216,15 +207,6 @@ pub fn usage_saved(app: AppHandle, day: String, revision: u64) {
         d.saved = d.saved.max(revision);
     }
     usage.tidy(&platform::local_time().0);
-    write(&state, &usage);
-}
-
-/// Goes with deleting everything on the site, which would otherwise get today back from here.
-#[tauri::command]
-pub fn forget_usage(app: AppHandle) {
-    let state = app.state::<Arc<App>>();
-    let mut usage = state.usage.lock().unwrap();
-    usage.days.clear();
     write(&state, &usage);
 }
 
@@ -310,18 +292,6 @@ mod tests {
         let day = &usage.days["2026-01-01"];
         assert_eq!(day.entries.len(), 2);
         assert_eq!(day.entries[0].hours, BTreeMap::from([(9, 6.0), (10, 5.0)]));
-    }
-
-    #[test]
-    fn respects_pause_and_ignored_items() {
-        let mut usage = Usage::default();
-        usage.rules.ignored = HashSet::from(["app:game".into(), "site:a.com".into()]);
-        for (app, site) in [("game", ""), ("chrome", "a.com")] {
-            usage.add(front(app, site), "2026-01-01", 9, 5.0);
-        }
-        usage.rules.paused = true;
-        usage.add(front("code", ""), "2026-01-01", 9, 5.0);
-        assert!(usage.days.is_empty());
     }
 
     #[test]

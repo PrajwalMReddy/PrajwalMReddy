@@ -1,4 +1,4 @@
-import { forgetUsage, hasDesktop, markUsageSaved, setUsageRules, takeUsage } from './desktop';
+import { hasDesktop, markUsageSaved, setUsageRules, takeUsage } from './desktop';
 
 const API = '/api/screen-time';
 
@@ -18,12 +18,6 @@ const put = (path, body) => request(path, { method: 'PUT', body: JSON.stringify(
 export const loadScreenTime = (from, to) => request(`?from=${from}&to=${to}`);
 export const saveScreenTimeSettings = (change) => put('/settings', change);
 
-export async function deleteScreenTime() {
-    // The app first: what it still holds would come back with its next upload
-    if (hasDesktop('forget_usage')) await forgetUsage();
-    return request('', { method: 'DELETE' });
-}
-
 /** Uploads what the desktop app has recorded since the last time. Does nothing in a browser. */
 export async function syncUsage() {
     if (!hasDesktop('take_usage')) return;
@@ -34,13 +28,11 @@ export async function syncUsage() {
     }
 }
 
-/** Tells the app what not to record, and when to say that a daily limit is used up. */
-export async function sendUsageRules({ paused, items }, { t, formatNumber }) {
+/** Tells the app when to say that a daily limit is used up. */
+export async function sendUsageRules({ items }, { t, formatNumber }) {
     if (!hasDesktop('set_usage_rules')) return;
     await setUsageRules({
-        paused,
-        ignored: items.filter((item) => item.ignored).map((item) => item.key),
-        limits: items.filter((item) => item.limit && !item.ignored).map(({ key, limit }) => ({
+        limits: items.filter((item) => item.limit).map(({ key, limit }) => ({
             key,
             seconds: limit * 60,
             title: t('admin.screenTime.limitReachedTitle'),

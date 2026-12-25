@@ -12,7 +12,7 @@
       "remote": { "urls": ["https://admin.prajwalmreddy.com/*"] },
       "permissions": [
         "allow-set-schedule", "allow-hide-capture", "allow-open-page", "allow-save-file",
-        "allow-take-usage", "allow-usage-saved", "allow-set-usage-rules", "allow-forget-usage",
+        "allow-take-usage", "allow-usage-saved", "allow-set-usage-rules",
         "allow-backup-status", "allow-choose-backup-folder", "allow-stop-backups", "allow-write-backup",
         "allow-show-notice"
       ]

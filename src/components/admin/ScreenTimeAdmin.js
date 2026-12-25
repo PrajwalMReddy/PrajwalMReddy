@@ -3,9 +3,9 @@ import AdminLayout from './AdminLayout';
 import ScreenTimeChart from './ScreenTimeChart';
 import ScreenTimeList from './ScreenTimeList';
 import { useContent } from '../../utils/ContentContext';
-import { confirmAction, notify } from '../../utils/adminDialog';
+import { notify } from '../../utils/adminDialog';
 import {
-    deleteScreenTime, loadScreenTime, saveScreenTimeSettings, sendUsageRules, syncUsage,
+    loadScreenTime, saveScreenTimeSettings, sendUsageRules, syncUsage,
 } from '../../utils/screenTimeApi';
 import { addDays, screenTimeInsights, screenTimeRange, stepScreenTime } from '../../utils/screenTimeInsights';
 import { KINDS, keyOf, summarize } from '../../../lib/screenTime';
@@ -159,24 +159,6 @@ const ScreenTimeAdmin = () => {
         if (await save({ item: { key: item.key, limit: Number(limit) || 0 } })) notify(words('limitSaved'));
     };
 
-    const ignore = async (item) => {
-        const sure = await confirmAction(words('ignoreConfirm'), {
-            itemName: item.name, confirmLabel: words('ignore'), detail: words('ignoreDetail'),
-        });
-        if (sure) save({ item: { key: item.key, ignored: true } });
-    };
-
-    const clear = async () => {
-        if (!(await confirmAction(words('deleteConfirm')))) return;
-        try {
-            await deleteScreenTime();
-            await load();
-            notify(words('deleted'));
-        } catch {
-            notify(words('saveFailed'), { type: 'error' });
-        }
-    };
-
     const insightText = ({ id, item, seconds, count, hour, suggestLimit }) => words(
         `${isDay ? 'insightsDay' : 'insights'}.${id === 'overLimit' && count === 1 && !isDay ? 'overLimitOne' : id}`,
         {
@@ -206,7 +188,6 @@ const ScreenTimeAdmin = () => {
             top: view.tops[i],
         })));
     const totalOf = ({ kinds }) => KINDS.reduce((sum, kind) => sum + kinds[kind], 0);
-    const ignoredItems = data?.settings.items.filter((item) => item.ignored) || [];
     const average = view?.nowDays ? view.now.total / view.nowDays : 0;
 
     const changeText = (change) => {
@@ -240,7 +221,7 @@ const ScreenTimeAdmin = () => {
         ].filter(Boolean);
     };
 
-    const limits = view ? data.settings.items.filter((item) => item.limit && !item.ignored).map(({ key, limit }) => {
+    const limits = view ? data.settings.items.filter((item) => item.limit).map(({ key, limit }) => {
         const item = view.now.items.find((one) => one.key === key);
         return {
             key,
@@ -297,12 +278,6 @@ const ScreenTimeAdmin = () => {
                     </section>
                 )}
                 {!failed && !view && <p role="status">{t('loading')}</p>}
-                {!failed && data?.settings.paused && (
-                    <section className="bs-card screen-time-paused">
-                        <p>{words('paused')}</p>
-                        <button type="button" className="screen-time-button" onClick={() => save({ paused: false })}>{words('resume')}</button>
-                    </section>
-                )}
                 {!failed && view && !view.now.total && (
                     <section className="bs-card screen-time-empty">
                         <p>{words('empty')}</p>
@@ -413,32 +388,8 @@ const ScreenTimeAdmin = () => {
                             percent={percent}
                             onKind={(item, kind) => save({ item: { key: item.key, kind } })}
                             onLimit={setLimit}
-                            onIgnore={ignore}
                         />
                     </div>
-                )}
-
-                {!failed && data && (
-                    <section className="bs-card">
-                        <header className="bs-card-head"><h2>{words('recording')}</h2></header>
-                        <p className="screen-time-note">{words('privacy')}</p>
-                        {ignoredItems.length > 0 && (
-                            <div className="screen-time-ignored">
-                                <span>{words('ignoredList')}</span>
-                                {ignoredItems.map((item) => (
-                                    <button key={item.key} type="button" className="screen-time-button" onClick={() => save({ item: { key: item.key, ignored: false } })}>
-                                        {words('recordAgain', { name: item.key.replace(/^\w+:/, '') })}
-                                    </button>
-                                ))}
-                            </div>
-                        )}
-                        <div className="screen-time-actions">
-                            {!data.settings.paused && (
-                                <button type="button" className="screen-time-button" onClick={() => save({ paused: true })}>{words('pause')}</button>
-                            )}
-                            <button type="button" className="screen-time-button is-danger" onClick={clear}>{words('deleteAll')}</button>
-                        </div>
-                    </section>
                 )}
             </div>
         </AdminLayout>

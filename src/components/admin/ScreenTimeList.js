@@ -5,8 +5,8 @@ import { KINDS } from '../../../lib/screenTime';
 const FIRST_ROWS = 10;
 const FILTERS = { all: '', apps: 'app:', sites: 'site:' };
 
-/** Every app and website of the period. The limit and "don't record" open below a row. */
-const ScreenTimeList = ({ items, total, changeOf, words, duration, percent, onKind, onLimit, onIgnore }) => {
+/** Every app and website of the period. The limit opens below a row. */
+const ScreenTimeList = ({ items, total, changeOf, words, duration, percent, onKind, onLimit }) => {
     const { formatNumber } = useContent();
     const [filter, setFilter] = useState('all');
     const [showAll, setShowAll] = useState(false);
@@ -90,7 +90,6 @@ const ScreenTimeList = ({ items, total, changeOf, words, duration, percent, onKi
                                             onKeyDown={(event) => event.key === 'Enter' && event.target.blur()}
                                         />
                                     </label>
-                                    <button type="button" className="screen-time-button" onClick={() => onIgnore(item)}>{words('ignore')}</button>
                                 </div>
                             )}
                         </li>

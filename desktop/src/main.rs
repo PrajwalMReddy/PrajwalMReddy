@@ -61,7 +61,7 @@ if (window === window.top) {
         };
         // For src/utils/desktop.js: what this version of the app can do
         window.__DESKTOP__ = { functions: ['set_schedule', 'hide_capture', 'open_page', 'save_file',
-            'take_usage', 'usage_saved', 'set_usage_rules', 'forget_usage',
+            'take_usage', 'usage_saved', 'set_usage_rules',
             'backup_status', 'choose_backup_folder', 'stop_backups', 'write_backup', 'show_notice'] };
         // Files the site makes (backups, PDFs, recordings) are saved by clicking a blob: link with a
         // name. Ask where to put them, and leave the click to the engine if that is not possible.
@@ -195,7 +195,6 @@ fn main() {
             usage::take_usage,
             usage::usage_saved,
             usage::set_usage_rules,
-            usage::forget_usage,
             backups::backup_status,
             backups::choose_backup_folder,
             backups::stop_backups,

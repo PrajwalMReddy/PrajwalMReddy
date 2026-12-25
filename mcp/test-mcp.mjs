@@ -364,7 +364,7 @@ try {
     });
 
     // ----- Screen time -----
-    await test('screen time: save a day twice, totals, kinds, limits, ignored items, delete', async () => {
+    await test('screen time: save a day twice, totals, kinds, limits', async () => {
         const send = (method, url, body) => call(method, url, { headers: session, body });
         assert.strictEqual((await call('GET', '/api/screen-time?from=2026-03-01&to=2026-03-02')).status, 401);
         assert.strictEqual((await send('GET', '/api/screen-time?from=2026-03-02&to=2026-03-01')).status, 400);
@@ -391,12 +391,11 @@ try {
             { focus: 0, neutral: 50, distracting: 30 }, 'a chosen kind stays');
         assert.match(await toolError('update_screen_time_item', { key: 'nonsense' }), /item key/);
 
-        await send('PUT', '/api/screen-time/settings', { item: { key: 'app:code', ignored: true } });
-        assert.strictEqual((await send('PUT', day, { entries })).data.saved, 1);
-        assert.strictEqual((await send('DELETE', '/api/screen-time')).data.deleted, 1);
-        const after = (await send('GET', '/api/screen-time?from=2026-03-01&to=2026-03-01')).data;
-        assert.deepStrictEqual([after.days.length, after.settings.items.length], [0, 2], 'settings stay');
-        assert.strictEqual(after.settings.items.find((i) => i.key === 'site:youtube.com').kind, 'distracting');
+        // Left over from when things could be excluded: recorded like the rest
+        const { items } = (await send('PUT', '/api/screen-time/settings', { item: { key: 'app:code', ignored: true } })).data;
+        assert.deepStrictEqual(items, [{ key: 'site:youtube.com', kind: 'distracting', limit: 20 }]);
+        assert.strictEqual((await send('PUT', day, { entries })).data.saved, 2);
+        assert.strictEqual((await send('DELETE', '/api/screen-time')).status, 405);
     });
 
     // ----- Library -----

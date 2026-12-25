@@ -28,6 +28,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-25',
         area: 'screenTime',
+        en: 'Screen Time: the Recording card is gone, along with pausing, deleting all recorded time and choosing apps or websites not to record. Anything you had left out is recorded again.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ದಾಕಲಿಸುವಿಕೆಯ ಬಾಗವನ್ನು ತೆಗೆಯಲಾಗಿದೆ. ದಾಕಲಿಸುವುದನ್ನು ನಿಲ್ಲಿಸುವ, ದಾಕಲಾದ ಎಲ್ಲವನ್ನೂ ಅಳಿಸುವ, ಮತ್ತು ಕೆಲವು ತಂತ್ರಾಂಶ ಅಥವಾ ಜಾಲತಾಣಗಳನ್ನು ದಾಕಲಿಸದಿರುವ ಆಯ್ಕೆಗಳು ಈಗ ಇಲ್ಲ. ಹಿಂದೆ ಬಿಟ್ಟಿದ್ದವುಗಳೂ ಈಗ ಮತ್ತೆ ದಾಕಲಾಗುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'screenTime',
         en: 'The page name "Screen Time" is now written with a capital T everywhere.',
         kn: 'ಪರದೆಯ ಹೊತ್ತು: ಈ ಪುಟದ ಇಂಗ್ಲಿಶ್ ಹೆಸರನ್ನು ಈಗ ಎಲ್ಲೆಡೆ ಒಂದೇ ರೀತಿ ಬರೆಯಲಾಗಿದೆ.',
     },
