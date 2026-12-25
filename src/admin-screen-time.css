@@ -39,7 +39,6 @@
 
 .screen-time-dates button {
     min-width: 36px;
-    font-size: 1.1rem;
 }
 
 .screen-time-dates button:hover:not(:disabled),
@@ -93,9 +92,192 @@
     background: var(--kind);
 }
 
+/* Three short tabs never scroll, and scrolling would cut off their focus ring */
+.screen-time .admin-tabs {
+    overflow: visible;
+}
+
+.screen-time-view {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    transition: opacity 0.15s ease;
+}
+
+.screen-time-view.is-loading {
+    opacity: 0.55;
+}
+
+.screen-time-columns {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 1rem;
+    align-items: start;
+}
+
+/* ---------- Summary ---------- */
+
+.screen-time-summary {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) 2fr;
+    gap: 1.25rem 2.5rem;
+    align-items: center;
+}
+
+.screen-time-total h2 {
+    margin: 0;
+    color: var(--ui-text-muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+
+.screen-time-total strong {
+    display: block;
+    color: var(--ui-text-strong);
+    font-size: clamp(2rem, 1.6rem + 1.2vw, 2.5rem);
+    font-variant-numeric: proportional-nums;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+}
+
+.screen-time-total p {
+    color: var(--ui-text-muted);
+    font-size: 0.95rem;
+}
+
+.screen-time-split-bar {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.screen-time-split-bar span {
+    flex: 1 1 0;
+    min-width: 3px;
+    background: var(--kind);
+}
+
+.screen-time .screen-time-split ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.9rem;
+}
+
+.screen-time-split li {
+    display: grid;
+    gap: 0.1rem;
+    padding-left: 0.75rem;
+    border-left: 3px solid var(--kind);
+}
+
+.screen-time-split li span {
+    color: var(--ui-text-muted);
+    font-size: 0.85rem;
+}
+
+.screen-time-split li strong {
+    color: var(--ui-text-strong);
+    font-size: 1.1rem;
+}
+
+.screen-time-facts {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 1rem 1.5rem;
+    margin: 0;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--ui-border);
+}
+
+.screen-time-facts dt {
+    color: var(--ui-text-muted);
+    font-size: 0.85rem;
+}
+
+.screen-time-facts dd {
+    margin: 0.1rem 0 0;
+    color: var(--ui-text-strong);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.screen-time-facts dd span {
+    margin-left: 0.5rem;
+    color: var(--ui-text-muted);
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+/* ---------- Chart ---------- */
+
+.screen-time .screen-time-legend .is-average::before {
+    width: 16px;
+    height: 0;
+    margin-bottom: 4px;
+    border-top: 2px dashed var(--ui-text-muted);
+    border-radius: 0;
+    background: none;
+}
+
+.screen-time-chart {
+    --plot: 200px;
+    display: flex;
+    gap: 0.6rem;
+    padding-top: 0.6rem;
+}
+
+.screen-time-axis {
+    position: relative;
+    flex: 0 0 4.2rem;
+    height: var(--plot);
+}
+
+.screen-time-axis span {
+    position: absolute;
+    right: 0;
+    color: var(--ui-text-muted);
+    font-size: 0.75rem;
+    line-height: 1;
+    white-space: nowrap;
+    transform: translateY(50%);
+}
+
+.screen-time-plot {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+.screen-time-grid {
+    position: absolute;
+    inset: 0 0 auto;
+    height: var(--plot);
+    pointer-events: none;
+}
+
+.screen-time-grid span {
+    position: absolute;
+    right: 0;
+    left: 0;
+    border-top: 1px solid var(--bs-grid);
+}
+
+.screen-time-grid span:first-child {
+    border-color: var(--bs-axis);
+}
+
+.screen-time-grid .is-average {
+    z-index: 1;
+    border-top: 1.5px dashed var(--ui-text-muted);
+}
+
 .screen-time .screen-time-bars {
     display: flex;
-    gap: clamp(2px, 0.6vw, 10px);
 }
 
 .screen-time-bars li {
@@ -104,79 +286,199 @@
     min-width: 0;
 }
 
-.screen-time-stack {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 1px;
-    height: 180px;
-    border-bottom: 1px solid var(--bs-axis);
-}
-
-.screen-time-stack span {
-    max-width: 44px;
+.screen-time-bars button {
+    display: block;
     width: 100%;
-    min-height: 2px;
-    margin: 0 auto;
-    background: var(--kind);
+    height: var(--plot);
+    padding: 0 1px;
+    background: none;
+    border: 0;
+    border-radius: 4px 4px 0 0;
+    cursor: default;
 }
 
-.screen-time-bars li:hover .screen-time-stack {
+.screen-time-bars button.is-link:not(:disabled) {
+    cursor: pointer;
+}
+
+.screen-time-bars button:hover:not(:disabled) {
     background: var(--ui-hover);
 }
 
+.screen-time-stack {
+    display: flex;
+    flex-direction: column-reverse;
+    max-width: 24px;
+    height: 100%;
+    margin: 0 auto;
+}
+
+.screen-time-stack span {
+    box-sizing: border-box;
+    min-height: 3px;
+    background: var(--kind);
+    background-clip: padding-box;
+    border-top: 2px solid transparent;
+}
+
+.screen-time-stack span:last-child {
+    border-top: 0;
+    border-radius: 4px 4px 0 0;
+}
+
 .screen-time-bar-label {
-    display: block;
+    display: flex;
+    justify-content: center;
     height: 1.4em;
     margin-top: 6px;
     color: var(--ui-text-muted);
     font-size: 0.75rem;
-    text-align: center;
     white-space: nowrap;
 }
 
-.screen-time-insights li,
-.screen-time-list li {
+.screen-time-tip {
+    position: absolute;
+    bottom: calc(100% - 2rem);
+    left: 50%;
+    z-index: 5;
+    display: grid;
+    gap: 0.15rem;
+    min-width: 190px;
+    padding: 0.65rem 0.8rem;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border-strong);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow-hover);
+    color: var(--ui-text);
+    font-size: 0.85rem;
+    pointer-events: none;
+    transform: translateX(-50%);
+    visibility: hidden;
+}
+
+.screen-time-tip.is-start {
+    left: 0;
+    transform: none;
+}
+
+.screen-time-tip.is-end {
+    right: 0;
+    left: auto;
+    transform: none;
+}
+
+.screen-time-bars li:hover .screen-time-tip,
+.screen-time-bars li:focus-within .screen-time-tip {
+    visibility: visible;
+}
+
+.screen-time-bars:hover li:not(:hover) .screen-time-tip {
+    visibility: hidden;
+}
+
+.screen-time-tip strong {
+    color: var(--ui-text-strong);
+    font-size: 1.05rem;
+}
+
+.screen-time-tip-title {
+    margin-bottom: 0.25rem;
+    color: var(--ui-text-muted);
+}
+
+.screen-time-tip-row {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 0;
-    border-top: 1px solid var(--ui-border);
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.screen-time-tip-row::before {
+    content: '';
+    flex: none;
+    width: 10px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--kind);
+}
+
+.screen-time-tip-row span {
+    overflow: hidden;
+    max-width: 180px;
+    text-overflow: ellipsis;
+}
+
+.screen-time-tip-row b {
+    margin-left: auto;
+    padding-left: 0.75rem;
+}
+
+.screen-time-chart + .screen-time-note {
+    margin-top: 0.75rem;
+}
+
+/* ---------- What to improve, limits ---------- */
+
+.screen-time .screen-time-insights,
+.screen-time .screen-time-limits {
+    display: grid;
+    gap: 1rem;
 }
 
 .screen-time-insights li {
-    justify-content: space-between;
-}
-
-.screen-time-insights li:first-child {
-    padding-top: 0;
-    border-top: 0;
-}
-
-.screen-time .screen-time-list {
-    margin: 0.75rem 0;
-}
-
-.screen-time-name {
     display: flex;
-    flex: 2 1 0;
-    flex-direction: column;
-    min-width: 0;
+    gap: 0.75rem;
+}
+
+.screen-time-insights li::before {
+    content: '!';
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    background: var(--ui-warning-soft);
+    border-radius: 50%;
+    color: var(--ui-warning);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.screen-time-insights .is-good::before {
+    content: '✓';
+    background: var(--ui-success-soft);
+    color: var(--ui-success);
+}
+
+.screen-time-insights .screen-time-button {
+    margin-top: 0.5rem;
+}
+
+.screen-time-limits li > div:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
     overflow-wrap: anywhere;
 }
 
-.screen-time-name span {
+.screen-time-limits li > div:first-child span {
+    flex: none;
+    font-size: 0.875rem;
+}
+
+.screen-time-limits small {
     color: var(--ui-text-muted);
     font-size: 0.8rem;
 }
 
-.screen-time-amount {
-    flex: 3 1 0;
-    min-width: 0;
-}
+.screen-time-limits li { --kind: var(--ui-success-fill); }
+.screen-time-limits .is-near { --kind: var(--ui-warning-fill); }
+.screen-time-limits .is-over { --kind: var(--ui-danger-fill); }
+.screen-time-limits .is-over > div:first-child span { color: var(--ui-danger); font-weight: 600; }
 
 .screen-time-track {
     height: 6px;
-    margin-top: 4px;
+    margin: 5px 0;
     border-radius: 3px;
     background: var(--bs-track);
     overflow: hidden;
@@ -189,10 +491,101 @@
     background: var(--kind);
 }
 
+/* ---------- Apps and websites ---------- */
+
+.screen-time-filters {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--bs-track);
+    border-radius: var(--ui-radius);
+}
+
+.screen-time-filters button {
+    min-height: 30px;
+    padding: 0 12px;
+    background: none;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text-muted);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.screen-time-filters button[aria-pressed='true'] {
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-text-strong);
+    font-weight: 600;
+}
+
+.screen-time .screen-time-list {
+    margin: 0.75rem 0;
+}
+
+.screen-time-list li {
+    border-top: 1px solid var(--ui-border);
+}
+
+.screen-time-row {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 2fr) minmax(0, 3fr) 140px 36px;
+    gap: 0.5rem 0.9rem;
+    align-items: center;
+    padding: 0.7rem 0;
+}
+
+.screen-time-letter {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    background: color-mix(in srgb, var(--kind) 16%, transparent);
+    border-radius: var(--ui-radius);
+    color: var(--ui-text-strong);
+    font-weight: 700;
+}
+
+.screen-time-name {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.screen-time-name span,
+.screen-time-amount span {
+    color: var(--ui-text-muted);
+    font-size: 0.8rem;
+}
+
+.screen-time-amount > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+    font-size: 0.95rem;
+}
+
+.screen-time-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.screen-time-amount .screen-time-change {
+    position: relative;
+    margin-left: auto;
+}
+
 .screen-time-list select,
 .screen-time-list input {
-    flex: 0 0 auto;
-    width: 130px;
+    width: 140px;
     height: 36px;
     margin: 0;
     padding: 0 8px;
@@ -205,39 +598,87 @@
     font-size: 0.875rem;
 }
 
+.screen-time-more {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    padding: 0;
+}
+
+.screen-time-more svg {
+    transition: transform 0.15s ease;
+}
+
+.screen-time-more[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+}
+
+.screen-time-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    margin: 0 0 0.8rem;
+    padding: 0.75rem 1rem;
+    background: var(--ui-surface-muted);
+    border-radius: var(--ui-radius);
+}
+
+.screen-time-options label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.screen-time-options input {
+    width: 100px;
+}
+
 .screen-time-ignored,
 .screen-time-actions {
     margin-top: 1rem;
 }
 
-.screen-time-visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+@media (max-width: 900px) {
+    .screen-time-summary,
+    .screen-time-columns {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
-@media (max-width: 760px) {
-    .screen-time-list li {
-        flex-wrap: wrap;
+@media (max-width: 640px) {
+    .screen-time-row {
+        grid-template-columns: 36px minmax(0, 1fr) 36px;
     }
 
-    .screen-time-name,
     .screen-time-amount {
-        flex: 1 1 40%;
+        grid-column: 1 / -1;
+        grid-row: 2;
     }
 
-    .screen-time-list select,
-    .screen-time-list input {
-        flex: 1 1 100px;
-        width: auto;
-        min-width: 0;
+    .screen-time-row select {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        width: 100%;
     }
 
-    .screen-time-insights li {
-        flex-direction: column;
-        align-items: flex-start;
+    .screen-time-axis {
+        flex-basis: 3.4rem;
+    }
+
+    .screen-time-axis span,
+    .screen-time-bar-label {
+        font-size: 0.7rem;
+    }
+
+    .screen-time .screen-time-split ul {
+        gap: 0.5rem;
+    }
+
+    .screen-time-split li {
+        padding-left: 0.5rem;
     }
 }

@@ -33,6 +33,12 @@ export const CHANGELOG = [
     },
     {
         date: '2026-12-25',
+        area: 'screenTime',
+        en: 'Screen time: a new layout that opens on today. It compares your time with what is usual for you, shows what you used in each hour or day, and lets you open a day from the chart. Daily limits have their own card, and the list can show only apps or only websites.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಹೊಸ ವಿನ್ಯಾಸ, ಇಂದಿನ ದಿನದೊಂದಿಗೆ ತೆರೆಯುತ್ತದೆ. ನಿಮ್ಮ ಹೊತ್ತನ್ನು ಎಂದಿನದರೊಂದಿಗೆ ಹೋಲಿಸುತ್ತದೆ, ಪ್ರತಿ ಗಂಟೆ ಅಥವಾ ದಿನ ಏನನ್ನು ಬಳಸಿದಿರಿ ಎಂದು ತೋರಿಸುತ್ತದೆ, ಮತ್ತು ಚಿತ್ರದಿಂದಲೇ ಒಂದು ದಿನವನ್ನು ತೆರೆಯಬಹುದು. ದಿನದ ಮಿತಿಗಳಿಗೆ ತಮ್ಮದೇ ಜಾಗವಿದೆ, ಮತ್ತು ಪಟ್ಟಿಯಲ್ಲಿ ತಂತ್ರಾಂಶಗಳನ್ನು ಮಾತ್ರ ಅಥವಾ ಜಾಲತಾಣಗಳನ್ನು ಮಾತ್ರ ನೋಡಬಹುದು.',
+    },
+    {
+        date: '2026-12-25',
         area: 'site',
         en: 'Desktop app: it starts by itself when you sign in to the computer, with only its tray icon showing. The system\'s own startup settings can turn that off.',
         kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ: ಗಣಕಕ್ಕೆ ಒಳಬಂದಾಗ ಅದು ತಾನಾಗಿಯೇ ಶುರುವಾಗುತ್ತದೆ, ಮತ್ತು ಅದರ ಚಿಹ್ನೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಬೇಡವಾದರೆ ಗಣಕದ ಅಳವಡಿಕೆಗಳಲ್ಲಿ ಇದನ್ನು ನಿಲ್ಲಿಸಬಹುದು.',

@@ -36,6 +36,11 @@ export function screenTimeInsights({ now, nowDays, before, beforeDays, overLimit
         if (less >= 10 * MINUTE) found.push({ id: 'lessDistraction', seconds: less });
     }
 
+    const [unsorted] = now.items.filter((item) => item.kind === 'neutral');
+    if (unsorted && now.kinds.neutral > now.total / 2 && perDay(unsorted.seconds) >= 10 * MINUTE) {
+        found.push({ id: 'unsorted', item: unsorted });
+    }
+
     if (now.focusHours && now.kinds.focus >= 2 * 60 * MINUTE) {
         const hour = now.focusHours.indexOf(Math.max(...now.focusHours));
         found.push({ id: 'bestHour', hour });
