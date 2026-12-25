@@ -20,7 +20,7 @@ export const adminChangelog = {
                 budget: 'Budget',
                 networking: 'Networking',
                 library: 'Library',
-                screenTime: 'Screen time',
+                screenTime: 'Screen Time',
                 cms: 'CMS',
                 konami: 'Konami',
                 data: 'Database',

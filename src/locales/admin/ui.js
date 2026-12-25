@@ -153,7 +153,7 @@ export const adminUi = {
                     networking: 'Networking',
                     budget: 'Budget',
                     library: 'Library',
-                    screenTime: 'Screen time',
+                    screenTime: 'Screen Time',
                     access: 'OAuth & MCP',
                     settings: 'Settings',
                     other: 'Other',

@@ -28,6 +28,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-25',
         area: 'screenTime',
+        en: 'The page name "Screen Time" is now written with a capital T everywhere.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಈ ಪುಟದ ಇಂಗ್ಲಿಶ್ ಹೆಸರನ್ನು ಈಗ ಎಲ್ಲೆಡೆ ಒಂದೇ ರೀತಿ ಬರೆಯಲಾಗಿದೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'screenTime',
         en: 'Screen Time: weeks now run from Sunday to Saturday and months start on the 1st. Each one is compared with the week or month before it.',
         kn: 'ಪರದೆಯ ಹೊತ್ತು: ವಾರ ಈಗ ಬಾನುವಾರದಿಂದ ಶನಿವಾರದವರೆಗೆ ಇರುತ್ತದೆ, ತಿಂಗಳು ೧ನೇ ದಿನಾಂಕದಿಂದ ಶುರುವಾಗುತ್ತದೆ. ಪ್ರತಿಯೊಂದನ್ನೂ ಅದರ ಹಿಂದಿನ ವಾರ ಅಥವಾ ತಿಂಗಳೊಂದಿಗೆ ಹೋಲಿಸಲಾಗುತ್ತದೆ.',
     },
