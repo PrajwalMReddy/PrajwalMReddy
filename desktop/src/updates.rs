@@ -90,12 +90,16 @@ pub fn install(app: &AppHandle, restart: bool) {
     // Its own thread: on Linux this waits for the password
     thread::spawn(move || {
         remember_page(&app);
+        state.save(|saved| saved.reopen = restart);
         // On Windows a successful start of the installer ends the app here
         let installed = ready.update.clone().restart_after_install(restart).install(&ready.bytes);
         match (installed, restart) {
             (Ok(()), true) => app.restart(),
             (_, false) => app.exit(0),
-            (Err(_), true) => *state.update.lock().unwrap() = Some(ready),
+            (Err(_), true) => {
+                state.save(|saved| saved.reopen = false);
+                *state.update.lock().unwrap() = Some(ready);
+            }
         }
     });
 }

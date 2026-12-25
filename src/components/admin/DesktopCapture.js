@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../utils/AuthContext';
 import { useContent } from '../../utils/ContentContext';
-import { hasDesktop, hideCapture, openPage, setSchedule } from '../../utils/desktop';
+import { cleanUrl } from '../../../lib/webAddress';
+import { hasDesktop, hideCapture, openPage, setSchedule, showNotice } from '../../utils/desktop';
+import { syncBackup } from '../../utils/desktopBackup';
 import { buildSchedule } from '../../utils/desktopSchedule';
 import { syncUsage, syncUsageRules } from '../../utils/screenTimeApi';
 import { siteHref } from '../../utils/siteUrls';
@@ -10,6 +12,19 @@ import { TODO_API } from './todo/todoUtils';
 import '../../admin-desktop.css';
 
 const NOTES_API = '/api/notes';
+const LIBRARY_API = '/api/library';
+const MAX_NOTE_TITLE = 80;
+
+/** Selected text as a note: its first line is the title, unless that is too long for one. */
+const noteOf = (text, link) => {
+    const [first, ...rest] = text.split(/\r\n|\r|\n/);
+    const isTitle = first.length <= MAX_NOTE_TITLE;
+    const body = isTitle ? rest.join('\n').trim() : text;
+    return {
+        title: isTitle ? first.trim() : `${first.slice(0, MAX_NOTE_TITLE).trim()}…`,
+        content: [body, link].filter(Boolean).join('\n\n'),
+    };
+};
 
 const getJson = async (url) => {
     const res = await fetch(url, { credentials: 'include' });
@@ -20,7 +35,8 @@ const getJson = async (url) => {
 /**
  * The desktop app's quick capture box (/admin/desktop). The app keeps this page loaded in a small
  * hidden window, so it also tells the app what to notify about: the app calls desktopSync() now
- * and then, and the site's own reminder rules decide. It also saves the screen time the app recorded.
+ * and then, and the site's own reminder rules decide. It also saves the screen time the app recorded,
+ * makes its weekly backup, and saves what the app's save shortcut found (desktop-save).
  */
 const DesktopCapture = () => {
     const { t, language, formatNumber } = useContent();
@@ -40,6 +56,7 @@ const DesktopCapture = () => {
         }
         // On its own, so that a failure here doesn't hold up the notifications
         syncUsage().then(() => syncUsageRules({ t, formatNumber })).catch(() => {});
+        syncBackup().catch(() => {});
     }, [t, formatNumber, language]);
 
     useEffect(() => {
@@ -59,6 +76,34 @@ const DesktopCapture = () => {
     useEffect(() => {
         if (authenticated) sync();
     }, [authenticated, sync]);
+
+    useEffect(() => {
+        const notice = (key, body, path) => showNotice(t(`admin.desktop.${key}`), body, siteHref(path));
+        const saveSeen = async ({ detail }) => {
+            const link = cleanUrl(detail.url);
+            if (detail.private) return notice('savePrivate', '', '/admin/library');
+            if (!detail.text && !link) return notice('saveNothing', t('admin.desktop.saveNothingHelp'), '/admin/library');
+            const note = detail.text && noteOf(detail.text, link);
+            const name = note ? note.title : detail.title || link;
+            try {
+                const res = await fetch(note ? NOTES_API : LIBRARY_API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(note || { url: link, name: detail.title }),
+                });
+                if (res.status === 401) return notice('saveSignedOut', name, '/admin/login');
+                if (!res.ok) throw new Error('save failed');
+                if (note) return notice('savedNote', name, '/admin/notes');
+                const { existed } = await res.json();
+                return notice(existed ? 'savedAlready' : 'savedLink', name, '/admin/library');
+            } catch {
+                return notice('saveFailed', name, note ? '/admin/notes' : '/admin/library');
+            }
+        };
+        window.addEventListener('desktop-save', saveSeen);
+        return () => window.removeEventListener('desktop-save', saveSeen);
+    }, [t]);
 
     const hide = useCallback(() => {
         setStatus('idle');

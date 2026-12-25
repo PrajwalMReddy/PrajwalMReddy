@@ -36,8 +36,11 @@ content is what a signed-out visitor sees, and only for the public address.
 
 | Function | How |
 |---|---|
-| Tray | Closing the main window keeps the app running; Quit is in the tray menu. Without a tray, starting the app again brings the window back. |
+| Tray | Closing the main window keeps the app running; Quit is in the tray menu. On a Linux desktop without a tray, closing the last window ends the app. |
+| Start at sign-in | Starts with `--hidden`, showing only the tray icon (`src/startup.rs`). Without a tray its window opens minimized. |
 | Quick capture | Ctrl+Shift+Space, or the tray menu, opens a small box for a note or task. Where the app can't take the shortcut (Wayland, or another program has it), set one in the system that runs `prajwal-reddy --capture`. |
+| Save what you see | Ctrl+Alt+Shift+S saves the selected text to a note, or else the page open in the browser to the Library (`src/save.rs`). Windows only; nothing is read from private windows. Firefox reports selected text only some seconds after screen time recording, or this shortcut, first looked at it; until then the page is saved. |
+| Automatic backups | Weekly, into a folder chosen in the backup settings of the dashboard (`src/backups.rs`). |
 | Notifications | Reminders at 9:00 on their day and when their warning starts, and note countdowns as they end. Only while the app is running. |
 | Screen time | Records which app or website is in front (`src/usage.rs`), for `/screen-time` on the admin site. |
 | Updates | Checks this repository's GitHub releases 10 seconds after launch and every 6 hours (`src/updates.rs`). |
@@ -50,6 +53,19 @@ also works out what to notify about, with the site's own rules (`src/utils/deskt
 Only `admin.prajwalmreddy.com` may call the app, and only the commands in `tauri.conf.json`. The site asks
 `hasDesktop()` (`src/utils/desktop.js`) before using one, because an installed app can be older than the site: when
 you add a command, add its name to `__DESKTOP__` in `main.rs`.
+
+### Start at sign-in
+
+There is no setting for it in the app; the system's own settings can turn it off, and that holds. Windows keeps that
+choice apart from the `Run` registry value the app writes at each launch. On Linux the packages install
+`/etc/xdg/autostart/prajwal-reddy.desktop`, which a file of the same name in `~/.config/autostart` overrides.
+
+### Automatic backups
+
+The app says when a backup is due and writes it; the capture page makes it, with the usual sign-in
+(`src/utils/desktopBackup.js`). The folder belongs to the computer. One is due when the folder has no automatic backup
+from the last 7 days, so computers that share a synced folder don't repeat each other's. The last 5 are kept, and only
+files named `prajwal-reddy-automatic-backup-<date>.json` are ever deleted. After 3 days without success the app says so.
 
 ### Screen time
 

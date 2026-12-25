@@ -86,10 +86,10 @@ function saveFile(text, filename) {
 }
 
 /**
- * Downloads every collection page by page and saves one backup file.
+ * Fetches every collection page by page into one backup.
  * onProgress({ collection, done, total })
  */
-export async function downloadBackup({ includeSensitive = false, filenamePrefix = 'personal-dashboard-backup', onProgress } = {}) {
+export async function createBackup({ includeSensitive = false, onProgress } = {}) {
     const sensitive = includeSensitive ? 'true' : 'false';
     const manifest = await call(`/backup/manifest?includeSensitive=${sensitive}`);
 
@@ -120,7 +120,7 @@ export async function downloadBackup({ includeSensitive = false, filenamePrefix 
     }
     onProgress?.({ collection: null, done: manifest.collections.length, total: manifest.collections.length });
 
-    const backup = {
+    return {
         manifest: {
             version: manifest.version,
             format: manifest.format,
@@ -137,8 +137,13 @@ export async function downloadBackup({ includeSensitive = false, filenamePrefix 
         settings: manifest.settings,
         collections,
     };
+}
 
-    const timestamp = manifest.exportedAt.replace(/[:.]/g, '-').slice(0, 19);
+/** Makes a backup and saves it as one file. */
+export async function downloadBackup({ includeSensitive, filenamePrefix = 'personal-dashboard-backup', onProgress } = {}) {
+    const backup = await createBackup({ includeSensitive, onProgress });
+    const { exportedAt, totalDocuments } = backup.manifest;
+    const timestamp = exportedAt.replace(/[:.]/g, '-').slice(0, 19);
     const filename = `${filenamePrefix}-${timestamp}.json`;
     const sizeBytes = saveFile(JSON.stringify(backup, null, 2), filename);
     return { filename, sizeBytes, totalDocuments };

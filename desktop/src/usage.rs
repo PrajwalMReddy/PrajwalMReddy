@@ -134,6 +134,14 @@ fn write(state: &App, usage: &Usage) {
     }
 }
 
+/// Today's date (YYYY-MM-DD) on this computer's clock.
+pub fn today() -> String {
+    platform::local_time().0
+}
+
+#[cfg(windows)]
+pub use platform::look_closely;
+
 /// Before the app ends, so that the last minute is not lost.
 pub fn save(app: &AppHandle) {
     let state = app.state::<Arc<App>>();

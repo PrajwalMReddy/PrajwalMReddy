@@ -24,6 +24,25 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-25
+    {
+        date: '2026-12-25',
+        area: 'site',
+        en: 'Desktop app: it starts by itself when you sign in to the computer, with only its tray icon showing. The system\'s own startup settings can turn that off.',
+        kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ: ಗಣಕಕ್ಕೆ ಒಳಬಂದಾಗ ಅದು ತಾನಾಗಿಯೇ ಶುರುವಾಗುತ್ತದೆ, ಮತ್ತು ಅದರ ಚಿಹ್ನೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ಬೇಡವಾದರೆ ಗಣಕದ ಅಳವಡಿಕೆಗಳಲ್ಲಿ ಇದನ್ನು ನಿಲ್ಲಿಸಬಹುದು.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'library',
+        en: 'Desktop app on Windows: Ctrl+Alt+Shift+S saves the page open in Chrome, Edge or Firefox to the Library, or the selected text to a note. Private windows are left alone.',
+        kn: 'ವಿಂಡೋಸ್‌ನ ತಂತ್ರಾಂಶದಲ್ಲಿ Ctrl+Alt+Shift+S ಒತ್ತಿದರೆ Chrome, Edge ಅಥವಾ Firefox ನಲ್ಲಿ ತೆರೆದಿರುವ ಮಿಂಪುಟ ಪುಸ್ತಕಾಲಯದಲ್ಲಿ, ಇಲ್ಲವೇ ಆರಿಸಿದ ಬರಹ ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ. ಗುಟ್ಟಿನ ಕಿಟಕಿಗಳನ್ನು ಅದು ನೋಡುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'data',
+        en: 'Desktop app: automatic weekly backups. Choose a folder in the dashboard\'s settings, under the database backup, and the app keeps the last 5 there.',
+        kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ: ಪ್ರತಿ ವಾರ ದತ್ತಸಂಚಯದ ಪ್ರತಿ ತಾನಾಗಿಯೇ ಉಳಿಯುತ್ತದೆ. ಹಲಗೆಯ ಅಳವಡಿಕೆಗಳಲ್ಲಿ ಕೋಶವೊಂದನ್ನು ಆರಿಸಿದರೆ, ಕೊನೆಯ ೫ ಪ್ರತಿಗಳು ಅಲ್ಲಿ ಇರುತ್ತವೆ.',
+    },
     // 2026-12-24
     {
         date: '2026-12-24',

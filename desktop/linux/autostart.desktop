@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Prajwal Reddy
+Exec=prajwal-reddy --hidden
+Icon=prajwal-reddy
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

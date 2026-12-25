@@ -1,6 +1,6 @@
 [package]
 name = "prajwal-reddy"
-version = "1.1.0"
+version = "1.2.0"
 description = "Desktop app of prajwalmreddy.com"
 authors = ["Prajwal Reddy"]
 edition = "2024"
@@ -32,6 +32,7 @@ windows = { version = "0.62", features = [
     "Win32_System_Com",
     "Win32_System_Ole",
     "Win32_System_Power",
+    "Win32_System_Registry",
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_System_Variant",
@@ -47,6 +48,7 @@ notify-rust = "4"
 tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls"] }
 libc = "0.2"
 x11rb = { version = "0.13", features = ["screensaver"] }
+zbus = "5"
 # These two must match the versions tauri itself uses
 javascriptcore-rs = "2.1"
 webkit2gtk = { version = "3.1", features = ["v2_40"] }

@@ -9,6 +9,8 @@ import {
 } from '../../../utils/backupClient';
 import { useContent } from '../../../utils/ContentContext';
 import { notify, showAlert } from '../../../utils/adminDialog';
+import { hasDesktop } from '../../../utils/desktop';
+import AutomaticBackups from './AutomaticBackups';
 
 // Every collection the site stores, mapped to a category and a label key.
 // Add new collections here so they show a proper name in both languages.
@@ -575,6 +577,7 @@ const DataSettingsTab = () => {
                         </button>
                     </div>
 
+                    {hasDesktop('backup_status') && <AutomaticBackups />}
                 </div>
             </div>
 

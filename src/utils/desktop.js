@@ -25,3 +25,16 @@ export const forgetUsage = () => invoke('forget_usage');
 
 /** { paused, ignored: [key], limits: [{ key, seconds, title, body }] } */
 export const setUsageRules = (rules) => invoke('set_usage_rules', { rules });
+
+/** A notification; clicking it opens `path`, an address of this host. */
+export const showNotice = (title, body, path) => invoke('show_notice', { title, body, path });
+
+/** Automatic backups on this computer: { folder, found, last ('YYYY-MM-DD'), due } */
+export const backupStatus = () => invoke('backup_status');
+
+/** Asks for the folder; also turns automatic backups on. */
+export const chooseBackupFolder = () => invoke('choose_backup_folder');
+
+export const stopBackups = () => invoke('stop_backups');
+
+export const writeBackup = (text, first, last) => invoke('write_backup', { text, first, last });

@@ -2,7 +2,8 @@
 //! UI Automation, the interface screen readers use.
 
 use super::{Front, IDLE_AFTER, is_private, site_of};
-use std::{collections::HashMap, path::Path, time::{Duration, Instant}};
+use crate::save::Seen;
+use std::{collections::HashMap, path::Path, thread, time::{Duration, Instant}};
 use windows::{
     Win32::{
         Foundation::{CloseHandle, HWND, LPARAM, MAX_PATH},
@@ -15,9 +16,10 @@ use windows::{
         },
         UI::{
             Accessibility::{
-                CUIAutomation, IUIAutomation, IUIAutomationElement, IUIAutomationTreeWalker, IUIAutomationValuePattern,
+                CUIAutomation, IUIAutomation, IUIAutomationElement, IUIAutomationTextPattern, IUIAutomationTreeWalker,
+                IUIAutomationValuePattern,
                 UIA_ComboBoxControlTypeId, UIA_DocumentControlTypeId, UIA_EditControlTypeId, UIA_MenuControlTypeId,
-                UIA_PaneControlTypeId, UIA_ValuePatternId,
+                UIA_PaneControlTypeId, UIA_TextPatternId, UIA_ValuePatternId,
             },
             Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
             WindowsAndMessaging::{EnumChildWindows, GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId},
@@ -36,6 +38,11 @@ const READ_AGAIN: Duration = Duration::from_secs(30);
 const MAX_PARTS: usize = 400;
 /// The power state's flag for "keep the display on", which players set while a video runs.
 const DISPLAY_NEEDED: u32 = 2;
+/// The longest selected text that is saved, in characters.
+const MAX_TEXT: i32 = 100_000;
+/// How far around the focus to look for selected text.
+const MAX_AROUND: usize = 30;
+const PAGE_WAIT: Duration = Duration::from_secs(2);
 
 pub fn supported() -> bool {
     true
@@ -96,53 +103,188 @@ impl Watcher {
                 return page.site.clone();
             }
         }
-        let site = if is_private(&title) { None } else { self.read_address(window) };
+        let address = if is_private(&title) { None } else { self.search(window).address };
+        let site = address.and_then(|address| site_of(&address));
         self.page = Some(Page { window: window.0 as isize, title, site: site.clone(), at: Instant::now() });
         site
     }
 
     /// Looks through the browser's own controls, never into the page.
-    fn read_address(&self, window: HWND) -> Option<String> {
-        let automation = self.automation.as_ref()?;
+    fn search(&self, window: HWND) -> Search {
+        let mut search = Search::default();
         // SAFETY: COM calls on objects this thread made
+        let _ = unsafe {
+            (|| {
+                let automation = self.automation.as_ref()?;
+                let root = automation.ElementFromHandle(window).ok()?;
+                search.private = root.CurrentName().is_ok_and(|name| is_private(&name.to_string()));
+                let walker = automation.ControlViewWalker().ok()?;
+                search.look_in(&walker, &root);
+                Some(())
+            })()
+        };
+        search
+    }
+
+    /// The page open in a browser. Browsers prepare it only once asked, so this waits a little.
+    fn page(&self, window: HWND, site: &str) -> Option<IUIAutomationElement> {
+        // SAFETY: as in search
         unsafe {
-            let root = automation.ElementFromHandle(window).ok()?;
-            if root.CurrentName().is_ok_and(|name| is_private(&name.to_string())) {
+            let automation = self.automation.as_ref()?;
+            let walker = automation.ControlViewWalker().ok()?;
+            let start = Instant::now();
+            loop {
+                let root = automation.ElementFromHandle(window).ok()?;
+                let page = find_page(&walker, &root, site, &mut 0);
+                if page.is_some() || start.elapsed() >= PAGE_WAIT {
+                    return page;
+                }
+                thread::sleep(Duration::from_millis(100));
+            }
+        }
+    }
+
+    /// Text selected in what has the keyboard, or around it.
+    fn selected_text(&self) -> Option<String> {
+        // SAFETY: as in search
+        unsafe {
+            let automation = self.automation.as_ref()?;
+            let walker = automation.ControlViewWalker().ok()?;
+            let mut part = automation.GetFocusedElement().ok()?;
+            if part.CurrentIsPassword().is_ok_and(|is| is.as_bool()) {
                 return None;
             }
-            let walker = automation.ControlViewWalker().ok()?;
-            let mut seen = 0;
-            find_address(&walker, &root, &mut seen)
+            for _ in 0..MAX_AROUND {
+                if let Some(text) = selection_of(&part) {
+                    return Some(text);
+                }
+                part = walker.GetParentElement(&part).ok()?;
+            }
+            None
         }
     }
 }
 
-unsafe fn find_address(walker: &IUIAutomationTreeWalker, parent: &IUIAutomationElement, seen: &mut usize) -> Option<String> {
-    // SAFETY: as in read_address
+/// What the user is looking at, read only when they ask to save it.
+pub fn look_closely() -> Seen {
+    // SAFETY: no conditions; an empty handle is checked
+    let window = unsafe { GetForegroundWindow() };
+    if window.is_invalid() {
+        return Seen::default();
+    }
+    look_closely_at(window)
+}
+
+fn look_closely_at(window: HWND) -> Seen {
+    let watcher = Watcher::new();
+    let app = app_file(window).and_then(|file| Some(Path::new(&file).file_stem()?.to_string_lossy().to_lowercase()));
+    let mut seen = Seen::default();
+    if app.is_some_and(|app| BROWSERS.contains(&app.as_str())) {
+        let search = watcher.search(window);
+        if search.private || is_private(&title_of(window)) {
+            return Seen { private: true, ..seen };
+        }
+        if let Some(address) = search.address {
+            let page = site_of(&address).and_then(|site| watcher.page(window, &site));
+            // The page has the exact address; the address bar may leave out how it starts
+            // SAFETY: as in search
+            unsafe {
+                seen.url = page.as_ref().and_then(|page| value_of(page)).or(Some(address));
+                seen.title = page.as_ref().and_then(|page| page.CurrentName().ok()).map(|name| name.to_string());
+                seen.text = page.as_ref().and_then(|page| selection_of(page));
+            }
+        }
+    }
+    // Selected in the address bar, it is the page that is meant
+    let is_address = |text: &String| {
+        !text.contains(char::is_whitespace) && seen.url.is_some() && site_of(text) == seen.url.as_deref().and_then(site_of)
+    };
+    seen.text = seen.text.take().or_else(|| watcher.selected_text().filter(|text| !is_address(text)));
+    seen
+}
+
+#[derive(Default)]
+struct Search {
+    parts: usize,
+    private: bool,
+    address: Option<String>,
+}
+
+impl Search {
+    unsafe fn look_in(&mut self, walker: &IUIAutomationTreeWalker, parent: &IUIAutomationElement) {
+        // SAFETY: as in Watcher::search
+        unsafe {
+            let mut next = walker.GetFirstChildElement(parent).ok();
+            while let Some(part) = next {
+                self.parts += 1;
+                if self.parts > MAX_PARTS || self.private || self.address.is_some() {
+                    return;
+                }
+                let kind = part.CurrentControlType().unwrap_or_default();
+                // Chrome says "(Incognito)" only here, not in the window's title
+                if kind == UIA_PaneControlTypeId && part.CurrentName().is_ok_and(|name| is_private(&name.to_string())) {
+                    self.private = true;
+                    return;
+                }
+                if kind == UIA_EditControlTypeId || kind == UIA_ComboBoxControlTypeId {
+                    self.address = value_of(&part).filter(|value| site_of(value).is_some());
+                }
+                if self.address.is_none() && kind != UIA_DocumentControlTypeId && kind != UIA_MenuControlTypeId {
+                    self.look_in(walker, &part);
+                }
+                next = walker.GetNextSiblingElement(&part).ok();
+            }
+        }
+    }
+}
+
+unsafe fn value_of(part: &IUIAutomationElement) -> Option<String> {
+    // SAFETY: as in Watcher::search
+    unsafe {
+        let pattern = part.GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId).ok()?;
+        Some(pattern.CurrentValue().ok()?.to_string())
+    }
+}
+
+unsafe fn selection_of(part: &IUIAutomationElement) -> Option<String> {
+    // SAFETY: as in Watcher::search
+    unsafe {
+        let ranges = part
+            .GetCurrentPatternAs::<IUIAutomationTextPattern>(UIA_TextPatternId)
+            .and_then(|pattern| pattern.GetSelection())
+            .ok()?;
+        let mut text = String::new();
+        for i in 0..ranges.Length().ok()? {
+            text += &ranges.GetElement(i).ok()?.GetText(MAX_TEXT).ok()?.to_string();
+        }
+        let text = text.trim();
+        (!text.is_empty()).then(|| text.to_owned())
+    }
+}
+
+/// Goes up to pages, never into them.
+unsafe fn find_page(
+    walker: &IUIAutomationTreeWalker,
+    parent: &IUIAutomationElement,
+    site: &str,
+    parts: &mut usize,
+) -> Option<IUIAutomationElement> {
+    // SAFETY: as in Watcher::search
     unsafe {
         let mut next = walker.GetFirstChildElement(parent).ok();
         while let Some(part) = next {
-            *seen += 1;
-            if *seen > MAX_PARTS {
+            *parts += 1;
+            if *parts > MAX_PARTS {
                 return None;
             }
             let kind = part.CurrentControlType().unwrap_or_default();
-            // Chrome says "(Incognito)" only here, not in the window's title
-            if kind == UIA_PaneControlTypeId && part.CurrentName().is_ok_and(|name| is_private(&name.to_string())) {
-                *seen = MAX_PARTS;
-                return None;
-            }
-            if kind == UIA_EditControlTypeId || kind == UIA_ComboBoxControlTypeId {
-                let value = part
-                    .GetCurrentPatternAs::<IUIAutomationValuePattern>(UIA_ValuePatternId)
-                    .and_then(|pattern| pattern.CurrentValue());
-                if let Some(site) = value.ok().and_then(|value| site_of(&value.to_string())) {
-                    return Some(site);
+            if kind == UIA_DocumentControlTypeId {
+                if value_of(&part).is_some_and(|url| url.contains("://") && site_of(&url).as_deref() == Some(site)) {
+                    return Some(part);
                 }
-            }
-            if kind != UIA_DocumentControlTypeId && kind != UIA_MenuControlTypeId {
-                if let Some(site) = find_address(walker, &part, seen) {
-                    return Some(site);
+            } else if kind != UIA_MenuControlTypeId {
+                if let Some(page) = find_page(walker, &part, site, parts) {
+                    return Some(page);
                 }
             }
             next = walker.GetNextSiblingElement(&part).ok();
@@ -276,5 +418,6 @@ mod tests {
         let took = start.elapsed();
         let file = app_file(window).unwrap();
         println!("SITE {site:?} NAME {:?} TOOK {took:?} IDLE {:?}", description(&file), idle_for());
+        println!("SEEN {}", serde_json::to_string(&look_closely_at(window)).unwrap());
     }
 }

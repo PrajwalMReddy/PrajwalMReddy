@@ -1,7 +1,7 @@
 //! What the desktop app does beyond showing the site: tray, quick capture, notifications, saving
 //! files where the user chooses. The site decides what to notify about (src/utils/desktop.js).
 
-use crate::{App, open_window, routes::ADMIN, updates};
+use crate::{App, backups, open_main, open_window, routes::ADMIN, updates};
 use base64::{Engine, prelude::BASE64_STANDARD};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -140,6 +140,7 @@ pub fn setup(app: &AppHandle) {
             if waited >= SYNC_EVERY {
                 waited = Duration::ZERO;
                 sync(&app);
+                backups::check(&app);
             }
         }
     });
@@ -184,13 +185,46 @@ fn build_tray(app: &AppHandle, kannada: bool) -> tauri::Result<()> {
     tray.build(app).map(|_| ())
 }
 
-/// Shows a newly downloaded version in the menu.
+/// Shows a newly downloaded version in the menu. Also makes the tray icon if that failed before.
 pub fn refresh_tray(app: &AppHandle) {
     let state = app.state::<Arc<App>>();
     let kannada = state.schedule.lock().unwrap().kannada;
-    if state.tray.load(Ordering::Relaxed) {
-        let _ = build_tray(app, kannada);
+    if build_tray(app, kannada).is_ok() {
+        state.tray.store(true, Ordering::Relaxed);
     }
+}
+
+/// There is a tray icon to come back from. Asked each time, because on Linux the tray belongs to
+/// the desktop and may start later, or not exist.
+pub fn has_tray(app: &AppHandle) -> bool {
+    app.state::<Arc<App>>().tray.load(Ordering::Relaxed) && desktop_has_tray()
+}
+
+#[cfg(windows)]
+fn desktop_has_tray() -> bool {
+    true
+}
+
+/// The current kind of tray announces itself on the session bus, the old kind on the X11 screen.
+#[cfg(target_os = "linux")]
+fn desktop_has_tray() -> bool {
+    let current = || {
+        let bus = zbus::blocking::Connection::session().ok()?;
+        let name = "org.kde.StatusNotifierWatcher";
+        let bus_itself = Some("org.freedesktop.DBus");
+        let reply = bus
+            .call_method(bus_itself, "/org/freedesktop/DBus", bus_itself, "NameHasOwner", &(name,))
+            .ok()?;
+        reply.body().deserialize::<bool>().ok()
+    };
+    let old = || {
+        use x11rb::protocol::xproto::ConnectionExt;
+        let (screen, number) = x11rb::connect(None).ok()?;
+        let name = format!("_NET_SYSTEM_TRAY_S{number}");
+        let atom = screen.intern_atom(false, name.as_bytes()).ok()?.reply().ok()?.atom;
+        Some(screen.get_selection_owner(atom).ok()?.reply().ok()?.owner != x11rb::NONE)
+    };
+    current() == Some(true) || old() == Some(true)
 }
 
 fn tray_menu(app: &AppHandle, kannada: bool) -> tauri::Result<Menu<tauri::Wry>> {
@@ -211,8 +245,23 @@ fn tray_menu(app: &AppHandle, kannada: bool) -> tauri::Result<Menu<tauri::Wry>> 
 
 pub fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
-        show(&window);
+        return show(&window);
     }
+    // The app was started hidden
+    let app = app.clone();
+    thread::spawn(move || {
+        let state = app.state::<Arc<App>>().inner().clone();
+        let _opening = state.opening.lock().unwrap();
+        match app.get_webview_window("main") {
+            Some(window) => show(&window),
+            None => {
+                let _ = open_main(&app, false);
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.set_focus();
+                }
+            }
+        }
+    });
 }
 
 fn show(window: &WebviewWindow) {
@@ -338,6 +387,12 @@ pub fn hide_capture(app: AppHandle) {
 #[tauri::command]
 pub fn open_page(app: AppHandle, path: String) {
     open_path(&app, &path);
+}
+
+/// A notification in the site's own words. Clicking it opens `path`.
+#[tauri::command]
+pub fn show_notice(app: AppHandle, title: String, body: String, path: String) {
+    notify(&app, &title, &body, move |app| open_path(app, &path));
 }
 
 /// Asks where to save a file the site made (`data` is base64), then writes it. False when cancelled.

@@ -9,9 +9,13 @@
 #[cfg(not(any(windows, target_os = "linux")))]
 compile_error!("The desktop app runs on Windows and Linux.");
 
+mod backups;
 mod native;
 mod routes;
+#[cfg(windows)]
+mod save;
 mod shell;
+mod startup;
 mod updates;
 mod usage;
 mod webview;
@@ -37,7 +41,7 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 /// How long a window stays open before returning to it checks for a new version again.
 const CHECK_EVERY: Duration = Duration::from_secs(10 * 60);
 
-/// What is remembered of the main window. Not whether it was hidden: it always opens.
+/// What is remembered of the main window. Not whether it was hidden: it opens when asked for.
 const WINDOW_STATE: StateFlags = StateFlags::all().difference(StateFlags::VISIBLE);
 
 /// Runs before the site's code. The app keeps the site's files itself, so the service worker
@@ -57,7 +61,8 @@ if (window === window.top) {
         };
         // For src/utils/desktop.js: what this version of the app can do
         window.__DESKTOP__ = { functions: ['set_schedule', 'hide_capture', 'open_page', 'save_file',
-            'take_usage', 'usage_saved', 'set_usage_rules', 'forget_usage'] };
+            'take_usage', 'usage_saved', 'set_usage_rules', 'forget_usage',
+            'backup_status', 'choose_backup_folder', 'stop_backups', 'write_backup', 'show_notice'] };
         // Files the site makes (backups, PDFs, recordings) are saved by clicking a blob: link with a
         // name. Ask where to put them, and leave the click to the engine if that is not possible.
         const { click } = HTMLAnchorElement.prototype;
@@ -101,6 +106,9 @@ struct Saved {
     dark: Option<bool>,
     /// The newest version of the app that a notification was shown for.
     announced: Option<String>,
+    /// The app is restarting into an update the user asked for, so its window opens again even if
+    /// it was first started hidden.
+    reopen: bool,
 }
 
 pub struct App {
@@ -117,6 +125,9 @@ pub struct App {
     update: Mutex<Option<updates::Ready>>,
     /// Screen time not saved on the site yet.
     usage: Mutex<usage::Usage>,
+    backups: Mutex<backups::Backups>,
+    /// Held while the main window is being made, so that there is only ever one.
+    opening: Mutex<()>,
 }
 
 impl App {
@@ -135,6 +146,8 @@ impl App {
             tray: AtomicBool::new(false),
             update: Mutex::new(None),
             usage: Mutex::new(usage::load(&dir)),
+            backups: Mutex::new(backups::load(&dir)),
+            opening: Mutex::new(()),
             dir,
         }
     }
@@ -166,7 +179,7 @@ fn main() {
             // For a shortcut set up in the system's own settings, where the app can't add one
             if args.iter().any(|arg| arg == "--capture") {
                 native::toggle_capture(app);
-            } else {
+            } else if !args.iter().any(|arg| arg == startup::HIDDEN) {
                 native::show_main(app);
             }
         }))
@@ -178,10 +191,15 @@ fn main() {
             native::hide_capture,
             native::open_page,
             native::save_file,
+            native::show_notice,
             usage::take_usage,
             usage::usage_saved,
             usage::set_usage_rules,
-            usage::forget_usage
+            usage::forget_usage,
+            backups::backup_status,
+            backups::choose_backup_folder,
+            backups::stop_backups,
+            backups::write_backup
         ])
         .plugin(
             tauri_plugin_window_state::Builder::default()
@@ -192,13 +210,24 @@ fn main() {
         .setup(|app| {
             let state = Arc::new(App::load(app.path().app_local_data_dir()?));
             app.manage(state.clone());
-            let last = state.saved.lock().unwrap().url.clone();
-            let url = last
-                .and_then(|url| Url::parse(&url).ok())
-                .filter(routes::is_site)
-                .unwrap_or(Url::parse(SITE)?);
-            open_window(app.handle(), url, None)?;
+            let reopen = state.saved.lock().unwrap().reopen;
+            if reopen {
+                state.save(|saved| saved.reopen = false);
+            }
+            // The window is then only made when asked for, which keeps signing in quick
+            let hidden = !reopen && std::env::args().any(|arg| arg == startup::HIDDEN);
+            if !hidden {
+                open_main(app.handle(), false)?;
+            }
             native::setup(app.handle());
+            if hidden {
+                startup::wait_for_tray(app.handle());
+            }
+            #[cfg(windows)]
+            {
+                startup::register(app.handle());
+                save::setup(app.handle());
+            }
             check_for_update(app.handle(), true);
             updates::start(app.handle());
             usage::start(app.handle());
@@ -213,16 +242,27 @@ fn main() {
         });
 }
 
-/// `label` is given for the quick capture box only: a small window that stays hidden until called.
+/// The window that remembers its place and page.
+fn open_main(app: &AppHandle, minimized: bool) -> tauri::Result<()> {
+    let last = app.state::<Arc<App>>().saved.lock().unwrap().url.clone();
+    let url = last
+        .and_then(|url| Url::parse(&url).ok())
+        .filter(routes::is_site)
+        .unwrap_or_else(|| Url::parse(SITE).expect("a fixed address"));
+    let window = open_window(app, url, Some("main"))?;
+    if minimized {
+        window.minimize()?;
+    }
+    Ok(())
+}
+
+/// Without a label it is one more window. The quick capture box is small, and stays hidden until called.
 fn open_window(app: &AppHandle, url: Url, label: Option<&str>) -> tauri::Result<WebviewWindow> {
     let state = app.state::<Arc<App>>().inner().clone();
-    let is_capture = label.is_some();
+    let is_capture = label == Some(native::CAPTURE);
     let label = match label {
         Some(label) => label.to_owned(),
-        None => match state.windows.fetch_add(1, Ordering::Relaxed) {
-            0 => "main".to_owned(),
-            n => format!("window-{n}"),
-        },
+        None => format!("window-{}", state.windows.fetch_add(1, Ordering::Relaxed)),
     };
     let dark = state.saved.lock().unwrap().dark;
 
@@ -304,11 +344,18 @@ fn open_window(app: &AppHandle, url: Url, label: Option<&str>) -> tauri::Result<
             let _ = events_window.hide();
         }
         WindowEvent::CloseRequested { api, .. } => {
-            if events_window.label() == "main" && state.tray.load(Ordering::Relaxed) {
+            if events_window.label() == "main" && native::has_tray(&app) {
                 api.prevent_close();
                 let _ = events_window.hide();
             }
             remember_url(&events_window, &state);
+        }
+        // The capture box stays behind, so without a tray the app has to be ended with its last window
+        WindowEvent::Destroyed if !is_capture => {
+            let is_other = |label: &String| label != events_window.label() && label != native::CAPTURE;
+            if !app.webview_windows().keys().any(is_other) && !native::has_tray(&app) {
+                app.exit(0);
+            }
         }
         WindowEvent::Focused(true) => check_for_update(&app, false),
         WindowEvent::Focused(false) => {

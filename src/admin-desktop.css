@@ -64,3 +64,39 @@
     color: var(--ui-text-muted);
     font-size: 0.85rem;
 }
+
+/* Automatic backups, in the backup card of the dashboard's settings (only in the app). */
+.admin-data-automatic {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--ui-border);
+}
+
+.admin-data-automatic h5 {
+    margin: 0 0 0.25rem;
+    color: var(--ui-text-strong);
+    font-size: 0.95rem;
+}
+
+.admin-data-automatic dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1rem;
+    margin: 0.75rem 0;
+    font-size: 0.875rem;
+}
+
+.admin-data-automatic dt {
+    color: var(--ui-text-muted);
+}
+
+.admin-data-automatic dd {
+    margin: 0;
+    color: var(--ui-text);
+    overflow-wrap: anywhere;
+}
+
+.admin-data-automatic .admin-data-action-row {
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+}

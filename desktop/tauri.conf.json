@@ -12,7 +12,9 @@
       "remote": { "urls": ["https://admin.prajwalmreddy.com/*"] },
       "permissions": [
         "allow-set-schedule", "allow-hide-capture", "allow-open-page", "allow-save-file",
-        "allow-take-usage", "allow-usage-saved", "allow-set-usage-rules", "allow-forget-usage"
+        "allow-take-usage", "allow-usage-saved", "allow-set-usage-rules", "allow-forget-usage",
+        "allow-backup-status", "allow-choose-backup-folder", "allow-stop-backups", "allow-write-backup",
+        "allow-show-notice"
       ]
     }
   ] } },
@@ -29,6 +31,10 @@
     "targets": ["nsis"],
     "icon": ["icons/icon.ico", "icons/icon.png"],
     "publisher": "Prajwal Reddy",
+    "linux": {
+      "deb": { "files": { "/etc/xdg/autostart/prajwal-reddy.desktop": "linux/autostart.desktop" } },
+      "rpm": { "files": { "/etc/xdg/autostart/prajwal-reddy.desktop": "linux/autostart.desktop" } }
+    },
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
       "nsis": { "installMode": "currentUser" }
