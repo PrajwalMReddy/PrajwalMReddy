@@ -27,6 +27,12 @@ export const CHANGELOG = [
     // 2026-12-25
     {
         date: '2026-12-25',
+        area: 'library',
+        en: 'Library: a link to an online PDF now downloads the PDF, up to 50 MB, so you can read it in the Library even if the website removes it. If it cannot be downloaded, the link is saved and you are told why.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: PDF ಇರುವ ಕೊಂಡಿಯನ್ನು ಸೇರಿಸಿದರೆ ಈಗ ಆ PDF ಅನ್ನೇ ಇಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತದೆ (೫೦ MB ವರೆಗೆ). ಜಾಲತಾಣ ಅದನ್ನು ತೆಗೆದುಹಾಕಿದರೂ ಅದನ್ನು ಪುಸ್ತಕಾಲಯದಲ್ಲೇ ಓದಬಹುದು. ಇಳಿಸಿಕೊಳ್ಳಲು ಆಗದಿದ್ದರೆ ಕೊಂಡಿಯನ್ನು ಉಳಿಸಿ, ಕಾರಣವನ್ನು ತಿಳಿಸಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-25',
         area: 'screenTime',
         en: 'Screen time: every app and website now starts as neutral. Once you choose focus or distracting for one, that choice is kept.',
         kn: 'ಪರದೆಯ ಹೊತ್ತು: ಎಲ್ಲಾ ತಂತ್ರಾಂಶಗಳು ಮತ್ತು ಜಾಲತಾಣಗಳು ಈಗ ಸಾಮಾನ್ಯ ಎಂದೇ ಶುರುವಾಗುತ್ತವೆ. ಯಾವುದಾದರೂ ಒಂದಕ್ಕೆ ನೀವು ಬೇರೆ ಬಗೆಯನ್ನು ಆರಿಸಿದರೆ, ಅದು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ.',

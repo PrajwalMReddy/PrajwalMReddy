@@ -442,7 +442,8 @@
     box-shadow: var(--ui-modal-shadow);
 }
 
-.library-menu-list button {
+.library-menu-list button,
+.library-menu-list a {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -455,10 +456,12 @@
     color: var(--ui-text);
     font-size: 15px;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
 }
 
-.library-menu-list button:hover {
+.library-menu-list button:hover,
+.library-menu-list a:hover {
     background: var(--ui-hover);
 }
 

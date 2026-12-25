@@ -18,6 +18,11 @@ export const adminLibrary = {
             alreadySavedMany: '{n} links were already in your Library.',
             linksFailed: 'Some links could not be saved. They are back in the box to try again.',
             notLink: 'That is not a web address.',
+            savePdf: 'Save the PDF here',
+            pdfProblem: {
+                failed: 'The PDF could not be downloaded, so only its link is saved.',
+                tooLarge: 'The PDF is larger than 50 MB, so only its link is saved.',
+            },
             search: 'Search the Library...',
             clearSearch: 'Clear search',
             show: 'Show',
@@ -92,6 +97,11 @@ export const adminLibrary = {
             alreadySavedMany: '{n} ಕೊಂಡಿಗಳು ಆಗಲೇ ಪುಸ್ತಕಾಲಯದಲ್ಲಿವೆ.',
             linksFailed: 'ಕೆಲವು ಕೊಂಡಿಗಳನ್ನು ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲು ಅವು ಮೇಲಿನ ಜಾಗದಲ್ಲಿವೆ.',
             notLink: 'ಇದು ಜಾಲತಾಣದ ವಿಳಾಸವಲ್ಲ.',
+            savePdf: 'PDF ಅನ್ನು ಇಲ್ಲಿ ಉಳಿಸಿ',
+            pdfProblem: {
+                failed: 'PDF ಇಳಿಸಿಕೊಳ್ಳಲು ಆಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಕೊಂಡಿಯನ್ನು ಮಾತ್ರ ಉಳಿಸಲಾಗಿದೆ.',
+                tooLarge: 'PDF ೫೦ MBಗಿಂತ ದೊಡ್ಡದು, ಆದ್ದರಿಂದ ಕೊಂಡಿಯನ್ನು ಮಾತ್ರ ಉಳಿಸಲಾಗಿದೆ.',
+            },
             search: 'ಪುಸ್ತಕಾಲಯದಲ್ಲಿ ಹುಡುಕಿ...',
             clearSearch: 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ',
             show: 'ತೋರಿಸಿ',

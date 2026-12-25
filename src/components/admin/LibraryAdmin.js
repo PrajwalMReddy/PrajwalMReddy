@@ -121,7 +121,8 @@ const LibraryAdmin = () => {
 
     const replaceItem = (updated) =>
         setItems((prev) => (prev || []).map((item) => (item.id === updated.id ? updated : item)));
-    const addItem = (added) => setItems((prev) => [added, ...(prev || []).filter((item) => item.id !== added.id)]);
+    const addItem = (added, replaced) =>
+        setItems((prev) => [added, ...(prev || []).filter((item) => item.id !== added.id && item.id !== replaced)]);
 
     // The page being read is saved a moment after it settles, and at once when the PDF is closed
     const savePage = useCallback(() => {
@@ -157,6 +158,8 @@ const LibraryAdmin = () => {
         if (!urls.length || working.current) return false;
         working.current = true;
         const failed = [];
+        const problems = new Set();
+        let lastPdf = null;
         let done = 0;
         let repeated = 0;
         const show = () => setBusy({
@@ -172,9 +175,11 @@ const LibraryAdmin = () => {
             while (queue.length) {
                 const url = queue.shift();
                 try {
-                    const { existed, ...item } = await saveLink(url);
+                    const { existed, replaced, pdfProblem, ...item } = await saveLink(url);
+                    if (pdfProblem) problems.add(pdfProblem);
+                    else if (item.type === 'pdf') lastPdf = item;
                     if (existed) repeated += 1;
-                    else addItem(item);
+                    else addItem(item, replaced);
                 } catch (error) {
                     console.error('Link not saved:', error);
                     failed.push(url);
@@ -189,9 +194,11 @@ const LibraryAdmin = () => {
 
         const saved = urls.length - repeated - failed.length;
         if (saved) notify(saved === 1 ? t('admin.library.linkSaved') : t('admin.library.linksSaved', { n: formatNumber(saved) }));
-        if (repeated) {
+        if (repeated && !(urls.length === 1 && problems.size)) {
             notify(repeated === 1 ? t('admin.library.alreadySaved') : t('admin.library.alreadySavedMany', { n: formatNumber(repeated) }), { type: 'info' });
         }
+        problems.forEach((problem) => notify(t(`admin.library.pdfProblem.${problem}`), { type: 'error' }));
+        if (urls.length === 1 && lastPdf) navigate(`/admin/library/${lastPdf.id}`);
         if (failed.length) {
             notify(t('admin.library.linksFailed'), { type: 'error' });
             setLinkText(failed.join(' ')); // still there to try again
@@ -515,7 +522,7 @@ const LibraryAdmin = () => {
                                                     <span className="library-meta">{describe(item)}</span>
                                                 </span>
                                             </button>
-                                            {item.source === 'link' && (
+                                            {item.url && (
                                                 <a className="library-icon-btn" href={item.url} target="_blank" rel="noopener noreferrer" title={t('admin.library.openWebsite')} aria-label={`${t('admin.library.openWebsite')}: ${item.name}`}>
                                                     <OpenIcon />
                                                 </a>
@@ -575,6 +582,9 @@ const LibraryAdmin = () => {
                                                 {menuOpen && (
                                                     <div className="library-menu-list">
                                                         <button type="button" onClick={() => { setMenuOpen(false); setNewName(current.name); }}><RenameIcon />{t('admin.library.rename')}</button>
+                                                        {current.source === 'file' && current.url && (
+                                                            <a href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}><OpenIcon />{t('admin.library.openWebsite')}</a>
+                                                        )}
                                                         {current.source === 'file' && <button type="button" onClick={handleDownload}><DownloadIcon />{t('admin.library.download')}</button>}
                                                         <button type="button" className="is-danger" onClick={handleDelete}><DeleteIcon />{t('admin.library.delete')}</button>
                                                     </div>
@@ -590,7 +600,7 @@ const LibraryAdmin = () => {
                                 {id && items ? t('admin.library.notFound') : t(id ? 'admin.library.opening' : 'admin.library.choose')}
                             </p>
                         )}
-                        {current?.source === 'link' && <LinkView key={current.id} item={current} />}
+                        {current?.source === 'link' && <LinkView key={current.id} item={current} busy={Boolean(busy)} onSavePdf={() => saveLinks([current.url])} />}
                         {current?.type === 'pdf' && (
                             <Suspense fallback={<p className="library-placeholder">{t('admin.library.opening')}</p>}>
                                 <PdfViewer file={current} onPage={handlePage} />

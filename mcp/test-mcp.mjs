@@ -472,6 +472,80 @@ try {
         assert.strictEqual((await tool('list_library')).total, 0);
     });
 
+    await test('library PDFs from the web: downloaded, readable, retried, limited', async () => {
+        // The server refuses private addresses, so a public name is led to a local one here only
+        const http = require('http');
+        const pdf = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(5 * 1024 * 1024, 7)]);
+        let down = true;
+        const web = http.createServer((q, s) => {
+            const answer = (status, headers, body) => { s.writeHead(status, headers); s.end(body); };
+            if (q.url === '/late.pdf' && down) return answer(503, {}, '');
+            if (q.url === '/moved') return answer(302, { Location: '/get?id=1' }, '');
+            if (q.url === '/get?id=1') return answer(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="x.pdf"; filename*=UTF-8''%E0%B2%95%20a.pdf` }, pdf);
+            if (q.url === '/fake.pdf') return answer(200, { 'Content-Type': 'application/pdf' }, '<html>Sign in</html>');
+            if (q.url === '/big.pdf') return answer(200, { 'Content-Type': 'application/pdf', 'Content-Length': 60 * 1024 * 1024 }, '');
+            if (q.url === '/endless.pdf') {
+                s.writeHead(200, { 'Content-Type': 'application/pdf' });
+                s.write('%PDF-1.4');
+                const more = () => { while (!s.destroyed && s.write(Buffer.alloc(1024 * 1024))); };
+                s.on('drain', more).on('error', () => {});
+                return more();
+            }
+            if (q.url === '/cut.pdf') {
+                s.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pdf.length });
+                return s.write(pdf.subarray(0, 3 * 1024 * 1024), () => s.destroy());
+            }
+            if (q.url === '/viewer.pdf') return answer(200, { 'Content-Type': 'text/html' }, '<title>A viewer</title>');
+            return answer(200, { 'Content-Type': 'application/pdf; charset=binary' }, pdf);
+        });
+        await new Promise((ready) => web.listen(0, '127.0.0.1', ready));
+        const realGet = http.get;
+        http.get = (url, options, done) => (new URL(url).hostname !== 'files.example.com' ? realGet(url, options, done)
+            : realGet({ host: '127.0.0.1', port: web.address().port, path: url.pathname + url.search, signal: options.signal, headers: options.headers }, done));
+        const { connectToDatabase: connect } = require('../lib/db.js');
+        const chunks = (await connect()).collection('file_chunks');
+        const files = (await connect()).collection('files');
+        const save = async (path) => (await call('POST', '/api/library', { headers: session, body: { url: `http://files.example.com${path}` } })).data;
+        const remove = (item) => tool('delete_library_item', { id: item.id });
+        try {
+            const paper = await save('/papers/My%20paper.pdf');
+            assert.deepStrictEqual([paper.type, paper.source, paper.name, paper.size, paper.chunkCount, paper.site], ['pdf', 'file', 'My paper.pdf', pdf.length, 3, 'files.example.com']);
+            const stored = await chunks.find({ _id: { $regex: `^${paper.id}:` } }).sort({ _id: 1 }).toArray();
+            assert.ok(Buffer.concat(stored.map((c) => Buffer.from(c.data.buffer))).equals(pdf));
+            assert.strictEqual((await call('GET', `/api/library/${paper.id}/chunks/2`, { headers: session })).status, 200);
+            assert.deepStrictEqual([(await save('/papers/My%20paper.pdf')).existed, (await tool('list_library')).items[0].url], [true, paper.url]);
+
+            const moved = await save('/moved');
+            assert.deepStrictEqual([moved.name, moved.type], ['ಕ a.pdf', 'pdf']);
+
+            const late = await save('/late.pdf');
+            assert.deepStrictEqual([late.source, late.pdfProblem], ['link', 'failed']);
+            await tool('update_library_item', { id: late.id, name: 'Mine', read: true });
+            down = false;
+            const now = await save('/late.pdf');
+            assert.deepStrictEqual([now.replaced, now.name, now.read, now.type, now.createdAt], [late.id, 'Mine', true, 'pdf', late.createdAt]);
+            assert.strictEqual((await tool('list_library')).total, 3);
+
+            for (const [path, problem] of [['/fake.pdf', 'failed'], ['/cut.pdf', 'failed'], ['/big.pdf', 'tooLarge'], ['/endless.pdf', 'tooLarge']]) {
+                // 50 MB would take too long to store from here, so for that one the pieces are thrown away
+                const { prototype } = chunks.constructor;
+                const { replaceOne } = prototype;
+                if (path === '/endless.pdf') prototype.replaceOne = async () => ({});
+                const item = await save(path).finally(() => { prototype.replaceOne = replaceOne; });
+                assert.deepStrictEqual([item.source, item.pdfProblem], ['link', problem], path);
+                await remove(item);
+            }
+            const viewer = await save('/viewer.pdf');
+            assert.deepStrictEqual([viewer.source, viewer.name, viewer.pdfProblem], ['link', 'A viewer', undefined]);
+            for (const item of [paper, moved, now, viewer]) await remove(item);
+            assert.deepStrictEqual([await chunks.countDocuments(), await files.countDocuments()], [0, 0], 'nothing is left behind');
+        } finally {
+            http.get = realGet;
+            web.close();
+            web.closeAllConnections();
+        }
+    });
+
     // ----- Website content -----
     await test('website content: read, replace, and Konami levels share one copy', async () => {
         const home = await tool('get_cms_content', { type: 'home' });

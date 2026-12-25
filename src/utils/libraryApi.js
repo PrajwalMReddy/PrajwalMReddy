@@ -95,6 +95,8 @@ export const listItems = () => json('');
 
 /**
  * Saves a web address. The result has existed: true when it was already in the Library.
+ * An address of a PDF saves the PDF itself; if that fails, pdfProblem is 'failed' or 'tooLarge'.
+ * replaced is the id of an earlier link that the PDF took the place of.
  * details: { name, site } to use instead of what the page says.
  */
 export const saveLink = (url, details) => json('', { method: 'POST', body: { ...details, url } });

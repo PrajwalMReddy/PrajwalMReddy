@@ -5,6 +5,9 @@
   "buildCommand": "npm run build",
   "devCommand": null,
   "outputDirectory": "dist",
+  "functions": {
+    "api/index.js": { "maxDuration": 60 }
+  },
   "redirects": [
     {
       "source": "/admin",
