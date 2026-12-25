@@ -27,6 +27,12 @@ export const CHANGELOG = [
     // 2026-12-25
     {
         date: '2026-12-25',
+        area: 'screenTime',
+        en: 'Screen Time: weeks now run from Sunday to Saturday and months start on the 1st. Each one is compared with the week or month before it.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ವಾರ ಈಗ ಬಾನುವಾರದಿಂದ ಶನಿವಾರದವರೆಗೆ ಇರುತ್ತದೆ, ತಿಂಗಳು ೧ನೇ ದಿನಾಂಕದಿಂದ ಶುರುವಾಗುತ್ತದೆ. ಪ್ರತಿಯೊಂದನ್ನೂ ಅದರ ಹಿಂದಿನ ವಾರ ಅಥವಾ ತಿಂಗಳೊಂದಿಗೆ ಹೋಲಿಸಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-25',
         area: 'library',
         en: 'Library: a link to an online PDF now downloads the PDF, up to 50 MB, so you can read it in the Library even if the website removes it. If it cannot be downloaded, the link is saved and you are told why.',
         kn: 'ಪುಸ್ತಕಾಲಯ: PDF ಇರುವ ಕೊಂಡಿಯನ್ನು ಸೇರಿಸಿದರೆ ಈಗ ಆ PDF ಅನ್ನೇ ಇಳಿಸಿಕೊಳ್ಳಲಾಗುತ್ತದೆ (೫೦ MB ವರೆಗೆ). ಜಾಲತಾಣ ಅದನ್ನು ತೆಗೆದುಹಾಕಿದರೂ ಅದನ್ನು ಪುಸ್ತಕಾಲಯದಲ್ಲೇ ಓದಬಹುದು. ಇಳಿಸಿಕೊಳ್ಳಲು ಆಗದಿದ್ದರೆ ಕೊಂಡಿಯನ್ನು ಉಳಿಸಿ, ಕಾರಣವನ್ನು ತಿಳಿಸಲಾಗುತ್ತದೆ.',

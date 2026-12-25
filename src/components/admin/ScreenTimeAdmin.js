@@ -7,18 +7,15 @@ import { confirmAction, notify } from '../../utils/adminDialog';
 import {
     deleteScreenTime, loadScreenTime, saveScreenTimeSettings, sendUsageRules, syncUsage,
 } from '../../utils/screenTimeApi';
-import { screenTimeInsights } from '../../utils/screenTimeInsights';
+import { addDays, screenTimeInsights, screenTimeRange, stepScreenTime } from '../../utils/screenTimeInsights';
 import { KINDS, keyOf, summarize } from '../../../lib/screenTime';
 import '../../admin-screen-time.css';
 
-const PERIODS = { day: 1, week: 7, month: 30 };
-// How many days before the period it is compared with: a day with the week before it
-const COMPARE = { day: 7, week: 7, month: 30 };
+const PERIODS = ['day', 'week', 'month'];
 const TIP_ROWS = 3;
 const GOOD_NEWS = ['lessDistraction', 'bestHour'];
 
 const dayKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
-const addDays = (date, count) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + count);
 
 /** What was recorded up to this time of day, to compare a day that is not over with whole ones. */
 const upToNow = (days, now = new Date()) => days.map((day) => ({
@@ -57,14 +54,15 @@ const countOverLimit = (days, items) => {
 const ScreenTimeAdmin = () => {
     const { t, formatNumber, formatDate, formatTime } = useContent();
     const [period, setPeriod] = useState('day');
-    const [last, setLast] = useState(() => addDays(new Date(), 0)); // the period's last day
+    const [date, setDate] = useState(() => addDays(new Date(), 0)); // a day in the period shown
     const [data, setData] = useState(null);
     const [failed, setFailed] = useState(false);
     const request = useRef(0);
 
-    const length = PERIODS[period];
-    const from = dayKey(addDays(last, 1 - length));
-    const to = dayKey(last);
+    const range = screenTimeRange(period, date);
+    const from = dayKey(range.first);
+    const to = dayKey(range.last);
+    const compareFrom = dayKey(range.compareFrom);
     const isCurrent = to >= dayKey(new Date());
 
     const load = useCallback(async () => {
@@ -75,15 +73,15 @@ const ScreenTimeAdmin = () => {
             // In the desktop app, what it recorded in the last minutes counts too
             await syncUsage().catch(() => {});
             // With the period before it, to compare
-            const loaded = await loadScreenTime(dayKey(addDays(last, 1 - length - COMPARE[period])), to);
+            const loaded = await loadScreenTime(compareFrom, to);
             // What is shown stays until the new period is there
-            if (request.current === id) setData({ ...loaded, period, last });
+            if (request.current === id) setData({ ...loaded, period, from, to });
         } catch (error) {
             if (request.current !== id) return;
             console.error('Screen time failed to load:', error);
             setFailed(true);
         }
-    }, [last, length, period, to]);
+    }, [compareFrom, from, period, to]);
 
     useEffect(() => {
         load();
@@ -98,9 +96,7 @@ const ScreenTimeAdmin = () => {
     const view = useMemo(() => {
         if (!data) return null;
         const { items } = data.settings;
-        const days = PERIODS[data.period];
-        const start = dayKey(addDays(data.last, 1 - days));
-        const end = dayKey(data.last);
+        const { from: start, to: end } = data;
         const isToday = data.period === 'day' && end === dayKey(new Date());
         const nowList = data.days.filter(({ day }) => day >= start && day <= end);
         const beforeList = data.days.filter(({ day }) => day < start);
@@ -112,7 +108,9 @@ const ScreenTimeAdmin = () => {
         const beforeDays = data.period === 'day' && recordedBefore < 2 ? 0 : recordedBefore;
         const overLimit = countOverLimit(nowList, now.items);
         const oldSeconds = new Map(before.items.map((item) => [item.key, item.seconds]));
-        const dates = Array.from({ length: days }, (_, i) => dayKey(addDays(data.last, i + 1 - days)));
+        const [year, month, first] = start.split('-').map(Number);
+        const dates = [];
+        for (let i = 0; !dates.includes(end); i++) dates.push(dayKey(new Date(year, month - 1, first + i)));
         const tops = data.period === 'day'
             ? now.hours.map((_, hour) => topItems(nowList, items, hour))
             : dates.map((date) => topItems(nowList.filter(({ day }) => day === date), items));
@@ -203,7 +201,7 @@ const ScreenTimeAdmin = () => {
         : view.dates.map((day, i) => ({
             id: day,
             title: dayName(day),
-            label: view.period === 'week' || i % 7 === 1 ? shortDate(day) : '',
+            label: view.period === 'week' || i % 7 === 0 ? shortDate(day) : '',
             kinds: view.now.perDay[day] || { focus: 0, neutral: 0, distracting: 0 },
             top: view.tops[i],
         })));
@@ -261,7 +259,7 @@ const ScreenTimeAdmin = () => {
 
     const openDay = (key) => {
         const [year, month, day] = key.split('-').map(Number);
-        setLast(new Date(year, month - 1, day));
+        setDate(new Date(year, month - 1, day));
         setPeriod('day');
     };
 
@@ -270,7 +268,7 @@ const ScreenTimeAdmin = () => {
             <div className="bs screen-time">
                 <div className="screen-time-bar">
                     <div className="admin-tabs" role="group" aria-label={words('period')} data-shortcut="tabs">
-                        {Object.keys(PERIODS).map((name) => (
+                        {PERIODS.map((name) => (
                             <button
                                 key={name}
                                 type="button"
@@ -283,11 +281,11 @@ const ScreenTimeAdmin = () => {
                         ))}
                     </div>
                     <div className="screen-time-dates">
-                        <button type="button" onClick={() => setLast(addDays(last, -length))} aria-label={words('earlier')}>‹</button>
-                        <span aria-live="polite">{length === 1 ? dayName(to) : `${shortDate(from)} – ${shortDate(to)}`}</span>
-                        <button type="button" disabled={isCurrent} onClick={() => setLast(addDays(last, length))} aria-label={words('later')}>›</button>
+                        <button type="button" onClick={() => setDate(stepScreenTime(period, date, -1))} aria-label={words('earlier')}>‹</button>
+                        <span aria-live="polite">{period === 'day' ? dayName(to) : `${shortDate(from)} – ${shortDate(to)}`}</span>
+                        <button type="button" disabled={isCurrent} onClick={() => setDate(stepScreenTime(period, date, 1))} aria-label={words('later')}>›</button>
                         {!isCurrent && (
-                            <button type="button" onClick={() => setLast(addDays(new Date(), 0))}>{words('today')}</button>
+                            <button type="button" onClick={() => setDate(addDays(new Date(), 0))}>{words('today')}</button>
                         )}
                     </div>
                 </div>
@@ -313,10 +311,10 @@ const ScreenTimeAdmin = () => {
                 )}
 
                 {!failed && view && view.now.total > 0 && (
-                    <div className={`screen-time-view ${data.period === period && data.last === last ? '' : 'is-loading'}`}>
+                    <div className={`screen-time-view ${data.period === period && data.to === to ? '' : 'is-loading'}`}>
                         <section className="bs-card screen-time-summary">
                             <div className="screen-time-total">
-                                <h2>{isDay ? dayName(dayKey(data.last)) : words('total')}</h2>
+                                <h2>{isDay ? dayName(data.to) : words('total')}</h2>
                                 <strong>{duration(view.now.total)}</strong>
                                 {comparison() && <p>{comparison()}</p>}
                             </div>
