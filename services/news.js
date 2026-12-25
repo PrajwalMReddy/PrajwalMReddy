@@ -106,10 +106,12 @@ function cleanTitle(rawTitle, source) {
 }
 
 /**
- * Parse an RSS feed XML string into normalized article objects
+ * Parse an RSS feed XML string into normalized article objects. A channel with keepLatest
+ * always gives at least that many: its newest older articles, marked kept, fill the gap.
  */
 function parseRssFeed(xmlText, channelMeta, limit = 5, maxAgeMs = ONE_DAY_MS) {
     const articles = [];
+    const older = [];
     // RSS uses <item>, Atom uses <entry>
     const itemRegex = /<(item|entry)\b[^>]*>([\s\S]*?)<\/\1>/gi;
     let match;
@@ -126,7 +128,8 @@ function parseRssFeed(xmlText, channelMeta, limit = 5, maxAgeMs = ONE_DAY_MS) {
         const rawPubDate = pubDateMatch ? decodeHtmlEntities(pubDateMatch[1]).trim() : '';
         const pubTime = rawPubDate ? new Date(rawPubDate).getTime() : NaN;
 
-        if (!isNaN(pubTime) && (now - pubTime) > maxAgeMs) {
+        const isOld = !isNaN(pubTime) && (now - pubTime) > maxAgeMs;
+        if (isOld && !channelMeta.keepLatest) {
             continue;
         }
 
@@ -135,8 +138,8 @@ function parseRssFeed(xmlText, channelMeta, limit = 5, maxAgeMs = ONE_DAY_MS) {
         const link = decodeHtmlEntities(rawLink);
 
         if (title && link) {
-            articles.push({
-                id: `${channelMeta.id}_${articles.length}`,
+            (isOld ? older : articles).push({
+                id: `${channelMeta.id}_${articles.length + older.length}`,
                 title,
                 source,
                 url: link,
@@ -146,11 +149,14 @@ function parseRssFeed(xmlText, channelMeta, limit = 5, maxAgeMs = ONE_DAY_MS) {
                 region: channelMeta.region,
                 badge: channelMeta.badge,
                 ...(channelMeta.author ? { author: channelMeta.author } : {}),
+                ...(isOld ? { kept: true } : {}),
             });
         }
     }
 
-    return articles;
+    const missing = Math.max(0, (channelMeta.keepLatest || 0) - articles.length);
+    older.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+    return [...articles, ...older.slice(0, missing)];
 }
 
 /**
@@ -345,7 +351,7 @@ function formatNewsForContext(newsPayload) {
 
 /**
  * Merge article lists into one page: drop repeats (same link or title) and
- * anything older than maxAgeMs, newest first.
+ * anything older than maxAgeMs (unless marked kept), newest first.
  */
 function paginateArticles(lists, { limit = 20, offset = 0, maxAgeMs = ONE_DAY_MS } = {}) {
     const seenLinks = new Set();
@@ -362,7 +368,7 @@ function paginateArticles(lists, { limit = 20, offset = 0, maxAgeMs = ONE_DAY_MS
             }
 
             const pubTime = item.publishedAt ? new Date(item.publishedAt).getTime() : NaN;
-            if (!isNaN(pubTime) && (now - pubTime) > maxAgeMs) {
+            if (!item.kept && !isNaN(pubTime) && (now - pubTime) > maxAgeMs) {
                 return;
             }
 
@@ -422,9 +428,13 @@ function cleanDomain(value) {
         .toLowerCase();
 }
 
+// Shown from every publication followed by feed address, even past the window
+const KEEP_LATEST = 3;
+
 /**
  * How a followed entry is read: its own RSS feed when one is given, else a
  * Google News search (site: for a publication, the quoted name for an author).
+ * A publication read from its own feed always shows its latest few, however old.
  */
 function followingChannel(entry, windowDays) {
     const name = String(entry.name || '').trim();
@@ -439,7 +449,12 @@ function followingChannel(entry, windowDays) {
     };
 
     if (entry.feedUrl && String(entry.feedUrl).trim()) {
-        return { ...base, url: String(entry.feedUrl).trim(), method: 'feed' };
+        return {
+            ...base,
+            url: String(entry.feedUrl).trim(),
+            method: 'feed',
+            ...(isAuthor ? {} : { keepLatest: KEEP_LATEST }),
+        };
     }
 
     const parts = [];
@@ -505,6 +520,8 @@ module.exports = {
     getFlatNewsFeed,
     getFollowingFeed,
     followingChannel,
+    parseRssFeed,
+    paginateArticles,
     getNewsByTopic,
     getNewsByRegion,
     formatNewsForContext,
