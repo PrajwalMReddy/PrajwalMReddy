@@ -22,7 +22,7 @@ The app answers some requests itself to start quickly:
 |---|---|
 | Pages, `bundle.js`, the font stylesheet | The copy on disk (`src/shell.rs`). Each launch checks for a newer one in the background, and reloads into it if nothing has been touched yet. |
 | The content public pages load at startup | What the last visit showed, then refreshed in place through the site's `cms-content-updated` event. |
-| Everything else: sign-in, admin data, the CMS editor, images | Always the site. Notes, tasks and budget are never saved to disk by the app. |
+| Everything else: sign-in, admin data, the CMS editor, images | The site. The pages keep a copy of the admin lists for use without internet (see below). |
 
 **Deploying the site updates the app.** Rebuild it only when something in `desktop/` changes.
 
@@ -90,8 +90,8 @@ To check a browser by hand, open it and run the ignored test in `src/usage/windo
 The app reads `latest.json` from the repository's **latest** release, so any other release made here must not be marked
 as the latest one.
 
-The signing key is `~/.tauri/prajwal-reddy-desktop.key`, outside the project, and has no password. Keep a copy somewhere
-safe: installed apps accept only updates signed with it, so without it they can never be updated again. Never commit it.
+The signing key is `~/.tauri/prajwal-reddy-desktop.key` and has no password. A copy is in `desktop/signing-key/`, which git
+ignores. Keep both safe: installed apps accept only updates signed with it, so without it they can never be updated again. Never commit it.
 
 ## Kept in step with the site
 

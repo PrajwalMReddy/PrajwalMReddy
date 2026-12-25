@@ -41,3 +41,7 @@ scratch/
 /desktop/target/
 /desktop/gen/
 /desktop/release/
+# The key that signs the desktop app's updates: never commit it
+/desktop/signing-key/
+*.key
+*.key.pub
