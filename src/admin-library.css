@@ -1,5 +1,16 @@
 /* Library (/admin/library): saved links and files beside a viewer.
    Below 900px the list is the page, and an opened item covers the screen. */
+/* 'hidden' (admin.css) would stop the viewer from staying in view. The header still scrolls
+   away as on the other admin pages. */
+.admin-page:has(.library-page) {
+    display: flow-root;
+    overflow-x: clip;
+}
+
+.admin-page:has(.library-page) .admin-header-bar {
+    position: relative;
+}
+
 /* The add card, tabs and search use the To-Do page's styles */
 .library-page {
     position: relative;
@@ -23,20 +34,16 @@
     position: relative;
     display: grid;
     grid-template-columns: 360px minmax(0, 1fr);
-    /* Fills the window under the page title, with room for a page of a PDF */
-    height: calc(100dvh - 368px);
-    min-height: 400px;
     margin-bottom: -2.25rem;
     background: var(--ui-surface);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     box-shadow: var(--ui-shadow);
-    overflow: hidden;
+    overflow: clip; /* 'hidden' would stop the viewer from staying in view */
 }
 
 .library-sidebar {
-    min-height: 0;
-    overflow-y: auto;
+    min-width: 0;
     border-right: 1px solid var(--ui-border);
 }
 
@@ -223,13 +230,18 @@
     gap: 2px;
 }
 
-/* ---------- Viewer ---------- */
+/* ---------- Viewer ----------
+   Reaches the bottom of the window, and stays in view while the page scrolls
+   through the list. LibraryAdmin sets --library-top to where it starts. */
 
 .library-viewer {
+    position: sticky;
+    top: 16px;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    min-height: 0;
+    height: calc(100dvh - var(--library-top, 336px) - 32px);
+    min-height: 400px;
     background: var(--ui-surface);
 }
 
@@ -554,11 +566,15 @@
     inset: 0;
     z-index: 1100;
     grid-template-columns: minmax(0, 1fr);
-    height: auto;
-    min-height: 0;
     margin: 0;
     border: 0;
     border-radius: 0;
+}
+
+.library-shell.is-full .library-viewer {
+    position: static;
+    height: auto;
+    min-height: 0;
 }
 
 .library-shell.is-full .library-sidebar,
@@ -572,8 +588,6 @@
 
 .library-shell.is-empty {
     display: block;
-    height: auto;
-    min-height: 0;
 }
 
 .library-shell.is-empty .library-viewer {
@@ -592,9 +606,13 @@
 @media (max-width: 900px) {
     .library-shell {
         grid-template-columns: minmax(0, 1fr);
+        margin-bottom: 0;
+    }
+
+    .library-viewer {
+        position: static;
         height: auto;
         min-height: 0;
-        margin-bottom: 0;
     }
 
     .library-sidebar {

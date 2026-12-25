@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
@@ -378,6 +378,31 @@ const LibraryAdmin = () => {
         return `${t(`admin.library.types.${item.type}`)} · ${formatSize(item.size)} · ${formatDay(item.createdAt)}`;
     };
 
+    // An opened item that covers the page (full screen, phone) gives the list back where it was
+    const covered = fullScreen || (Boolean(id) && window.matchMedia('(max-width: 900px)').matches);
+    const listScroll = useRef(0);
+    const shellRef = useRef(null);
+    useLayoutEffect(() => {
+        if (covered) return undefined;
+        if (listScroll.current) window.scrollTo({ top: listScroll.current, behavior: 'instant' });
+        const shell = shellRef.current;
+        const follow = () => {
+            listScroll.current = window.scrollY;
+            shell.style.setProperty('--library-top', `${Math.max(16, Math.round(shell.getBoundingClientRect().top))}px`);
+        };
+        follow();
+        // Also when something above the list appears or goes, such as a notice
+        const resize = new ResizeObserver(follow);
+        resize.observe(document.body);
+        window.addEventListener('scroll', follow, { passive: true });
+        window.addEventListener('resize', follow);
+        return () => {
+            resize.disconnect();
+            window.removeEventListener('scroll', follow);
+            window.removeEventListener('resize', follow);
+        };
+    }, [covered]);
+
     const fullScreenLabel = t(fullScreen ? 'admin.library.exitFullScreen' : 'admin.library.fullScreen');
     const readLabel = (item) => t(item.read ? 'admin.library.markUnread' : 'admin.library.markRead');
 
@@ -484,7 +509,7 @@ const LibraryAdmin = () => {
                     </div>
                 </div>
 
-                <div className={`library-shell${id ? ' is-open' : ''}${fullScreen ? ' is-full' : ''}${items && !items.length && !id ? ' is-empty' : ''}`}>
+                <div ref={shellRef} className={`library-shell${id ? ' is-open' : ''}${fullScreen ? ' is-full' : ''}${items && !items.length && !id ? ' is-empty' : ''}`}>
                     <aside className="library-sidebar">
                         {loadFailed && !items && (
                             <div className="library-empty" role="alert">
