@@ -545,6 +545,42 @@ try {
         }
     });
 
+    await test('new items keep the id the desktop app gave them, and are saved once however often they are sent', async () => {
+        const { ObjectId } = require('mongodb');
+        const { connectToDatabase: connect } = require('../lib/db.js');
+        const db = await connect();
+        const send = (path, id, body) => call('POST', path, { headers: { ...session, 'x-item-id': id }, body });
+        const person = new ObjectId().toString();
+        const made = [
+            ['/api/networking/people', 'networking_people', { name: 'Sent Twice' }, person],
+            ['/api/networking/interactions', 'networking_interactions', { personId: person, date: '2026-12-25', summary: 'Met' }],
+            ['/api/todos', 'todos', { title: 'Sent twice' }],
+            ['/api/notes', 'notes', { title: 'Sent twice', content: 'x' }],
+            ['/api/notes/media', 'note_media', { mime: 'audio/webm', data: 'AAAA', duration: 1 }],
+            ['/api/reminders', 'recurring_reminders', { title: 'Sent twice', date: '2027-01-01' }],
+            ['/api/budget/expenses', 'expenses', { date: '2026-12-25', item: 'Sent twice', category: 'Food', cost: 1 }],
+            ['/api/budget/income', 'income', { date: '2026-12-25', item: 'Sent twice', value: 1, type: 'income' }],
+            ['/api/budget/planner', 'budget_plans', { ayanaNumber: 99 }],
+            ['/api/library', 'library_links', { url: 'https://twice.invalid/page' }],
+        ];
+        const ids = made.map(([, , , id = new ObjectId().toString()]) => id);
+        for (const [i, [path, , body]] of made.entries()) {
+            const id = ids[i];
+            const answers = [await send(path, id, body), await send(path, id, body)];
+            assert.deepStrictEqual(answers.map(({ data }) => data.id), [id, id], path);
+            assert.ok(answers.every(({ status }) => status === 201 || status === 200), path);
+            const { existed, ...second } = answers[1].data;
+            assert.deepStrictEqual(Object.keys(second).sort(), Object.keys(answers[0].data).sort(), `${path}: the same answer`);
+        }
+        for (const [i, [path, name]] of made.entries()) {
+            const { deletedCount } = await db.collection(name).deleteMany({ _id: new ObjectId(ids[i]) });
+            assert.strictEqual(deletedCount, 1, `${path} is kept in ${name}`);
+        }
+        const own = await send('/api/reminders', 'not-an-id', { title: 'Own id', date: '2027-01-01' });
+        assert.match(own.data.id, /^[a-f0-9]{24}$/);
+        await db.collection('recurring_reminders').deleteOne({ _id: new ObjectId(own.data.id) });
+    });
+
     // ----- Website content -----
     await test('website content: read, replace, and Konami levels share one copy', async () => {
         const home = await tool('get_cms_content', { type: 'home' });

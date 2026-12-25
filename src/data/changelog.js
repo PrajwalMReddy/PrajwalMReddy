@@ -27,9 +27,9 @@ export const CHANGELOG = [
     // 2026-12-25
     {
         date: '2026-12-25',
-        area: 'cms',
-        en: 'CMS: the About page can now open with an introduction, your photo, where you live and your current time. Anything left blank stays off the page. Projects without an image show a default icon.',
-        kn: 'ನನ್ನ ಬಗ್ಗೆ ಪುಟದ ಮೊದಲಲ್ಲಿ ಈಗ ಪರಿಚಯ, ನಿಮ್ಮ ಚಿತ್ರ, ನೀವು ಇರುವ ಊರು ಮತ್ತು ನಿಮ್ಮ ಈಗಿನ ಹೊತ್ತನ್ನು ತೋರಿಸಬಹುದು. ಬರೆಯದೆ ಬಿಟ್ಟಿದ್ದು ಪುಟದಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ. ಚಿತ್ರವಿಲ್ಲದ ಯೋಜನೆಗಳಿಗೆ ಈಗ ಒಂದು ಸಾಮಾನ್ಯ ಗುರುತು ಕಾಣಿಸುತ್ತದೆ.',
+        area: 'data',
+        en: 'The desktop app now works without internet. Tasks, notes, reminders, budget, contacts and the Library list show what was last loaded, and what you add, change or delete is kept on your computer and uploaded once you are back online. If a note was also edited elsewhere, both versions are kept.',
+        kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ ಈಗ ಅಂತರ್ಜಾಲ ಇಲ್ಲದೆಯೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಕೆಲಸಗಳು, ಟಿಪ್ಪಣಿಗಳು, ನೆನಪುಗಳು, ಮುಂಗಡಪತ್ರ, ನಂಟುಗಳು ಮತ್ತು ಪುಸ್ತಕಾಲಯದ ಪಟ್ಟಿ ಕೊನೆಯ ಬಾರಿ ತುಂಬಿಸಿದಂತೆ ಕಾಣುತ್ತವೆ. ನೀವು ಸೇರಿಸಿದ್ದು, ಮಾರ್ಪಾಡಿಸಿದ್ದು ಮತ್ತು ಅಳಿಸಿದ್ದು ಗಣಕದಲ್ಲೇ ಉಳಿದು, ಅಂತರ್ಜಾಲ ಮರಳಿದಾಗ ಏರುತ್ತವೆ. ಒಂದು ಟಿಪ್ಪಣಿ ಬೇರೆಡೆಯೂ ಮಾರ್ಪಾಡಾಗಿದ್ದರೆ ಎರಡನ್ನೂ ಉಳಿಸಲಾಗುತ್ತದೆ.',
     },
     {
         date: '2026-12-25',

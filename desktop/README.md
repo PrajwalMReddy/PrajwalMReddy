@@ -67,6 +67,10 @@ The app says when a backup is due and writes it; the capture page makes it, with
 from the last 7 days, so computers that share a synced folder don't repeat each other's. The last 5 are kept, and only
 files named `prajwal-reddy-automatic-backup-<date>.json` are ever deleted. After 3 days without success the app says so.
 
+### Without internet
+
+This lives in the site, not in the app: `src/utils/offline.js` sits under the admin pages' requests when `window.__DESKTOP__` is there. It keeps what the server sends in the app's own browser storage, holds changes until they can be uploaded, and shows them meanwhile. `src/utils/offlineData.js` describes each kind of item: a new field or list in the API handlers must be added there too. New items get their id in the app, which the server accepts through `lib/sentId.js`, so sending one again never saves it twice. Signing out removes what is kept, except changes that are still waiting. Not covered: website content (CMS), uploading or opening Library files, and settings.
+
 ### Screen time
 
 Every 5 seconds the app notes what is in front, unless nobody has touched the computer for 2 minutes and no video keeps

@@ -5,6 +5,7 @@ import { useContent } from '../../utils/ContentContext';
 import SiteLink from '../SiteLink';
 import AdminShortcuts from './AdminShortcuts';
 import AdminDialogHost from './AdminDialogHost';
+import OfflineStatus from './OfflineStatus';
 
 const AdminLayout = ({ children, title, documentTitle, actions }) => {
     const { logout } = useAuth();
@@ -169,6 +170,7 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
                     </div>
                 </div>
             </header>
+            <OfflineStatus />
 
             {/* Mobile Drawer Overlay */}
             <div
