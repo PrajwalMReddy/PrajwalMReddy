@@ -27,6 +27,42 @@ export const CHANGELOG = [
     // 2026-12-25
     {
         date: '2026-12-25',
+        area: 'library',
+        en: 'Library: selecting text in a PDF opens a small bar beside it. It shows what a word means in Kannada or English and many other languages, translates between Kannada and English with Google Translate, reads the text aloud, copies it, saves it to a note with a link to the page it is from, and searches the web.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: PDFನಲ್ಲಿ ಪದಗಳನ್ನು ಆಯ್ದರೆ ಪಕ್ಕದಲ್ಲೇ ಒಂದು ಸಣ್ಣ ಪಟ್ಟಿ ತೆರೆಯುತ್ತದೆ. ಅದು ಕನ್ನಡ, ಆಂಗ್ಲ ಮತ್ತು ಇತರ ಹಲವು ನುಡಿಗಳ ಪದಗಳ ಅರ್ತ ತೋರಿಸುತ್ತದೆ, Google Translate ಬಳಸಿ ಕನ್ನಡ ಮತ್ತು ಆಂಗ್ಲದ ನಡುವೆ ಅನುವಾದಿಸುತ್ತದೆ, ಓದಿ ಹೇಳುತ್ತದೆ, ನಕಲಿಸುತ್ತದೆ, ಕಡತದ ಕೊಂಡಿಯೊಂದಿಗೆ ಟಿಪ್ಪಣಿಯಲ್ಲಿ ಉಳಿಸುತ್ತದೆ ಮತ್ತು ಅಂತರ್ಜಾಲದಲ್ಲಿ ಹುಡುಕುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'library',
+        en: 'Library: PDFs can be read two pages side by side, like an open book.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: PDFನ ಎರಡು ಪುಟಗಳನ್ನು ತೆರೆದ ಪುಸ್ತಕದಂತೆ ಅಕ್ಕಪಕ್ಕದಲ್ಲಿ ಓದಬಹುದು.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'library',
+        en: 'Library: files up to 200 MB can be uploaded (it was 50 MB). When a file can\'t be uploaded, the reason stays on the page until you dismiss it. Files added during an upload now wait their turn; they used to be ignored.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಈಗ ೨೦೦ MBವರೆಗಿನ ಕಡತಗಳನ್ನು ಏರಿಸಬಹುದು (ಮೊದಲು ೫೦ MB). ಕಡತ ಏರಿಸಲು ಆಗದಿದ್ದರೆ, ನೀವು ಮುಚ್ಚುವವರೆಗೆ ಕಾರಣ ಪುಟದಲ್ಲೇ ಇರುತ್ತದೆ. ಏರಿಸುತ್ತಿರುವಾಗ ಸೇರಿಸಿದ ಕಡತಗಳನ್ನು ಮೊದಲು ಕೈಬಿಡಲಾಗುತ್ತಿತ್ತು; ಈಗ ಅವು ಸರದಿಯಲ್ಲಿ ಕಾಯುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'library',
+        en: 'Library: an item\'s address now has its name, as notes do. Older addresses still work.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಟಿಪ್ಪಣಿಗಳಂತೆ, ಅಂಶದ ವಿಳಾಸದಲ್ಲಿ ಈಗ ಅದರ ಹೆಸರು ಇರುತ್ತದೆ. ಹಳೆಯ ವಿಳಾಸಗಳೂ ತೆರೆಯುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'library',
+        en: 'Library: the bar with the page and zoom buttons keeps the same size wherever the page is scrolled.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಪುಟ ಎಲ್ಲಿಗೆ ಸರಿಸಿದರೂ ಪುಟ ಮತ್ತು ಹಿಗ್ಗಿಸುವ ಗುಂಡಿಗಳ ಪಟ್ಟಿ ಒಂದೇ ಅಳತೆಯಲ್ಲಿರುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'mcp',
+        en: 'MCP: the new look_up_word tool gives the meaning of a word.',
+        kn: 'MCP: ಪದದ ಅರ್ತ ತಿಳಿಸುವ look_up_word ಎಂಬ ಹೊಸ ಸಾದನ.',
+    },
+    {
+        date: '2026-12-25',
         area: 'dashboard',
         en: 'Recent News: to follow a publication, its website is now enough. Its feed is found from there, so its latest 3 articles always show, however old they are.',
         kn: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳು: ಪ್ರಕಟಣೆಯನ್ನು ಹಿಂಬಾಲಿಸಲು ಈಗ ಅದರ ಜಾಲತಾಣ ಕೊಟ್ಟರೆ ಸಾಕು. ಅದರ ಹರಿವನ್ನು ಅಲ್ಲಿಂದಲೇ ಹುಡುಕಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದರ ಕೊನೆಯ ೩ ಲೇಖನಗಳು ಎಶ್ಟೇ ಹಳೆಯದಾದರೂ ಕಾಣುತ್ತವೆ.',

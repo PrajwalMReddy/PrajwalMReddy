@@ -4,10 +4,20 @@ import { useContent } from '../../../utils/ContentContext';
 import { loadFile } from '../../../utils/libraryApi';
 import { DOCUMENT_OPTIONS, loadViewer, pdfjsLib } from './pdfjs';
 import { makeSelectable } from './scannedText';
-import { FitIcon, MinusIcon, NextIcon, PlusIcon, PreviousIcon } from './icons';
+import SelectionBar from './SelectionBar';
+import { FitIcon, MinusIcon, NextIcon, PlusIcon, PreviousIcon, TwoPagesIcon } from './icons';
 
 // The zoom each file was left at. The page is kept on the server, so it follows you between devices.
 const zooms = new Map();
+
+// Two pages side by side is a choice for this device, used where there is room for them
+const TWO_PAGES = 'library-two-pages';
+const ROOM_FOR_TWO = 700;
+const savedTwoPages = () => {
+    try { return localStorage.getItem(TWO_PAGES) === 'true'; } catch { return false; }
+};
+const ONE_PAGE = 0; // pdf.js's SpreadMode
+const LIKE_A_BOOK = 2; // the first page alone, then 2–3, 4–5…
 
 const distance = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 
@@ -23,6 +33,11 @@ const PdfViewer = ({ file, onPage }) => {
     const [pageInput, setPageInput] = useState(null); // text while the page number is being typed
     const [reading, setReading] = useState(() => new Set()); // scanned pages whose words are being recognized
     const [zoom, setZoom] = useState(1);
+    const [twoPages, setTwoPages] = useState(savedTwoPages);
+    const [hasRoom, setHasRoom] = useState(false);
+    const spreadMode = twoPages && hasRoom ? LIKE_A_BOOK : ONE_PAGE;
+    const spreadRef = useRef(spreadMode);
+    spreadRef.current = spreadMode;
     const [password, setPassword] = useState('');
     const [passwordWrong, setPasswordWrong] = useState(false);
     const submitPassword = useRef(null);
@@ -76,6 +91,7 @@ const PdfViewer = ({ file, onPage }) => {
             });
             linkService.setViewer(viewer);
             eventBus.on('pagesinit', () => {
+                viewer.spreadMode = spreadRef.current;
                 viewer.currentScaleValue = zooms.get(file.id) || 'auto';
                 if (file.page > 1) viewer.currentPageNumber = Math.min(file.page, pdf.numPages);
             });
@@ -119,6 +135,24 @@ const PdfViewer = ({ file, onPage }) => {
             task?.destroy();
         };
     }, [file.id, attempt]);
+
+    useEffect(() => {
+        const resize = new ResizeObserver(([entry]) => setHasRoom(entry.contentRect.width >= ROOM_FOR_TWO));
+        resize.observe(containerRef.current);
+        return () => resize.disconnect();
+    }, []);
+
+    useEffect(() => {
+        const viewer = viewerRef.current;
+        if (!viewer?.pagesCount || viewer.spreadMode === spreadMode) return;
+        viewer.spreadMode = spreadMode;
+        viewer.currentScaleValue = 'auto';
+    }, [spreadMode]);
+
+    const toggleTwoPages = () => {
+        try { localStorage.setItem(TWO_PAGES, String(!twoPages)); } catch { /* only not remembered */ }
+        setTwoPages(!twoPages);
+    };
 
     // Pinch on a touch screen, and Ctrl+wheel or a trackpad pinch, zoom the pages and not the whole site
     useEffect(() => {
@@ -182,6 +216,7 @@ const PdfViewer = ({ file, onPage }) => {
                     <div className="pdfViewer" />
                 </div>
 
+                {ready && <SelectionBar key={file.id} containerRef={containerRef} file={file} />}
                 {ready && reading.has(page) && (
                     <p className="library-pdf-reading" role="status">{t('admin.library.readingWords')}</p>
                 )}
@@ -218,7 +253,7 @@ const PdfViewer = ({ file, onPage }) => {
 
             <div className={`library-pdf-controls${ready ? '' : ' is-waiting'}`}>
                 <div className="library-control-group">
-                    <button type="button" className="library-icon-btn" disabled={page <= 1} onClick={() => goToPage(page - 1)} title={t('admin.library.previousPage')} aria-label={t('admin.library.previousPage')}>
+                    <button type="button" className="library-icon-btn" disabled={page <= 1} onClick={() => viewerRef.current?.previousPage()} title={t('admin.library.previousPage')} aria-label={t('admin.library.previousPage')}>
                         <PreviousIcon />
                     </button>
                     <span className="library-page-number">
@@ -235,7 +270,7 @@ const PdfViewer = ({ file, onPage }) => {
                         />
                         <span>/ {formatNumber(pageCount)}</span>
                     </span>
-                    <button type="button" className="library-icon-btn" disabled={page >= pageCount} onClick={() => goToPage(page + 1)} title={t('admin.library.nextPage')} aria-label={t('admin.library.nextPage')}>
+                    <button type="button" className="library-icon-btn" disabled={page >= pageCount} onClick={() => viewerRef.current?.nextPage()} title={t('admin.library.nextPage')} aria-label={t('admin.library.nextPage')}>
                         <NextIcon />
                     </button>
                 </div>
@@ -250,6 +285,11 @@ const PdfViewer = ({ file, onPage }) => {
                     <button type="button" className="library-icon-btn" onClick={() => { viewerRef.current.currentScaleValue = 'page-width'; }} title={t('admin.library.fitWidth')} aria-label={t('admin.library.fitWidth')}>
                         <FitIcon />
                     </button>
+                    {hasRoom && (
+                        <button type="button" className="library-icon-btn library-two-pages" aria-pressed={twoPages} onClick={toggleTwoPages} title={t('admin.library.twoPages')} aria-label={t('admin.library.twoPages')}>
+                            <TwoPagesIcon />
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

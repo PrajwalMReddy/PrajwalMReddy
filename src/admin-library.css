@@ -143,6 +143,35 @@
     overflow-wrap: anywhere;
 }
 
+.library-refused {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 8px 8px 8px 14px;
+    border: 1px solid var(--ui-danger);
+    border-radius: var(--ui-radius);
+    font-size: 15px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.library-refused > div {
+    min-width: 0;
+    padding: 4px 0;
+}
+
+.library-refused strong {
+    color: var(--ui-danger);
+}
+
+.library-refused ul {
+    margin: 0;
+    list-style: disc;
+    padding-left: 20px;
+}
+
 .library-page progress {
     width: 100%;
     height: 6px;
@@ -232,7 +261,8 @@
 
 /* ---------- Viewer ----------
    Reaches the bottom of the window, and stays in view while the page scrolls
-   through the list. LibraryAdmin sets --library-top to where it starts. */
+   through the list. LibraryAdmin sets --library-top to where it starts, and --library-gap to the
+   space under it. */
 
 .library-viewer {
     position: sticky;
@@ -240,7 +270,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    height: calc(100dvh - var(--library-top, 336px) - 32px);
+    height: calc(100dvh - var(--library-top, 336px) - var(--library-gap, 32px));
     min-height: 400px;
     background: var(--ui-surface);
 }
@@ -351,6 +381,193 @@
     border: 0;
     margin: 10px auto;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Two pages side by side */
+.library-pdf-scroll .pdfViewer .spread {
+    margin: 0 auto;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.library-pdf-scroll .pdfViewer .spread .page {
+    display: inline-block;
+    margin: 10px 2px;
+    vertical-align: middle;
+}
+
+.library-two-pages[aria-pressed='true'] {
+    background: var(--ui-hover);
+    color: var(--ui-accent-text);
+}
+
+/* The bar beside selected text; SelectionBar.js places it */
+.library-selection {
+    position: absolute;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100% - 16px);
+    color: var(--ui-text);
+}
+
+.library-selection.is-over {
+    flex-direction: column-reverse;
+}
+
+.library-selection.is-away {
+    visibility: hidden;
+}
+
+.library-selection-bar,
+.library-selection-panel {
+    box-sizing: border-box;
+    background: var(--ui-surface-raised);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-modal-shadow);
+}
+
+.library-selection-bar {
+    display: flex;
+    max-width: 100%;
+    padding: 4px;
+}
+
+.library-selection-bar button,
+.library-selection-bar a {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 54px;
+    min-height: 48px;
+    padding: 4px 8px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    font-size: 12px;
+    line-height: 1.3;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.library-selection-bar button:hover,
+.library-selection-bar a:hover,
+.library-selection-bar button[aria-expanded='true'] {
+    background: var(--ui-hover);
+}
+
+.library-selection-bar button:focus-visible,
+.library-selection-bar a:focus-visible,
+.library-selection-targets button:focus-visible {
+    outline: 2px solid var(--ui-accent-text);
+    outline-offset: -2px;
+}
+
+.library-selection-panel {
+    width: 420px;
+    max-width: 100%;
+    max-height: max(120px, min(360px, var(--room, 360px)));
+    padding: 6px 14px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.library-selection-panel p,
+.library-selection-panel h4,
+.library-selection-panel ol {
+    margin: 0;
+}
+
+.library-selection-head,
+.library-selection-foot,
+.library-selection-foot > span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.library-selection-head {
+    min-height: 40px;
+    margin-right: -8px;
+    overflow-wrap: anywhere;
+}
+
+.library-selection-head strong {
+    font-weight: 600;
+    font-size: 17px;
+}
+
+.library-selection-targets {
+    display: flex;
+    gap: 4px;
+}
+
+.library-selection-targets button {
+    min-height: 32px;
+    padding: 0 10px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text-muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.library-selection-targets button[aria-pressed='true'] {
+    border-color: var(--ui-border-input);
+    color: var(--ui-text);
+    font-weight: 600;
+}
+
+.library-selection-translation {
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.library-selection-quiet,
+.library-selection-panel h4 {
+    color: var(--ui-text-muted);
+}
+
+.library-selection-panel h4 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.library-selection-panel h4 strong {
+    font-weight: 600;
+    color: var(--ui-text);
+    font-size: 16px;
+}
+
+.library-selection-panel ol {
+    padding: 0 0 8px 22px;
+    list-style: decimal;
+}
+
+.library-selection-foot {
+    margin-top: 6px;
+    font-size: 13px;
+}
+
+.library-selection-panel p a,
+.library-selection-foot a {
+    color: var(--ui-accent-text);
 }
 
 .library-pdf-reading {

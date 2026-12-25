@@ -417,7 +417,10 @@ try {
         const send = (method, url, body) => call(method, url, { headers: session, body });
         assert.strictEqual((await call('GET', '/api/library')).status, 401);
         assert.strictEqual((await send('POST', '/api/library', { name: 'x.html', size: 9, mime: 'text/html' })).status, 415);
-        assert.strictEqual((await send('POST', '/api/library', { name: 'x.pdf', size: 60 * 1024 * 1024 })).status, 413);
+        assert.strictEqual((await send('POST', '/api/library', { name: 'x.pdf', size: 201 * 1024 * 1024 })).status, 413);
+        process.env.LIBRARY_TOTAL_MB = '0';
+        assert.strictEqual((await send('POST', '/api/library', { name: 'x.pdf', size: 9 })).status, 507);
+        delete process.env.LIBRARY_TOTAL_MB;
 
         const { data: made } = await send('POST', '/api/library', { name: 'Tax ಕಡತ.pdf', size: pdf.length });
         assert.strictEqual(made.chunkCount, 2);
@@ -505,7 +508,7 @@ try {
             if (q.url === '/moved') return answer(302, { Location: '/get?id=1' }, '');
             if (q.url === '/get?id=1') return answer(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="x.pdf"; filename*=UTF-8''%E0%B2%95%20a.pdf` }, pdf);
             if (q.url === '/fake.pdf') return answer(200, { 'Content-Type': 'application/pdf' }, '<html>Sign in</html>');
-            if (q.url === '/big.pdf') return answer(200, { 'Content-Type': 'application/pdf', 'Content-Length': 60 * 1024 * 1024 }, '');
+            if (q.url === '/big.pdf') return answer(200, { 'Content-Type': 'application/pdf', 'Content-Length': 201 * 1024 * 1024 }, '');
             if (q.url === '/endless.pdf') {
                 s.writeHead(200, { 'Content-Type': 'application/pdf' });
                 s.write('%PDF-1.4');
@@ -549,7 +552,7 @@ try {
             assert.strictEqual((await tool('list_library')).total, 3);
 
             for (const [path, problem] of [['/fake.pdf', 'failed'], ['/cut.pdf', 'failed'], ['/big.pdf', 'tooLarge'], ['/endless.pdf', 'tooLarge']]) {
-                // 50 MB would take too long to store from here, so for that one the pieces are thrown away
+                // 200 MB would take too long to store from here, so for that one the pieces are thrown away
                 const { prototype } = chunks.constructor;
                 const { replaceOne } = prototype;
                 if (path === '/endless.pdf') prototype.replaceOne = async () => ({});

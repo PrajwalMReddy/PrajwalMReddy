@@ -1,0 +1,65 @@
+// The bar over text selected in a PDF: tidying the text, dictionary lookups, notes and Library addresses.
+import { createRequire } from 'node:module';
+import { inPieces, languageOf, quoteNote, tidySelection, wordToLookUp } from '../src/utils/selectedText.js';
+import { findLibraryItem, libraryPath, librarySlug } from '../src/utils/libraryPath.js';
+
+const { cleanWord, kannadaStems, lookUp, plain } = createRequire(import.meta.url)('../services/dictionary');
+
+let passed = 0;
+let failed = 0;
+const check = (name, actual, expected = true) => {
+    if (JSON.stringify(actual) === JSON.stringify(expected)) passed += 1;
+    else { failed += 1; console.log(`  FAIL ${name}: ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`); }
+};
+
+check('a word split over two lines is joined', tidySelection('still in the ex-\nploratory stage,\nand  more'), 'still in the exploratory stage, and more');
+check('a dash between names stays', tidySelection('Heine-\nGeldern'), 'Heine- Geldern');
+check('punctuation is not looked up', wordToLookUp('“exploratory,”'), 'exploratory');
+check('a phrase can be looked up', wordToLookUp('in spite of'), 'in spite of');
+check('a sentence is not', [wordToLookUp('one two three four five'), wordToLookUp('End. Start')], ['', '']);
+check('Kannada vowel signs at the end stay', wordToLookUp('ಮನೆ.'), 'ಮನೆ');
+check('language by script', ['ಅವನ ಮನೆ (his)', 'पुस्तक', 'Etienne Patte', '123'].map(languageOf), ['kn', 'hi', 'en', 'en']);
+const long = 'One two three. '.repeat(40).trim();
+check('pieces keep every word and end at sentences', [inPieces(long, 200).join(' ') === long, inPieces(long, 200).every((p) => p.length <= 200 && p.endsWith('.'))], [true, true]);
+check('text without spaces is still cut', inPieces('ಅ'.repeat(450), 200).map((p) => p.length), [200, 200, 50]);
+check('a note quotes the text and links to it', quoteNote('Some words', 'A [b].pdf, page 3', 'https://x/y'), { title: 'Some words', content: '> Some words\n\n[A \\[b\\].pdf, page 3](https://x/y)' });
+
+const items = [
+    { id: '6b2df4c15afe4d5b83620f16', name: 'The-Indianized-States-of-Southeast-Asia.pdf' },
+    { id: 'aaaadf4c15afe4d5b8362000', name: 'What the Buddha Taught.pdf.pdf' },
+    { id: 'bbbbdf4c15afe4d5b8362001', name: '???' },
+    { id: 'ccccdf4c15afe4d5b8362002', name: 'ಕನ್ನಡ ಪುಸ್ತಕ.pdf' },
+];
+check('addresses are the name and the end of the id', items.map(librarySlug), [
+    'the-indianized-states-of-southeast-asia-620f16', 'what-the-buddha-taught-362000', 'item-362001', 'ಕನ್ನಡ-ಪುಸ್ತಕ-362002']);
+check('every address finds its item', items.every((item) => findLibraryItem(decodeURIComponent(libraryPath(item).split('/').pop()), items) === item));
+check('so do an old address and one from before a rename', [findLibraryItem(items[0].id, items), findLibraryItem('old-name-620f16', items)].every((item) => item === items[0]));
+check('an unknown address finds nothing', findLibraryItem('nothing-ffffff', items), null);
+
+check('only words are looked up', [cleanWord(' “Ran,” '), cleanWord('ಮನೆ\u200c'), cleanWord('<b>'), cleanWord('../x?y=1'), cleanWord('a'.repeat(61))], ['Ran', 'ಮನೆ', 'b', '', '']);
+check('Kannada endings come off', [['ಪುಸ್ತಕದಲ್ಲಿ', 'ಪುಸ್ತಕ'], ['ಪುಸ್ತಕಗಳನ್ನು', 'ಪುಸ್ತಕ'], ['ಮನೆಯಲ್ಲಿ', 'ಮನೆ'], ['ಊರಿನಲ್ಲಿ', 'ಊರು'], ['ಹುಡುಗನಿಗೆ', 'ಹುಡುಗ'], ['ಮಾಡುತ್ತಾನೆ', 'ಮಾಡು'],
+    ['ಬರೆಯುತ್ತಾನೆ', 'ಬರೆ'], ['ಮಾಡಿದನು', 'ಮಾಡು'], ['ಹೋದನು', 'ಹೋಗು'], ['ಬಂದರು', 'ಬರು'], ['ಕೊಟ್ಟಿದ್ದರು', 'ಕೊಡು']].filter(([word, stem]) => !kannadaStems(word).includes(stem)), []);
+check('definitions become plain text', plain('To <a href="/x">read</a> &amp; <i>study</i><dl><dd>quoted</dd></dl>'), 'To read & study');
+
+const part = (language, definition) => ({ partOfSpeech: 'Verb', language, definitions: [{ definition }] });
+const pages = {
+    'https://en.wiktionary.org/api/rest_v1/page/definition/ran': { en: [part('Translingual', 'A code'), part('English', 'past of <span class="form-of-definition-link"><a title="run">run</a></span>')], nl: [part('Dutch', 'x')] },
+    'https://en.wiktionary.org/api/rest_v1/page/definition/run': { en: [part('English', 'To move swiftly')], nl: [part('Dutch', 'x')] },
+    'https://en.wiktionary.org/api/rest_v1/page/definition/maison': { fr: [part('French', 'house')] },
+};
+const alarEntry = (word, text) => ({ content: [word], relations: [{ content: [text], relation: { types: ['noun'] } }] });
+const alar = { ಮನೆ: [alarEntry('ಮನೆ', 'a house'), alarEntry('ಮಣೆ', 'a plank')], ಮನೆಯಲ್ಲಿ: [alarEntry('ಮೌನ', 'silence')] };
+global.fetch = async (address) => {
+    const url = decodeURIComponent(address);
+    if (url.startsWith('https://alar.ink/')) return Response.json({ data: { entries: alar[url.split('/').pop()] || [] } });
+    return url in pages ? Response.json(pages[url]) : new Response('{}', { status: 404 });
+};
+const found = async (word) => (await lookUp(word)).entries.map((entry) => `${entry.word}: ${entry.meanings[0]}`);
+check('a past tense also gives the meaning of its verb', await found('Ran'), ['ran: past of run', 'run: To move swiftly']);
+check('a French word', await found('maison'), ['maison: house']);
+check('Kannada words that only sound alike are left out', await found('ಮನೆ'), ['ಮನೆ: a house']);
+check('an inflected Kannada word', await found('ಮನೆಯಲ್ಲಿ'), ['ಮನೆ: a house']);
+check('an unknown word', await found('qwxzz'), []);
+
+console.log(`selected text: ${passed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);

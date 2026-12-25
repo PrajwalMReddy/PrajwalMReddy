@@ -15,7 +15,7 @@
     "desktop:release": "node scripts/release-desktop.js",
     "desktop:test": "cargo test --manifest-path desktop/Cargo.toml",
     "export-db": "node scripts/export-mongodb.js",
-    "test": "node scripts/test-api-loads.js && node scripts/test-security.js && node scripts/test-backup-migrations.js && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-firescript.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-firescript-help.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-tables.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-note-slugs.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-offline.mjs && node scripts/test-rss.js && node scripts/test-news.js",
+    "test": "node scripts/test-api-loads.js && node scripts/test-security.js && node scripts/test-backup-migrations.js && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-firescript.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-firescript-help.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-tables.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-note-slugs.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-offline.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/test-selected-text.mjs && node scripts/test-rss.js && node scripts/test-news.js",
     "test:backup-db": "node scripts/test-backup-restore.js",
     "mcp": "node mcp/server.mjs",
     "mcp:test": "node mcp/test-mcp.mjs"

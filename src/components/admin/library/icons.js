@@ -28,3 +28,11 @@ export const OpenIcon = icon(<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H
 export const BookmarkIcon = icon(<path d="M6 4h12v16l-6-4.5L6 20z" />);
 export const CheckIcon = icon(<path d="m5 12.5 4.5 4.5L19 7" />);
 export const MoreIcon = icon(<><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>);
+export const CloseIcon = icon(<path d="M6 6l12 12M18 6 6 18" />);
+export const BookIcon = icon(<path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0 0 4h14v-4M8 7h8" />);
+export const TranslateIcon = icon(<path d="M3 5h11M8.5 3v2M12 5c-1 5-4.5 8-8.5 9.5M5.5 8.5c1 2.5 3.5 4.5 6.5 5.5M12 21l4.5-10L21 21M13.7 17.5h5.6" />);
+export const SpeakerIcon = icon(<path d="M11 5 6 9H3v6h3l5 4zM15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12" />);
+export const StopIcon = icon(<rect x="6" y="6" width="12" height="12" rx="1" />);
+export const CopyIcon = icon(<><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></>);
+export const NoteIcon = icon(<path d="M14 3H5a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9zM14 3v6h6M12 12v6M9 15h6" />);
+export const TwoPagesIcon = icon(<path d="M12 5v14M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />);

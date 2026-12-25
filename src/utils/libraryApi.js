@@ -7,7 +7,7 @@ const ATTEMPTS = 4;
 const PARALLEL = 3;
 const KEEP_OPEN = 4;
 
-export const MAX_FILE_BYTES = 50 * 1024 * 1024; // keep in step with MAX_BYTES on the server
+export const MAX_FILE_BYTES = 200 * 1024 * 1024; // keep in step with MAX_BYTES on the server
 
 // The files that can be uploaded, by extension. Keep in step with ALLOWED_MIME on the server.
 const FILE_TYPES = {
@@ -49,7 +49,7 @@ async function request(path, { method = 'GET', body, signal, attempts = 1 } = {}
             error.status = res.status;
             throw error;
         } catch (error) {
-            const retry = !error.status || error.status >= 500;
+            const retry = !error.status || (error.status >= 500 && error.status !== 507); // 507: no room left
             if (signal?.aborted || !retry || attempt >= attempts) throw error;
             await sleep(600 * attempt);
         }
@@ -95,7 +95,7 @@ export const listItems = () => json('');
 
 /**
  * Saves a web address. The result has existed: true when it was already in the Library.
- * An address of a PDF saves the PDF itself; if that fails, pdfProblem is 'failed' or 'tooLarge'.
+ * An address of a PDF saves the PDF itself; if that fails, pdfProblem is 'failed', 'tooLarge' or 'noRoom'.
  * replaced is the id of an earlier link that the PDF took the place of.
  * details: { name, site } to use instead of what the page says.
  */
@@ -109,6 +109,24 @@ export const loadWords = async (id, page, signal) => (await json(`/${id}/words/$
 
 export const saveWords = (id, page, lines) => json(`/${id}/words/${page}`, { method: 'PUT', body: { lines } });
 
+/** What a word means: { word, entries } (see lib/api-handlers/dictionary.js). */
+export const lookUpWord = async (word, signal) => {
+    const res = await fetch(`/api/dictionary?${new URLSearchParams({ word })}`, { credentials: 'include', signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+};
+
+/** note: { title, content } */
+export const saveNote = async (note) => {
+    const res = await fetch('/api/notes', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(note),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+};
+
 export const deleteItem = async (id) => {
     await request(`/${id}`, { method: 'DELETE' });
     opened.delete(id);
@@ -117,7 +135,7 @@ export const deleteItem = async (id) => {
 /** Uploads one file and resolves to its entry in the list. onProgress gets 0…1. */
 export async function uploadFile(file, onProgress = () => {}) {
     const mime = fileType(file);
-    const { id, chunkSize, chunkCount } = await json('', { method: 'POST', body: { name: file.name, size: file.size, mime } });
+    const { id, chunkSize, chunkCount } = await json('', { method: 'POST', body: { name: file.name, size: file.size, mime }, attempts: ATTEMPTS });
     try {
         let done = 0;
         await inParallel(chunkCount, async (n) => {

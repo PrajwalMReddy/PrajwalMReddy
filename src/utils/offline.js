@@ -275,7 +275,8 @@ export function createOffline({ request, store, lock, copyTitle, onChange = () =
         try {
             const headers = method === 'POST' ? { ...options.headers, 'X-Item-Id': op.id } : options.headers;
             const res = await reach(key, { ...options, headers });
-            if (res.ok) await noteAnswer(op, await res.clone().json().catch(() => ({})));
+            if (res.ok && canWait) await noteAnswer(op, await res.clone().json().catch(() => ({})));
+            else if (res.ok) refreshSoon([list]); // the file is not in the Library until its parts are
             return res;
         } catch (error) {
             if (!canWait || options.signal?.aborted) throw error;

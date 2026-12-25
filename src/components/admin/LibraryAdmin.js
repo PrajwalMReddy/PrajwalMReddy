@@ -4,13 +4,14 @@ import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import { confirmAction, notify } from '../../utils/adminDialog';
+import { findLibraryItem, libraryPath, librarySlug } from '../../utils/libraryPath';
 import {
     ACCEPTED_FILES, MAX_FILE_BYTES, deleteItem, downloadName, fileType, listItems, loadFile, saveLink, updateItem, uploadFile,
 } from '../../utils/libraryApi';
 import LinkView from './library/LinkView';
 import MediaView from './library/MediaView';
 import {
-    AudioIcon, BackIcon, CheckIcon, DeleteIcon, DownloadIcon, ExitFullScreenIcon, FileIcon, FullScreenIcon, ImageIcon,
+    AudioIcon, BackIcon, CloseIcon, CheckIcon, DeleteIcon, DownloadIcon, ExitFullScreenIcon, FileIcon, FullScreenIcon, ImageIcon,
     LinkIcon, MoreIcon, OpenIcon, RenameIcon, SearchIcon, UploadIcon, VideoIcon,
 } from './library/icons';
 import '../../admin-library.css';
@@ -28,7 +29,7 @@ const isTyping = (target) => target.closest?.('input, textarea, select, [content
 
 const LibraryAdmin = () => {
     const { t, formatNumber, language } = useContent();
-    const { id } = useParams();
+    const { id: address } = useParams();
     const navigate = useNavigate();
     const [items, setItems] = useState(null); // null while loading
     const [loadFailed, setLoadFailed] = useState(false);
@@ -45,9 +46,17 @@ const LibraryAdmin = () => {
     const menuRef = useRef(null);
     const dragDepth = useRef(0);
     const working = useRef(false);
+    const waiting = useRef([]); // files still to upload
+    const [refused, setRefused] = useState([]); // why files were not uploaded; stays until dismissed
     const pageSave = useRef({ timer: null, id: null, page: null });
 
-    const current = items?.find((item) => item.id === id) || null;
+    const current = useMemo(() => (address && items ? findLibraryItem(address, items) : null), [address, items]);
+    const id = current?.id || address;
+
+    // An older address, or a name that has changed, gives way to the item's address now
+    useEffect(() => {
+        if (current && address !== librarySlug(current)) navigate(libraryPath(current), { replace: true });
+    }, [current, address, navigate]);
 
     const visible = useMemo(() => {
         const words = search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -104,7 +113,7 @@ const LibraryAdmin = () => {
         if (!choices.length) return false;
         const at = choices.indexOf(current);
         const next = at < 0 ? 0 : (at + by + choices.length) % choices.length;
-        navigate(`/admin/library/${choices[next].id}`, { replace: at >= 0 });
+        navigate(libraryPath(choices[next]), { replace: at >= 0 });
         return true;
     };
 
@@ -198,11 +207,12 @@ const LibraryAdmin = () => {
             notify(repeated === 1 ? t('admin.library.alreadySaved') : t('admin.library.alreadySavedMany', { n: formatNumber(repeated) }), { type: 'info' });
         }
         problems.forEach((problem) => notify(t(`admin.library.pdfProblem.${problem}`), { type: 'error' }));
-        if (urls.length === 1 && lastPdf) navigate(`/admin/library/${lastPdf.id}`);
+        if (urls.length === 1 && lastPdf) navigate(libraryPath(lastPdf));
         if (failed.length) {
             notify(t('admin.library.linksFailed'), { type: 'error' });
             setLinkText(failed.join(' ')); // still there to try again
         }
+        if (waiting.current.length) uploadAll([]);
         return !failed.length;
     };
 
@@ -225,26 +235,39 @@ const LibraryAdmin = () => {
         saveLinks(links);
     };
 
+    const problemOf = (file) => {
+        if (!fileType(file)) return 'notSupported';
+        if (!file.size) return 'emptyFile';
+        return file.size > MAX_FILE_BYTES ? 'tooLarge' : null;
+    };
+    const failureOf = (error) => {
+        if (error.name === 'NotReadableError' || error.name === 'NotFoundError') return 'unreadable';
+        return { 413: 'tooLarge', 415: 'notSupported', 507: 'noRoom' }[error.status] || 'uploadFailed';
+    };
+
+    // Files chosen while something is still being saved wait for their turn
     const uploadAll = async (list) => {
+        const refuse = (file, problem) => setRefused((before) => [...before, t(`admin.library.${problem}`, { name: file.name })]);
         const chosen = Array.from(list || []);
-        if (!chosen.length || working.current) return;
-        const good = chosen.filter((file) => {
-            let problem = null;
-            if (!fileType(file)) problem = 'notSupported';
-            else if (!file.size) problem = 'emptyFile';
-            else if (file.size > MAX_FILE_BYTES) problem = 'tooLarge';
-            if (problem) notify(t(`admin.library.${problem}`, { name: file.name }), { type: 'error' });
-            return !problem;
+        if (chosen.length && !working.current) setRefused([]);
+        chosen.forEach((file) => {
+            const problem = problemOf(file);
+            if (problem) refuse(file, problem);
+            else waiting.current.push(file);
         });
+        if (!waiting.current.length || working.current) return;
 
         working.current = true;
         const added = [];
-        for (let i = 0; i < good.length; i++) {
-            const file = good[i];
-            const label = good.length > 1
-                ? t('admin.library.uploadingMany', { n: formatNumber(i + 1), total: formatNumber(good.length) })
-                : t('admin.library.uploading');
-            const show = (progress) => setBusy({ name: file.name, label, progress });
+        for (let n = 1; waiting.current.length; n++) {
+            const file = waiting.current.shift();
+            const show = (progress) => {
+                const total = n + waiting.current.length;
+                const label = total > 1
+                    ? t('admin.library.uploadingMany', { n: formatNumber(n), total: formatNumber(total) })
+                    : t('admin.library.uploading');
+                setBusy({ name: file.name, label, progress });
+            };
             show(0);
             try {
                 const entry = await uploadFile(file, show);
@@ -252,14 +275,14 @@ const LibraryAdmin = () => {
                 addItem(entry);
             } catch (error) {
                 console.error('Upload failed:', error);
-                notify(t(error.status === 415 ? 'admin.library.notSupported' : 'admin.library.uploadFailed', { name: file.name }), { type: 'error' });
+                refuse(file, failureOf(error));
             }
         }
         working.current = false;
         setBusy(null);
         if (added.length === 1) {
             notify(t('admin.library.uploaded', { name: added[0].name }));
-            navigate(`/admin/library/${added[0].id}`);
+            navigate(libraryPath(added[0]));
         } else if (added.length) {
             notify(t('admin.library.uploadedMany', { n: formatNumber(added.length) }));
         }
@@ -389,6 +412,9 @@ const LibraryAdmin = () => {
         const follow = () => {
             listScroll.current = window.scrollY;
             shell.style.setProperty('--library-top', `${Math.max(16, Math.round(shell.getBoundingClientRect().top))}px`);
+            // While the list goes on below the window the viewer reaches its very bottom, else it ends with the list
+            const listEnd = shell.querySelector('.library-list')?.getBoundingClientRect().bottom ?? 0;
+            shell.style.setProperty('--library-gap', `${Math.round(Math.min(32, Math.max(0, window.innerHeight - listEnd)))}px`);
         };
         follow();
         // Also when something above the list appears or goes, such as a notice
@@ -440,7 +466,6 @@ const LibraryAdmin = () => {
                             type="button"
                             className="library-btn"
                             data-shortcut="upload"
-                            disabled={Boolean(busy)}
                             onClick={() => inputRef.current.click()}
                             title={`${t('admin.library.uploadTitle')} (${shortcutHint('library.upload')})`}
                         >
@@ -456,6 +481,15 @@ const LibraryAdmin = () => {
                             <span className="library-meta">{busy.label}</span>
                             {busy.name && <span className="library-upload-name">{busy.name}</span>}
                             <progress value={busy.progress} max="1" aria-label={busy.label} />
+                        </div>
+                    )}
+                    {refused.length > 0 && (
+                        <div className="library-refused" role="alert">
+                            <div>
+                                <strong>{t('admin.library.notUploaded')}</strong>
+                                <ul>{refused.map((reason, n) => <li key={n}>{reason}</li>)}</ul>
+                            </div>
+                            <button type="button" className="library-icon-btn" onClick={() => setRefused([])} title={t('admin.library.dismiss')} aria-label={t('admin.library.dismiss')}><CloseIcon /></button>
                         </div>
                     )}
                 </form>
@@ -539,7 +573,7 @@ const LibraryAdmin = () => {
                                                 type="button"
                                                 className="library-item-open"
                                                 aria-current={item.id === id ? 'page' : undefined}
-                                                onClick={() => navigate(`/admin/library/${item.id}`)}
+                                                onClick={() => navigate(libraryPath(item))}
                                             >
                                                 <Icon />
                                                 <span className="library-item-text">
@@ -593,7 +627,7 @@ const LibraryAdmin = () => {
                                             className="library-switcher"
                                             value={current.id}
                                             aria-label={t('admin.library.switchItem')}
-                                            onChange={(e) => navigate(`/admin/library/${e.target.value}`, { replace: true })}
+                                            onChange={(e) => navigate(libraryPath(choices.find((item) => item.id === e.target.value)), { replace: true })}
                                         >
                                             {choices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                                         </select>
