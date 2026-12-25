@@ -1,6 +1,43 @@
-import React from 'react';
+import React, {useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useContent} from '../utils/ContentContext';
+import {getImage} from '../utils/componentUtils';
+
+/** Photo, introduction, and place with its current time. Only what the CMS has is shown. */
+const Introduction = ({text, photo, location, timeZone}) => {
+    const {t, formatTime} = useContent();
+    const [now, setNow] = useState(() => new Date());
+    const [failedPhoto, setFailedPhoto] = useState('');
+
+    useEffect(() => {
+        if (!timeZone) return undefined;
+        const timer = setInterval(() => setNow(new Date()), 15000);
+        return () => clearInterval(timer);
+    }, [timeZone]);
+
+    let time = '';
+    try {
+        time = timeZone && formatTime(now, {timeZone});
+    } catch {
+        // A time zone this browser doesn't know
+    }
+    const place = [location, time && t('aboutTimeNow').replace('{time}', time)].filter(Boolean).join(' · ');
+    const src = getImage(photo);
+    const showPhoto = src && src !== failedPhoto;
+    if (!text && !showPhoto && !place) return null;
+
+    return (
+        <div className="about-intro">
+            {showPhoto && (
+                <img className="about-photo" src={src} alt={t('aboutPhotoAlt')} onError={() => setFailedPhoto(src)}/>
+            )}
+            <div>
+                {text && <p id="intro" className="contact-intro">{text}</p>}
+                {place && <p className="about-place">{place}</p>}
+            </div>
+        </div>
+    );
+};
 
 const About = ({showOnMainPage = false}) => {
     const {t, aboutContent} = useContent();
@@ -26,9 +63,12 @@ const About = ({showOnMainPage = false}) => {
             ) : (
                 <>
                     <h1 id="contact-heading">{heading}</h1>
-                    {intro && intro.trim() ? (
-                        <p id="intro" className="contact-intro">{intro}</p>
-                    ) : null}
+                    <Introduction
+                        text={intro.trim()}
+                        photo={aboutContent?.photo}
+                        location={aboutContent?.location}
+                        timeZone={aboutContent?.timeZone}
+                    />
                     {subheading && (
                         <h2 id="subheading" className="contact-subheading">{subheading}</h2>
                     )}

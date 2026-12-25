@@ -359,6 +359,9 @@ export const ContentProvider = ({ children }) => {
         intro: resolveLocalizedField(activeAbout.intro, language),
         subheading: resolveLocalizedField(activeAbout.subheading, language),
         notice: resolveLocalizedField(activeAbout.notice, language),
+        photo: activeAbout.photo || '',
+        location: resolveLocalizedField(activeAbout.location, language),
+        timeZone: activeAbout.timeZone || '',
         links: (activeAbout.links || []).map((l) => ({
             id: l.id,
             label: resolveLocalizedField(l.label, language),

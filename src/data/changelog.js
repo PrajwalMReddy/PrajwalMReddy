@@ -27,6 +27,12 @@ export const CHANGELOG = [
     // 2026-12-25
     {
         date: '2026-12-25',
+        area: 'cms',
+        en: 'CMS: the About page can now open with an introduction, your photo, where you live and your current time. Anything left blank stays off the page. Projects without an image show a default icon.',
+        kn: 'ನನ್ನ ಬಗ್ಗೆ ಪುಟದ ಮೊದಲಲ್ಲಿ ಈಗ ಪರಿಚಯ, ನಿಮ್ಮ ಚಿತ್ರ, ನೀವು ಇರುವ ಊರು ಮತ್ತು ನಿಮ್ಮ ಈಗಿನ ಹೊತ್ತನ್ನು ತೋರಿಸಬಹುದು. ಬರೆಯದೆ ಬಿಟ್ಟಿದ್ದು ಪುಟದಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ. ಚಿತ್ರವಿಲ್ಲದ ಯೋಜನೆಗಳಿಗೆ ಈಗ ಒಂದು ಸಾಮಾನ್ಯ ಗುರುತು ಕಾಣಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-25',
         area: 'screenTime',
         en: 'Screen Time: the Recording card is gone, along with pausing, deleting all recorded time and choosing apps or websites not to record. Anything you had left out is recorded again.',
         kn: 'ಪರದೆಯ ಹೊತ್ತು: ದಾಕಲಿಸುವಿಕೆಯ ಬಾಗವನ್ನು ತೆಗೆಯಲಾಗಿದೆ. ದಾಕಲಿಸುವುದನ್ನು ನಿಲ್ಲಿಸುವ, ದಾಕಲಾದ ಎಲ್ಲವನ್ನೂ ಅಳಿಸುವ, ಮತ್ತು ಕೆಲವು ತಂತ್ರಾಂಶ ಅಥವಾ ಜಾಲತಾಣಗಳನ್ನು ದಾಕಲಿಸದಿರುವ ಆಯ್ಕೆಗಳು ಈಗ ಇಲ್ಲ. ಹಿಂದೆ ಬಿಟ್ಟಿದ್ದವುಗಳೂ ಈಗ ಮತ್ತೆ ದಾಕಲಾಗುತ್ತವೆ.',

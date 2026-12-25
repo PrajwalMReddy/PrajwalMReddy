@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { tStatic } from '../../../locales';
+import CmsImageUploader from './CmsImageUploader';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
 
 // Empty form shape: every string comes from the CMS, none are hardcoded here.
@@ -10,8 +11,24 @@ const DEFAULT_ABOUT_DATA = {
     intro: { en: '', kn: '' },
     subheading: { en: '', kn: '' },
     notice: { en: '', kn: '' },
+    photo: '',
+    location: { en: '', kn: '' },
+    timeZone: '',
     links: [],
 };
+
+const TEXT_FIELDS = ['heading', 'homeHeading', 'intro', 'subheading', 'notice', 'location'];
+
+/** The saved content with every field present, so older content gets the newer fields blank. */
+const toForm = (data) => ({
+    ...DEFAULT_ABOUT_DATA,
+    ...Object.fromEntries(TEXT_FIELDS.map((field) => [field, { en: data[field]?.en ?? '', kn: data[field]?.kn ?? '' }])),
+    photo: data.photo || '',
+    timeZone: data.timeZone || '',
+    links: Array.isArray(data.links) ? data.links : [],
+});
+
+const TIME_ZONES = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
 
 const DEFAULT_LINK = {
     id: '',
@@ -26,19 +43,8 @@ const DEFAULT_LINK = {
 const CmsAbout = ({ data, onSave, saving }) => {
     const { t, language, formatNumber } = useContent();
 
-    const [formState, setFormState] = useState(() => {
-        if (data && (data.heading || data.links)) {
-            return {
-                heading: { en: data.heading?.en ?? DEFAULT_ABOUT_DATA.heading.en, kn: data.heading?.kn ?? DEFAULT_ABOUT_DATA.heading.kn },
-                homeHeading: { en: data.homeHeading?.en ?? DEFAULT_ABOUT_DATA.homeHeading.en, kn: data.homeHeading?.kn ?? DEFAULT_ABOUT_DATA.homeHeading.kn },
-                intro: { en: data.intro?.en ?? '', kn: data.intro?.kn ?? '' },
-                subheading: { en: data.subheading?.en ?? DEFAULT_ABOUT_DATA.subheading.en, kn: data.subheading?.kn ?? DEFAULT_ABOUT_DATA.subheading.kn },
-                notice: { en: data.notice?.en ?? DEFAULT_ABOUT_DATA.notice.en, kn: data.notice?.kn ?? DEFAULT_ABOUT_DATA.notice.kn },
-                links: Array.isArray(data.links) ? data.links : DEFAULT_ABOUT_DATA.links,
-            };
-        }
-        return DEFAULT_ABOUT_DATA;
-    });
+    const hasData = data && (data.heading || data.links);
+    const [formState, setFormState] = useState(() => (hasData ? toForm(data) : DEFAULT_ABOUT_DATA));
 
     const [langTab, setLangTab] = useState(language);
 
@@ -68,16 +74,7 @@ const CmsAbout = ({ data, onSave, saving }) => {
     }, []);
 
     useEffect(() => {
-        if (data && (data.heading || data.links)) {
-            setFormState({
-                heading: { en: data.heading?.en ?? DEFAULT_ABOUT_DATA.heading.en, kn: data.heading?.kn ?? DEFAULT_ABOUT_DATA.heading.kn },
-                homeHeading: { en: data.homeHeading?.en ?? DEFAULT_ABOUT_DATA.homeHeading.en, kn: data.homeHeading?.kn ?? DEFAULT_ABOUT_DATA.homeHeading.kn },
-                intro: { en: data.intro?.en ?? '', kn: data.intro?.kn ?? '' },
-                subheading: { en: data.subheading?.en ?? DEFAULT_ABOUT_DATA.subheading.en, kn: data.subheading?.kn ?? DEFAULT_ABOUT_DATA.subheading.kn },
-                notice: { en: data.notice?.en ?? DEFAULT_ABOUT_DATA.notice.en, kn: data.notice?.kn ?? DEFAULT_ABOUT_DATA.notice.kn },
-                links: Array.isArray(data.links) ? data.links : DEFAULT_ABOUT_DATA.links,
-            });
-        }
+        if (hasData) setFormState(toForm(data));
     }, [data]);
 
     const getLocalized = (obj, fallback = '') => {
@@ -321,16 +318,6 @@ const CmsAbout = ({ data, onSave, saving }) => {
                             placeholder={tStatic('admin.examples.findMeHere', langTab)}
                         />
                     </div>
-                    <div className="cms-form-group">
-                        <label className="cms-form-label">{t('admin.labels.optionalNote')}</label>
-                        <input
-                            type="text"
-                            className="cms-input"
-                            value={formState.intro[langTab] || ''}
-                            onChange={(e) => handleTextChange('intro', langTab, e.target.value)}
-                            placeholder={t('admin.ui.cmsAbout.optionalIntroDescriptionBeforeLinks')}
-                        />
-                    </div>
                 </div>
 
                 <div className="cms-form-group">
@@ -345,7 +332,65 @@ const CmsAbout = ({ data, onSave, saving }) => {
                 </div>
             </div>
 
-            {/* SECTION 2: CONTACT & SOCIAL LINKS */}
+            {/* SECTION 2: WHO YOU ARE. Whatever is blank stays off the page. */}
+            <div className="cms-form-card">
+                <div className="cms-form-card-header">
+                    <h3 className="cms-form-heading" style={{ fontSize: '1.05rem', margin: 0 }}>
+                        {t('admin.about.introTitle')} ({langTab === 'en' ? t('admin.labels.english') : t('admin.labels.kannada')})
+                    </h3>
+                    <p className="cms-form-card-sub">{t('admin.about.introDesc')}</p>
+                </div>
+
+                <div className="cms-form-group" style={{ marginBottom: '0.85rem' }}>
+                    <label className="cms-form-label" htmlFor="cms-about-intro">{t('admin.about.introLabel')}</label>
+                    <textarea
+                        id="cms-about-intro"
+                        className="cms-textarea"
+                        rows={5}
+                        value={formState.intro[langTab] || ''}
+                        onChange={(e) => handleTextChange('intro', langTab, e.target.value)}
+                        placeholder={t('admin.about.introPlaceholder')}
+                    />
+                </div>
+
+                <CmsImageUploader
+                    folder="img"
+                    label={t('admin.about.photoLabel')}
+                    helpText={t('admin.about.photoHelp')}
+                    value={formState.photo}
+                    onChange={(photo) => setFormState((prev) => ({ ...prev, photo }))}
+                />
+
+                <div className="cms-form-row" style={{ marginTop: '0.85rem' }}>
+                    <div className="cms-form-group">
+                        <label className="cms-form-label" htmlFor="cms-about-location">{t('admin.about.locationLabel')}</label>
+                        <input
+                            id="cms-about-location"
+                            type="text"
+                            className="cms-input"
+                            value={formState.location[langTab] || ''}
+                            onChange={(e) => handleTextChange('location', langTab, e.target.value)}
+                        />
+                    </div>
+                    <div className="cms-form-group">
+                        <label className="cms-form-label" htmlFor="cms-about-zone">{t('admin.about.timeZoneLabel')}</label>
+                        <select
+                            id="cms-about-zone"
+                            className="cms-input"
+                            value={formState.timeZone}
+                            onChange={(e) => setFormState((prev) => ({ ...prev, timeZone: e.target.value }))}
+                        >
+                            <option value="">{t('admin.about.timeZoneNone')}</option>
+                            {formState.timeZone && !TIME_ZONES.includes(formState.timeZone) && (
+                                <option value={formState.timeZone}>{formState.timeZone}</option>
+                            )}
+                            {TIME_ZONES.map((zone) => <option key={zone} value={zone}>{zone.replaceAll('_', ' ')}</option>)}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            {/* SECTION 3: CONTACT & SOCIAL LINKS */}
             <div className="cms-form-card" style={{ marginBottom: 0 }}>
                 <div className="cms-form-card-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem' }}>
                     <div>

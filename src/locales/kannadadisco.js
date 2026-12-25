@@ -76,7 +76,7 @@ export const kannadadisco = {
             contactSend: "Open in email",
             contactSubject: "KannadaDisco: message from {name}",
             contactReply: "Reply to: {email}",
-            contactDirect: "Or write to prajwalmsreddy AT gmail DOT com.",
+            contactDirect: "Or write to prajwalmsreddy@gmail.com.",
 
             englishOnly: "",
         },
@@ -157,7 +157,7 @@ export const kannadadisco = {
             contactSend: "ಮಿನ್ನಂಚೆಯಲ್ಲಿ ತೆರೆಯಿರಿ",
             contactSubject: "ಕನ್ನಡ ಡಿಸ್ಕೋ: {name} ಅವರಿಂದ ಸಂದೇಶ",
             contactReply: "ಮರಳಿ ಬರೆಯಲು: {email}",
-            contactDirect: "ಇಲ್ಲವೇ gmail ಚುಕ್ಕೆ com ಅಲ್ಲಿ prajwalmsreddy ಗೆ ಬರೆಯಿರಿ.",
+            contactDirect: "ಇಲ್ಲವೇ prajwalmsreddy@gmail.com ಗೆ ಬರೆಯಿರಿ.",
 
             englishOnly: "ಈ ಪುಟ ಆಂಗ್ಲದಲ್ಲಿ ಮಾತ್ರ ಇದೆ.",
         },

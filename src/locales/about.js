@@ -6,6 +6,8 @@ export const contact = {
         contactHeadingHome: "Contact Me",
         contactIntro: " ",
         contactSubheading: "Find Me Here",
+        aboutPhotoAlt: "Prajwal Reddy",
+        aboutTimeNow: "{time} there now",
 
         contactEmail: "Email: prajwalmsreddy AT gmail DOT com",
         contactGitHub: "GitHub: ",
@@ -25,6 +27,8 @@ export const contact = {
         contactHeadingHome: "ನನ್ನನ್ನು ಸಂಪರ್ಕಿಸಿ",
         contactIntro: " ",
         contactSubheading: "ನಾನು ಇಲ್ಲಿ ಸಿಗಬಹುದು",
+        aboutPhotoAlt: "ಪ್ರಜ್ವಲ ರೆಡ್ಡಿ",
+        aboutTimeNow: "ಅಲ್ಲಿ ಈಗ {time}",
 
         contactEmail: "ಮಿನ್ನಂಚೆ: gmail ಚುಕ್ಕೆ com ಅಲ್ಲಿ prajwalmsreddy",
         contactGitHub: "ಗಿಟ್‌ಹಬ್: ",

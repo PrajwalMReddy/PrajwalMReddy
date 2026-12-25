@@ -609,6 +609,18 @@ body:not(.dark-mode) #app-root .home-text + .home-text {
     box-sizing: border-box;
 }
 
+#app-root .project-image-default {
+    display: grid;
+    place-items: center;
+    background-color: color-mix(in srgb, var(--g-moss) 14%, transparent);
+    color: var(--g-moss);
+}
+
+#app-root .project-image-default svg {
+    width: 34px;
+    height: 34px;
+}
+
 #app-root .project-text {
     grid-area: text;
     text-align: left !important;
@@ -1562,8 +1574,39 @@ body.dark-mode #app-root .footer-logo {
     line-height: 1.65;
 }
 
+#app-root .about-intro {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    max-width: 720px;
+    margin-top: 1.25rem;
+}
+
+#app-root .about-photo {
+    flex: none;
+    width: 128px;
+    height: 128px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+#app-root #contact-section .about-intro .contact-intro {
+    margin: 0 !important;
+    white-space: pre-line;
+}
+
+#app-root .about-place {
+    margin: 0.6rem 0 0;
+    font-size: 0.98rem;
+    color: var(--g-mute);
+}
+
 /* Narrow screens: the label sits above its link */
 @media (max-width: 560px) {
+    #app-root .about-intro {
+        flex-direction: column;
+        gap: 1rem;
+    }
     #app-root .contact-card-inner {
         grid-template-columns: minmax(0, 1fr) auto;
         row-gap: 0.15rem;
