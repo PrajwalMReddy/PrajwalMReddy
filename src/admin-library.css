@@ -353,6 +353,22 @@
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 
+.library-pdf-reading {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    z-index: 1;
+    margin: 0;
+    padding: 6px 14px;
+    transform: translateX(-50%);
+    background: var(--ui-page-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: 999px;
+    font-size: 14px;
+    text-align: center;
+    pointer-events: none;
+}
+
 .library-pdf-message {
     position: absolute;
     inset: 0;

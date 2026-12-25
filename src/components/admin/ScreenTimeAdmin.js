@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminLayout from './AdminLayout';
+import ScreenTimeCategories from './ScreenTimeCategories';
 import ScreenTimeChart from './ScreenTimeChart';
 import ScreenTimeList from './ScreenTimeList';
 import { useContent } from '../../utils/ContentContext';
@@ -7,13 +8,12 @@ import { notify } from '../../utils/adminDialog';
 import {
     loadScreenTime, saveScreenTimeSettings, sendUsageRules, syncUsage,
 } from '../../utils/screenTimeApi';
-import { addDays, screenTimeInsights, screenTimeRange, stepScreenTime } from '../../utils/screenTimeInsights';
-import { KINDS, keyOf, summarize } from '../../../lib/screenTime';
+import { addDays, screenTimeRange, stepScreenTime } from '../../utils/screenTimeRange';
+import { OTHER, keyOf, summarize } from '../../../lib/screenTime';
 import '../../admin-screen-time.css';
 
 const PERIODS = ['day', 'week', 'month'];
 const TIP_ROWS = 3;
-const GOOD_NEWS = ['lessDistraction', 'bestHour'];
 
 const dayKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 
@@ -28,13 +28,16 @@ const upToNow = (days, now = new Date()) => days.map((day) => ({
     })),
 }));
 
+// Set as the colour of anything that stands for a category
+const toneOf = ({ color }) => ({ '--tone': color === undefined ? 'var(--ui-text-muted)' : `var(--screen-time-${color + 1})` });
+
 /** Seconds per item in one part of the period, most first. */
-const topItems = (days, items, hour) => {
+const topItems = (days, settings, hour) => {
     const part = hour === undefined ? days : days.map((day) => ({
         ...day,
         entries: day.entries.filter((entry) => entry.hours[hour]).map((entry) => ({ ...entry, hours: { [hour]: entry.hours[hour] } })),
     }));
-    return summarize(part, items).items.slice(0, TIP_ROWS);
+    return summarize(part, settings).items.slice(0, TIP_ROWS);
 };
 
 /** How often each limited app or site went over its limit, by day. */
@@ -57,6 +60,7 @@ const ScreenTimeAdmin = () => {
     const [date, setDate] = useState(() => addDays(new Date(), 0)); // a day in the period shown
     const [data, setData] = useState(null);
     const [failed, setFailed] = useState(false);
+    const [addingFor, setAddingFor] = useState(null); // the item a new category is being made for
     const request = useRef(0);
 
     const range = screenTimeRange(period, date);
@@ -95,13 +99,13 @@ const ScreenTimeAdmin = () => {
 
     const view = useMemo(() => {
         if (!data) return null;
-        const { items } = data.settings;
+        const { settings } = data;
         const { from: start, to: end } = data;
         const isToday = data.period === 'day' && end === dayKey(new Date());
         const nowList = data.days.filter(({ day }) => day >= start && day <= end);
         const beforeList = data.days.filter(({ day }) => day < start);
-        const now = summarize(nowList, items);
-        const before = summarize(isToday ? upToNow(beforeList) : beforeList, items);
+        const now = summarize(nowList, settings);
+        const before = summarize(isToday ? upToNow(beforeList) : beforeList, settings);
         const nowDays = Object.keys(now.perDay).length;
         const recordedBefore = new Set(beforeList.map(({ day }) => day)).size;
         // One day alone doesn't show what is usual
@@ -112,17 +116,19 @@ const ScreenTimeAdmin = () => {
         const dates = [];
         for (let i = 0; !dates.includes(end); i++) dates.push(dayKey(new Date(year, month - 1, first + i)));
         const tops = data.period === 'day'
-            ? now.hours.map((_, hour) => topItems(nowList, items, hour))
-            : dates.map((date) => topItems(nowList.filter(({ day }) => day === date), items));
+            ? now.hours.map((_, hour) => topItems(nowList, settings, hour))
+            : dates.map((date) => topItems(nowList.filter(({ day }) => day === date), settings));
         return {
             period: data.period, isToday, now, before, nowDays, beforeDays, oldSeconds, dates, tops, overLimit,
-            insights: screenTimeInsights({ now, nowDays, before, beforeDays, overLimit }),
         };
     }, [data]);
 
     const words = (key, values = {}) =>
         Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), t(`admin.screenTime.${key}`));
     const isDay = view?.period === 'day';
+    const other = { id: OTHER, name: words('other') };
+    const categories = [...(data?.settings.categories || []), other];
+    const usedCategories = view ? categories.filter(({ id }) => view.now.categories[id] > 0) : [];
 
     const duration = (seconds) => {
         const minutes = Math.round(seconds / 60);
@@ -134,6 +140,17 @@ const ScreenTimeAdmin = () => {
     const percent = (part, whole) => `${formatNumber(whole ? Math.round((part / whole) * 100) : 0)}%`;
     const shortDate = (key) => formatDate(key, { year: false });
     const hourLabel = (hour) => formatTime(hour, { minutes: false });
+
+    const saveCategories = async (change) => {
+        try {
+            const settings = await saveScreenTimeSettings(change);
+            setData((prev) => ({ ...prev, settings }));
+            return settings;
+        } catch {
+            notify(words('saveFailed'), { type: 'error' });
+            return null;
+        }
+    };
 
     const save = async (change, undoTo = data.settings) => {
         // Shown at once, put back if saving fails
@@ -154,21 +171,18 @@ const ScreenTimeAdmin = () => {
         }
     };
 
+    const saveCategory = async (category) => {
+        const saved = await saveCategories({ category });
+        if (!saved) return false;
+        if (!category.id && addingFor) save({ item: { key: addingFor.key, category: saved.categories.at(-1).id } }, saved);
+        setAddingFor(null);
+        return true;
+    };
+
     const setLimit = async (item, limit) => {
         if ((Number(limit) || 0) === (item.limit || 0)) return;
         if (await save({ item: { key: item.key, limit: Number(limit) || 0 } })) notify(words('limitSaved'));
     };
-
-    const insightText = ({ id, item, seconds, count, hour, suggestLimit }) => words(
-        `${isDay ? 'insightsDay' : 'insights'}.${id === 'overLimit' && count === 1 && !isDay ? 'overLimitOne' : id}`,
-        {
-            name: item?.name,
-            time: seconds === undefined ? '' : duration(seconds),
-            count: count === undefined ? '' : formatNumber(count),
-            hour: hour === undefined ? '' : hourLabel(hour),
-            limit: suggestLimit ? duration(suggestLimit * 60) : '',
-        },
-    );
 
     const dayName = (key) => {
         if (key === dayKey(new Date())) return words('today');
@@ -177,17 +191,17 @@ const ScreenTimeAdmin = () => {
     };
 
     const bars = view && (isDay
-        ? view.now.hourKinds.map((kinds, hour) => ({
-            id: hour, title: hourLabel(hour), label: hour % 6 === 0 ? hourLabel(hour) : '', kinds, top: view.tops[hour],
+        ? view.now.hourCategories.map((times, hour) => ({
+            id: hour, title: hourLabel(hour), label: hour % 6 === 0 ? hourLabel(hour) : '', times, top: view.tops[hour],
         }))
         : view.dates.map((day, i) => ({
             id: day,
             title: dayName(day),
             label: view.period === 'week' || i % 7 === 0 ? shortDate(day) : '',
-            kinds: view.now.perDay[day] || { focus: 0, neutral: 0, distracting: 0 },
+            times: view.now.perDay[day] || {},
             top: view.tops[i],
         })));
-    const totalOf = ({ kinds }) => KINDS.reduce((sum, kind) => sum + kinds[kind], 0);
+    const totalOf = ({ times }) => Object.values(times).reduce((sum, seconds) => sum + seconds, 0);
     const average = view?.nowDays ? view.now.total / view.nowDays : 0;
 
     const changeText = (change) => {
@@ -295,16 +309,16 @@ const ScreenTimeAdmin = () => {
                             </div>
                             <div className="screen-time-split">
                                 <div className="screen-time-split-bar" aria-hidden="true">
-                                    {KINDS.map((kind) => view.now.kinds[kind] > 0 && (
-                                        <span key={kind} className={`is-${kind}`} style={{ flexGrow: view.now.kinds[kind] }} />
+                                    {usedCategories.map((category) => (
+                                        <span key={category.id} style={{ ...toneOf(category), flexGrow: view.now.categories[category.id] }} />
                                     ))}
                                 </div>
                                 <ul>
-                                    {KINDS.map((kind) => (
-                                        <li key={kind} className={`is-${kind}`}>
-                                            <span>{words(`kinds.${kind}`)}</span>
-                                            <strong>{duration(view.now.kinds[kind])}</strong>
-                                            <span>{percent(view.now.kinds[kind], view.now.total)}</span>
+                                    {usedCategories.map((category) => (
+                                        <li key={category.id} style={toneOf(category)}>
+                                            <span>{category.name}</span>
+                                            <strong>{duration(view.now.categories[category.id])}</strong>
+                                            <span>{percent(view.now.categories[category.id], view.now.total)}</span>
                                         </li>
                                     ))}
                                 </ul>
@@ -323,12 +337,14 @@ const ScreenTimeAdmin = () => {
                             <header className="bs-card-head bs-card-head-wrap">
                                 <h2>{words(isDay ? 'byHour' : 'byDay')}</h2>
                                 <ul className="screen-time-legend">
-                                    {KINDS.map((kind) => <li key={kind} className={`is-${kind}`}>{words(`kinds.${kind}`)}</li>)}
+                                    {usedCategories.map((category) => <li key={category.id} style={toneOf(category)}>{category.name}</li>)}
                                     {!isDay && <li className="is-average">{words('averageLine', { time: duration(average) })}</li>}
                                 </ul>
                             </header>
                             <ScreenTimeChart
                                 bars={bars}
+                                categories={categories}
+                                toneOf={toneOf}
                                 average={isDay ? 0 : average}
                                 words={words}
                                 duration={duration}
@@ -337,56 +353,44 @@ const ScreenTimeAdmin = () => {
                             {!isDay && <p className="screen-time-note">{words('chartHelp')}</p>}
                         </section>
 
-                        <div className={limits.length ? 'screen-time-columns' : ''}>
+                        {limits.length > 0 && (
                             <section className="bs-card">
-                                <header className="bs-card-head"><h2>{words('improve')}</h2></header>
-                                {view.insights.length ? (
-                                    <ul className="screen-time-insights">
-                                        {view.insights.map((insight) => (
-                                            <li key={`${insight.id} ${insight.item?.key}`} className={GOOD_NEWS.includes(insight.id) ? 'is-good' : ''}>
-                                                <div>
-                                                    <p>{insightText(insight)}</p>
-                                                    {insight.suggestLimit && (
-                                                        <button
-                                                            type="button"
-                                                            className="screen-time-button"
-                                                            onClick={() => setLimit(insight.item, insight.suggestLimit)}
-                                                        >
-                                                            {words('setLimit', { limit: duration(insight.suggestLimit * 60) })}
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : <p className="screen-time-note">{words('noInsights')}</p>}
+                                <header className="bs-card-head"><h2>{words('limits')}</h2></header>
+                                <ul className="screen-time-limits">
+                                    {limits.map((limit) => (
+                                        <li key={limit.key} className={limit.used > limit.allowed ? 'is-over' : limit.used >= limit.allowed * 0.8 ? 'is-near' : ''}>
+                                            <div><strong>{limit.name}</strong><span>{limitText(limit)}</span></div>
+                                            <div className="screen-time-track" aria-hidden="true">
+                                                <span style={{ width: `${Math.min(100, (limit.used / limit.allowed) * 100)}%` }} />
+                                            </div>
+                                            <small>{words(isDay ? 'usedOf' : 'usedOfPerDay', { time: duration(limit.used), limit: duration(limit.allowed) })}</small>
+                                        </li>
+                                    ))}
+                                </ul>
                             </section>
-                            {limits.length > 0 && (
-                                <section className="bs-card">
-                                    <header className="bs-card-head"><h2>{words('limits')}</h2></header>
-                                    <ul className="screen-time-limits">
-                                        {limits.map((limit) => (
-                                            <li key={limit.key} className={limit.used > limit.allowed ? 'is-over' : limit.used >= limit.allowed * 0.8 ? 'is-near' : ''}>
-                                                <div><strong>{limit.name}</strong><span>{limitText(limit)}</span></div>
-                                                <div className="screen-time-track" aria-hidden="true">
-                                                    <span style={{ width: `${Math.min(100, (limit.used / limit.allowed) * 100)}%` }} />
-                                                </div>
-                                                <small>{words(isDay ? 'usedOf' : 'usedOfPerDay', { time: duration(limit.used), limit: duration(limit.allowed) })}</small>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </section>
-                            )}
-                        </div>
+                        )}
+
+                        <ScreenTimeCategories
+                            categories={data.settings.categories}
+                            addingFor={addingFor}
+                            words={words}
+                            toneOf={toneOf}
+                            onSave={saveCategory}
+                            onDelete={({ id }) => saveCategories({ removeCategory: id })}
+                            onCancelAdding={() => setAddingFor(null)}
+                        />
 
                         <ScreenTimeList
+                            categories={categories}
+                            toneOf={toneOf}
                             items={view.now.items}
                             total={view.now.total}
                             changeOf={changeOf}
                             words={words}
                             duration={duration}
                             percent={percent}
-                            onKind={(item, kind) => save({ item: { key: item.key, kind } })}
+                            onCategory={(item, category) => save({ item: { key: item.key, category } })}
+                            onNewCategory={setAddingFor}
                             onLimit={setLimit}
                         />
                     </div>

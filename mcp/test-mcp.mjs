@@ -364,7 +364,7 @@ try {
     });
 
     // ----- Screen time -----
-    await test('screen time: save a day twice, totals, kinds, limits', async () => {
+    await test('screen time: save a day twice, totals, categories, limits', async () => {
         const send = (method, url, body) => call(method, url, { headers: session, body });
         assert.strictEqual((await call('GET', '/api/screen-time?from=2026-03-01&to=2026-03-02')).status, 401);
         assert.strictEqual((await send('GET', '/api/screen-time?from=2026-03-02&to=2026-03-01')).status, 400);
@@ -378,22 +378,35 @@ try {
         assert.strictEqual((await send('PUT', '/api/screen-time/days/abcdef123456_2026-02-30', { entries })).status, 400);
         const got = await tool('get_screen_time', { from: '2026-03-01' });
         assert.strictEqual(got.totalMinutes, 80);
-        assert.deepStrictEqual(got.minutesByKind, { focus: 0, neutral: 80, distracting: 0 }, 'neutral until chosen');
+        assert.deepStrictEqual(got.minutesByCategory, { Other: 80 }, 'Other until there are categories');
         assert.deepStrictEqual(got.items.map((i) => [i.key, i.minutes]), [['app:code', 50], ['site:youtube.com', 30]]);
 
         const limited = await tool('update_screen_time_item', { key: 'site:youtube.com', dailyLimitMinutes: 20 });
-        assert.deepStrictEqual(limited.updated, { key: 'site:youtube.com', limit: 20 });
-        await tool('update_screen_time_item', { key: 'site:youtube.com', kind: 'distracting' });
+        assert.deepStrictEqual(limited.updated, { key: 'site:youtube.com', category: 'Other', dailyLimitMinutes: 20 });
+        await tool('update_screen_time_item', { key: 'site:youtube.com', category: ' Watching ' });
         const [item] = (await tool('get_screen_time', { from: '2026-03-01' })).items.slice(1);
-        assert.deepStrictEqual([item.kind, item.dailyLimitMinutes], ['distracting', 20], 'one change keeps the other');
+        assert.deepStrictEqual([item.category, item.dailyLimitMinutes], ['Watching', 20], 'one change keeps the other');
         assert.strictEqual((await send('PUT', day, { deviceName: 'PC', entries })).data.saved, 2);
-        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByKind,
-            { focus: 0, neutral: 50, distracting: 30 }, 'a chosen kind stays');
+        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByCategory,
+            { Watching: 30, Other: 50 }, 'a chosen category stays');
         assert.match(await toolError('update_screen_time_item', { key: 'nonsense' }), /item key/);
 
         // Left over from when things could be excluded: recorded like the rest
-        const { items } = (await send('PUT', '/api/screen-time/settings', { item: { key: 'app:code', ignored: true } })).data;
-        assert.deepStrictEqual(items, [{ key: 'site:youtube.com', kind: 'distracting', limit: 20 }]);
+        const settings = async (change) => send('PUT', '/api/screen-time/settings', change);
+        const { categories: [watching], items } = (await settings({ item: { key: 'app:code', ignored: true, kind: 'focus' } })).data;
+        assert.deepStrictEqual(items, [{ key: 'site:youtube.com', category: watching.id, limit: 20 }]);
+
+        for (const name of ['watching', 'OTHER', ' ']) assert.strictEqual((await settings({ category: { name } })).status, 400, name);
+        assert.strictEqual((await settings({ item: { key: 'app:code', category: 'nope' } })).status, 400);
+        const { data: two } = await settings({ category: { name: 'ಕೆಲಸ' } });
+        assert.deepStrictEqual(two.categories.map((c) => [c.name, c.color]), [['Watching', 0], ['ಕೆಲಸ', 1]]);
+        await tool('update_screen_time_item', { key: 'app:code', category: 'ಕೆಲಸ' });
+        assert.deepStrictEqual((await tool('update_screen_time_category', { name: 'watching', newName: 'Videos' })).categories, ['Videos', 'ಕೆಲಸ']);
+        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByCategory, { Videos: 30, 'ಕೆಲಸ': 50, Other: 0 });
+        await tool('update_screen_time_category', { name: 'Videos', delete: true });
+        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByCategory, { 'ಕೆಲಸ': 50, Other: 30 });
+        assert.strictEqual((await tool('get_screen_time', { from: '2026-03-01' })).items[1].dailyLimitMinutes, 20, 'its limit stays');
+        assert.match(await toolError('update_screen_time_category', { name: 'Videos', delete: true }), /No such category/);
         assert.strictEqual((await send('PUT', day, { entries })).data.saved, 2);
         assert.strictEqual((await send('DELETE', '/api/screen-time')).status, 405);
     });
@@ -431,11 +444,21 @@ try {
         assert.deepStrictEqual([first.docs.length, second.docs.length, second.next], [1, 1, null]);
         assert.ok(JSON.stringify(first).length < 4 * 1024 * 1024, 'a backup page fits in one response');
 
+        const words = `/api/library/${made.id}/words/2`;
+        const lines = [[0.1, 0.02, [['ಮೂಕಜ್ಜಿಯ', 0.2, 0.1], ['78', 0.4, 0.05]]]];
+        assert.strictEqual((await call('GET', words)).status, 401);
+        assert.deepStrictEqual((await send('GET', words)).data, { lines: null });
+        assert.strictEqual((await send('PUT', words, { lines: [['x']] })).status, 400);
+        assert.strictEqual((await send('PUT', words, { lines })).status, 200);
+        assert.deepStrictEqual((await send('GET', words)).data, { lines });
+        assert.strictEqual((await send('GET', words.replace(/2$/, '0'))).status, 404);
+
         assert.strictEqual((await tool('list_library', { search: 'ಕಡತ' })).items[0].id, made.id);
         assert.strictEqual((await tool('update_library_item', { id: made.id, name: ' Tax  2026.pdf ' })).updated.name, 'Tax 2026.pdf');
         await tool('delete_library_item', { id: made.id });
         assert.strictEqual((await tool('list_library')).total, 0);
         assert.strictEqual(await (await db()).collection('file_chunks').countDocuments(), 0);
+        assert.strictEqual(await (await db()).collection('file_words').countDocuments(), 0);
         assert.match(await toolError('delete_library_item', { id: made.id }), /not found/i);
     });
 

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { useContent } from '../../utils/ContentContext';
-import { KINDS } from '../../../lib/screenTime';
 
+const NEW = 'new';
 const FIRST_ROWS = 10;
 const FILTERS = { all: '', apps: 'app:', sites: 'site:' };
 
 /** Every app and website of the period. The limit opens below a row. */
-const ScreenTimeList = ({ items, total, changeOf, words, duration, percent, onKind, onLimit }) => {
+const ScreenTimeList = ({
+    items, categories, total, changeOf, toneOf, words, duration, percent, onCategory, onNewCategory, onLimit,
+}) => {
     const { formatNumber } = useContent();
     const [filter, setFilter] = useState('all');
     const [showAll, setShowAll] = useState(false);
@@ -33,7 +35,7 @@ const ScreenTimeList = ({ items, total, changeOf, words, duration, percent, onKi
                     const change = changeOf(item);
                     const isOpen = open === item.key;
                     return (
-                        <li key={item.key} className={`is-${item.kind}`}>
+                        <li key={item.key} style={toneOf(categories.find(({ id }) => id === item.category))}>
                             <div className="screen-time-row">
                                 <span className="screen-time-letter" aria-hidden="true">{[...item.name][0]?.toUpperCase()}</span>
                                 <div className="screen-time-name">
@@ -56,11 +58,12 @@ const ScreenTimeList = ({ items, total, changeOf, words, duration, percent, onKi
                                     </div>
                                 </div>
                                 <select
-                                    value={item.kind}
-                                    aria-label={words('kindOf', { name: item.name })}
-                                    onChange={(event) => onKind(item, event.target.value)}
+                                    value={item.category}
+                                    aria-label={words('categoryOf', { name: item.name })}
+                                    onChange={({ target }) => (target.value === NEW ? onNewCategory(item) : onCategory(item, target.value))}
                                 >
-                                    {KINDS.map((kind) => <option key={kind} value={kind}>{words(`kinds.${kind}`)}</option>)}
+                                    {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                                    <option value={NEW}>{words('newCategoryOption')}</option>
                                 </select>
                                 <button
                                     type="button"

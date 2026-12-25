@@ -37,6 +37,7 @@ backups/
 scratch/
 .ai/
 
+
 # Desktop app
 /desktop/target/
 /desktop/gen/

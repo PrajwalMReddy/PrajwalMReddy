@@ -3,6 +3,7 @@ import 'pdfjs-dist/legacy/web/pdf_viewer.css';
 import { useContent } from '../../../utils/ContentContext';
 import { loadFile } from '../../../utils/libraryApi';
 import { DOCUMENT_OPTIONS, loadViewer, pdfjsLib } from './pdfjs';
+import { makeSelectable } from './scannedText';
 import { FitIcon, MinusIcon, NextIcon, PlusIcon, PreviousIcon } from './icons';
 
 // The zoom each file was left at. The page is kept on the server, so it follows you between devices.
@@ -20,6 +21,7 @@ const PdfViewer = ({ file, onPage }) => {
     const [page, setPage] = useState(1);
     const [pageCount, setPageCount] = useState(0);
     const [pageInput, setPageInput] = useState(null); // text while the page number is being typed
+    const [reading, setReading] = useState(() => new Set()); // scanned pages whose words are being recognized
     const [zoom, setZoom] = useState(1);
     const [password, setPassword] = useState('');
     const [passwordWrong, setPasswordWrong] = useState(false);
@@ -40,6 +42,7 @@ const PdfViewer = ({ file, onPage }) => {
         setPage(1);
         setPageCount(0);
         setPageInput(null);
+        setReading(new Set());
         setPassword('');
         setPasswordWrong(false);
 
@@ -61,6 +64,7 @@ const PdfViewer = ({ file, onPage }) => {
             const pdf = await task.promise;
             if (signal.aborted) return;
 
+            makeSelectable(pdf, { id: file.id, signal, onReading: setReading });
             const eventBus = new EventBus();
             const linkService = new PDFLinkService({ eventBus, externalLinkTarget: LinkTarget.BLANK });
             viewer = new PDFViewer({
@@ -178,6 +182,9 @@ const PdfViewer = ({ file, onPage }) => {
                     <div className="pdfViewer" />
                 </div>
 
+                {ready && reading.has(page) && (
+                    <p className="library-pdf-reading" role="status">{t('admin.library.readingWords')}</p>
+                )}
                 {status === 'loading' && (
                     <div className="library-pdf-message" role="status">
                         <p>{t('admin.library.opening')}</p>

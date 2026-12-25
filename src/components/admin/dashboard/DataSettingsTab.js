@@ -28,6 +28,7 @@ const KNOWN_COLLECTIONS = {
     library_links: 'library',
     files: 'library',
     file_chunks: 'library',
+    file_words: 'library',
     screen_time: 'screenTime',
     screen_time_settings: 'screenTime',
     oauth_clients: 'access',

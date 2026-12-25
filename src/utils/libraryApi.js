@@ -104,6 +104,11 @@ export const saveLink = (url, details) => json('', { method: 'POST', body: { ...
 /** changes: any of { name, read, page } */
 export const updateItem = (id, changes) => json(`/${id}`, { method: 'PUT', body: changes });
 
+/** The words read from a scanned page of a PDF (see library/scannedText.js), or null when it wasn't read yet. */
+export const loadWords = async (id, page, signal) => (await json(`/${id}/words/${page}`, { signal })).lines;
+
+export const saveWords = (id, page, lines) => json(`/${id}/words/${page}`, { method: 'PUT', body: { lines } });
+
 export const deleteItem = async (id) => {
     await request(`/${id}`, { method: 'DELETE' });
     opened.delete(id);

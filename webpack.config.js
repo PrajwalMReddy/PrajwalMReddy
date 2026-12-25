@@ -97,6 +97,21 @@ module.exports = {
                     from: path.resolve(__dirname, 'node_modules/pdfjs-dist', dir),
                     to: `pdfjs/${dir}`,
                 })),
+                // Recognizes the words on scanned pages in the Library, in Kannada and English
+                {
+                    from: path.resolve(__dirname, 'node_modules/tesseract.js/dist/worker.min.js'),
+                    to: 'tesseract/worker.min.js',
+                },
+                {
+                    from: 'tesseract-core*-lstm.wasm.js',
+                    context: path.resolve(__dirname, 'node_modules/tesseract.js-core'),
+                    to: 'tesseract/[name][ext]',
+                },
+                ...['kan', 'eng'].map((lang) => ({
+                    from: path.resolve(__dirname, `node_modules/@tesseract.js-data/${lang}/4.0.0_best_int/${lang}.traineddata.gz`),
+                    to: `tesseract/${lang}.traineddata.gz`,
+                    toType: 'file',
+                })),
                 {
                     from: path.resolve(__dirname, 'public/research'),
                     to: 'research',

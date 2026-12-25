@@ -34,6 +34,18 @@ export const CHANGELOG = [
     {
         date: '2026-12-25',
         area: 'library',
+        en: 'Library: the words on scanned PDF pages can now be selected and copied, in Kannada and English. Each page is read in your browser the first time you open it, and kept for next time.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಚಿತ್ರವಾಗಿರುವ PDF ಪುಟಗಳ ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಶ್ ಪದಗಳನ್ನೂ ಈಗ ಆಯ್ದು ನಕಲಿಸಬಹುದು. ಪುಟವನ್ನು ಮೊದಲ ಬಾರಿ ತೆರೆದಾಗ ನಿಮ್ಮ ಗಣಕವೇ ಪದಗಳನ್ನು ಗುರುತಿಸಿ, ಮುಂದಿನ ಬಾರಿಗೆ ಉಳಿಸುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'screenTime',
+        en: 'Screen Time: you can now make your own categories of apps and websites. They replace Focus, Neutral and Distracting; whatever has no category is in Other. The "How to improve" card is gone.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ತಂತ್ರಾಂಶಗಳು ಮತ್ತು ಜಾಲತಾಣಗಳಿಗೆ ಈಗ ನಿಮ್ಮದೇ ಬಗೆಗಳನ್ನು ಮಾಡಬಹುದು. ಗಮನ, ಸಾಮಾನ್ಯ ಮತ್ತು ಗಮನ ಸೆಳೆಯುವ ಎಂಬ ಹಳೆಯ ಬಗೆಗಳು ಈಗ ಇಲ್ಲ; ಬಗೆ ಆರಿಸದೆ ಬಿಟ್ಟಿದ್ದು ಇತರೆ ಬಗೆಯಲ್ಲಿರುತ್ತದೆ. "ಉತ್ತಮಗೊಳಿಸುವುದು ಹೇಗೆ" ಬಾಗವನ್ನು ತೆಗೆಯಲಾಗಿದೆ.',
+    },
+    {
+        date: '2026-12-25',
+        area: 'library',
         en: 'Library: the list now shows in full and scrolls with the page instead of in its own box. What you have open stays in view beside it.',
         kn: 'ಪುಸ್ತಕಾಲಯ: ಪಟ್ಟಿ ಈಗ ತನ್ನದೇ ಚೌಕಟ್ಟಿನಲ್ಲಿ ಸರಿಯುವ ಬದಲು ಪೂರ್ತಿಯಾಗಿ ಕಾಣುತ್ತದೆ ಮತ್ತು ಪುಟದೊಂದಿಗೆ ಸರಿಯುತ್ತದೆ. ತೆರೆದಿರುವುದು ಅದರ ಪಕ್ಕದಲ್ಲೇ ಕಾಣುತ್ತಿರುತ್ತದೆ.',
     },
