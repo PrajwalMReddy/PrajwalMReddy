@@ -159,37 +159,78 @@ function parseRssFeed(xmlText, channelMeta, limit = 5, maxAgeMs = ONE_DAY_MS) {
     return [...articles, ...older.slice(0, missing)];
 }
 
+/** Text of a feed or page, or '' when it can't be read. */
+async function fetchText(url, channelId) {
+    try {
+        const res = await fetch(url, {
+            headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)',
+                'Accept': 'application/rss+xml, application/xml, text/xml, */*',
+            },
+            signal: AbortSignal.timeout(8000),
+        });
+
+        if (!res.ok) {
+            console.warn(`[News Service] Channel ${channelId} returned HTTP ${res.status}`);
+            return '';
+        }
+
+        return await res.text();
+    } catch (err) {
+        console.warn(`[News Service] Failed to fetch channel ${channelId}:`, err.message);
+        return '';
+    }
+}
+
 /**
  * Fetch a single RSS channel with timeout protection
  */
 async function fetchChannel(channelMeta, limit = 5, maxAgeMs = ONE_DAY_MS) {
     if (!channelMeta || !channelMeta.url) return [];
+    return parseRssFeed(await fetchText(channelMeta.url, channelMeta.id), channelMeta, limit, maxAgeMs);
+}
 
-    try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 6000);
-
-        const res = await fetch(channelMeta.url, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)',
-                'Accept': 'application/rss+xml, application/xml, text/xml, */*',
-            },
-            signal: controller.signal,
-        });
-
-        clearTimeout(timeout);
-
-        if (!res.ok) {
-            console.warn(`[News Service] Channel ${channelMeta.id} returned HTTP ${res.status}`);
-            return [];
+/** Address of the feed a web page announces in its head, or '' when it has none. */
+function findFeedUrl(html, pageUrl) {
+    for (const [tag] of String(html).matchAll(/<link\b[^>]*>/gi)) {
+        const attribute = (name) => decodeHtmlEntities((tag.match(new RegExp(`\\s${name}\\s*=\\s*(["'])(.*?)\\1`, 'i')) || [])[2] || '');
+        const href = attribute('href');
+        if (/^application\/(rss|atom)\+xml$/i.test(attribute('type')) && href && !/comments/i.test(`${href} ${attribute('title')}`)) {
+            try {
+                const url = new URL(href, pageUrl);
+                if (/^https?:$/.test(url.protocol)) return url.href;
+            } catch { /* not an address: try the next one */ }
         }
-
-        const xml = await res.text();
-        return parseRssFeed(xml, channelMeta, limit, maxAgeMs);
-    } catch (err) {
-        console.warn(`[News Service] Failed to fetch channel ${channelMeta.id}:`, err.message);
-        return [];
     }
+    return '';
+}
+
+/**
+ * Articles of a followed entry. Its feed address may turn out to be a web page, and a
+ * publication may only have a website: the feed is then looked up on that page, and
+ * Google News is searched when there is none.
+ */
+async function fetchFollowing(entry, windowDays, limit, maxAgeMs) {
+    const channel = followingChannel(entry, windowDays);
+    const site = String(entry.domain || '').trim();
+    const page = channel.method === 'feed' ? channel.url
+        : (entry.type !== 'author' && site ? `https://${site.replace(/^https?:\/\//i, '')}` : '');
+
+    if (page) {
+        const own = { ...channel, ...(entry.type === 'author' ? {} : { keepLatest: KEEP_LATEST }) };
+        let text = await fetchText(page, channel.id);
+        if (/<html\b/i.test(text.slice(0, 2000))) {
+            const feedUrl = findFeedUrl(text, page);
+            text = feedUrl ? await fetchText(feedUrl, channel.id) : '';
+        }
+        const articles = parseRssFeed(text, own, limit, maxAgeMs);
+        if (articles.length > 0) return articles;
+    }
+
+    if (channel.method !== 'feed') return fetchChannel(channel, limit, maxAgeMs);
+    if (entry.type === 'author') return [];
+    const search = followingChannel({ ...entry, feedUrl: '', domain: site || channel.url }, windowDays);
+    return search ? fetchChannel(search, limit, maxAgeMs) : [];
 }
 
 /**
@@ -428,13 +469,14 @@ function cleanDomain(value) {
         .toLowerCase();
 }
 
-// Shown from every publication followed by feed address, even past the window
+// Shown from every publication read from its own feed, even past the window
 const KEEP_LATEST = 3;
 
 /**
  * How a followed entry is read: its own RSS feed when one is given, else a
  * Google News search (site: for a publication, the quoted name for an author).
  * A publication read from its own feed always shows its latest few, however old.
+ * fetchFollowing first tries to find a feed for a publication without one.
  */
 function followingChannel(entry, windowDays) {
     const name = String(entry.name || '').trim();
@@ -487,8 +529,8 @@ async function getFollowingFeed({ limit = 20, offset = 0, forceFresh = false } =
         const maxAgeMs = windowDays * ONE_DAY_MS;
         const entries = (Array.isArray(settings.news?.following) ? settings.news.following : [])
             .filter((entry) => entry && entry.enabled !== false);
-        const channels = entries.map((entry) => followingChannel(entry, windowDays)).filter(Boolean);
-        const results = await Promise.allSettled(channels.map((channel) => fetchChannel(channel, 25, maxAgeMs)));
+        const channels = entries.filter((entry) => followingChannel(entry, windowDays));
+        const results = await Promise.allSettled(channels.map((entry) => fetchFollowing(entry, windowDays, 25, maxAgeMs)));
 
         data = {
             lists: results.map((r) => (r.status === 'fulfilled' ? r.value : [])),
@@ -520,6 +562,8 @@ module.exports = {
     getFlatNewsFeed,
     getFollowingFeed,
     followingChannel,
+    fetchFollowing,
+    findFeedUrl,
     parseRssFeed,
     paginateArticles,
     getNewsByTopic,

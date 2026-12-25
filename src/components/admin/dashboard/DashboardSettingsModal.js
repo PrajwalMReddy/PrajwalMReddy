@@ -829,14 +829,16 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                                                     const usesFeed = Boolean(entry.feedUrl);
                                                     const detail = usesFeed
                                                         ? entry.feedUrl
-                                                        : [entry.type === 'author' ? `"${entry.name}"` : '', entry.domain ? `site:${entry.domain}` : '']
-                                                            .filter(Boolean).join(' ');
+                                                        : entry.type !== 'author'
+                                                            ? entry.domain
+                                                            : [`"${entry.name}"`, entry.domain ? `site:${entry.domain}` : ''].filter(Boolean).join(' ');
+                                                    const via = usesFeed ? 'followViaFeed' : entry.type === 'author' ? 'followViaSearch' : 'followViaWebsite';
                                                     return (
                                                         <div key={entry.id} className={`admin-settings-feed-item ${isEnabled ? '' : 'is-muted'}`}>
                                                             <div className="admin-settings-feed-info">
                                                                 <div className="admin-settings-feed-name">{entry.name}</div>
                                                                 <div className="admin-settings-feed-url">
-                                                                    {usesFeed ? t('admin.settings.news.followViaFeed') : t('admin.settings.news.followViaSearch')}
+                                                                    {t(`admin.settings.news.${via}`)}
                                                                     {' · '}
                                                                     {detail}
                                                                 </div>

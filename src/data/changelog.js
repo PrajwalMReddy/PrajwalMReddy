@@ -27,6 +27,12 @@ export const CHANGELOG = [
     // 2026-12-25
     {
         date: '2026-12-25',
+        area: 'dashboard',
+        en: 'Recent News: to follow a publication, its website is now enough. Its feed is found from there, so its latest 3 articles always show, however old they are.',
+        kn: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳು: ಪ್ರಕಟಣೆಯನ್ನು ಹಿಂಬಾಲಿಸಲು ಈಗ ಅದರ ಜಾಲತಾಣ ಕೊಟ್ಟರೆ ಸಾಕು. ಅದರ ಹರಿವನ್ನು ಅಲ್ಲಿಂದಲೇ ಹುಡುಕಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದರ ಕೊನೆಯ ೩ ಲೇಖನಗಳು ಎಶ್ಟೇ ಹಳೆಯದಾದರೂ ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-25',
         area: 'library',
         en: 'Library: the list now shows in full and scrolls with the page instead of in its own box. What you have open stays in view beside it.',
         kn: 'ಪುಸ್ತಕಾಲಯ: ಪಟ್ಟಿ ಈಗ ತನ್ನದೇ ಚೌಕಟ್ಟಿನಲ್ಲಿ ಸರಿಯುವ ಬದಲು ಪೂರ್ತಿಯಾಗಿ ಕಾಣುತ್ತದೆ ಮತ್ತು ಪುಟದೊಂದಿಗೆ ಸರಿಯುತ್ತದೆ. ತೆರೆದಿರುವುದು ಅದರ ಪಕ್ಕದಲ್ಲೇ ಕಾಣುತ್ತಿರುತ್ತದೆ.',
