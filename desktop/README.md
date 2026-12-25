@@ -4,7 +4,7 @@ A small Windows and Linux app of [prajwalmreddy.com](https://www.prajwalmreddy.c
 [Tauri](https://tauri.app). It uses the system's own web engine (WebView2 or WebKitGTK), so it doesn't carry a browser.
 
 ```
-npm run desktop:build             # Windows installer, in desktop/release/
+npm run desktop:build             # Windows installer, in desktop/release/desktop-v<version>/
 npm run desktop:build -- --linux  # .deb and .rpm, built in Docker
 npm run desktop:test
 npm run desktop:release           # both, signed and ready to publish as an update

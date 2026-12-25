@@ -1,5 +1,5 @@
 /**
- * Builds the desktop app (desktop/) and puts its installers in desktop/release/.
+ * Builds the desktop app (desktop/) and puts its installers in desktop/release/desktop-v<version>/.
  *   npm run desktop:build              Windows installer
  *   npm run desktop:build -- --linux   Linux packages (.deb and .rpm), in Docker
  *
@@ -12,8 +12,13 @@ const os = require('os');
 const path = require('path');
 
 const desktop = path.join(__dirname, '..', 'desktop');
-const release = path.join(desktop, 'release');
+const [, version] = fs.readFileSync(path.join(desktop, 'Cargo.toml'), 'utf8').match(/^version = "(.+)"/m);
+const folder = `release/desktop-v${version}`;
+const release = path.join(desktop, folder);
+const name = `prajwal-reddy-${version}`; // Without spaces, which GitHub changes
 fs.mkdirSync(release, { recursive: true });
+// Its signatures are for the installers being replaced
+fs.rmSync(path.join(release, 'latest.json'), { force: true });
 
 function run(command, args, options = {}) {
     const { status, error } = spawnSync(command, args, { cwd: desktop, stdio: 'inherit', ...options });
@@ -33,7 +38,8 @@ if (process.argv.includes('--linux')) {
         '-e', 'CARGO_TARGET_DIR=/target',
         image, 'sh', '-c',
         'rm -rf /target/release/bundle && cargo tauri build --bundles deb,rpm'
-            + ' && cp /target/release/bundle/deb/*.deb /target/release/bundle/rpm/*.rpm release/',
+            + ` && cp /target/release/bundle/deb/*.deb ${folder}/${name}-linux.deb`
+            + ` && cp /target/release/bundle/rpm/*.rpm ${folder}/${name}-linux.rpm`,
     ]);
 } else {
     const target = process.env.CARGO_TARGET_DIR || path.join(os.homedir(), '.cache', 'prajwal-desktop');
@@ -41,8 +47,7 @@ if (process.argv.includes('--linux')) {
         env: { ...process.env, CARGO_TARGET_DIR: target },
         shell: true,
     });
-    const [, version] = fs.readFileSync(path.join(desktop, 'Cargo.toml'), 'utf8').match(/^version = "(.+)"/m);
-    const name = `Prajwal Reddy_${version}_x64-setup.exe`;
-    fs.copyFileSync(path.join(target, 'release', 'bundle', 'nsis', name), path.join(release, name));
+    const built = path.join(target, 'release', 'bundle', 'nsis', `Prajwal Reddy_${version}_x64-setup.exe`);
+    fs.copyFileSync(built, path.join(release, `${name}-windows-setup.exe`));
 }
 console.log(`Installers are in ${release}`);

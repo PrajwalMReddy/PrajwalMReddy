@@ -2,7 +2,7 @@
  * Prepares a release of the desktop app: builds the installers, signs them, and writes the list
  * (latest.json) that installed apps read to find updates. Publishing it is a separate step.
  *   npm run desktop:release                    everything
- *   npm run desktop:release -- --skip-build    only sign what is in desktop/release/ already
+ *   npm run desktop:release -- --skip-build    only sign what is already built
  *
  * The signing key stays outside the project: ~/.tauri/prajwal-reddy-desktop.key, or the file named
  * in DESKTOP_SIGNING_KEY. Installed apps accept only updates signed with it.
@@ -36,21 +36,18 @@ if (!process.argv.includes('--skip-build')) {
     run(process.execPath, [build, '--linux']);
 }
 
-// What the build makes, the name to publish it under (GitHub changes spaces), and who it is for
+// The installers build-desktop.js makes, and who each is for
 const files = [
-    [`Prajwal Reddy_${version}_x64-setup.exe`, `prajwal-reddy-${version}-windows-setup.exe`, 'windows-x86_64-nsis'],
-    [`Prajwal Reddy_${version}_amd64.deb`, `prajwal-reddy-${version}-linux.deb`, 'linux-x86_64-deb'],
-    [`Prajwal Reddy-${version}-1.x86_64.rpm`, `prajwal-reddy-${version}-linux.rpm`, 'linux-x86_64-rpm'],
+    [`prajwal-reddy-${version}-windows-setup.exe`, 'windows-x86_64-nsis'],
+    [`prajwal-reddy-${version}-linux.deb`, 'linux-x86_64-deb'],
+    [`prajwal-reddy-${version}-linux.rpm`, 'linux-x86_64-rpm'],
 ];
 const out = path.join(desktop, 'release', tag);
-fs.mkdirSync(out, { recursive: true });
 
 const platforms = {};
-for (const [built, name, platform] of files) {
-    const from = path.join(desktop, 'release', built);
-    if (!fs.existsSync(from)) fail(`${from} is missing. Run without --skip-build.`);
+for (const [name, platform] of files) {
     const file = path.join(out, name);
-    fs.copyFileSync(from, file);
+    if (!fs.existsSync(file)) fail(`${file} is missing. Run without --skip-build.`);
     const signed = spawnSync(
         `npx --yes @tauri-apps/cli@2.13.1 signer sign -f "${key}" --app-version ${version} "${file}"`,
         { shell: true, encoding: 'utf8', env: { TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '', ...process.env } },
