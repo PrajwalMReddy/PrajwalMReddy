@@ -80,7 +80,8 @@ module.exports = {
                 {
                     from: path.resolve(__dirname, 'public/photography'),
                     to: 'photography',
-                    noErrorOnMissing: true,
+                    // Git leaves the photos out, so a deploy without them must fail rather than go live
+                    noErrorOnMissing: !process.env.VERCEL,
                 },
                 {
                     from: path.resolve(__dirname, 'public/projects'),

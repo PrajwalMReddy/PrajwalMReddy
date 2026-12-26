@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prajwal-site-v7';
+const CACHE_NAME = 'prajwal-site-v8';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -91,11 +91,13 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Images, fonts and other static files - Stale-While-Revalidate
+  // A page sent in place of a missing file is not kept, or the file would stay broken once it is back
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const fetchPromise = fetch(request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          const isPage = (networkResponse.headers.get('content-type') || '').includes('text/html');
+          if (networkResponse.status === 200 && !isPage) {
             const responseClone = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
           }

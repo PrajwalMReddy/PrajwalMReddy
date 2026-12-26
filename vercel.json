@@ -70,7 +70,7 @@
       "destination": "/api/index?path=/:path*"
     },
     {
-      "source": "/((?!api(?:/|$)|\\.well-known(?:/|$)|sitemap\\.xml$|rss\\.xml$|robots\\.txt$).*)",
+      "source": "/((?!api(?:/|$)|\\.well-known(?:/|$)|sitemap\\.xml$|rss\\.xml$|robots\\.txt$|.*\\.(?:jpe?g|png|webp|gif|svg|ico)$).*)",
       "destination": "/index.html"
     }
   ]

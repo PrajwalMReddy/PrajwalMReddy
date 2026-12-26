@@ -38,6 +38,39 @@ const getInitialAspectRatios = () => {
     return initial;
 };
 
+const RETRY_DELAYS = [1000, 4000];
+
+/** A photo that is asked for again when it fails to load, and becomes its title only after that. */
+const GalleryPhoto = ({ src, alt, onLoad }) => {
+    const [tries, setTries] = useState(0);
+    const [waiting, setWaiting] = useState(false);
+
+    useEffect(() => {
+        if (!waiting) return undefined;
+        const timer = setTimeout(() => {
+            setTries((count) => count + 1);
+            setWaiting(false);
+        }, RETRY_DELAYS[tries]);
+        return () => clearTimeout(timer);
+    }, [waiting, tries]);
+
+    if (!src || tries > RETRY_DELAYS.length) {
+        return <div className="photo-fallback-alt"><span>{alt}</span></div>;
+    }
+    // Another address on a new try, so that a broken saved copy is not used again
+    const canChange = tries > 0 && src.startsWith('/');
+    return (
+        <img
+            src={canChange ? `${src}${src.includes('?') ? '&' : '?'}retry=${tries}` : src}
+            key={tries}
+            alt={alt}
+            loading="lazy"
+            onLoad={onLoad}
+            onError={() => (tries < RETRY_DELAYS.length ? setWaiting(true) : setTries(tries + 1))}
+        />
+    );
+};
+
 const Photography = () => {
     const { t, photos, formatNumber } = useContent();
     const [hoveredIdx, setHoveredIdx] = useState(null);
@@ -311,39 +344,11 @@ const Photography = () => {
                                                 onMouseEnter={() => setHoveredIdx(originalIdx)}
                                                 onMouseLeave={() => setHoveredIdx(null)}
                                             >
-                                                {imgUrl ? (
-                                                    <img
-                                                        src={imgUrl}
-                                                        alt={photoAlt}
-                                                        loading="lazy"
-                                                        onLoad={(e) => handleImageLoad(photoKey, e)}
-                                                        onError={(e) => {
-                                                            e.target.style.display = 'none';
-                                                            const fallback = e.target.parentElement.querySelector('.photo-fallback-alt');
-                                                            if (fallback) fallback.style.display = 'flex';
-                                                        }}
-                                                        style={{ opacity: 1, transition: 'opacity 0.3s ease' }}
-                                                    />
-                                                ) : null}
-                                                <div
-                                                    className="photo-fallback-alt"
-                                                    style={{
-                                                        display: imgUrl ? 'none' : 'flex',
-                                                        alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        minHeight: '220px',
-                                                        background: 'var(--card-bg, #f1f5f9)',
-                                                        color: 'var(--text-color, #64748b)',
-                                                        padding: '1.5rem',
-                                                        textAlign: 'center',
-                                                        fontSize: '0.95rem',
-                                                        fontWeight: 500,
-                                                        borderRadius: '8px',
-                                                        border: '1px dashed #cbd5e1',
-                                                    }}
-                                                >
-                                                    <span>{photoAlt}</span>
-                                                </div>
+                                                <GalleryPhoto
+                                                    src={imgUrl}
+                                                    alt={photoAlt}
+                                                    onLoad={(e) => handleImageLoad(photoKey, e)}
+                                                />
                                                 {hoveredIdx === originalIdx && (
                                                     <>
                                                         <div className="photo-meta-overlay">

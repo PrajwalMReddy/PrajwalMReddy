@@ -1,0 +1,26 @@
+# With this file, Vercel no longer reads .gitignore, so everything private has to be listed here too.
+# public/photography is the reason for it: git leaves the photos out, but the site needs them.
+
+# Secrets
+.env
+.env.*
+*.key
+*.key.pub
+/desktop/signing-key
+
+# Not part of the site
+/.git
+/.claude
+/.ai
+/.idea
+/.vscode
+/.vercel
+/node_modules
+/backups
+/scratch
+/dist
+/build
+/desktop
+*.log
+.DS_Store
+Thumbs.db

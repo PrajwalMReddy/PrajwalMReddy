@@ -24,6 +24,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-26
+    {
+        date: '2026-12-26',
+        area: 'site',
+        en: 'Photo Gallery: the photos show again. They had been left out of recent updates to the site. A photo that fails to load is now tried again before its title takes its place.',
+        kn: 'ಚಿತ್ರಶಾಲೆ: ಚಿತ್ರಗಳು ಮತ್ತೆ ಕಾಣಿಸುತ್ತವೆ. ಜಾಲತಾಣದ ಇತ್ತೀಚಿನ ಮಾರ್ಪಾಡುಗಳಲ್ಲಿ ಅವು ಬಿಟ್ಟುಹೋಗಿದ್ದವು. ತೆರೆಯದ ಚಿತ್ರವನ್ನು ಈಗ ಮತ್ತೆ ತರಲು ನೋಡಲಾಗುತ್ತದೆ, ಆಗಲೂ ಬರದಿದ್ದರೆ ಮಾತ್ರ ಅದರ ಹೆಸರು ಕಾಣಿಸುತ್ತದೆ.',
+    },
     // 2026-12-25
     {
         date: '2026-12-25',

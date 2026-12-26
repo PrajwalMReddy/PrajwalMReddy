@@ -938,6 +938,20 @@ body.dark-mode #app-root .gallery-item {
     border-radius: 4px;
 }
 
+/* A photo that would not load: its title in its place */
+#app-root .photo-fallback-alt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    padding: 1.5rem;
+    border: 1px dashed var(--g-line);
+    border-radius: 4px;
+    color: var(--g-mute);
+    font-weight: 500;
+    text-align: center;
+}
+
 /* Full-screen photo viewer keeps the site's colors */
 #app-root .fullscreen-overlay,
 body:not(.dark-mode) #app-root .fullscreen-overlay {
