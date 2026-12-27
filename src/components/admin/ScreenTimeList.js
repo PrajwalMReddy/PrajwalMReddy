@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { useContent } from '../../utils/ContentContext';
-import { TagIcon } from './screenTimeIcons';
 
 const NEW = 'new';
 const FIRST_ROWS = 10;
@@ -46,74 +45,9 @@ const CategoryField = ({ item, categories, words, onCategory, onNewCategory }) =
     );
 };
 
-/** The tags of one app or website, to add and remove. Several can be typed at once, with commas between them. */
-const TagEditor = ({ item, tags, words, onTags }) => {
-    const [text, setText] = useState('');
-    const typed = text.trim().replace(/^#/, '').toLowerCase();
-    const own = item.tags.map((name) => name.toLowerCase());
-    const others = tags.filter(({ id }) => !own.includes(id) && id.includes(typed));
-
-    const add = (names) => {
-        onTags(item, [...item.tags, ...names]);
-        setText('');
-    };
-
-    return (
-        <form
-            className="admin-todo-tags-section"
-            onSubmit={(event) => {
-                event.preventDefault();
-                if (text.trim()) add(text.split(','));
-            }}
-        >
-            <label htmlFor={`tags-${item.key}`}>{words('tags')}</label>
-            {item.tags.length > 0 && (
-                <div className="admin-todo-tag-pills">
-                    {item.tags.map((name) => (
-                        <span key={name} className="admin-todo-tag-pill">
-                            {name}
-                            <button
-                                type="button"
-                                className="admin-todo-tag-remove"
-                                aria-label={words('removeTag', { name })}
-                                title={words('removeTag', { name })}
-                                onClick={() => onTags(item, item.tags.filter((tag) => tag !== name))}
-                            >
-                                ✕
-                            </button>
-                        </span>
-                    ))}
-                </div>
-            )}
-            <div className="admin-todo-tag-input-row">
-                <input
-                    id={`tags-${item.key}`}
-                    type="text"
-                    className="admin-todo-tag-input"
-                    autoComplete="off"
-                    placeholder={words('addTagPlaceholder')}
-                    value={text}
-                    onChange={(event) => setText(event.target.value)}
-                />
-                <button type="submit" className="admin-todo-tag-add-btn">{words('addTag')}</button>
-            </div>
-            {others.length > 0 && (
-                <div className="screen-time-suggested" role="group" aria-label={words('yourTags')}>
-                    {others.map(({ id, name }) => (
-                        <button key={id} type="button" className="admin-networking-tag-badge" onClick={() => add([name])}>
-                            <span aria-hidden="true">+</span>
-                            <span>{name}</span>
-                        </button>
-                    ))}
-                </div>
-            )}
-        </form>
-    );
-};
-
-/** Every app and website of the period. Its tags and limit open below a row. */
+/** Every app and website of the period. The limit opens below a row. */
 const ScreenTimeList = ({
-    items, categories, total, changeOf, toneOf, words, duration, percent, onCategory, onNewCategory, onLimit, tags, selectedTags, onTags, onToggleTag,
+    items, categories, total, changeOf, toneOf, words, duration, percent, onCategory, onNewCategory, onLimit,
 }) => {
     const { formatNumber } = useContent();
     const [filter, setFilter] = useState('all');
@@ -147,26 +81,6 @@ const ScreenTimeList = ({
                                 <div className="screen-time-name">
                                     <strong>{item.name}</strong>
                                     {item.key.startsWith('site:') && <span>{item.app}</span>}
-                                    {item.tags.length > 0 && (
-                                        <div className="admin-networking-card-tags">
-                                            {item.tags.map((name) => {
-                                                const isActive = selectedTags.has(name.toLowerCase());
-                                                return (
-                                                    <button
-                                                        key={name}
-                                                        type="button"
-                                                        className={`admin-networking-tag-badge ${isActive ? 'is-active' : ''}`}
-                                                        aria-pressed={isActive}
-                                                        title={words(isActive ? 'stopFilter' : 'filterByTag', { name })}
-                                                        onClick={() => onToggleTag(name.toLowerCase())}
-                                                    >
-                                                        <TagIcon size={9} />
-                                                        {name}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
                                 </div>
                                 <div className="screen-time-amount">
                                     <div>
@@ -198,7 +112,6 @@ const ScreenTimeList = ({
                             </div>
                             {isOpen && (
                                 <div className="screen-time-options">
-                                    <TagEditor item={item} tags={tags} words={words} onTags={onTags} />
                                     <label>
                                         <span>{words('limit')}</span>
                                         <input

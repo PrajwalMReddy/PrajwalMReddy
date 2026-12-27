@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-/** A button that opens a small menu below it, as the tag filter of To-do. count: shown on the button when not 0. */
-const ScreenTimeMenu = ({ icon, label, title = label, count, className = '', children }) => {
+/** A button that opens a small menu below it, as the tag filter of To-do. */
+const ScreenTimeMenu = ({ icon, label, className = '', children }) => {
     const [open, setOpen] = useState(false);
     const wrap = useRef(null);
     const button = useRef(null);
@@ -27,14 +27,12 @@ const ScreenTimeMenu = ({ icon, label, title = label, count, className = '', chi
             <button
                 ref={button}
                 type="button"
-                className={`admin-todo-tag-filter-btn ${count ? 'has-active' : ''} ${open ? 'is-open' : ''}`}
+                className={`admin-todo-tag-filter-btn ${open ? 'is-open' : ''}`}
                 aria-expanded={open}
-                title={title}
                 onClick={() => setOpen(!open)}
             >
                 {icon}
                 <span>{label}</span>
-                {count && <span className="admin-todo-tag-filter-badge">{count}</span>}
                 <svg className={`admin-todo-tag-filter-arrow ${open ? 'rotated' : ''}`} width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <polyline points="6 9 12 15 18 9" />
                 </svg>
@@ -42,7 +40,7 @@ const ScreenTimeMenu = ({ icon, label, title = label, count, className = '', chi
             {open && (
                 <div className={`admin-todo-tag-dropdown-menu ${className}`} tabIndex={-1}>
                     <div className="admin-todo-tag-dropdown-header">
-                        <span className="admin-todo-tag-dropdown-title">{title}</span>
+                        <span className="admin-todo-tag-dropdown-title">{label}</span>
                     </div>
                     {children}
                 </div>

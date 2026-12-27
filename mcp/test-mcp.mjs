@@ -391,11 +391,6 @@ try {
             { Watching: 30, Other: 50 }, 'a chosen category stays');
         assert.match(await toolError('update_screen_time_item', { key: 'nonsense' }), /item key/);
 
-        const tagged = await tool('update_screen_time_item', { key: 'site:youtube.com', tags: ['#fun', ' Evening ', 'FUN', ''] });
-        assert.deepStrictEqual(tagged.updated, { key: 'site:youtube.com', category: 'Watching', tags: ['fun', 'Evening'], dailyLimitMinutes: 20 });
-        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).items[1].tags, ['fun', 'Evening']);
-        await tool('update_screen_time_item', { key: 'site:youtube.com', tags: [] });
-
         // Left over from when things could be excluded: recorded like the rest
         const settings = async (change) => send('PUT', '/api/screen-time/settings', change);
         const { categories: [watching], items } = (await settings({ item: { key: 'app:code', ignored: true, kind: 'focus' } })).data;

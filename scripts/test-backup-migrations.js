@@ -169,13 +169,13 @@ test('v5 habit widgets keep their days in one map', () => {
     assert.ok(habit.habitCompletions && !habit.habitDays, 'input must not be changed');
 });
 
-test('screen time: v6 categories are kept, v7 tags become names', () => {
+test('screen time: v6 categories are kept, v7 tags are dropped', () => {
     const upgrade = (version, doc) => migrateBackup({ manifest: { version }, collections: { screen_time_settings: [doc] } })
         .backup.collections.screen_time_settings[0];
     const old = { _id: 'settings', categories: [{ id: 'a1', name: 'Social', color: 3 }], items: [{ key: 'site:x.com', category: 'a1', limit: 30 }] };
     assert.deepStrictEqual(upgrade(6, old), old);
     const tagged = { _id: 'settings', tags: [{ id: 'a1', name: 'Social', color: 3 }], items: [{ key: 'site:x.com', tags: ['a1', 'gone'], limit: 30 }] };
-    assert.deepStrictEqual(upgrade(7, tagged), { _id: 'settings', categories: [], items: [{ key: 'site:x.com', tags: ['Social'], limit: 30 }] });
+    assert.deepStrictEqual(upgrade(7, tagged), { _id: 'settings', categories: [], items: [{ key: 'site:x.com', limit: 30 }] });
     assert.ok(tagged.tags, 'input must not be changed');
 });
 

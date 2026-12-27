@@ -18,7 +18,7 @@ const put = (path, body) => request(path, { method: 'PUT', body: JSON.stringify(
 
 export async function loadScreenTime(from, to) {
     const { days, settings } = await request(`?from=${from}&to=${to}`);
-    // What was kept for use without internet can be from before there were tags
+    // What was kept for use without internet can be from a day without categories
     return { days, settings: cleanSettings(settings) };
 }
 export const saveScreenTimeSettings = (change) => put('/settings', change);

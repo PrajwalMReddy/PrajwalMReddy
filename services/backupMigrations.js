@@ -233,14 +233,14 @@ function migrateV6ToV7(backup) {
     return { ...backup, manifest: { ...(backup.manifest || {}), version: 7 } };
 }
 
-/** Version 7 → 8: the tags of an app or website in screen time are kept as names, beside its category. */
+/** Version 7 → 8: screen time has categories again, and no tags. */
 function migrateV7ToV8(backup) {
     const collections = { ...(backup.collections || {}) };
     if (Array.isArray(collections.screen_time_settings)) {
         collections.screen_time_settings = collections.screen_time_settings.map((doc) => {
             if (!doc || !Array.isArray(doc.tags)) return doc;
             const { tags, ...rest } = doc;
-            return { ...rest, ...cleanScreenTimeSettings(doc) };
+            return { ...rest, ...cleanScreenTimeSettings(rest) };
         });
     }
     return { ...backup, manifest: { ...(backup.manifest || {}), version: 8 }, collections };

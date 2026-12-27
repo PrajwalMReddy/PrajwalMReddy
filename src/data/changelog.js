@@ -28,32 +28,20 @@ export const CHANGELOG = [
     {
         date: '2026-12-27',
         area: 'screenTime',
-        en: 'Screen Time: categories are managed from a menu at the top, beside the tags, which leaves more room on the page. A new category for an app or website is typed right in its row.',
-        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಬಗೆಗಳನ್ನು ಈಗ ಮೇಲಿರುವ ಹಣೆಪಟ್ಟಿಗಳ ಪಕ್ಕದಲ್ಲಿ ತೆರೆದು ಬದಲಿಸಬಹುದು, ಇದರಿಂದ ಪುಟದಲ್ಲಿ ಹೆಚ್ಚು ಜಾಗ ಉಳಿಯುತ್ತದೆ. ಒಂದು ತಂತ್ರಾಂಶ ಅಥವಾ ಜಾಲತಾಣದ ಹೊಸ ಬಗೆಯನ್ನು ಅದರ ಸಾಲಿನಲ್ಲೇ ಬರೆಯಬಹುದು.',
+        en: 'Screen Time: categories are managed from a menu at the top, which leaves more room on the page. A new category for an app or website is typed right in its row.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಬಗೆಗಳನ್ನು ಈಗ ಪುಟದ ಮೇಲ್ಬಾಗದಲ್ಲೇ ತೆರೆದು ಬದಲಿಸಬಹುದು, ಇದರಿಂದ ಪುಟದಲ್ಲಿ ಹೆಚ್ಚು ಜಾಗ ಉಳಿಯುತ್ತದೆ. ಒಂದು ತಂತ್ರಾಂಶ ಅಥವಾ ಜಾಲತಾಣದ ಹೊಸ ಬಗೆಯನ್ನು ಅದರ ಸಾಲಿನಲ್ಲೇ ಬರೆಯಬಹುದು.',
     },
     {
         date: '2026-12-27',
         area: 'screenTime',
-        en: 'Screen Time: the period, the dates, the search and the tag filter share one row at the top.',
-        kn: 'ಪರದೆಯ ಹೊತ್ತು: ದಿನ, ವಾರ, ತಿಂಗಳ ಆಯ್ಕೆ, ದಿನಾಂಕ, ಹುಡುಕಾಟ ಮತ್ತು ಹಣೆಪಟ್ಟಿಗಳು ಈಗ ಮೇಲೆ ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ.',
-    },
-    {
-        date: '2026-12-27',
-        area: 'screenTime',
-        en: 'Screen Time: apps and websites can have tags as well as a category. Open a row to add them, then search the page or filter it by tags, as in To-do and Networking.',
-        kn: 'ಪರದೆಯ ಹೊತ್ತು: ತಂತ್ರಾಂಶಗಳು ಮತ್ತು ಜಾಲತಾಣಗಳಿಗೆ ಬಗೆಯ ಜೊತೆಗೆ ಹಣೆಪಟ್ಟಿಗಳನ್ನೂ ಹಾಕಬಹುದು. ಸಾಲನ್ನು ತೆರೆದು ಅವನ್ನು ಸೇರಿಸಿ. ಕೆಲಸಗಳು ಮತ್ತು ನಂಟುಗಳಲ್ಲಿರುವಂತೆ ಪುಟದಲ್ಲಿ ಹುಡುಕಬಹುದು, ಹಣೆಪಟ್ಟಿಗಳ ಮೂಲಕ ಸೋಸಬಹುದು.',
+        en: 'Screen Time: the period, the dates, a new search box and the categories share one row at the top. Search finds apps and websites by name or category.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ದಿನ, ವಾರ, ತಿಂಗಳ ಆಯ್ಕೆ, ದಿನಾಂಕ, ಹೊಸ ಹುಡುಕಾಟ ಮತ್ತು ಬಗೆಗಳು ಈಗ ಮೇಲೆ ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ. ತಂತ್ರಾಂಶ ಮತ್ತು ಜಾಲತಾಣಗಳನ್ನು ಹೆಸರು ಅಥವಾ ಬಗೆಯಿಂದ ಹುಡುಕಬಹುದು.',
     },
     {
         date: '2026-12-27',
         area: 'library',
         en: 'Library: the card for selected text in a PDF always sits right beside the text and centred on it, in windows of any size and above the site’s header. It steps aside while you select, and dragging takes whole words on scanned pages again. It is also clearer when a word is not in the dictionaries.',
         kn: 'ಪುಸ್ತಕಾಲಯ: ಕಡತದಲ್ಲಿ ಆಯ್ದ ಪದಗಳ ಸಲಕರಣೆಗಳು ಈಗ ಕಿಟಕಿ ಎಶ್ಟೇ ದೊಡ್ಡದಿದ್ದರೂ ಆ ಪದಗಳ ಪಕ್ಕದಲ್ಲೇ, ನಡುವಿಗೆ ಸರಿಯಾಗಿ ಕಾಣುತ್ತವೆ. ಆಯ್ಕೆ ಮಾಡುವಾಗ ಅವು ಮರೆಯಾಗುತ್ತವೆ, ಮತ್ತು ಎಳೆದು ಆಯ್ದಾಗ ಮತ್ತೆ ಇಡೀ ಪದಗಳು ಆಯ್ಕೆಯಾಗುತ್ತವೆ. ಪದ ನಿಗಂಟುಗಳಲ್ಲಿ ಇಲ್ಲದಿದ್ದರೆ ಅದನ್ನು ಸ್ಪಶ್ಟವಾಗಿ ತಿಳಿಸಲಾಗುತ್ತದೆ.',
-    },
-    {
-        date: '2026-12-27',
-        area: 'mcp',
-        en: 'Claude: it can also read and change the tags of apps and websites in Screen Time.',
-        kn: 'Claude: ಪರದೆಯ ಹೊತ್ತಿನಲ್ಲಿರುವ ತಂತ್ರಾಂಶಗಳು ಮತ್ತು ಜಾಲತಾಣಗಳ ಹಣೆಪಟ್ಟಿಗಳನ್ನೂ ಈಗ ಓದಬಹುದು ಮತ್ತು ಬದಲಿಸಬಹುದು.',
     },
     {
         date: '2026-12-27',

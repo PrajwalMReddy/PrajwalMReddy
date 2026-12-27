@@ -2,22 +2,19 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import AdminLayout from './AdminLayout';
 import ScreenTimeCategories from './ScreenTimeCategories';
 import ScreenTimeChart from './ScreenTimeChart';
-import ScreenTimeFilters from './ScreenTimeFilters';
 import ScreenTimeList from './ScreenTimeList';
+import ScreenTimeSearch from './ScreenTimeSearch';
 import { useContent } from '../../utils/ContentContext';
 import { notify } from '../../utils/adminDialog';
 import {
     loadScreenTime, saveScreenTimeSettings, sendUsageRules, syncUsage,
 } from '../../utils/screenTimeApi';
 import { addDays, screenTimeRange, stepScreenTime } from '../../utils/screenTimeRange';
-import {
-    OTHER, cleanTags, filterDays, keyOf, summarize,
-} from '../../../lib/screenTime';
+import { OTHER, filterDays, keyOf, summarize } from '../../../lib/screenTime';
 import '../../admin-screen-time.css';
 
 const PERIODS = ['day', 'week', 'month'];
 const TIP_ROWS = 3;
-const SELECTED_TAGS_KEY = 'admin_screen_time_selected_tags';
 
 const dayKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 
@@ -31,15 +28,6 @@ const upToNow = (days, now = new Date()) => days.map((day) => ({
             .map(([hour, seconds]) => [hour, Number(hour) === now.getHours() ? seconds * (now.getMinutes() / 60) : seconds])),
     })),
 }));
-
-const readSelectedTags = () => {
-    try {
-        const saved = JSON.parse(localStorage.getItem(SELECTED_TAGS_KEY));
-        return new Set(Array.isArray(saved) ? saved : []);
-    } catch {
-        return new Set();
-    }
-};
 
 // Set as the colour of anything that stands for a category
 const toneOf = ({ color }) => ({ '--tone': color === undefined ? 'var(--ui-text-muted)' : `var(--screen-time-${color + 1})` });
@@ -73,7 +61,6 @@ const ScreenTimeAdmin = () => {
     const [date, setDate] = useState(() => addDays(new Date(), 0)); // a day in the period shown
     const [data, setData] = useState(null);
     const [failed, setFailed] = useState(false);
-    const [selectedTags, setSelectedTags] = useState(readSelectedTags);
     const [search, setSearch] = useState('');
     const request = useRef(0);
     const lastSave = useRef(Promise.resolve());
@@ -112,32 +99,12 @@ const ScreenTimeAdmin = () => {
         return () => document.removeEventListener('visibilitychange', onVisible);
     }, [load]);
 
-    useEffect(() => {
-        try {
-            localStorage.setItem(SELECTED_TAGS_KEY, JSON.stringify([...selectedTags]));
-        } catch {
-            // Only not remembered
-        }
-    }, [selectedTags]);
-
-    // Every tag in use, by name. count: how many apps and websites have it
-    const tags = useMemo(() => {
-        const found = new Map();
-        (data?.settings.items || []).forEach((item) => (item.tags || []).forEach((name) => {
-            const id = name.toLowerCase();
-            found.set(id, { id, name: found.get(id)?.name || name, count: (found.get(id)?.count || 0) + 1 });
-        }));
-        return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
-    }, [data]);
-    // Without tags that nothing has any more
-    const selected = useMemo(() => new Set(tags.map(({ id }) => id).filter((id) => selectedTags.has(id))), [tags, selectedTags]);
-
     const view = useMemo(() => {
         if (!data) return null;
         const { settings } = data;
         const { from: start, to: end } = data;
         const isToday = data.period === 'day' && end === dayKey(new Date());
-        const matching = (days) => filterDays(days, settings, { tags: [...selected], search });
+        const matching = (days) => filterDays(days, settings, search);
         const allNow = data.days.filter(({ day }) => day >= start && day <= end);
         const allBefore = data.days.filter(({ day }) => day < start);
         const nowList = matching(allNow);
@@ -161,7 +128,7 @@ const ScreenTimeAdmin = () => {
         return {
             period: data.period, isToday, all, now, before, nowDays, beforeDays, oldSeconds, dates, tops, overLimit,
         };
-    }, [data, search, selected]);
+    }, [data, search]);
 
     const words = (key, values = {}) =>
         Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), t(`admin.screenTime.${key}`));
@@ -231,19 +198,6 @@ const ScreenTimeAdmin = () => {
     const setLimit = async (item, limit) => {
         if ((Number(limit) || 0) === (item.limit || 0)) return;
         if (await save({ item: { key: item.key, limit: Number(limit) || 0 } })) notify(words('limitSaved'));
-    };
-
-    const setTags = (item, tags) => save({ item: { key: item.key, tags: cleanTags(tags) } });
-
-    const toggleTag = (id) => {
-        const next = new Set(selected);
-        if (!next.delete(id)) next.add(id);
-        setSelectedTags(next);
-    };
-
-    const clearFilters = () => {
-        setSelectedTags(new Set());
-        setSearch('');
     };
 
     const dayName = (key) => {
@@ -341,30 +295,23 @@ const ScreenTimeAdmin = () => {
                         <button type="button" onClick={() => setDate(stepScreenTime(period, date, -1))} aria-label={words('earlier')}>‹</button>
                         <span aria-live="polite">{period === 'day' ? dayName(to) : `${shortDate(from)} – ${shortDate(to)}`}</span>
                         <button type="button" disabled={isCurrent} onClick={() => setDate(stepScreenTime(period, date, 1))} aria-label={words('later')}>›</button>
-                        {!isCurrent && (
-                            <button type="button" onClick={() => setDate(addDays(new Date(), 0))}>{words('today')}</button>
-                        )}
                     </div>
+                    {!isCurrent && (
+                        <button type="button" className="screen-time-button" onClick={() => setDate(addDays(new Date(), 0))}>{words('today')}</button>
+                    )}
+                    {!failed && view && view.all.total > 0 && (
+                        <div className="admin-todo-controls-group screen-time-controls">
+                            <ScreenTimeSearch search={search} onSearch={setSearch} words={words} />
+                            <ScreenTimeCategories
+                                categories={data.settings.categories}
+                                words={words}
+                                toneOf={toneOf}
+                                onSave={async (category) => Boolean(await saveCategories({ category }))}
+                                onDelete={({ id }) => saveCategories({ removeCategory: id })}
+                            />
+                        </div>
+                    )}
                 </div>
-
-                {!failed && view && view.all.total > 0 && (
-                    <ScreenTimeFilters
-                        tags={tags}
-                        selected={selected}
-                        onSelect={setSelectedTags}
-                        search={search}
-                        onSearch={setSearch}
-                        words={words}
-                    >
-                        <ScreenTimeCategories
-                            categories={data.settings.categories}
-                            words={words}
-                            toneOf={toneOf}
-                            onSave={async (category) => Boolean(await saveCategories({ category }))}
-                            onDelete={({ id }) => saveCategories({ removeCategory: id })}
-                        />
-                    </ScreenTimeFilters>
-                )}
 
                 {failed && (
                     <section className="bs-card screen-time-empty" role="alert">
@@ -383,7 +330,7 @@ const ScreenTimeAdmin = () => {
                 {!failed && view && view.all.total > 0 && !view.now.total && (
                     <section className="bs-card screen-time-empty">
                         <p>{words('noMatches')}</p>
-                        <button type="button" className="screen-time-button" onClick={clearFilters}>{words('clearFilters')}</button>
+                        <button type="button" className="screen-time-button" onClick={() => setSearch('')}>{words('showEverything')}</button>
                     </section>
                 )}
 
@@ -468,10 +415,6 @@ const ScreenTimeAdmin = () => {
                             duration={duration}
                             percent={percent}
                             onCategory={(item, category) => save({ item: { key: item.key, category } })}
-                            tags={tags}
-                            selectedTags={selected}
-                            onTags={setTags}
-                            onToggleTag={toggleTag}
                             onNewCategory={setNewCategory}
                             onLimit={setLimit}
                         />
