@@ -1,61 +1,72 @@
-// Google Translate, asked straight from the browser. Google turns one address away for hours at a time while
-// another still answers, so there are two.
+// Google Translate, asked straight from the browser. Either address takes a list of texts and answers with a
+// list; Google turns one away for a while when it is busy, and the other still answers.
 import { inPieces } from './selectedText.js';
 
-const MOST = 4500;
-const REST_MS = 30 * 60 * 1000; // how long an address that turned a request away is left alone
-const KEEP = 50;
-
 const ADDRESSES = [
-    {
-        url: 'https://translate.googleapis.com/translate_a/single',
-        query: { client: 'gtx', dt: 't' },
-        textIn: (answer) => (answer?.[0] || []).map((part) => part[0] || '').join(''),
-    },
-    {
-        url: 'https://clients5.google.com/translate_a/t',
-        query: { client: 'dict-chrome-ex' },
-        textIn: (answer) => (answer || []).map((part) => (Array.isArray(part) ? part[0] : part) || '').join(' '),
-    },
+    'https://translate.googleapis.com/translate_a/t?client=gtx',
+    'https://clients5.google.com/translate_a/t?client=dict-chrome-ex',
 ];
+const MOST = 4500; // characters in one request
+const REST_MS = 30 * 60 * 1000; // how long an address that turned a request away is left alone
+const KEEP = 100;
+
 const restsUntil = new Map(); // address → time
 const known = new Map(); // so that the same text isn't asked for twice
 
-async function ask(address, text, target, signal) {
-    const query = new URLSearchParams({ ...address.query, sl: 'auto', tl: target });
-    const res = await fetch(`${address.url}?${query}`, { method: 'POST', body: new URLSearchParams({ q: text }), credentials: 'omit', signal });
+async function askOne(address, texts, target, signal) {
+    const body = new URLSearchParams(texts.map((text) => ['q', text]));
+    const res = await fetch(`${address}&sl=auto&tl=${target}`, { method: 'POST', body, credentials: 'omit', signal });
     if (!res.ok) throw new Error(`Google Translate answered ${res.status}`);
-    const translated = address.textIn(await res.json()).trim();
-    if (!translated) throw new Error('Google Translate sent nothing');
-    return translated;
+    // [["translated", "its language"], …]
+    const answers = (await res.json()).map((one) => String((Array.isArray(one) ? one[0] : one) || '').trim());
+    if (answers.length !== texts.length || answers.includes('')) throw new Error('Google Translate left something out');
+    return answers;
 }
 
-async function translatePiece(text, target, signal) {
-    const awake = ADDRESSES.filter(({ url }) => !(restsUntil.get(url) > Date.now()));
+async function ask(texts, target, signal) {
+    const awake = ADDRESSES.filter((address) => !(restsUntil.get(address) > Date.now()));
     let problem;
     for (const address of awake.length ? awake : ADDRESSES) {
         try {
-            return await ask(address, text, target, signal);
+            return await askOne(address, texts, target, signal);
         } catch (error) {
             if (signal?.aborted) throw error;
-            restsUntil.set(address.url, Date.now() + REST_MS);
+            restsUntil.set(address, Date.now() + REST_MS);
             problem = error;
         }
     }
     throw problem;
 }
 
-/** The text in the target language, 'en' or 'kn'. */
-export async function translate(text, target, signal) {
-    const key = `${target}:${text}`;
+/** Each of the texts in the target language, 'en' or 'kn', in the same order. */
+export async function translateAll(texts, target, signal) {
+    const key = JSON.stringify([target, texts]);
     if (known.has(key)) return known.get(key);
-    const done = [];
-    for (const piece of inPieces(text, MOST)) done.push(await translatePiece(piece, target, signal));
-    const translated = done.join(' ');
-    known.set(key, translated);
+
+    const pieces = texts.flatMap((text, from) => inPieces(text, MOST).map((piece) => ({ piece, from })));
+    const requests = [];
+    let room = 0;
+    for (const one of pieces) {
+        if (one.piece.length > room) {
+            requests.push([]);
+            room = MOST;
+        }
+        requests[requests.length - 1].push(one);
+        room -= one.piece.length;
+    }
+    const translated = texts.map(() => []);
+    for (const request of requests) {
+        const answers = await ask(request.map(({ piece }) => piece), target, signal);
+        request.forEach(({ from }, n) => translated[from].push(answers[n]));
+    }
+
+    const result = translated.map((parts) => parts.join(' '));
+    known.set(key, result);
     if (known.size > KEEP) known.delete(known.keys().next().value);
-    return translated;
+    return result;
 }
+
+export const translate = async (text, target, signal) => (await translateAll([text], target, signal))[0];
 
 /** The same translation on Google's own page. */
 export const translatePage = (text, target) =>

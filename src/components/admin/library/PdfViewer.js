@@ -4,7 +4,7 @@ import { useContent } from '../../../utils/ContentContext';
 import { loadFile } from '../../../utils/libraryApi';
 import { DOCUMENT_OPTIONS, loadViewer, pdfjsLib } from './pdfjs';
 import { makeSelectable } from './scannedText';
-import SelectionBar from './SelectionBar';
+import SelectionTools from './lookup/SelectionTools';
 import { FitIcon, MinusIcon, NextIcon, PlusIcon, PreviousIcon, TwoPagesIcon } from './icons';
 
 // The zoom each file was left at. The page is kept on the server, so it follows you between devices.
@@ -217,7 +217,7 @@ const PdfViewer = ({ file, onPage }) => {
                     <div className="pdfViewer" />
                 </div>
 
-                {ready && <SelectionBar key={file.id} containerRef={containerRef} />}
+                {ready && <SelectionTools key={file.id} containerRef={containerRef} />}
                 {ready && reading.has(page) && (
                     <p className="library-pdf-reading" role="status">{t('admin.library.readingWords')}</p>
                 )}

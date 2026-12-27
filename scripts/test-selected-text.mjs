@@ -2,6 +2,8 @@
 import { createRequire } from 'node:module';
 import { inPieces, languageOf, tidySelection, wordToLookUp } from '../src/utils/selectedText.js';
 import { besideLines, evenLines } from '../src/utils/scannedLines.js';
+import { dockAtTop, placeBeside } from '../src/utils/placeBeside.js';
+import { translate, translateAll } from '../src/utils/translate.js';
 import { findLibraryItem, libraryPath, librarySlug } from '../src/utils/libraryPath.js';
 
 const { cleanWord, kannadaStems, lookUp, plain, readKannadaPage } = createRequire(import.meta.url)('../services/dictionary');
@@ -74,13 +76,50 @@ const wikitext = "==ಕನ್ನಡ==\n===ನಾಮಪದ===\n'''ಜನ'''\n# [[
 check('meanings in the Kannada Wiktionary', readKannadaPage('ಜನ', wikitext).map(({ kind, meanings }) => [kind, meanings]), [['ನಾಮಪದ', ['ಮಂದಿ, ಜನಗಳು']], ['ಕ್ರಿಯಾಪದ', ['ಹುಟ್ಟು = ಬರು']]]);
 check('meanings in Kannada when it has none come in English', (await lookUp('ran', 'kn')).entries.map((entry) => entry.source), ['wiktionary']);
 const ownFetch = global.fetch;
-global.fetch = async (address) => (address.startsWith('https://kn.wiktionary.org/')
-    ? Response.json({ query: { pages: [{ title: 'ಜನ', revisions: [{ slots: { main: { content: wikitext } } }] }] } }) : ownFetch(address));
 global.fetch = async (address) => (address.startsWith('https://kn.wiktionary.org/') ? new Response('', { status: 429 }) : ownFetch(address));
-check('a refused Kannada answer is not kept', (await lookUp('ran', 'kn')).standIn === undefined && (await lookUp('running', 'kn')).standIn, true);
+check('a refused Kannada answer is not kept', (await lookUp('ran', 'kn')).partial === undefined && (await lookUp('running', 'kn')).partial, true);
 global.fetch = async (address) => (address.startsWith('https://kn.wiktionary.org/')
     ? Response.json({ query: { pages: [{ title: 'ಜನ', revisions: [{ slots: { main: { content: wikitext } } }] }] } }) : ownFetch(address));
 check('an inflected word explained in Kannada', (await lookUp('ಜನಗಳನ್ನು', 'kn')).entries.map((entry) => entry.word), ['ಜನ', 'ಜನ']);
+
+global.fetch = async (address) => (address.includes('wiktionary') ? new Response('', { status: 429 }) : ownFetch(address));
+check('nor one that lacks a dictionary', await lookUp('ಮನೆಯಿಂದ').then(({ entries, partial }) => [entries.map((entry) => entry.word), partial]), [['ಮನೆ'], true]);
+
+// Google Translate: a list in, a list out
+const requests = [];
+let refused = '';
+global.fetch = async (address, { body }) => {
+    const texts = body.getAll('q');
+    requests.push([new URL(address).hostname, texts.length]);
+    if (address.includes(refused || 'nothing')) return new Response('', { status: 429 });
+    return Response.json(texts.map((text) => [text.toUpperCase(), 'en']));
+};
+check('texts are translated together, in order', [await translateAll(['one', 'two\nlines', 'three'], 'kn'), requests.length], [['ONE', 'TWO\nLINES', 'THREE'], 1]);
+check('the same ones are not asked for again', [await translateAll(['one', 'two\nlines', 'three'], 'kn'), requests.length], [['ONE', 'TWO\nLINES', 'THREE'], 1]);
+const book = 'A sentence of a book. '.repeat(500).trim();
+check('a long text goes in parts and comes back whole', [await translate(book, 'kn') === book.toUpperCase(), requests.length], [true, 4]);
+refused = 'googleapis';
+check('when one address refuses, the other is asked', [await translate('four', 'kn'), requests.slice(-2).map(([host]) => host)], ['FOUR', ['translate.googleapis.com', 'clients5.google.com']]);
+check('and the first is left alone for a while', [await translate('five', 'kn'), requests.slice(-1)[0][0], requests.length], ['FIVE', 'clients5.google.com', 7]);
+refused = 'google';
+check('when both refuse it fails', await translate('six', 'kn').catch((error) => error.message), 'Google Translate answered 429');
+
+const view = { left: 100, top: 50, right: 1100, bottom: 850 };
+const at = (left, top, right, bottom) => placeBeside({ left, top, right, bottom }, view, 360);
+check('the card goes below the text, centred', at(500, 200, 600, 220), { above: false, left: 270, top: 178, maxHeight: 420 });
+check('above it near the bottom', at(500, 700, 600, 720), { above: true, left: 270, bottom: 158, maxHeight: 420 });
+check('and stays inside at the sides', [at(100, 200, 140, 220).left, at(1060, 200, 1100, 220).left], [8, 632]);
+check('over a selection that fills the view', at(100, 0, 1100, 900), { above: true, left: 320, bottom: 8, maxHeight: 400 });
+check('and is hidden with text out of view', [at(500, 10, 600, 40), at(500, 860, 600, 880), at(0, 0, 0, 0)], [{ hidden: true }, { hidden: true }, { hidden: true }]);
+check('wherever the text is, the card is inside the view and clear of the text', Array.from({ length: 79 }, (_, n) => 51 + n * 10).every((top) => {
+    const place = at(500, top, 600, top + 18);
+    const end = place.above ? view.bottom - place.bottom : view.top + place.top;
+    return place.maxHeight >= 300 && (place.above ? end <= top && end - place.maxHeight >= view.top : end >= top + 18 && end + place.maxHeight <= view.bottom);
+}));
+const phone = { left: 0, top: 60, right: 390, bottom: 700 };
+const line = (top) => ({ left: 20, top, right: 200, bottom: top + 20 });
+check('on a phone it is at the bottom, and at the top for text down there', [200, 500, 640].map((top) => dockAtTop(line(top), phone, 54)), [false, false, true]);
+check('but not when it would cover the phone\'s own menu', dockAtTop({ ...line(120), bottom: 690 }, phone, 54), false);
 
 console.log(`selected text: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

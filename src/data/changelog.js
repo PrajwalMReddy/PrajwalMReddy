@@ -28,6 +28,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-27',
         area: 'library',
+        en: 'The tools for text selected in a PDF were rebuilt from scratch: one card with the meaning, translation, reading aloud, copying and searching. It stays still while an answer loads, keeps clear of the text, stays open for the next selection, and has Try again when something does not answer.',
+        kn: 'ಪುಸ್ತಕದಲ್ಲಿ ಆಯ್ದ ಪದಗಳ ಸಲಕರಣೆಗಳನ್ನು ಹೊಸದಾಗಿ ಕಟ್ಟಲಾಗಿದೆ: ಅರ್ತ, ಅನುವಾದ, ಓದಿ ಹೇಳುವುದು, ನಕಲು, ಹುಡುಕಾಟ ಎಲ್ಲವೂ ಒಂದೇ ಕಡೆ ಇವೆ. ಉತ್ತರ ಬರುವಾಗ ಅದು ಅಲುಗಾಡುವುದಿಲ್ಲ, ಆಯ್ದ ಪದಗಳನ್ನು ಮುಚ್ಚುವುದಿಲ್ಲ. ಉತ್ತರ ಸಿಗದಿದ್ದರೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'library',
         en: 'Dictionary: answers are in the language of the site. In Kannada, meanings come from the Kannada Wiktionary, and are translated when it lacks a word. Unrelated words that are only shortened the same way are left out. MCP can ask for either language.',
         kn: 'ನಿಗಂಟು: ಕನ್ನಡದಲ್ಲಿ ಬಳಸುವಾಗ ಅರ್ತಗಳೂ ಅನುವಾದವೂ ಕನ್ನಡದಲ್ಲೇ ಕಾಣುತ್ತವೆ. ಅರ್ತಗಳು ಕನ್ನಡ ವಿಕ್ಶನರಿಯಿಂದ ಬರುತ್ತವೆ, ಅಲ್ಲಿ ಇಲ್ಲದ ಪದಗಳ ಅರ್ತವನ್ನು ಅನುವಾದಿಸಿ ತೋರಿಸಲಾಗುತ್ತದೆ. ಸಂಬಂದವಿಲ್ಲದ ಪದಗಳು ಇನ್ನು ಬರುವುದಿಲ್ಲ.',
     },

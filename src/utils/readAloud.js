@@ -3,9 +3,7 @@ import { inPieces, languageOf } from './selectedText.js';
 
 const PIECE = 200; // Chrome goes silent partway through longer ones
 const VOICES_WAIT_MS = 1500;
-let turn = 0; // the reading that is going on; stopping or starting another makes it out of date
-
-const synth = () => (typeof window === 'undefined' ? null : window.speechSynthesis || null);
+let stopCurrent = null; // only one text is read at a time
 
 // Browsers fill the list of voices a moment after they are first asked
 const loadVoices = (speech) => new Promise((resolve) => {
@@ -19,35 +17,46 @@ const loadVoices = (speech) => new Promise((resolve) => {
     speech.addEventListener?.('voiceschanged', done);
 });
 
-const speaks = (language) => (voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === language;
-
-/** Resolves once reading has begun: false when there is no voice for the text's language. onEnd runs when it is over. */
-export async function readAloud(text, onEnd) {
-    stopReading();
-    const mine = turn;
-    const speech = synth();
-    if (!speech) return false;
-    const language = languageOf(text);
-    const voices = (await loadVoices(speech)).filter(speaks(language));
-    if (mine !== turn) return true;
-    if (!voices.length) return false;
+const voiceFor = async (speech, language) => {
+    const voices = (await loadVoices(speech)).filter((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === language);
     // The natural-sounding ones, then an Indian accent for Indian names, then the device's own choice
     const score = (voice) => (/natural/i.test(voice.name) ? 4 : 0) + (/[-_]in$/i.test(voice.lang) ? 2 : 0) + (voice.default ? 1 : 0);
-    const voice = voices.reduce((best, one) => (score(one) > score(best) ? one : best));
-    const pieces = inPieces(text, PIECE);
-    pieces.forEach((piece, n) => {
-        const part = new SpeechSynthesisUtterance(piece);
-        part.voice = voice;
-        part.lang = voice.lang;
-        const over = () => mine === turn && onEnd();
-        if (n === pieces.length - 1) part.onend = over;
-        part.onerror = over;
-        speech.speak(part);
-    });
-    return true;
-}
+    return voices.sort((a, b) => score(b) - score(a))[0];
+};
 
-export function stopReading() {
-    turn += 1;
-    synth()?.cancel();
+/**
+ * Begins reading, in place of whatever is being read. onEnd runs once, when it is over for any reason;
+ * onNoVoice before it when the device cannot read the text's language. Returns a function that stops it.
+ */
+export function readAloud(text, { onEnd, onNoVoice }) {
+    stopCurrent?.();
+    const speech = window.speechSynthesis;
+    let over = false;
+    const end = () => {
+        if (over) return;
+        over = true;
+        if (stopCurrent === stop) stopCurrent = null;
+        onEnd();
+    };
+    const stop = () => {
+        if (over) return;
+        end();
+        speech?.cancel();
+    };
+    stopCurrent = stop;
+
+    (async () => {
+        const voice = speech && await voiceFor(speech, languageOf(text));
+        if (over) return;
+        if (!voice) {
+            onNoVoice();
+            end();
+            return;
+        }
+        const parts = inPieces(text, PIECE).map((piece) => Object.assign(new SpeechSynthesisUtterance(piece), { voice, lang: voice.lang, onerror: end }));
+        if (!parts.length) return end();
+        parts[parts.length - 1].onend = end;
+        parts.forEach((part) => speech.speak(part));
+    })();
+    return stop;
 }

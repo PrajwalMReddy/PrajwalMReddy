@@ -1,7 +1,10 @@
 /**
  * Word meanings. In English: Wiktionary for words of any language, and Alar (alar.ink, the Kannada–English
- * dictionary by V. Krishna) for Kannada words, which Wiktionary has few of. In Kannada: the Kannada Wiktionary, which explains
- * Kannada and English words.
+ * dictionary by V. Krishna) for Kannada words, which Wiktionary has few of. In Kannada: the Kannada
+ * Wiktionary, which explains Kannada and English words.
+ *
+ * missed(), given to the functions here, is called when a dictionary could not be asked: the answer may lack
+ * something, so it is given but not kept.
  */
 const TIMEOUT_MS = 8000;
 const MAX_WORD = 60;
@@ -96,7 +99,7 @@ async function wiktionaryCopy(word) {
 
 const SHORT_FOR = /^(?:abbreviation|initialism|acronym|clipping|short(?:ening|ened)?) (?:for|form|of)\b/i;
 
-async function wiktionary(word, language) {
+async function wiktionary(word, missed, language) {
     const lower = word.toLowerCase();
     let found = await wiktionaryPage(lower);
     if (lower !== word) {
@@ -117,7 +120,7 @@ async function wiktionary(word, language) {
     const form = entries.find((entry) => entry.base);
     let all = entries;
     if (form) {
-        const more = (await wiktionaryPage(form.base).catch(() => []))
+        const more = (await wiktionaryPage(form.base).catch(() => { missed(); return []; }))
             .filter((entry) => entry.language === form.language && !entry.base);
         if (more.length) {
             more[0] = { ...more[0], note: form.meanings[0] };
@@ -211,18 +214,19 @@ const stemsOf = (word) => {
 const kannadaStems = (word) => stemsOf(word).map(([stem]) => stem);
 
 /** Both dictionaries on one Kannada word. Wiktionary comes first: it has few, with their everyday meaning. */
-async function kannadaWord(word, kind = '') {
-    const [long, short] = await Promise.allSettled([alar(word), wiktionary(word, 'Kannada')]);
+async function kannadaWord(word, missed, kind = '') {
+    const [long, short] = await Promise.allSettled([alar(word), wiktionary(word, missed, 'Kannada')]);
+    if (long.status === 'rejected' || short.status === 'rejected') missed();
     if (long.status === 'rejected' && short.status === 'rejected') throw long.reason;
     const isKind = (entry) => !kind || entry.kind.toLowerCase().includes(kind);
     const all = [...(short.value || []), ...(long.value || [])];
     return [...all.filter(isKind), ...all.filter((entry) => !isKind(entry))];
 }
 
-async function kannada(word) {
+async function kannada(word, missed) {
     const pronoun = pronounOf(word);
     const candidates = word.includes(' ') ? [] : pronoun ? [[pronoun, '']] : stemsOf(word).slice(0, MOST_STEMS);
-    const [exact, ...others] = await Promise.allSettled([kannadaWord(word), ...candidates.map(([stem, kind]) => kannadaWord(stem, kind))]);
+    const [exact, ...others] = await Promise.allSettled([kannadaWord(word, missed), ...candidates.map(([stem, kind]) => kannadaWord(stem, missed, kind))]);
     if ([exact, ...others].every((one) => one.status === 'rejected')) throw exact.reason;
     const own = exact.value || [];
     const stem = others.map((one) => one.value || []).find((entries) => entries.some((entry) => !entry.weak)) || [];
@@ -283,7 +287,7 @@ async function firstInKannada(words) {
     return [];
 }
 
-/** Meanings in Kannada, or those in English when there are none. missed() is called when the Kannada ones could not be asked for. */
+/** Meanings in Kannada, or those in English when there are none. */
 async function inKannada(word, missed) {
     if (isKannada(word)) {
         const pronoun = pronounOf(word);
@@ -293,9 +297,9 @@ async function inKannada(word, missed) {
             missed();
             return [];
         });
-        return found.length ? found : kannada(word);
+        return found.length ? found : kannada(word, missed);
     }
-    const english = await inEnglish(word).catch(() => null);
+    const english = await inEnglish(word, missed).catch(() => null);
     const listed = [english?.[0]?.word, word.toLowerCase(), word].filter(Boolean).map((one) => [one, '']);
     const found = await firstInKannada(listed).catch((error) => {
         if (!english) throw error;
@@ -305,10 +309,10 @@ async function inKannada(word, missed) {
     return found.length ? found : english || [];
 }
 
-async function inEnglish(word) {
-    const entries = await (isKannada(word) ? kannada(word) : wiktionary(word));
+async function inEnglish(word, missed) {
+    const entries = await (isKannada(word) ? kannada(word, missed) : wiktionary(word, missed));
     // proto-historic is listed as protohistoric
-    return !entries.length && word.includes('-') ? wiktionary(word.replace(/-/g, '')) : entries;
+    return !entries.length && word.includes('-') ? wiktionary(word.replace(/-/g, ''), missed) : entries;
 }
 
 /**
@@ -321,10 +325,10 @@ async function lookUp(value, meaningsIn = 'en') {
     if (!word) return { word: '', entries: [] };
     const key = `${meaningsIn}:${word}`;
     if (!known.has(key)) {
-        let standIn = false;
-        const entries = await (meaningsIn === 'kn' ? inKannada(word, () => { standIn = true; }) : inEnglish(word));
-        // An answer that only stands in for a better one is not kept
-        if (standIn) return { word, entries, standIn };
+        let partial = false;
+        const missed = () => { partial = true; };
+        const entries = await (meaningsIn === 'kn' ? inKannada : inEnglish)(word, missed);
+        if (partial) return { word, entries, partial };
         known.set(key, entries);
         if (known.size > KEEP) known.delete(known.keys().next().value);
     }
