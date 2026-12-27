@@ -60,7 +60,7 @@ if (window === window.top) {
             return isCall ? Promise.reject(new TypeError('uses messages')) : fetch.apply(this, arguments);
         };
         // For src/utils/desktop.js: what this version of the app can do
-        window.__DESKTOP__ = { functions: ['set_schedule', 'hide_capture', 'open_page', 'save_file',
+        window.__DESKTOP__ = { functions: ['set_schedule', 'hide_capture', 'fit_capture', 'open_page', 'save_file',
             'take_usage', 'usage_saved', 'set_usage_rules',
             'backup_status', 'choose_backup_folder', 'stop_backups', 'write_backup', 'show_notice'] };
         // Files the site makes (backups, PDFs, recordings) are saved by clicking a blob: link with a
@@ -189,6 +189,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             native::set_schedule,
             native::hide_capture,
+            native::fit_capture,
             native::open_page,
             native::save_file,
             native::show_notice,
@@ -308,7 +309,7 @@ fn open_window(app: &AppHandle, url: Url, label: Option<&str>) -> tauri::Result<
             });
     if is_capture {
         builder = builder
-            .inner_size(480.0, 250.0)
+            .inner_size(560.0, 380.0)
             .min_inner_size(320.0, 200.0)
             .decorations(false)
             .always_on_top(true)

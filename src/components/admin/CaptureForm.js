@@ -1,12 +1,16 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useContent } from '../../utils/ContentContext';
+import { fitCapture, hasDesktop } from '../../utils/desktop';
 import { DEFAULT_LEAD_DAYS, DEFAULT_REPEAT, REMINDERS_API, REMINDER_REPEATS } from './dashboard/reminderUtils';
-import { NOTES_API, normalizeFolder } from './notes/noteUtils';
+import NotePlacePicker from './NotePlacePicker';
+import { announceAddition, placedBlocks, textBlock, withBlockBelow } from './notes/addToNote';
+import { NOTES_API, generateNoteContent, normalizeFolder } from './notes/noteUtils';
 import { RECURRENCE_DAYS, TODO_API } from './todo/todoUtils';
 
 const KINDS = ['note', 'task', 'reminder'];
 const PRIORITIES = ['low', 'medium', 'high'];
 const TASK_REPEATS = ['none', 'daily', 'weekly', 'monthly'];
+const DETAILS_HEIGHT = 72; // of the details box, where the window can be made to fit
 const MORE_KEY = 'admin_capture_more_options';
 
 /** The local day `days` from now, as YYYY-MM-DD. */
@@ -19,11 +23,11 @@ const dayFromNow = (days) => {
 const emptyOptions = () => ({
     dueDate: '', priority: 'medium', recurrence: 'none', recurrenceDays: [], recurrenceUntil: '',
     scheduledAt: '', estimatedTime: '', link: '', tags: '', subtasks: '',
-    folder: '', pinned: false,
+    folder: '', note: null, pinned: false,
     date: dayFromNow(0), repeat: DEFAULT_REPEAT, leadDays: String(DEFAULT_LEAD_DAYS),
 });
 
-export const emptyDraft = (kind = 'note') => ({ kind, text: '', options: emptyOptions() });
+export const emptyDraft = (kind = 'note') => ({ kind, title: '', details: '', options: emptyOptions() });
 
 const partsOf = (text, separator) => [...new Set(text.split(separator).map((part) => part.trim()).filter(Boolean))];
 
@@ -50,8 +54,25 @@ const REQUESTS = {
     }],
 };
 
-const Choices = ({ label, values, value, nameOf, onChange }) => (
-    <div className="desktop-capture-field" role="group" aria-label={label}>
+const send = async (url, options) => {
+    const res = await fetch(url, { headers: { 'Content-Type': 'application/json' }, credentials: 'include', ...options });
+    if (!res.ok) throw new Error('save failed');
+    return res.json();
+};
+
+/** Puts the text at the end of a note, starting from the note as it is now. */
+const addToNote = async (id, title, details) => {
+    const note = (await send(NOTES_API)).find((one) => one.id === id);
+    if (!note) throw new Error('the note is gone');
+    const block = textBlock([title, details].filter(Boolean).join('\n\n'));
+    const { blocks, canvasRows } = withBlockBelow({ blocks: placedBlocks(note), canvasRows: note.canvasRows }, block);
+    const content = generateNoteContent(blocks, { definitions: note.definitions });
+    const saved = await send(`${NOTES_API}/${id}`, { method: 'PUT', body: JSON.stringify({ blocks, canvasRows, content }) });
+    announceAddition(saved, block);
+};
+
+const Choices = ({ label, values, value, nameOf, wide = false, onChange }) => (
+    <div className={`desktop-capture-field${wide ? ' is-wide' : ''}`} role="group" aria-label={label}>
         <span>{label}</span>
         <div className="desktop-capture-choices">
             {values.map((one) => (
@@ -61,8 +82,8 @@ const Choices = ({ label, values, value, nameOf, onChange }) => (
     </div>
 );
 
-const Field = ({ label, children }) => (
-    <label className="desktop-capture-field">
+const Field = ({ label, wide = false, children }) => (
+    <label className={`desktop-capture-field${wide ? ' is-wide' : ''}`}>
         <span>{label}</span>
         {children}
     </label>
@@ -73,14 +94,16 @@ const DateChoice = ({ label, value, required = false, onChange }) => {
     const { t } = useContent();
     const days = [['today', dayFromNow(0)], ['tomorrow', dayFromNow(1)], ['nextWeek', dayFromNow(7)]];
     return (
-        <div className="desktop-capture-field" role="group" aria-label={label}>
+        <div className="desktop-capture-field is-wide" role="group" aria-label={label}>
             <span>{label}</span>
-            <div className="desktop-capture-choices">
-                {days.map(([key, day]) => (
-                    <button key={key} type="button" aria-pressed={value === day} onClick={() => onChange(value === day && !required ? '' : day)}>
-                        {t(`admin.desktop.${key}`)}
-                    </button>
-                ))}
+            <div className="desktop-capture-date">
+                <div className="desktop-capture-choices">
+                    {days.map(([key, day]) => (
+                        <button key={key} type="button" aria-pressed={value === day} onClick={() => onChange(value === day && !required ? '' : day)}>
+                            {t(`admin.desktop.${key}`)}
+                        </button>
+                    ))}
+                </div>
                 <input type="date" value={value} aria-label={label} onChange={(event) => onChange(event.target.value)} />
             </div>
         </div>
@@ -91,16 +114,16 @@ const DateChoice = ({ label, value, required = false, onChange }) => {
  * What is written in the quick capture box, and its options: a note, a task or a reminder.
  * The page holds the draft, so that it outlasts this form while signed out.
  */
-const CaptureForm = ({ draft, setDraft, folders, onSaved }) => {
+const CaptureForm = ({ draft, setDraft, notes, folders, onSaved }) => {
     const { t } = useContent();
-    const { kind, text, options } = draft;
+    const { kind, title, details, options } = draft;
     const [more, setMore] = useState(() => localStorage.getItem(MORE_KEY) === 'true');
     const [status, setStatus] = useState('idle');
     const inputRef = useRef(null);
+    const detailsRef = useRef(null);
     const bodyRef = useRef(null);
     const optionsRef = useRef(null);
     const showOptions = useRef(false);
-    const listId = useId();
 
     // Back in the box: ready to type, unless one of the options was being filled in
     useEffect(() => {
@@ -110,6 +133,25 @@ const CaptureForm = ({ draft, setDraft, folders, onSaved }) => {
         window.addEventListener('focus', focus);
         return () => window.removeEventListener('focus', focus);
     }, []);
+
+    // The window is made as tall as what is shown, so that nothing scrolls
+    const fitted = useRef(0);
+    const fit = useCallback(() => {
+        if (!hasDesktop('fit_capture') || !optionsRef.current) return;
+        const body = bodyRef.current;
+        const shown = inputRef.current.offsetHeight + DETAILS_HEIGHT + optionsRef.current.offsetHeight
+            + 2 * parseFloat(getComputedStyle(body).rowGap);
+        const height = Math.ceil(window.innerHeight - body.clientHeight + shown);
+        if (height === fitted.current) return;
+        fitted.current = height;
+        fitCapture(window.innerWidth, height).catch(() => {});
+    }, []);
+    useLayoutEffect(fit);
+    useEffect(() => {
+        const observer = new ResizeObserver(fit); // the options wrap differently once fonts load
+        observer.observe(optionsRef.current);
+        return () => observer.disconnect();
+    }, [fit]);
 
     const change = (changes) => {
         setDraft((now) => ({ ...now, ...changes }));
@@ -121,21 +163,21 @@ const CaptureForm = ({ draft, setDraft, folders, onSaved }) => {
     };
     const typed = (key) => ({ value: options[key], onChange: (event) => set(key)(event.target.value) });
 
-    const [title, ...rest] = text.trim().split('\n');
-    const canSave = Boolean(title) && status !== 'saving' && (kind !== 'reminder' || Boolean(options.date));
+    // What goes into an existing note needs no title of its own
+    const addingTo = kind === 'note' ? options.note : null;
+    const written = Boolean(title.trim() || (addingTo && details.trim()));
+    const canSave = written && status !== 'saving' && (kind !== 'reminder' || Boolean(options.date));
 
     const save = async () => {
         if (!canSave) return;
         setStatus('saving');
-        const [url, body] = REQUESTS[kind](title.trim(), rest.join('\n').trim(), options);
         try {
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify(body),
-            });
-            if (!res.ok) throw new Error('save failed');
+            if (addingTo) {
+                await addToNote(addingTo.id, title.trim(), details.trim());
+            } else {
+                const [url, body] = REQUESTS[kind](title.trim(), details.trim(), options);
+                await send(url, { method: 'POST', body: JSON.stringify(body) });
+            }
             setDraft(emptyDraft(kind));
             setStatus('idle');
             inputRef.current?.focus();
@@ -155,6 +197,12 @@ const CaptureForm = ({ draft, setDraft, folders, onSaved }) => {
             event.preventDefault();
             change({ kind: KINDS[Number(event.key) - 1] });
         }
+    };
+
+    const onTitleKeyDown = (event) => {
+        if (event.key !== 'Enter' || event.ctrlKey || event.metaKey || event.nativeEvent.isComposing) return;
+        event.preventDefault();
+        detailsRef.current.focus();
     };
 
     const toggleMore = () => {
@@ -193,26 +241,40 @@ const CaptureForm = ({ draft, setDraft, folders, onSaved }) => {
             </div>
 
             <div ref={bodyRef} className="desktop-capture-body">
-                <textarea
+                <input
                     ref={inputRef}
+                    type="text"
                     autoFocus
-                    value={text}
-                    aria-label={t('admin.desktop.placeholder')}
-                    placeholder={t('admin.desktop.placeholder')}
-                    onChange={(event) => change({ text: event.target.value })}
+                    className="desktop-capture-title"
+                    value={title}
+                    aria-label={t('admin.desktop.title')}
+                    placeholder={t(`admin.desktop.${addingTo ? 'titleOptional' : 'title'}`)}
+                    onChange={(event) => change({ title: event.target.value })}
+                    onKeyDown={onTitleKeyDown}
+                />
+                <textarea
+                    ref={detailsRef}
+                    value={details}
+                    aria-label={t('admin.desktop.details')}
+                    placeholder={t('admin.desktop.details')}
+                    onChange={(event) => change({ details: event.target.value })}
                 />
 
                 <div ref={optionsRef} className="desktop-capture-options">
                     {kind === 'note' && (
                         <>
-                            <Field label={t('admin.desktop.folder')}>
-                                <input type="text" list={listId} placeholder={t('admin.notesSection.rootFolder')} {...typed('folder')} />
-                                <datalist id={listId}>{folders.map((folder) => <option key={folder} value={folder} />)}</datalist>
-                            </Field>
-                            <label className="desktop-capture-check">
-                                <input type="checkbox" checked={options.pinned} onChange={(event) => set('pinned')(event.target.checked)} />
-                                {t('admin.notesSection.pinToDashboard')}
-                            </label>
+                            <NotePlacePicker
+                                notes={notes}
+                                folders={folders}
+                                value={{ folder: options.folder, note: options.note }}
+                                onChange={({ folder, note }) => { set('folder')(folder); set('note')(note); }}
+                            />
+                            {!addingTo && (
+                                <label className="desktop-capture-check">
+                                    <input type="checkbox" checked={options.pinned} onChange={(event) => set('pinned')(event.target.checked)} />
+                                    {t('admin.notesSection.pinToDashboard')}
+                                </label>
+                            )}
                         </>
                     )}
 
@@ -220,6 +282,7 @@ const CaptureForm = ({ draft, setDraft, folders, onSaved }) => {
                         <>
                             <DateChoice label={t('admin.reminders.manage.date')} value={options.date} required onChange={set('date')} />
                             <Choices
+                                wide
                                 label={t('admin.reminders.manage.repeat')}
                                 values={REMINDER_REPEATS}
                                 value={options.repeat}
@@ -247,7 +310,9 @@ const CaptureForm = ({ draft, setDraft, folders, onSaved }) => {
 
                     {kind === 'task' && more && (
                         <>
+                            <Field label={modal('estimatedTime')}><input type="number" min="1" {...typed('estimatedTime')} /></Field>
                             <Choices
+                                wide
                                 label={modal('recurrence')}
                                 values={TASK_REPEATS}
                                 value={options.recurrence}
@@ -255,8 +320,7 @@ const CaptureForm = ({ draft, setDraft, folders, onSaved }) => {
                                 onChange={set('recurrence')}
                             />
                             {options.recurrence === 'weekly' && (
-                                <div className="desktop-capture-field" role="group" aria-label={modal('repeatOnWeekdays')}>
-                                    <span>{modal('repeatOnWeekdays')}</span>
+                                <div className="desktop-capture-field is-wide" role="group" aria-label={modal('repeatOnWeekdays')}>
                                     <div className="desktop-capture-choices">
                                         {RECURRENCE_DAYS.map((day) => {
                                             const chosen = options.recurrenceDays.includes(day);
@@ -276,16 +340,15 @@ const CaptureForm = ({ draft, setDraft, folders, onSaved }) => {
                                     </div>
                                 </div>
                             )}
+                            <Field label={modal('showTaskOn')}><input type="date" {...typed('scheduledAt')} /></Field>
                             {options.recurrence !== 'none' && (
                                 <Field label={modal('repeatUntil')}>
                                     <input type="date" min={options.dueDate || undefined} {...typed('recurrenceUntil')} />
                                 </Field>
                             )}
-                            <Field label={modal('showTaskOn')}><input type="date" {...typed('scheduledAt')} /></Field>
-                            <Field label={modal('estimatedTime')}><input type="number" min="1" {...typed('estimatedTime')} /></Field>
                             <Field label={modal('link')}><input type="url" placeholder={modal('linkPlaceholder')} {...typed('link')} /></Field>
                             <Field label={modal('tags')}><input type="text" placeholder={t('admin.desktop.tagsHint')} {...typed('tags')} /></Field>
-                            <Field label={modal('subtasks')}><textarea rows="3" placeholder={t('admin.desktop.subtasksHint')} {...typed('subtasks')} /></Field>
+                            <Field wide label={modal('subtasks')}><textarea rows="2" placeholder={t('admin.desktop.subtasksHint')} {...typed('subtasks')} /></Field>
                         </>
                     )}
                 </div>

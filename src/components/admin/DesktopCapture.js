@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../utils/AuthContext';
 import { useContent } from '../../utils/ContentContext';
 import { cleanUrl } from '../../../lib/webAddress';
@@ -53,14 +53,15 @@ const DesktopCapture = () => {
     const { t, language, formatNumber } = useContent();
     const { authenticated, loading, checkSession } = useAuth();
     const [draft, setDraft] = useState(() => emptyDraft());
-    const [folders, setFolders] = useState([]);
+    const [notes, setNotes] = useState([]);
+    const folders = useMemo(() => foldersOf(notes), [notes]);
 
     const sync = useCallback(async () => {
         if (!hasDesktop('set_schedule')) return;
         try {
-            const [reminders, notes] = await Promise.all([getJson(REMINDERS_API), getJson(NOTES_API)]);
-            setFolders(foldersOf(notes));
-            await setSchedule(buildSchedule({ reminders, notes, t, formatNumber }), language);
+            const [reminders, loaded] = await Promise.all([getJson(REMINDERS_API), getJson(NOTES_API)]);
+            setNotes(loaded);
+            await setSchedule(buildSchedule({ reminders, notes: loaded, t, formatNumber }), language);
         } catch {
             // Offline or signed out: the app keeps the last list
         }
@@ -112,6 +113,8 @@ const DesktopCapture = () => {
         return () => window.removeEventListener('desktop-save', saveSeen);
     }, [t]);
 
+    const openNotes = useMemo(() => notes.filter((note) => !note.archived), [notes]);
+
     const hide = useCallback(() => {
         if (hasDesktop('hide_capture')) hideCapture();
     }, []);
@@ -127,7 +130,7 @@ const DesktopCapture = () => {
 
     const onSaved = (kind) => {
         hide();
-        // A new reminder, or a note's folder, is known to the app straight away
+        // A new reminder or note is known here and to the app straight away
         if (kind !== 'task') sync();
     };
 
@@ -148,7 +151,7 @@ const DesktopCapture = () => {
         );
     }
 
-    return <CaptureForm draft={draft} setDraft={setDraft} folders={folders} onSaved={onSaved} />;
+    return <CaptureForm draft={draft} setDraft={setDraft} notes={openNotes} folders={folders} onSaved={onSaved} />;
 };
 
 export default DesktopCapture;

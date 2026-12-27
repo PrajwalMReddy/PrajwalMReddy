@@ -1,6 +1,6 @@
 [package]
 name = "prajwal-reddy"
-version = "1.2.0"
+version = "1.2.1"
 description = "Desktop app of prajwalmreddy.com"
 authors = ["Prajwal Reddy"]
 edition = "2024"

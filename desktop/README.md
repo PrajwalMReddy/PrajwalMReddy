@@ -38,7 +38,7 @@ content is what a signed-out visitor sees, and only for the public address.
 |---|---|
 | Tray | Closing the main window keeps the app running; Quit is in the tray menu. On a Linux desktop without a tray, closing the last window ends the app. |
 | Start at sign-in | Starts with `--hidden`, showing only the tray icon (`src/startup.rs`). Without a tray its window opens minimized. |
-| Quick capture | Ctrl+Shift+Space, or the tray menu, opens a small box for a note or task. Where the app can't take the shortcut (Wayland, or another program has it), set one in the system that runs `prajwal-reddy --capture`. |
+| Quick capture | Ctrl+Shift+Space, or the tray menu, opens a small box for a note, task or reminder. It grows to fit the options shown. Where the app can't take the shortcut (Wayland, or another program has it), set one in the system that runs `prajwal-reddy --capture`. |
 | Save what you see | Ctrl+Alt+Shift+S saves the selected text to a note, or else the page open in the browser to the Library (`src/save.rs`). Windows only; nothing is read from private windows. Firefox reports selected text only some seconds after screen time recording, or this shortcut, first looked at it; until then the page is saved. |
 | Automatic backups | Weekly, into a folder chosen in the backup settings of the dashboard (`src/backups.rs`). |
 | Notifications | Reminders at 9:00 on their day and when their warning starts, and note countdowns as they end. Only while the app is running. |

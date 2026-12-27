@@ -22,6 +22,7 @@ import {
     rectanglesOverlap,
     normalizeFolder,
 } from './notes/noteUtils';
+import { onAddition, withBlockBelow } from './notes/addToNote';
 import { NoteBlock, isWidgetEmpty } from './notes/NoteWidgets';
 import {
     CELL_COLORS,
@@ -1006,6 +1007,22 @@ const NotesAdmin = () => {
             setError('');
         }
     }, [flushPendingHistory]);
+
+    // Quick capture added text to a note: it joins what is open here too, or saving would undo it
+    useEffect(() => onAddition(({ note, block }) => {
+        const withAddition = (current) => (current.blocks.some(({ id: blockId }) => blockId === block.id)
+            ? current
+            : { ...current, ...withBlockBelow(current, block) });
+        setNotes((current) => current.map((one) => (one.id === note.id ? note : one)));
+        const cached = draftsCacheRef.current[note.id];
+        if (cached) draftsCacheRef.current[note.id] = withAddition(cached);
+        if (String(selectedIdRef.current) === note.id) {
+            flushPendingHistory();
+            const next = withAddition(draftRef.current);
+            recordHistory(draftRef.current, next, { key: 'admin.notesSection.history.addWidget', params: { name: t('admin.notesSection.blockTypes.text') } }, note.id);
+            setDraft(next);
+        }
+    }), [flushPendingHistory, recordHistory, t]);
 
     const selectNoteAndNavigate = useCallback((note) => {
         if (note) {

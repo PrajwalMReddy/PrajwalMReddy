@@ -13,6 +13,9 @@ export const setSchedule = (items, language) => invoke('set_schedule', { items, 
 
 export const hideCapture = () => invoke('hide_capture');
 
+/** Makes the quick capture window as tall as its page needs; both in the page's pixels. */
+export const fitCapture = (width, height) => invoke('fit_capture', { width, height });
+
 /** Opens an address of this host in a normal app window. */
 export const openPage = (path) => invoke('open_page', { path });
 

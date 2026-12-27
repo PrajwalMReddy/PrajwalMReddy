@@ -3,6 +3,7 @@ fn main() {
     const COMMANDS: &[&str] = &[
         "set_schedule",
         "hide_capture",
+        "fit_capture",
         "open_page",
         "save_file",
         "take_usage",

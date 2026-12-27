@@ -28,6 +28,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-27',
         area: 'todo',
+        en: 'Desktop app 1.2.1: the quick capture window is larger, and grows to fit the options shown instead of scrolling. The title has a box of its own, with the details below it, the options are laid out like the rest of the admin site, and a note can be added to an existing one, found by searching.',
+        kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ ೧.೨.೧: Ctrl+Shift+Space ಒತ್ತಿದಾಗ ತೆರೆಯುವ ಕಿಟಕಿ ಈಗ ದೊಡ್ಡದಾಗಿದೆ. ಆಯ್ಕೆಗಳು ಹೆಚ್ಚಾದಂತೆ ಅದೇ ಬೆಳೆಯುತ್ತದೆ. ತಲೆಬರಹಕ್ಕೂ ವಿವರಗಳಿಗೂ ಈಗ ಬೇರೆ ಬೇರೆ ಜಾಗಗಳಿವೆ. ಈಗಾಗಲೇ ಇರುವ ಟಿಪ್ಪಣಿಯನ್ನು ಹುಡುಕಿ ಅದಕ್ಕೆ ಸೇರಿಸಬಹುದು.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'todo',
         en: 'Desktop app: quick capture (Ctrl+Shift+Space) now has options. Tasks can have a due date, priority, repeats, a day to appear on, estimated time, link, tags and subtasks; notes a folder and a pin; and it can save reminders too.',
         kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ: Ctrl+Shift+Space ಒತ್ತಿದಾಗ ತೆರೆಯುವ ಕಿಟಕಿಯಲ್ಲಿ ಈಗ ಆಯ್ಕೆಗಳಿವೆ. ಕೆಲಸಕ್ಕೆ ಕೊನೆಯ ದಿನಾಂಕ, ಆದ್ಯತೆ, ಮರುಕಳಿಕೆ, ಕೊಂಡಿ, ಹಣೆಪಟ್ಟಿಗಳು ಮತ್ತು ಸಣ್ಣ ಕೆಲಸಗಳನ್ನು, ಟಿಪ್ಪಣಿಗೆ ಕೋಶವನ್ನು ಅಲ್ಲೇ ಆರಿಸಬಹುದು. ನೆನಪುಗಳನ್ನೂ ಉಳಿಸಬಹುದು.',
     },

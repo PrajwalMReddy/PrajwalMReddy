@@ -11,7 +11,7 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 use tauri::{
-    AppHandle, Manager, Url, WebviewWindow,
+    AppHandle, Manager, PhysicalPosition, PhysicalSize, Url, WebviewWindow,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
 };
@@ -384,6 +384,30 @@ pub fn hide_capture(app: AppHandle) {
     }
 }
 
+/// Makes the box as tall as its page needs, within the screen. Both are in the page's own pixels, which
+/// its zoom changes, so the width says how large one is.
+#[tauri::command]
+pub fn fit_capture(app: AppHandle, width: f64, height: f64) -> tauri::Result<()> {
+    let Some(window) = app.get_webview_window(CAPTURE) else { return Ok(()) };
+    let size = window.inner_size()?;
+    let Some(screen) = window.current_monitor()? else { return Ok(()) };
+    let (area_top, area) = (screen.work_area().position.y, screen.work_area().size.height);
+    let Some(height) = fitted_height(size.width, width, height, area) else { return Ok(()) };
+    window.set_size(PhysicalSize::new(size.width, height))?;
+    // It grows downwards, and moves up only where it would leave the screen
+    let place = window.outer_position()?;
+    let lowest = area_top + (area - height) as i32;
+    if place.y > lowest {
+        window.set_position(PhysicalPosition::new(place.x, lowest))?;
+    }
+    Ok(())
+}
+
+fn fitted_height(window_width: u32, width: f64, height: f64, area: u32) -> Option<u32> {
+    let fitted = (height * f64::from(window_width) / width).ceil();
+    (width > 0.0 && fitted.is_finite() && fitted > 0.0).then(|| (fitted as u32).min(area))
+}
+
 #[tauri::command]
 pub fn open_page(app: AppHandle, path: String) {
     open_path(&app, &path);
@@ -449,6 +473,14 @@ mod tests {
         // The site sends the same list again
         schedule.items = vec![item("due", now - 5), item("later", now + 5)];
         assert_eq!(keys(schedule.due(now + 5)), ["later"]);
+    }
+
+    #[test]
+    fn capture_box_fits_its_page() {
+        assert_eq!(fitted_height(700, 560.0, 400.0, 1000), Some(500)); // a screen at 125%
+        assert_eq!(fitted_height(560, 560.0, 1400.0, 1000), Some(1000));
+        assert_eq!(fitted_height(560, 0.0, 400.0, 1000), None);
+        assert_eq!(fitted_height(560, 560.0, -1.0, 1000), None);
     }
 
     #[test]

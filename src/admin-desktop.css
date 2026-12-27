@@ -7,61 +7,70 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 12px;
     min-height: 0;
     max-width: none;
     margin: 0;
-    padding: 10px 12px;
+    padding: 8px 16px 12px;
     border: 1px solid var(--ui-border-strong);
     background: var(--ui-surface);
     color: var(--ui-text);
 }
 
-.desktop-capture-kinds,
-.desktop-capture-choices {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-
 .desktop-capture button {
     min-height: 0;
-    padding: 4px 12px;
-    border: 1px solid var(--ui-border-input);
-    border-radius: 6px;
+    margin: 0;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
     background: transparent;
-    color: var(--ui-text);
+    color: var(--ui-text-muted);
     font: inherit;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 600;
     cursor: pointer;
 }
 
-.desktop-capture button[aria-pressed='true'],
-.desktop-capture .desktop-capture-save {
-    border-color: var(--ui-success-fill);
-    background: var(--ui-success-fill);
-    color: var(--ui-on-fill);
+.desktop-capture button:hover:not(:disabled) {
+    color: var(--ui-text-strong);
 }
 
-.desktop-capture button:disabled {
-    opacity: 0.55;
-    cursor: default;
+.desktop-capture :is(button, input, textarea):focus-visible {
+    outline: 2px solid var(--ui-accent-text);
+    outline-offset: -1px;
 }
 
-.desktop-capture .desktop-capture-more {
+/* Tabs, like those of the admin pages */
+.desktop-capture-kinds {
+    flex: none;
+    display: flex;
+    gap: 20px;
+    border-bottom: 1px solid var(--ui-border);
+}
+
+.desktop-capture .desktop-capture-kinds button {
+    margin-bottom: -1px;
+    padding: 7px 0;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    font-size: 0.95rem;
+}
+
+.desktop-capture .desktop-capture-kinds button[aria-pressed='true'] {
+    border-bottom-color: var(--ui-accent-text);
+    color: var(--ui-text-strong);
+}
+
+.desktop-capture .desktop-capture-kinds .desktop-capture-more {
     margin-left: auto;
-    padding-inline: 4px;
-    border-color: transparent;
-    color: var(--ui-text-muted);
+    font-size: 0.85rem;
 }
 
-/* Only this part scrolls: the kinds and the save button stay in view in the small window */
+/* Only this part scrolls, and only where the window can't grow */
 .desktop-capture-body {
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     min-height: 0;
     overflow-y: auto;
 }
@@ -69,69 +78,191 @@
 .desktop-capture textarea,
 .desktop-capture input:not([type='checkbox']) {
     box-sizing: border-box;
+    width: 100%;
     min-width: 0;
+    height: 34px;
     margin: 0;
-    padding: 4px 8px;
+    padding: 0 10px;
     border: 1px solid var(--ui-border-input);
-    border-radius: 6px;
-    background: var(--ui-surface-muted);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-input-bg);
     color: var(--ui-text);
     font: inherit;
     font-size: 0.9rem;
 }
 
 .desktop-capture textarea {
-    width: 100%;
+    height: auto;
+    padding-block: 7px;
+    line-height: 1.4;
     resize: none;
 }
 
-.desktop-capture-body > textarea {
-    flex: 1 0 64px;
-    padding: 8px 10px;
-    font-size: 1rem;
+.desktop-capture :is(input, textarea)::placeholder {
+    color: var(--ui-text-muted);
+    font-weight: 400;
 }
 
+.desktop-capture .desktop-capture-body > .desktop-capture-title {
+    flex: none;
+    height: 40px;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.desktop-capture-body > textarea {
+    flex: 1 0 60px;
+}
+
+/* Grows with its lines, and the window with it */
+.desktop-capture-field textarea {
+    max-height: 140px;
+    field-sizing: content;
+}
+
+/* Two columns; what needs the room takes both */
 .desktop-capture-options {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+    padding-top: 2px;
 }
 
 .desktop-capture-field {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    align-items: center;
-    gap: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
     margin: 0;
-    font-size: 0.9rem;
 }
 
-.desktop-capture-field > span {
+.desktop-capture-field.is-wide,
+.desktop-capture-check {
+    grid-column: 1 / -1;
+}
+
+.desktop-capture-field > :is(span, label) {
+    margin: 0;
     color: var(--ui-text-muted);
-    line-height: 1.25;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.3;
 }
 
-.desktop-capture-field > input[type='date'],
-.desktop-capture-field > input[type='number'] {
-    justify-self: start;
+.desktop-capture-date {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
-.desktop-capture-field > input[type='number'] {
-    width: 90px;
+.desktop-capture .desktop-capture-date input {
+    width: 150px;
+}
+
+/* One of a few: a segmented control */
+.desktop-capture-choices {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    max-width: 100%;
+    min-height: 34px;
+    padding: 2px;
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface-muted);
 }
 
 .desktop-capture .desktop-capture-choices button {
-    padding-inline: 8px;
+    min-height: 28px;
+    padding: 0 11px;
 }
 
-.desktop-capture-choices input[type='date'] {
-    flex: 0 1 128px;
-    padding-inline: 6px;
+.desktop-capture .desktop-capture-choices button[aria-pressed='true'],
+.desktop-capture .desktop-capture-save {
+    background: var(--ui-success-fill);
+    color: var(--ui-on-fill);
+}
+
+.desktop-capture .desktop-capture-choices button[aria-pressed='true']:hover,
+.desktop-capture .desktop-capture-save:hover:not(:disabled) {
+    color: var(--ui-on-fill);
+    filter: brightness(1.08);
+}
+
+.desktop-capture-place {
+    position: relative;
+    width: 100%;
+}
+
+.desktop-capture .desktop-capture-place input.is-chosen {
+    padding-right: 36px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+}
+
+.desktop-capture .desktop-capture-place button {
+    position: absolute;
+    inset: 3px 3px 3px auto;
+    width: 28px;
+    font-size: 1.1rem;
+}
+
+/* In the page rather than over it: the window grows to show it. Its height stays while typing. */
+.desktop-capture-places {
+    box-sizing: border-box;
+    width: 100%;
+    height: 220px;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    list-style: none;
+}
+
+.desktop-capture-places li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 30px;
+    margin: 0;
+    padding: 0 8px;
+    border-radius: var(--ui-radius-sm);
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.desktop-capture-places li[aria-selected='true'] {
+    background: var(--ui-hover);
+    color: var(--ui-text-strong);
+}
+
+.desktop-capture-places li > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.desktop-capture-places small {
+    flex: none;
+    max-width: 55%;
+    color: var(--ui-text-muted);
+    font-size: 0.8rem;
+}
+
+.desktop-capture-places .is-empty {
+    color: var(--ui-text-muted);
+    cursor: default;
 }
 
 .desktop-capture-check {
     display: flex;
     align-items: center;
+    justify-self: start;
     gap: 8px;
     margin: 0;
     font-size: 0.9rem;
@@ -146,12 +277,25 @@
 }
 
 .desktop-capture-footer {
+    flex: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
     color: var(--ui-text-muted);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
+}
+
+.desktop-capture .desktop-capture-save {
+    align-self: flex-start;
+    height: 34px;
+    padding: 0 20px;
+    font-size: 0.9rem;
+}
+
+.desktop-capture button:disabled {
+    opacity: 0.55;
+    cursor: default;
 }
 
 /* Automatic backups, in the backup card of the dashboard's settings (only in the app). */
