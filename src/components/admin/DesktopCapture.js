@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../../utils/AuthContext';
 import { useContent } from '../../utils/ContentContext';
 import { cleanUrl } from '../../../lib/webAddress';
@@ -8,10 +8,10 @@ import { buildSchedule } from '../../utils/desktopSchedule';
 import { syncUsage, syncUsageRules } from '../../utils/screenTimeApi';
 import { siteHref } from '../../utils/siteUrls';
 import { REMINDERS_API } from './dashboard/reminderUtils';
-import { TODO_API } from './todo/todoUtils';
+import { FOLDERS_STORAGE_KEY, NOTES_API, normalizeFolder } from './notes/noteUtils';
+import CaptureForm, { emptyDraft } from './CaptureForm';
 import '../../admin-desktop.css';
 
-const NOTES_API = '/api/notes';
 const LIBRARY_API = '/api/library';
 const MAX_NOTE_TITLE = 80;
 
@@ -24,6 +24,17 @@ const noteOf = (text, link) => {
         title: isTitle ? first.trim() : `${first.slice(0, MAX_NOTE_TITLE).trim()}…`,
         content: [body, link].filter(Boolean).join('\n\n'),
     };
+};
+
+/** Every folder of the notes, with the empty ones made on this computer. */
+const foldersOf = (notes) => {
+    let made = [];
+    try {
+        made = JSON.parse(localStorage.getItem(FOLDERS_STORAGE_KEY)) || [];
+    } catch {
+        /* unreadable: the notes' own folders are enough */
+    }
+    return [...new Set([...notes.map((note) => note.folder), ...made].map(normalizeFolder).filter(Boolean))].sort();
 };
 
 const getJson = async (url) => {
@@ -41,15 +52,14 @@ const getJson = async (url) => {
 const DesktopCapture = () => {
     const { t, language, formatNumber } = useContent();
     const { authenticated, loading, checkSession } = useAuth();
-    const [kind, setKind] = useState('note');
-    const [text, setText] = useState('');
-    const [status, setStatus] = useState('idle');
-    const inputRef = useRef(null);
+    const [draft, setDraft] = useState(() => emptyDraft());
+    const [folders, setFolders] = useState([]);
 
     const sync = useCallback(async () => {
         if (!hasDesktop('set_schedule')) return;
         try {
             const [reminders, notes] = await Promise.all([getJson(REMINDERS_API), getJson(NOTES_API)]);
+            setFolders(foldersOf(notes));
             await setSchedule(buildSchedule({ reminders, notes, t, formatNumber }), language);
         } catch {
             // Offline or signed out: the app keeps the last list
@@ -64,12 +74,9 @@ const DesktopCapture = () => {
             checkSession();
             sync();
         };
-        const focus = () => inputRef.current?.focus();
         window.addEventListener('desktop-sync', refresh);
-        window.addEventListener('focus', focus);
         return () => {
             window.removeEventListener('desktop-sync', refresh);
-            window.removeEventListener('focus', focus);
         };
     }, [checkSession, sync]);
 
@@ -106,7 +113,6 @@ const DesktopCapture = () => {
     }, [t]);
 
     const hide = useCallback(() => {
-        setStatus('idle');
         if (hasDesktop('hide_capture')) hideCapture();
     }, []);
 
@@ -119,32 +125,10 @@ const DesktopCapture = () => {
         return () => window.removeEventListener('keydown', onEscape);
     }, [hide]);
 
-    const save = async () => {
-        const [title, ...rest] = text.trim().split('\n');
-        if (!title || status === 'saving') return;
-        setStatus('saving');
-        const details = rest.join('\n').trim();
-        try {
-            const res = await fetch(kind === 'note' ? NOTES_API : TODO_API, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify(kind === 'note' ? { title, content: details } : { title, description: details }),
-            });
-            if (!res.ok) throw new Error('save failed');
-            setText('');
-            hide();
-        } catch {
-            // The text stays, so nothing typed is lost
-            setStatus('failed');
-        }
-    };
-
-    const onKeyDown = (event) => {
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-            event.preventDefault();
-            save();
-        }
+    const onSaved = (kind) => {
+        hide();
+        // A new reminder, or a note's folder, is known to the app straight away
+        if (kind !== 'task') sync();
     };
 
     if (loading) return <div role="main" className="desktop-capture" />;
@@ -164,43 +148,7 @@ const DesktopCapture = () => {
         );
     }
 
-    return (
-        <div role="main" className="desktop-capture" onKeyDown={onKeyDown}>
-            <div className="desktop-capture-kinds" role="group" aria-label={t('admin.desktop.kind')}>
-                {['note', 'task'].map((option) => (
-                    <button
-                        key={option}
-                        type="button"
-                        aria-pressed={kind === option}
-                        onClick={() => { setKind(option); inputRef.current?.focus(); }}
-                    >
-                        {t(`admin.desktop.${option}`)}
-                    </button>
-                ))}
-            </div>
-            <textarea
-                ref={inputRef}
-                autoFocus
-                value={text}
-                aria-label={t('admin.desktop.placeholder')}
-                placeholder={t('admin.desktop.placeholder')}
-                onChange={(event) => { setText(event.target.value); setStatus('idle'); }}
-            />
-            <div className="desktop-capture-footer">
-                <span role="status">
-                    {status === 'failed' ? t('admin.desktop.failed') : t('admin.desktop.hint')}
-                </span>
-                <button
-                    type="button"
-                    className="desktop-capture-save"
-                    disabled={!text.trim() || status === 'saving'}
-                    onClick={save}
-                >
-                    {t('admin.desktop.save')}
-                </button>
-            </div>
-        </div>
-    );
+    return <CaptureForm draft={draft} setDraft={setDraft} folders={folders} onSaved={onSaved} />;
 };
 
 export default DesktopCapture;

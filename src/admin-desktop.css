@@ -7,28 +7,33 @@
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
     min-height: 0;
     max-width: none;
     margin: 0;
-    padding: 14px;
+    padding: 10px 12px;
     border: 1px solid var(--ui-border-strong);
     background: var(--ui-surface);
     color: var(--ui-text);
 }
 
-.desktop-capture-kinds {
+.desktop-capture-kinds,
+.desktop-capture-choices {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 6px;
 }
 
 .desktop-capture button {
-    padding: 6px 14px;
+    min-height: 0;
+    padding: 4px 12px;
     border: 1px solid var(--ui-border-input);
     border-radius: 6px;
     background: transparent;
     color: var(--ui-text);
     font: inherit;
+    font-size: 0.9rem;
     cursor: pointer;
 }
 
@@ -44,16 +49,100 @@
     cursor: default;
 }
 
-.desktop-capture textarea {
+.desktop-capture .desktop-capture-more {
+    margin-left: auto;
+    padding-inline: 4px;
+    border-color: transparent;
+    color: var(--ui-text-muted);
+}
+
+/* Only this part scrolls: the kinds and the save button stay in view in the small window */
+.desktop-capture-body {
     flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
     min-height: 0;
-    padding: 10px;
+    overflow-y: auto;
+}
+
+.desktop-capture textarea,
+.desktop-capture input:not([type='checkbox']) {
+    box-sizing: border-box;
+    min-width: 0;
+    margin: 0;
+    padding: 4px 8px;
     border: 1px solid var(--ui-border-input);
     border-radius: 6px;
     background: var(--ui-surface-muted);
     color: var(--ui-text);
     font: inherit;
+    font-size: 0.9rem;
+}
+
+.desktop-capture textarea {
+    width: 100%;
     resize: none;
+}
+
+.desktop-capture-body > textarea {
+    flex: 1 0 64px;
+    padding: 8px 10px;
+    font-size: 1rem;
+}
+
+.desktop-capture-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.desktop-capture-field {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.desktop-capture-field > span {
+    color: var(--ui-text-muted);
+    line-height: 1.25;
+}
+
+.desktop-capture-field > input[type='date'],
+.desktop-capture-field > input[type='number'] {
+    justify-self: start;
+}
+
+.desktop-capture-field > input[type='number'] {
+    width: 90px;
+}
+
+.desktop-capture .desktop-capture-choices button {
+    padding-inline: 8px;
+}
+
+.desktop-capture-choices input[type='date'] {
+    flex: 0 1 128px;
+    padding-inline: 6px;
+}
+
+.desktop-capture-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.desktop-capture-check input {
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    margin: 0;
+    accent-color: var(--ui-success-fill);
 }
 
 .desktop-capture-footer {

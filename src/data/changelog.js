@@ -27,9 +27,21 @@ export const CHANGELOG = [
     // 2026-12-27
     {
         date: '2026-12-27',
+        area: 'todo',
+        en: 'Desktop app: quick capture (Ctrl+Shift+Space) now has options. Tasks can have a due date, priority, repeats, a day to appear on, estimated time, link, tags and subtasks; notes a folder and a pin; and it can save reminders too.',
+        kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ: Ctrl+Shift+Space ಒತ್ತಿದಾಗ ತೆರೆಯುವ ಕಿಟಕಿಯಲ್ಲಿ ಈಗ ಆಯ್ಕೆಗಳಿವೆ. ಕೆಲಸಕ್ಕೆ ಕೊನೆಯ ದಿನಾಂಕ, ಆದ್ಯತೆ, ಮರುಕಳಿಕೆ, ಕೊಂಡಿ, ಹಣೆಪಟ್ಟಿಗಳು ಮತ್ತು ಸಣ್ಣ ಕೆಲಸಗಳನ್ನು, ಟಿಪ್ಪಣಿಗೆ ಕೋಶವನ್ನು ಅಲ್ಲೇ ಆರಿಸಬಹುದು. ನೆನಪುಗಳನ್ನೂ ಉಳಿಸಬಹುದು.',
+    },
+    {
+        date: '2026-12-27',
         area: 'library',
         en: 'The tools for text selected in a PDF were rebuilt from scratch: one card with the meaning, translation, reading aloud, copying and searching. It stays still while an answer loads, keeps clear of the text, stays open for the next selection, and has Try again when something does not answer.',
         kn: 'ಪುಸ್ತಕದಲ್ಲಿ ಆಯ್ದ ಪದಗಳ ಸಲಕರಣೆಗಳನ್ನು ಹೊಸದಾಗಿ ಕಟ್ಟಲಾಗಿದೆ: ಅರ್ತ, ಅನುವಾದ, ಓದಿ ಹೇಳುವುದು, ನಕಲು, ಹುಡುಕಾಟ ಎಲ್ಲವೂ ಒಂದೇ ಕಡೆ ಇವೆ. ಉತ್ತರ ಬರುವಾಗ ಅದು ಅಲುಗಾಡುವುದಿಲ್ಲ, ಆಯ್ದ ಪದಗಳನ್ನು ಮುಚ್ಚುವುದಿಲ್ಲ. ಉತ್ತರ ಸಿಗದಿದ್ದರೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'site',
+        en: 'Site: the public pages no longer have an Admin link in the menu, and no longer check whether you are signed in.',
+        kn: 'ಜಾಲತಾಣ: ಮೇಲಿನ ಪಟ್ಟಿಯಲ್ಲಿ ಇನ್ನು ಆಡಳಿತದ ಕೊಂಡಿ ಇಲ್ಲ. ನೀವು ಪ್ರವೇಶಿಸಿದ್ದೀರಾ ಎಂದು ಈ ಪುಟಗಳು ಇನ್ನು ನೋಡುವುದಿಲ್ಲ.',
     },
     {
         date: '2026-12-27',

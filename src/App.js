@@ -1,5 +1,5 @@
 import React from 'react';
-import {Navigate, Route, Routes, useParams} from 'react-router-dom';
+import {Navigate, Outlet, Route, Routes, useParams} from 'react-router-dom';
 import Router from './components/SiteRouter';
 import { ContentProvider } from './utils/ContentContext';
 import {KonamiProvider} from './utils/KonamiContext';
@@ -95,7 +95,6 @@ function App() {
     return (<ErrorBoundary>
         <ContentProvider>
             <KonamiProvider>
-                <AuthProvider>
                 <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
                     <KonamiListener/>
                     <RainEasterEgg/>
@@ -121,7 +120,7 @@ function App() {
                         <Route path="/konami/:code" element={<KonamiValidator />}/>
 
                         {/* Only on admin.prajwalmreddy.com (see siteUrls.js); a 404 on the public site */}
-                        {hasAdminPages() && <>
+                        {hasAdminPages() && <Route element={<AuthProvider><Outlet/></AuthProvider>}>
                         <Route path="/admin/login" element={<AdminLogin />} />
                         <Route path="/admin/desktop" element={<DesktopCapture />} />
                         <Route path="/admin" element={
@@ -173,14 +172,13 @@ function App() {
                         <Route path="/admin/*" element={
                             <ProtectedRoute><AdminNotFound /></ProtectedRoute>
                         } />
-                        </>}
+                        </Route>}
 
                         <Route path="*" element={<NotFound/>}/>
                     </Routes>
                     <Analytics />
                     <SpeedInsights />
                 </Router>
-                </AuthProvider>
             </KonamiProvider>
         </ContentProvider>
     </ErrorBoundary>);

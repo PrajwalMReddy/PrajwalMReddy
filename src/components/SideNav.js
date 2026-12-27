@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useContent } from '../utils/ContentContext';
-import { useAuth } from '../utils/AuthContext';
-import SiteLink from './SiteLink';
 
 const SideNav = () => {
     const { t } = useContent();
-    const { authenticated } = useAuth();
     const [isOpen, setIsOpen] = useState(false);
 
     const toggleMenu = () => {
@@ -44,18 +41,6 @@ const SideNav = () => {
                     onClick={() => setIsOpen(false)}>{t('photography')}</NavLink></li>
                 <li className="nav-element"><NavLink to="/about" className="nav-link"
                     onClick={() => setIsOpen(false)}>{t('contact')}</NavLink></li>
-                {authenticated && (
-                    <li className="nav-element">
-                        <SiteLink
-                            as={NavLink}
-                            to="/admin"
-                            className="nav-link"
-                            onClick={() => setIsOpen(false)}
-                        >
-                            {t('navAdmin')}
-                        </SiteLink>
-                    </li>
-                )}
             </ul>
         </nav>
         {isOpen && <div className="overlay" onClick={toggleMenu}></div>}
