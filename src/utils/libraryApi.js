@@ -116,17 +116,6 @@ export const lookUpWord = async (word, signal) => {
     return res.json();
 };
 
-/** note: { title, content } */
-export const saveNote = async (note) => {
-    const res = await fetch('/api/notes', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(note),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-};
-
 export const deleteItem = async (id) => {
     await request(`/${id}`, { method: 'DELETE' });
     opened.delete(id);

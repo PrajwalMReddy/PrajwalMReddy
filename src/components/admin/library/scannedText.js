@@ -2,6 +2,7 @@
 // the browser, and its words are given to pdf.js as if they had come from the file. The words are kept
 // on the server, so each page is read once.
 import { loadWords, saveWords } from '../../../utils/libraryApi';
+import { besideLines, evenLines } from '../../../utils/scannedLines';
 
 const LANGUAGES = ['kan', 'eng'];
 const LSTM_ONLY = 1; // the engine these language files are for
@@ -28,9 +29,27 @@ export function toLines(blocks, width, height) {
         .filter(([, , words]) => words.length);
 }
 
-/** Those lines as pdf.js describes a page's text. */
+/** Lets a drag in the space beside a line select to that line's end. layer: pdf.js's text layer of the page. */
+export function reachBeside(layer, lines) {
+    const spans = [...layer.querySelectorAll(':scope > span')];
+    if (spans.length !== lines.reduce((sum, [, , words]) => sum + words.length, 0)) return;
+    layer.classList.add('is-scanned');
+    let at = 0;
+    besideLines(lines).forEach(([before, after], n) => {
+        const words = lines[n][2];
+        const first = spans[at];
+        const last = spans[at + words.length - 1];
+        at += words.length;
+        const firstWidth = words.length > 1 ? Math.max(words[0][2], words[1][1] - words[0][1]) : words[0][2];
+        // As a share of the word's own width, which holds at every zoom
+        first.style.setProperty('--before', `${Math.round((before / (firstWidth || 1)) * -100)}%`);
+        last.style.setProperty('--after', `${Math.round((after / (words[words.length - 1][2] || 1)) * -100)}%`);
+    });
+}
+
+/** The lines as pdf.js describes a page's text. */
 export function toTextContent(lines, viewport) {
-    const items = lines.flatMap(([top, height, words]) => words.map(([text, left, width], i) => {
+    const items = evenLines(lines).flatMap(([top, height, words]) => words.map(([text, left, width], i) => {
         const last = i === words.length - 1;
         // Each word reaches to the next, so that a selection has no gaps
         const reach = last ? width : Math.max(width, words[i + 1][1] - left);
@@ -126,6 +145,7 @@ async function readAll(stream) {
 
 /**
  * Call before the document is shown. onReading(pages) gets the Set of pages being read just now.
+ * Returns what to call with each text layer pdf.js has drawn, and its page number.
  */
 export function makeSelectable(pdf, { id, signal, onReading }) {
     const known = new Map(); // page number → promise of its lines
@@ -195,4 +215,6 @@ export function makeSelectable(pdf, { id, signal, onReading }) {
         };
         return page;
     };
+
+    return (layer, n) => known.get(n)?.then((lines) => reachBeside(layer, lines), () => {});
 }

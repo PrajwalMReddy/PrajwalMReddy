@@ -18932,9 +18932,11 @@ body.dark-mode .admin-recurring-error { color: var(--ui-danger); }
 
 /* Notifications: mark as read */
 .admin-reminders-check {
+    position: relative;
     flex-shrink: 0;
-    width: 18px;
-    height: 18px;
+    box-sizing: border-box;
+    width: 20px;
+    height: 20px;
     padding: 0;
     border-radius: 50%;
     border: 1.5px solid var(--ui-border-input);
@@ -18945,6 +18947,20 @@ body.dark-mode .admin-recurring-error { color: var(--ui-danger); }
     justify-content: center;
     cursor: pointer;
     transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+/* A larger place to press than the circle shows */
+.admin-reminders-check::after {
+    content: '';
+    position: absolute;
+    inset: -12px -10px;
+}
+
+/* Phones give every button a height of 40px, which would stretch the round ones */
+.admin-reminders-check,
+.cms-uploader-delete,
+.admin-note-block .admin-nw :is(.admin-nw-check, .admin-nw-icon-btn.is-round, .admin-nw-timelog-go, .admin-nw-milestone-node, .admin-nw-voice-play, .admin-nw-swatch, .admin-nw-map-pin) {
+    min-height: 0;
 }
 
 .admin-reminders-check:hover {

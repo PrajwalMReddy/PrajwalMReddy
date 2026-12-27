@@ -1,6 +1,7 @@
 // The bar over text selected in a PDF: tidying the text, dictionary lookups, notes and Library addresses.
 import { createRequire } from 'node:module';
-import { inPieces, languageOf, quoteNote, tidySelection, wordToLookUp } from '../src/utils/selectedText.js';
+import { inPieces, languageOf, tidySelection, wordToLookUp } from '../src/utils/selectedText.js';
+import { besideLines, evenLines } from '../src/utils/scannedLines.js';
 import { findLibraryItem, libraryPath, librarySlug } from '../src/utils/libraryPath.js';
 
 const { cleanWord, kannadaStems, lookUp, plain } = createRequire(import.meta.url)('../services/dictionary');
@@ -22,7 +23,6 @@ check('language by script', ['ಅವನ ಮನೆ (his)', 'पुस्तक', 
 const long = 'One two three. '.repeat(40).trim();
 check('pieces keep every word and end at sentences', [inPieces(long, 200).join(' ') === long, inPieces(long, 200).every((p) => p.length <= 200 && p.endsWith('.'))], [true, true]);
 check('text without spaces is still cut', inPieces('ಅ'.repeat(450), 200).map((p) => p.length), [200, 200, 50]);
-check('a note quotes the text and links to it', quoteNote('Some words', 'A [b].pdf, page 3', 'https://x/y'), { title: 'Some words', content: '> Some words\n\n[A \\[b\\].pdf, page 3](https://x/y)' });
 
 const items = [
     { id: '6b2df4c15afe4d5b83620f16', name: 'The-Indianized-States-of-Southeast-Asia.pdf' },
@@ -41,6 +41,13 @@ check('Kannada endings come off', [['ಪುಸ್ತಕದಲ್ಲಿ', 'ಪು
     ['ಬರೆಯುತ್ತಾನೆ', 'ಬರೆ'], ['ಮಾಡಿದನು', 'ಮಾಡು'], ['ಹೋದನು', 'ಹೋಗು'], ['ಬಂದರು', 'ಬರು'], ['ಕೊಟ್ಟಿದ್ದರು', 'ಕೊಡು']].filter(([word, stem]) => !kannadaStems(word).includes(stem)), []);
 check('definitions become plain text', plain('To <a href="/x">read</a> &amp; <i>study</i><dl><dd>quoted</dd></dl>'), 'To read & study');
 
+const page = [[0.1, 0.02, [['Left', 0.1, 0.1], ['line', 0.21, 0.1]]], [0.13, 0.03, [['below', 0.1, 0.2]]], [0.1, 0.02, [['Right', 0.6, 0.2]]]];
+const even = evenLines(page);
+check('lines on a scanned page meet halfway', Math.abs(even[0][0] + even[0][1] - even[1][0]) < 1e-9 && Math.abs(even[1][0] - 0.125) < 1e-9);
+check('their words stay', even.map((line) => line[2]), page.map((line) => line[2]));
+check('space beside a line is shared with the next column', besideLines(page)[0].map((n) => Math.round(n * 1000)), [100, 145]);
+check('or reaches the edge of the page', besideLines(page)[2].map((n) => Math.round(n * 1000)), [145, 200]);
+
 const part = (language, definition) => ({ partOfSpeech: 'Verb', language, definitions: [{ definition }] });
 const pages = {
     'https://en.wiktionary.org/api/rest_v1/page/definition/ran': { en: [part('Translingual', 'A code'), part('English', 'past of <span class="form-of-definition-link"><a title="run">run</a></span>')], nl: [part('Dutch', 'x')] },
@@ -55,7 +62,9 @@ global.fetch = async (address) => {
     return url in pages ? Response.json(pages[url]) : new Response('{}', { status: 404 });
 };
 const found = async (word) => (await lookUp(word)).entries.map((entry) => `${entry.word}: ${entry.meanings[0]}`);
-check('a past tense also gives the meaning of its verb', await found('Ran'), ['ran: past of run', 'run: To move swiftly']);
+check('a past tense gives its verb', await found('Ran'), ['run: To move swiftly']);
+check('and says which form it is', (await lookUp('ran')).entries[0].note, 'past of run');
+check('a plural', kannadaStems('ಮನೆಗಳು').includes('ಮನೆ'));
 check('a French word', await found('maison'), ['maison: house']);
 check('Kannada words that only sound alike are left out', await found('ಮನೆ'), ['ಮನೆ: a house']);
 check('an inflected Kannada word', await found('ಮನೆಯಲ್ಲಿ'), ['ಮನೆ: a house']);

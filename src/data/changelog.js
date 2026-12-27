@@ -24,6 +24,43 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-27
+    {
+        date: '2026-12-27',
+        area: 'library',
+        en: 'Library: on phones, the bar for selected text stays at the bottom of the screen, clear of the phone\'s own menu, and pressing its buttons no longer loses the selection. The Note button is gone.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಪದಗಳನ್ನು ಆಯ್ದಾಗ ಕಾಣುವ ಪಟ್ಟಿ ಈಗ ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಕೆಳಗೇ ಇರುತ್ತದೆ. ಸಾದನದ ಸ್ವಂತ ಪಟ್ಟಿ ಅದನ್ನು ಮುಚ್ಚುವುದಿಲ್ಲ, ಗುಂಡಿ ಒತ್ತಿದಾಗ ಆಯ್ಕೆಯೂ ಹೋಗುವುದಿಲ್ಲ. ಟಿಪ್ಪಣಿ ಗುಂಡಿಯನ್ನು ತೆಗೆದಿದೆ.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'library',
+        en: 'Library: translation works again. When one of Google Translate\'s addresses turns a request away, another is asked.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಅನುವಾದ ಮತ್ತೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಒಂದು ವಿಳಾಸ ಉತ್ತರಿಸದಿದ್ದರೆ ಇನ್ನೊಂದನ್ನು ಕೇಳಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'library',
+        en: 'Dictionary: the translation of a word comes first, then its most common meanings, with the rest behind "More meanings". Plurals, past tenses and Kannada words with endings lead to the word itself, and unrelated meanings are kept apart. MCP gets the same answers.',
+        kn: 'ನಿಗಂಟು: ಮೊದಲು ಪದದ ಅನುವಾದ, ಆಮೇಲೆ ಮುಕ್ಯ ಅರ್ತಗಳು ಕಾಣುತ್ತವೆ. ಉಳಿದವನ್ನು ಒಂದು ಗುಂಡಿಯಿಂದ ನೋಡಬಹುದು. ಮನೆಗಳು, ಮಾಡಬೇಕು, ಅವನಿಗೆ ಮುಂತಾದ ಪದಗಳಿಗೆ ಅವುಗಳ ಮೂಲ ಪದದ ಅರ್ತ ಸಿಗುತ್ತದೆ. ಒಂದಕ್ಕೊಂದು ಸಂಬಂದವಿಲ್ಲದ ಅರ್ತಗಳು ಬೇರೆ ಬೇರೆಯಾಗಿ ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'library',
+        en: 'Library: selecting text on scanned pages is smoother. Lines meet without gaps, the space beside a line belongs to it, and a selection made with the mouse grows to whole words.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಚಿತ್ರದಂತಿರುವ ಪುಟಗಳಲ್ಲಿ ಪದಗಳನ್ನು ಆಯುವುದು ಈಗ ಸುಲಬ. ಸಾಲುಗಳ ನಡುವೆ ಬಿಡುವಿಲ್ಲ, ಸಾಲಿನ ಪಕ್ಕದ ಜಾಗವೂ ಆ ಸಾಲಿಗೇ ಸೇರುತ್ತದೆ, ಮತ್ತು ಆಯ್ಕೆ ಪೂರ್ತಿ ಪದಗಳನ್ನು ಹಿಡಿಯುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'screenTime',
+        en: 'Screen time: the summary has room for many categories. The total and the main facts are at the top, with a full-width bar and an even row of categories below, most time first.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಹಲವು ಬಗೆಗಳಿದ್ದರೂ ಸಾರಾಂಶ ಈಗ ಅಚ್ಚುಕಟ್ಟಾಗಿ ಕಾಣುತ್ತದೆ. ಮೇಲೆ ಒಟ್ಟು ಹೊತ್ತು ಮತ್ತು ಮುಕ್ಯ ವಿವರಗಳು, ಕೆಳಗೆ ಅಗಲವಾದ ಪಟ್ಟಿ ಮತ್ತು ಬಗೆಗಳು, ಹೆಚ್ಚು ಹೊತ್ತಿನದು ಮೊದಲು.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'dashboard',
+        en: 'Dashboard: the circles that mark notifications as read are round on phones again, and easier to press.',
+        kn: 'ಹಲಗೆ: ಸೂಚನೆಗಳನ್ನು ಓದಿದ್ದು ಎಂದು ಗುರುತಿಸುವ ವೃತ್ತಗಳು ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಮತ್ತೆ ದುಂಡಗಿವೆ, ಒತ್ತುವುದೂ ಸುಲಬ.',
+    },
     // 2026-12-26
     {
         date: '2026-12-26',

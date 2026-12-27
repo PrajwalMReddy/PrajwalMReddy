@@ -418,6 +418,51 @@
     flex-direction: column-reverse;
 }
 
+.library-selection.is-docked {
+    left: 8px;
+    right: 8px;
+    align-items: stretch;
+    width: auto;
+    max-width: none;
+}
+
+.library-selection.is-docked .library-selection-bar button,
+.library-selection.is-docked .library-selection-bar a {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 2px;
+}
+
+.library-selection.is-docked .library-selection-panel {
+    width: auto;
+}
+
+/* Only the answers can be selected */
+.library-selection-bar {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* On scanned pages the empty space beside a line belongs to the word nearest to it */
+.library-pdf-scroll .textLayer.is-scanned > span::before,
+.library-pdf-scroll .textLayer.is-scanned > span::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+}
+
+.library-pdf-scroll .textLayer.is-scanned > span::before {
+    left: var(--before, 0);
+    right: 100%;
+}
+
+.library-pdf-scroll .textLayer.is-scanned > span::after {
+    left: 100%;
+    right: var(--after, 0);
+}
+
 .library-selection.is-away {
     visibility: hidden;
 }
@@ -558,6 +603,20 @@
 .library-selection-panel ol {
     padding: 0 0 8px 22px;
     list-style: decimal;
+}
+
+.library-selection-translation + section {
+    margin-top: 8px;
+}
+
+.library-selection-more {
+    min-height: 36px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: var(--ui-accent-text);
+    font-size: 14px;
+    cursor: pointer;
 }
 
 .library-selection-foot {

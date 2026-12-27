@@ -128,7 +128,9 @@ const ScreenTimeAdmin = () => {
     const isDay = view?.period === 'day';
     const other = { id: OTHER, name: words('other') };
     const categories = [...(data?.settings.categories || []), other];
-    const usedCategories = view ? categories.filter(({ id }) => view.now.categories[id] > 0) : [];
+    // Most time first, and what has no category last
+    const timeIn = ({ id }) => (id === OTHER ? 0 : view.now.categories[id]);
+    const usedCategories = view ? categories.filter(({ id }) => view.now.categories[id] > 0).sort((a, b) => timeIn(b) - timeIn(a)) : [];
 
     const duration = (seconds) => {
         const minutes = Math.round(seconds / 60);
@@ -137,7 +139,10 @@ const ScreenTimeAdmin = () => {
         if (minutes < 60) return words('minutes', values);
         return words(minutes % 60 ? 'hoursMinutes' : 'hours', values);
     };
-    const percent = (part, whole) => `${formatNumber(whole ? Math.round((part / whole) * 100) : 0)}%`;
+    const percent = (part, whole) => {
+        const share = whole ? Math.round((part / whole) * 100) : 0;
+        return !share && part > 0 ? `<${formatNumber(1)}%` : `${formatNumber(share)}%`;
+    };
     const shortDate = (key) => formatDate(key, { year: false });
     const hourLabel = (hour) => formatTime(hour, { minutes: false });
 
@@ -307,23 +312,7 @@ const ScreenTimeAdmin = () => {
                                 <strong>{duration(view.now.total)}</strong>
                                 {comparison() && <p>{comparison()}</p>}
                             </div>
-                            <div className="screen-time-split">
-                                <div className="screen-time-split-bar" aria-hidden="true">
-                                    {usedCategories.map((category) => (
-                                        <span key={category.id} style={{ ...toneOf(category), flexGrow: view.now.categories[category.id] }} />
-                                    ))}
-                                </div>
-                                <ul>
-                                    {usedCategories.map((category) => (
-                                        <li key={category.id} style={toneOf(category)}>
-                                            <span>{category.name}</span>
-                                            <strong>{duration(view.now.categories[category.id])}</strong>
-                                            <span>{percent(view.now.categories[category.id], view.now.total)}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                            <dl className="screen-time-facts">
+                            <dl className="screen-time-figures screen-time-facts">
                                 {facts().map(({ id, value, detail }) => (
                                     <div key={id}>
                                         <dt>{words(`facts.${id}`)}</dt>
@@ -331,6 +320,21 @@ const ScreenTimeAdmin = () => {
                                     </div>
                                 ))}
                             </dl>
+                            <div className="screen-time-split">
+                                <div className="screen-time-split-bar" aria-hidden="true">
+                                    {usedCategories.map((category) => (
+                                        <span key={category.id} style={{ ...toneOf(category), flexGrow: view.now.categories[category.id] }} />
+                                    ))}
+                                </div>
+                                <dl className="screen-time-figures">
+                                    {usedCategories.map((category) => (
+                                        <div key={category.id} style={toneOf(category)}>
+                                            <dt>{category.name}</dt>
+                                            <dd>{duration(view.now.categories[category.id])}<span>{percent(view.now.categories[category.id], view.now.total)}</span></dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </div>
                         </section>
 
                         <section className="bs-card">

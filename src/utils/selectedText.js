@@ -46,9 +46,3 @@ export const inPieces = (text, most) => {
     if (rest) pieces.push(rest);
     return pieces;
 };
-
-/** A Markdown note that quotes the text and links to where it is from. */
-export const quoteNote = (text, source, address) => {
-    const short = text.length <= 60 ? text : `${text.slice(0, 60).replace(/\s+\S*$/, '')}…`;
-    return { title: short, content: `> ${text}\n\n[${source.replace(/([[\]\\])/g, '\\$1')}](${address})` };
-};

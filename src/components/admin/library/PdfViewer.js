@@ -79,7 +79,7 @@ const PdfViewer = ({ file, onPage }) => {
             const pdf = await task.promise;
             if (signal.aborted) return;
 
-            makeSelectable(pdf, { id: file.id, signal, onReading: setReading });
+            const onTextLayer = makeSelectable(pdf, { id: file.id, signal, onReading: setReading });
             const eventBus = new EventBus();
             const linkService = new PDFLinkService({ eventBus, externalLinkTarget: LinkTarget.BLANK });
             viewer = new PDFViewer({
@@ -99,6 +99,7 @@ const PdfViewer = ({ file, onPage }) => {
                 setPage(pageNumber);
                 reportPage.current(file.id, pageNumber);
             });
+            eventBus.on('textlayerrendered', ({ source, pageNumber }) => source.textLayer && onTextLayer(source.textLayer.div, pageNumber));
             eventBus.on('scalechanging', ({ scale }) => setZoom(scale));
             viewer.setDocument(pdf);
             linkService.setDocument(pdf);
@@ -216,7 +217,7 @@ const PdfViewer = ({ file, onPage }) => {
                     <div className="pdfViewer" />
                 </div>
 
-                {ready && <SelectionBar key={file.id} containerRef={containerRef} file={file} />}
+                {ready && <SelectionBar key={file.id} containerRef={containerRef} />}
                 {ready && reading.has(page) && (
                     <p className="library-pdf-reading" role="status">{t('admin.library.readingWords')}</p>
                 )}
