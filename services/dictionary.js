@@ -170,8 +170,8 @@ const KANNADA_ENDINGS = [
     [/(?:ಬೇಕು|ಬೇಕಾ.*|ಬಹುದು|ಬಾರದು|ಬೇಡ)$/, ['ು', ''], 'verb'], // ಮಾಡಬೇಕು → ಮಾಡು
     [/ಯ(?:ಬೇಕು|ಬೇಕಾ.*|ಬಹುದು|ಬಾರದು|ಬೇಡ|ಲಿಲ್ಲ)$/, [''], 'verb'], // ಬರೆಯಬೇಕು → ಬರೆ
     [/ಲಿಲ್ಲ$/, ['ು'], 'verb'],                              // ಮಾಡಲಿಲ್ಲ → ಮಾಡು
-    [/ದುಕೊ(?:ಳ್ಳ|ಂಡ|ಳ್ಳು).*$/, [''], 'verb'],               // ತಿಳಿದುಕೊಂಡನು → ತಿಳಿ
-    [/ಿಕೊ(?:ಳ್ಳ|ಂಡ|ಳ್ಳು).*$/, ['ು'], 'verb'],              // ಮಾಡಿಕೊಂಡನು → ಮಾಡು
+    [/ದುಕೊ(?:ಳ್ಳ|ಂಡ|ಳ್ಳು).*$|ದುಕೋ$/, [''], 'verb'],               // ತಿಳಿದುಕೊಂಡನು → ತಿಳಿ
+    [/ಿಕೊ(?:ಳ್ಳ|ಂಡ|ಳ್ಳು).*$|ಿಕೋ$/, ['ು'], 'verb'],              // ಮಾಡಿಕೊಂಡನು → ಮಾಡು
 ];
 
 // Past tenses that aren't made from the listed form: ಹೋದನು, ಬಂದಿದ್ದರು, ಕೊಟ್ಟು
@@ -189,7 +189,7 @@ const PRONOUNS = [
     [/^ನನ(?:್ನ|ಗೆ)/, 'ನಾನು'], [/^ನಿನ(?:್ನ|ಗೆ)/, 'ನೀನು'], [/^ನಮ(?:್ಮ|ಗೆ)/, 'ನಾವು'], [/^ನಿಮ(?:್ಮ|ಗೆ)/, 'ನೀವು'],
     [/^ತನ(?:್ನ|ಗೆ)/, 'ತಾನು'], [/^ತಮ(?:್ಮ|ಗೆ)(?!$)/, 'ತಾವು'], [/^ಅದ(?:ರ|ನ್ನ|ಕ್ಕೆ)/, 'ಅದು'], [/^ಇದ(?:ರ|ನ್ನ|ಕ್ಕೆ)/, 'ಇದು'], [/^ಯಾರ(?:ಿ|ನ|$)/, 'ಯಾರು'],
 ];
-const CASES = /^(?:|ು|ೂ|ೇ|ಿಗೆ|ನ್ನು|ಲ್ಲಿ|ಿಂದ|ಿಗಾಗಿ|ೊಂದಿಗೆ|ೊಡನೆ|ೆ|ಲ್ಲಿಯೂ)$/;
+const CASES = /^(?:|ು|ೂ|ೇ|ಿಗೆ|ನ್ನು|ಲ್ಲಿ|ಿಂದ|ಿಗಾಗಿ|ೊಂದಿಗೆ|ೊಡನೆ|ೆ|ಲ್ಲಿಯೂ|ದು|ದೂ|ದೇ)$/;
 const pronounOf = (word) => PRONOUNS.find(([start, listed]) => {
     const match = word.match(start);
     return match && listed !== word && CASES.test(word.slice(match[0].length));
@@ -199,6 +199,7 @@ const pronounOf = (word) => PRONOUNS.find(([start, listed]) => {
 const stemsOf = (word) => {
     const words = [word];
     if (/[ೂೇ]$/.test(word)) words.push(word.slice(0, -1), `${word.slice(0, -1)}ು`); // ಮನೆಯೂ, ಅವನೇ
+    if (/ೋ$/.test(word)) words.push(`${word.slice(0, -1)}ೆ`, `${word.slice(0, -1)}ು`); // ಯಾಕೋ, ಯಾರೋ
     const past = pastOf(word);
     const stems = new Map();
     const add = (stem, kind) => stem !== word && !stems.has(stem) && stems.set(stem, kind);
@@ -311,8 +312,9 @@ async function inKannada(word, missed) {
 
 async function inEnglish(word, missed) {
     const entries = await (isKannada(word) ? kannada(word, missed) : wiktionary(word, missed));
-    // proto-historic is listed as protohistoric
-    return !entries.length && word.includes('-') ? wiktionary(word.replace(/-/g, ''), missed) : entries;
+    // king's is listed as king, and proto-historic as protohistoric
+    const listed = word.replace(/'s?$/, '').replace(/-/g, '');
+    return !entries.length && listed !== word ? inEnglish(listed, missed) : entries;
 }
 
 /**

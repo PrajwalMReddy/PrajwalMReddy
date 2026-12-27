@@ -12,7 +12,7 @@ const LANGUAGES = ['en', 'kn'];
 const searchPage = (text) => `https://www.google.com/search?${new URLSearchParams({ q: text.slice(0, 1000) })}`;
 
 /** One card: the buttons, and the answer to the one that is on. */
-const Card = ({ cardRef, containerRef, selected: { text, range } }) => {
+const Card = ({ cardRef, containerRef, selected: { text, range }, selecting }) => {
     const { t, language } = useContent();
     const [view, setView] = useState(null); // 'meaning' | 'translation'
     const [chosen, setChosen] = useState(null); // the language to translate to, once one is picked
@@ -20,7 +20,7 @@ const Card = ({ cardRef, containerRef, selected: { text, range } }) => {
     const open = view === 'meaning' && !word ? null : view;
     // Into the site's language, or out of it when the text is in it already
     const target = chosen || (languageOf(text) === language ? LANGUAGES.find((one) => one !== language) : language);
-    usePlacement(cardRef, containerRef, range, Boolean(open));
+    const { className, ...placement } = usePlacement(cardRef, containerRef, range, Boolean(open));
 
     const viewButton = (name, Icon, label) => (
         <button type="button" className="library-lookup-view" aria-expanded={open === name} onClick={() => setView(open === name ? null : name)}>
@@ -31,7 +31,8 @@ const Card = ({ cardRef, containerRef, selected: { text, range } }) => {
     return (
         <div
             ref={cardRef}
-            className="library-lookup"
+            className={`library-lookup ${selecting ? 'is-hidden' : ''} ${className}`}
+            {...placement}
             // Pressing a button must not take the selection away
             onMouseDown={(e) => e.target.closest('button, a') && e.preventDefault()}
         >
@@ -72,8 +73,8 @@ const Card = ({ cardRef, containerRef, selected: { text, range } }) => {
 /** For text selected in a PDF: its meaning and translation, reading it aloud, copying it and searching for it. */
 const SelectionTools = ({ containerRef }) => {
     const cardRef = useRef(null);
-    const selected = usePdfSelection(containerRef, cardRef);
-    return selected && <Card cardRef={cardRef} containerRef={containerRef} selected={selected} />;
+    const [selected, selecting] = usePdfSelection(containerRef, cardRef);
+    return selected && <Card cardRef={cardRef} containerRef={containerRef} selected={selected} selecting={selecting} />;
 };
 
 export default SelectionTools;

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { dockAtTop, placeBeside } from '../../../../utils/placeBeside';
 
 const TOUCH = '(pointer: coarse)';
-const pixels = (value) => (value === undefined ? 'auto' : `${Math.round(value)}px`);
+const MARGIN = 16; // left around the text when the page moves for an answer
 
 const useTouch = () => {
     const [touch, setTouch] = useState(() => window.matchMedia(TOUCH).matches);
@@ -15,49 +15,65 @@ const useTouch = () => {
     return touch;
 };
 
-/** Keeps the card beside the selected text, or on touch screens at the edge of the view. open: an answer is shown. */
+/** The part of the element that is on screen. */
+const onScreen = (element, { width, height }) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    return { left: Math.max(0, left), top: Math.max(0, top), right: Math.min(width, right), bottom: Math.min(height, bottom) };
+};
+
+/**
+ * Where the card goes, as attributes for it: beside the selected text, or on touch screens at an edge of the
+ * view. open: an answer is shown.
+ */
 export const usePlacement = (cardRef, containerRef, range, open) => {
     const touch = useTouch();
+    const [placement, setPlacement] = useState({ className: 'is-hidden' });
 
     useLayoutEffect(() => {
         const card = cardRef.current;
         const container = containerRef.current;
-        card.classList.toggle('is-docked', touch);
-        if (touch) {
-            Object.assign(card.style, { left: '', top: '', bottom: '', maxHeight: '' });
-            card.classList.remove('is-hidden', 'is-above');
-            card.classList.toggle('is-at-top', dockAtTop(range.getBoundingClientRect(), container.getBoundingClientRect(), card.offsetHeight));
-            return undefined;
-        }
-        card.classList.remove('is-at-top');
+        // Above everything else on the page, the site's header too
+        if (!touch) card.showPopover?.();
         const place = () => {
-            const { hidden, above, left, top, bottom, maxHeight } = placeBeside(range.getBoundingClientRect(), container.getBoundingClientRect(), card.offsetWidth);
-            card.classList.toggle('is-hidden', Boolean(hidden));
-            if (hidden) return;
-            card.classList.toggle('is-above', above);
-            Object.assign(card.style, { left: pixels(left), top: pixels(top), bottom: pixels(bottom), maxHeight: pixels(maxHeight) });
+            const text = range.getBoundingClientRect();
+            if (touch) {
+                const atTop = dockAtTop(text, container.getBoundingClientRect(), card.offsetHeight);
+                setPlacement({ className: atTop ? 'is-docked is-at-top' : 'is-docked' });
+                return;
+            }
+            const size = { width: document.documentElement.clientWidth, height: window.innerHeight };
+            const { hidden, above, ...style } = placeBeside(text, onScreen(container, size), size, card.offsetWidth);
+            setPlacement(hidden ? { className: 'is-hidden' } : { className: above ? 'is-above' : '', style });
         };
         place();
-        container.addEventListener('scroll', place, { passive: true });
         const resize = new ResizeObserver(place);
         resize.observe(container);
-        resize.observe(container.firstElementChild); // zooming
+        resize.observe(container.querySelector('.pdfViewer')); // zooming
+        if (!touch) {
+            // Of the PDF, and of the page around it
+            window.addEventListener('scroll', place, { passive: true, capture: true });
+            window.addEventListener('resize', place);
+        }
         return () => {
-            container.removeEventListener('scroll', place);
             resize.disconnect();
+            window.removeEventListener('scroll', place, { capture: true });
+            window.removeEventListener('resize', place);
         };
     }, [cardRef, containerRef, range, touch]);
 
     // On touch screens an open answer takes up to half of the view: the page moves so that the text is in the other half
+    const atTop = placement.className.includes('is-at-top');
     useEffect(() => {
         if (!touch || !open) return;
         const container = containerRef.current;
         const view = container.getBoundingClientRect();
         const text = range.getBoundingClientRect();
         const half = view.top + view.height / 2;
-        const top = cardRef.current.classList.contains('is-at-top')
-            ? Math.min(0, text.top - half - 16)
-            : Math.max(0, Math.min(text.bottom - half + 16, text.top - view.top - 16));
+        const top = atTop
+            ? Math.min(0, text.top - half - MARGIN)
+            : Math.max(0, Math.min(text.bottom - half + MARGIN, text.top - view.top - MARGIN));
         if (top) container.scrollBy({ top, behavior: 'smooth' });
-    }, [cardRef, containerRef, range, touch, open]);
+    }, [containerRef, range, touch, open, atTop]);
+
+    return { ...placement, popover: touch ? undefined : 'manual' };
 };

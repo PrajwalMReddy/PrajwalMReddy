@@ -27,6 +27,24 @@ export const CHANGELOG = [
     // 2026-12-27
     {
         date: '2026-12-27',
+        area: 'screenTime',
+        en: 'Screen Time: categories are now tags, as in To-do and Networking. An app or website can have several, and you can filter the whole page by tags or search it. The Tags card shows the time of each tag, and lets you rename or delete it. Your categories have become tags, with everything still in place.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಕೆಲಸಗಳು ಮತ್ತು ನಂಟುಗಳಲ್ಲಿರುವಂತೆ ಬಗೆಗಳ ಬದಲು ಈಗ ಹಣೆಪಟ್ಟಿಗಳಿವೆ. ಒಂದು ತಂತ್ರಾಂಶ ಅಥವಾ ಜಾಲತಾಣಕ್ಕೆ ಹಲವು ಹಣೆಪಟ್ಟಿ ಹಾಕಬಹುದು, ಇಡೀ ಪುಟವನ್ನು ಹಣೆಪಟ್ಟಿಗಳ ಮೂಲಕ ಸೋಸಬಹುದು ಅಥವಾ ಹುಡುಕಬಹುದು. ಪ್ರತಿ ಹಣೆಪಟ್ಟಿಯ ಹೊತ್ತು ಒಂದೆಡೆ ಕಾಣುತ್ತದೆ, ಅಲ್ಲೇ ಅದರ ಹೆಸರು ಬದಲಿಸಬಹುದು ಅಥವಾ ಅಳಿಸಬಹುದು. ನಿಮ್ಮ ಹಳೆಯ ಬಗೆಗಳೆಲ್ಲ ಹಣೆಪಟ್ಟಿಗಳಾಗಿವೆ.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'library',
+        en: 'Library: the card for selected text in a PDF always sits right beside the text and centred on it, in windows of any size and above the site’s header. It steps aside while you select, and dragging takes whole words on scanned pages again. It is also clearer when a word is not in the dictionaries.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಕಡತದಲ್ಲಿ ಆಯ್ದ ಪದಗಳ ಸಲಕರಣೆಗಳು ಈಗ ಕಿಟಕಿ ಎಶ್ಟೇ ದೊಡ್ಡದಿದ್ದರೂ ಆ ಪದಗಳ ಪಕ್ಕದಲ್ಲೇ, ನಡುವಿಗೆ ಸರಿಯಾಗಿ ಕಾಣುತ್ತವೆ. ಆಯ್ಕೆ ಮಾಡುವಾಗ ಅವು ಮರೆಯಾಗುತ್ತವೆ, ಮತ್ತು ಎಳೆದು ಆಯ್ದಾಗ ಮತ್ತೆ ಇಡೀ ಪದಗಳು ಆಯ್ಕೆಯಾಗುತ್ತವೆ. ಪದ ನಿಗಂಟುಗಳಲ್ಲಿ ಇಲ್ಲದಿದ್ದರೆ ಅದನ್ನು ಸ್ಪಶ್ಟವಾಗಿ ತಿಳಿಸಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'mcp',
+        en: 'Claude: the Screen Time tools work with tags. An app or website can be given several at once, and a tag can be renamed or deleted.',
+        kn: 'Claude: ಪರದೆಯ ಹೊತ್ತಿನ ಸಲಕರಣೆಗಳು ಈಗ ಹಣೆಪಟ್ಟಿಗಳನ್ನು ಬಳಸುತ್ತವೆ. ಒಮ್ಮೆಗೇ ಹಲವು ಹಣೆಪಟ್ಟಿ ಹಾಕಬಹುದು, ಹೆಸರು ಬದಲಿಸಬಹುದು ಅಥವಾ ಅಳಿಸಬಹುದು.',
+    },
+    {
+        date: '2026-12-27',
         area: 'todo',
         en: 'Desktop app 1.2.1: the quick capture window is larger, and grows to fit the options shown instead of scrolling. The title has a box of its own, with the details below it, the options are laid out like the rest of the admin site, and a note can be added to an existing one, found by searching.',
         kn: 'ಗಣಕದ ತಂತ್ರಾಂಶ ೧.೨.೧: Ctrl+Shift+Space ಒತ್ತಿದಾಗ ತೆರೆಯುವ ಕಿಟಕಿ ಈಗ ದೊಡ್ಡದಾಗಿದೆ. ಆಯ್ಕೆಗಳು ಹೆಚ್ಚಾದಂತೆ ಅದೇ ಬೆಳೆಯುತ್ತದೆ. ತಲೆಬರಹಕ್ಕೂ ವಿವರಗಳಿಗೂ ಈಗ ಬೇರೆ ಬೇರೆ ಜಾಗಗಳಿವೆ. ಈಗಾಗಲೇ ಇರುವ ಟಿಪ್ಪಣಿಯನ್ನು ಹುಡುಕಿ ಅದಕ್ಕೆ ಸೇರಿಸಬಹುದು.',

@@ -1,19 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminLayout from './AdminLayout';
-import ScreenTimeCategories from './ScreenTimeCategories';
 import ScreenTimeChart from './ScreenTimeChart';
+import ScreenTimeFilters from './ScreenTimeFilters';
 import ScreenTimeList from './ScreenTimeList';
+import ScreenTimeTags from './ScreenTimeTags';
 import { useContent } from '../../utils/ContentContext';
 import { notify } from '../../utils/adminDialog';
 import {
     loadScreenTime, saveScreenTimeSettings, sendUsageRules, syncUsage,
 } from '../../utils/screenTimeApi';
 import { addDays, screenTimeRange, stepScreenTime } from '../../utils/screenTimeRange';
-import { OTHER, keyOf, summarize } from '../../../lib/screenTime';
+import { UNTAGGED, cleanTagName, filterDays, keyOf, summarize } from '../../../lib/screenTime';
 import '../../admin-screen-time.css';
 
 const PERIODS = ['day', 'week', 'month'];
 const TIP_ROWS = 3;
+const SELECTED_TAGS_KEY = 'admin_screen_time_selected_tags';
 
 const dayKey = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 
@@ -28,16 +30,24 @@ const upToNow = (days, now = new Date()) => days.map((day) => ({
     })),
 }));
 
-// Set as the colour of anything that stands for a category
-const toneOf = ({ color }) => ({ '--tone': color === undefined ? 'var(--ui-text-muted)' : `var(--screen-time-${color + 1})` });
+const readSelectedTags = () => {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SELECTED_TAGS_KEY));
+        return new Set(Array.isArray(saved) ? saved : []);
+    } catch {
+        return new Set();
+    }
+};
+
+const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 /** Seconds per item in one part of the period, most first. */
-const topItems = (days, settings, hour) => {
+const topItems = (days, settings, preferred, hour) => {
     const part = hour === undefined ? days : days.map((day) => ({
         ...day,
         entries: day.entries.filter((entry) => entry.hours[hour]).map((entry) => ({ ...entry, hours: { [hour]: entry.hours[hour] } })),
     }));
-    return summarize(part, settings).items.slice(0, TIP_ROWS);
+    return summarize(part, settings, preferred).items.slice(0, TIP_ROWS);
 };
 
 /** How often each limited app or site went over its limit, by day. */
@@ -60,8 +70,11 @@ const ScreenTimeAdmin = () => {
     const [date, setDate] = useState(() => addDays(new Date(), 0)); // a day in the period shown
     const [data, setData] = useState(null);
     const [failed, setFailed] = useState(false);
-    const [addingFor, setAddingFor] = useState(null); // the item a new category is being made for
+    const [selectedTags, setSelectedTags] = useState(readSelectedTags);
+    const [search, setSearch] = useState('');
     const request = useRef(0);
+    const saved = useRef(null); // the settings as the server has them
+    const saves = useRef({ last: Promise.resolve(), waiting: 0 });
 
     const range = screenTimeRange(period, date);
     const from = dayKey(range.first);
@@ -79,7 +92,9 @@ const ScreenTimeAdmin = () => {
             // With the period before it, to compare
             const loaded = await loadScreenTime(compareFrom, to);
             // What is shown stays until the new period is there
-            if (request.current === id) setData({ ...loaded, period, from, to });
+            if (request.current !== id) return;
+            saved.current = loaded.settings;
+            setData({ ...loaded, period, from, to });
         } catch (error) {
             if (request.current !== id) return;
             console.error('Screen time failed to load:', error);
@@ -97,40 +112,65 @@ const ScreenTimeAdmin = () => {
         return () => document.removeEventListener('visibilitychange', onVisible);
     }, [load]);
 
+    useEffect(() => {
+        try {
+            localStorage.setItem(SELECTED_TAGS_KEY, JSON.stringify([...selectedTags]));
+        } catch {
+            // Only not remembered
+        }
+    }, [selectedTags]);
+
+    // Without tags that have been deleted
+    const selected = useMemo(() => {
+        const ids = [UNTAGGED, ...(data?.settings.tags || []).map(({ id }) => id)];
+        return new Set(ids.filter((id) => selectedTags.has(id)));
+    }, [data, selectedTags]);
+
     const view = useMemo(() => {
         if (!data) return null;
         const { settings } = data;
         const { from: start, to: end } = data;
         const isToday = data.period === 'day' && end === dayKey(new Date());
-        const nowList = data.days.filter(({ day }) => day >= start && day <= end);
-        const beforeList = data.days.filter(({ day }) => day < start);
-        const now = summarize(nowList, settings);
+        const preferred = [...selected];
+        const matching = (days) => filterDays(days, settings, { tags: preferred, search });
+        const allNow = data.days.filter(({ day }) => day >= start && day <= end);
+        const allBefore = data.days.filter(({ day }) => day < start);
+        const nowList = matching(allNow);
+        const beforeList = matching(allBefore);
+        const all = summarize(allNow, settings);
+        const now = summarize(nowList, settings, preferred);
         const before = summarize(isToday ? upToNow(beforeList) : beforeList, settings);
-        const nowDays = Object.keys(now.perDay).length;
-        const recordedBefore = new Set(beforeList.map(({ day }) => day)).size;
+        // Days without anything that matches count too
+        const nowDays = Object.keys(all.perDay).length;
+        const recordedBefore = new Set(allBefore.map(({ day }) => day)).size;
         // One day alone doesn't show what is usual
         const beforeDays = data.period === 'day' && recordedBefore < 2 ? 0 : recordedBefore;
-        const overLimit = countOverLimit(nowList, now.items);
+        const overLimit = countOverLimit(allNow, all.items);
         const oldSeconds = new Map(before.items.map((item) => [item.key, item.seconds]));
         const [year, month, first] = start.split('-').map(Number);
         const dates = [];
         for (let i = 0; !dates.includes(end); i++) dates.push(dayKey(new Date(year, month - 1, first + i)));
         const tops = data.period === 'day'
-            ? now.hours.map((_, hour) => topItems(nowList, settings, hour))
-            : dates.map((date) => topItems(nowList.filter(({ day }) => day === date), settings));
+            ? now.hours.map((_, hour) => topItems(nowList, settings, preferred, hour))
+            : dates.map((date) => topItems(nowList.filter(({ day }) => day === date), settings, preferred));
         return {
-            period: data.period, isToday, now, before, nowDays, beforeDays, oldSeconds, dates, tops, overLimit,
+            period: data.period, isToday, all, now, before, nowDays, beforeDays, oldSeconds, dates, tops, overLimit,
         };
-    }, [data]);
+    }, [data, search, selected]);
 
     const words = (key, values = {}) =>
         Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, value), t(`admin.screenTime.${key}`));
     const isDay = view?.period === 'day';
-    const other = { id: OTHER, name: words('other') };
-    const categories = [...(data?.settings.categories || []), other];
-    // Most time first, and what has no category last
-    const timeIn = ({ id }) => (id === OTHER ? 0 : view.now.categories[id]);
-    const usedCategories = view ? categories.filter(({ id }) => view.now.categories[id] > 0).sort((a, b) => timeIn(b) - timeIn(a)) : [];
+    const isFiltered = selected.size > 0 || Boolean(search.trim());
+    const tags = data?.settings.tags || [];
+    const allTags = [...tags, { id: UNTAGGED, name: words('untagged') }];
+    const colors = new Map(tags.map(({ id, color }) => [id, `var(--screen-time-${color + 1})`]));
+    const toneOf = (id) => ({ '--tone': colors.get(id) || 'var(--ui-text-muted)' });
+    // Most time first, and what has no tag last
+    const tagTimes = view ? allTags.map((tag) => ({ ...tag, seconds: view.all.tags[tag.id] }))
+        .filter(({ id, seconds }) => id !== UNTAGGED || seconds > 0 || selected.has(id))
+        .sort((a, b) => (a.id === UNTAGGED) - (b.id === UNTAGGED) || b.seconds - a.seconds) : [];
+    const chartTags = view ? allTags.filter(({ id }) => view.now.hourTags.some((times) => times[id] > 0)) : [];
 
     const duration = (seconds) => {
         const minutes = Math.round(seconds / 60);
@@ -146,47 +186,86 @@ const ScreenTimeAdmin = () => {
     const shortDate = (key) => formatDate(key, { year: false });
     const hourLabel = (hour) => formatTime(hour, { minutes: false });
 
-    const saveCategories = async (change) => {
-        try {
-            const settings = await saveScreenTimeSettings(change);
-            setData((prev) => ({ ...prev, settings }));
-            return settings;
-        } catch {
-            notify(words('saveFailed'), { type: 'error' });
-            return null;
-        }
-    };
-
-    const save = async (change, undoTo = data.settings) => {
-        // Shown at once, put back if saving fails
-        if (change.item) {
-            const old = undoTo.items.find((item) => item.key === change.item.key);
-            const items = [...undoTo.items.filter((item) => item.key !== change.item.key), { ...old, ...change.item }];
-            setData((prev) => ({ ...prev, settings: { ...prev.settings, items } }));
-        }
-        try {
-            const settings = await saveScreenTimeSettings(change);
-            setData((prev) => ({ ...prev, settings }));
+    /**
+     * Saves one change after the other. job sends it and gives the new settings; preview is how they look until then.
+     * Whether it worked.
+     */
+    const save = (job, preview = (settings) => settings) => {
+        const queue = saves.current;
+        setData((prev) => ({ ...prev, settings: preview(prev.settings) }));
+        queue.waiting += 1;
+        queue.last = queue.last.then(job).then((settings) => {
+            queue.waiting -= 1;
+            saved.current = settings;
+            if (!queue.waiting) setData((prev) => ({ ...prev, settings }));
             sendUsageRules(settings, { t, formatNumber }).catch(() => {});
             return true;
-        } catch {
-            setData((prev) => ({ ...prev, settings: undoTo }));
+        }, () => {
+            queue.waiting -= 1;
             notify(words('saveFailed'), { type: 'error' });
+            load();
+            return false;
+        });
+        return queue.last;
+    };
+
+    /** change: from the tags the item has, what is to be different about it. */
+    const saveItem = (key, change) => {
+        const changed = (settings) => ({ key, ...change(settings.items.find((item) => item.key === key)?.tags || []) });
+        return save(
+            () => saveScreenTimeSettings({ item: changed(saved.current) }),
+            (settings) => {
+                const old = settings.items.find((item) => item.key === key);
+                return { ...settings, items: [...settings.items.filter((item) => item !== old), { ...old, ...changed(settings) }] };
+            },
+        );
+    };
+
+    /** Several can be typed at once, with commas between them. Names that are new become tags. */
+    const addTags = async ({ key }, text) => {
+        const names = text.split(',').map((name) => cleanTagName(name.trim().replace(/^#+/, ''))).filter(Boolean);
+        if (!names.length) return false;
+        const known = names.map((name) => tags.find((tag) => sameName(tag.name, name))?.id);
+        const adding = (ids) => (own) => ({ tags: [...new Set([...own, ...ids])] });
+        if (known.every(Boolean)) return saveItem(key, adding(known));
+        return save(async () => {
+            const ids = [];
+            for (const name of names) {
+                const find = () => saved.current.tags.find((tag) => sameName(tag.name, name));
+                if (!find()) saved.current = await saveScreenTimeSettings({ tag: { name } });
+                ids.push(find().id);
+            }
+            const own = saved.current.items.find((item) => item.key === key)?.tags || [];
+            return saveScreenTimeSettings({ item: { key, ...adding(ids)(own) } });
+        });
+    };
+
+    const removeTag = ({ key }, id) => saveItem(key, (own) => ({ tags: own.filter((one) => one !== id) }));
+
+    const setLimit = async (item, value) => {
+        const limit = Number(value) || 0;
+        if (limit === (item.limit || 0)) return;
+        if (await saveItem(item.key, () => ({ limit }))) notify(words('limitSaved'));
+    };
+
+    const renameTag = ({ id }, typed) => {
+        const name = cleanTagName(typed);
+        if (allTags.some((tag) => tag.id !== id && sameName(tag.name, name))) {
+            notify(words('tagExists'), { type: 'error' });
             return false;
         }
+        return save(() => saveScreenTimeSettings({ tag: { id, name } }));
     };
 
-    const saveCategory = async (category) => {
-        const saved = await saveCategories({ category });
-        if (!saved) return false;
-        if (!category.id && addingFor) save({ item: { key: addingFor.key, category: saved.categories.at(-1).id } }, saved);
-        setAddingFor(null);
-        return true;
+    const toggleTag = (id) => {
+        const next = new Set(selected);
+        if (!next.delete(id)) next.add(id);
+        setSelectedTags(next);
     };
 
-    const setLimit = async (item, limit) => {
-        if ((Number(limit) || 0) === (item.limit || 0)) return;
-        if (await save({ item: { key: item.key, limit: Number(limit) || 0 } })) notify(words('limitSaved'));
+    const clearFilters = () => {
+        setSelectedTags(new Set());
+        setSearch('');
     };
 
     const dayName = (key) => {
@@ -196,7 +275,7 @@ const ScreenTimeAdmin = () => {
     };
 
     const bars = view && (isDay
-        ? view.now.hourCategories.map((times, hour) => ({
+        ? view.now.hourTags.map((times, hour) => ({
             id: hour, title: hourLabel(hour), label: hour % 6 === 0 ? hourLabel(hour) : '', times, top: view.tops[hour],
         }))
         : view.dates.map((day, i) => ({
@@ -241,7 +320,7 @@ const ScreenTimeAdmin = () => {
     };
 
     const limits = view ? data.settings.items.filter((item) => item.limit).map(({ key, limit }) => {
-        const item = view.now.items.find((one) => one.key === key);
+        const item = view.all.items.find((one) => one.key === key);
         return {
             key,
             name: item?.name || key.replace(/^\w+:/, ''),
@@ -290,6 +369,19 @@ const ScreenTimeAdmin = () => {
                     </div>
                 </div>
 
+                {!failed && view && view.all.total > 0 && (
+                    <ScreenTimeFilters
+                        tags={tagTimes}
+                        selected={selected}
+                        onSelect={setSelectedTags}
+                        search={search}
+                        onSearch={setSearch}
+                        words={words}
+                        duration={duration}
+                        toneOf={toneOf}
+                    />
+                )}
+
                 {failed && (
                     <section className="bs-card screen-time-empty" role="alert">
                         <p>{words('loadFailed')}</p>
@@ -297,10 +389,17 @@ const ScreenTimeAdmin = () => {
                     </section>
                 )}
                 {!failed && !view && <p role="status">{t('loading')}</p>}
-                {!failed && view && !view.now.total && (
+                {!failed && view && !view.all.total && (
                     <section className="bs-card screen-time-empty">
                         <p>{words('empty')}</p>
                         <p>{words('emptyHelp')}</p>
+                    </section>
+                )}
+
+                {!failed && view && view.all.total > 0 && !view.now.total && (
+                    <section className="bs-card screen-time-empty">
+                        <p>{words('noMatches')}</p>
+                        <button type="button" className="screen-time-button" onClick={clearFilters}>{words('clearFilters')}</button>
                     </section>
                 )}
 
@@ -310,6 +409,7 @@ const ScreenTimeAdmin = () => {
                             <div className="screen-time-total">
                                 <h2>{isDay ? dayName(data.to) : words('total')}</h2>
                                 <strong>{duration(view.now.total)}</strong>
+                                {isFiltered && <p>{words('ofAll', { time: duration(view.all.total) })}</p>}
                                 {comparison() && <p>{comparison()}</p>}
                             </div>
                             <dl className="screen-time-figures screen-time-facts">
@@ -320,41 +420,43 @@ const ScreenTimeAdmin = () => {
                                     </div>
                                 ))}
                             </dl>
-                            <div className="screen-time-split">
-                                <div className="screen-time-split-bar" aria-hidden="true">
-                                    {usedCategories.map((category) => (
-                                        <span key={category.id} style={{ ...toneOf(category), flexGrow: view.now.categories[category.id] }} />
-                                    ))}
-                                </div>
-                                <dl className="screen-time-figures">
-                                    {usedCategories.map((category) => (
-                                        <div key={category.id} style={toneOf(category)}>
-                                            <dt>{category.name}</dt>
-                                            <dd>{duration(view.now.categories[category.id])}<span>{percent(view.now.categories[category.id], view.now.total)}</span></dd>
-                                        </div>
-                                    ))}
-                                </dl>
-                            </div>
                         </section>
+
+                        <ScreenTimeTags
+                            tags={tagTimes}
+                            total={view.all.total}
+                            selected={selected}
+                            onToggle={toggleTag}
+                            onRename={renameTag}
+                            onDelete={({ id }) => save(() => saveScreenTimeSettings({ removeTag: id }))}
+                            words={words}
+                            duration={duration}
+                            percent={percent}
+                            toneOf={toneOf}
+                        />
 
                         <section className="bs-card">
                             <header className="bs-card-head bs-card-head-wrap">
                                 <h2>{words(isDay ? 'byHour' : 'byDay')}</h2>
                                 <ul className="screen-time-legend">
-                                    {usedCategories.map((category) => <li key={category.id} style={toneOf(category)}>{category.name}</li>)}
+                                    {chartTags.map((tag) => <li key={tag.id} style={toneOf(tag.id)}>{tag.name}</li>)}
                                     {!isDay && <li className="is-average">{words('averageLine', { time: duration(average) })}</li>}
                                 </ul>
                             </header>
                             <ScreenTimeChart
                                 bars={bars}
-                                categories={categories}
+                                tags={chartTags}
                                 toneOf={toneOf}
                                 average={isDay ? 0 : average}
                                 words={words}
                                 duration={duration}
                                 onPick={isDay ? null : openDay}
                             />
-                            {!isDay && <p className="screen-time-note">{words('chartHelp')}</p>}
+                            {(!isDay || view.now.items.some((item) => item.tags.length > 1)) && (
+                                <p className="screen-time-note">
+                                    {!isDay && words('chartHelp')} {view.now.items.some((item) => item.tags.length > 1) && words('chartShared')}
+                                </p>
+                            )}
                         </section>
 
                         {limits.length > 0 && (
@@ -374,27 +476,19 @@ const ScreenTimeAdmin = () => {
                             </section>
                         )}
 
-                        <ScreenTimeCategories
-                            categories={data.settings.categories}
-                            addingFor={addingFor}
-                            words={words}
-                            toneOf={toneOf}
-                            onSave={saveCategory}
-                            onDelete={({ id }) => saveCategories({ removeCategory: id })}
-                            onCancelAdding={() => setAddingFor(null)}
-                        />
-
                         <ScreenTimeList
-                            categories={categories}
+                            tags={tags}
+                            selected={selected}
                             toneOf={toneOf}
                             items={view.now.items}
-                            total={view.now.total}
+                            total={view.all.total}
                             changeOf={changeOf}
                             words={words}
                             duration={duration}
                             percent={percent}
-                            onCategory={(item, category) => save({ item: { key: item.key, category } })}
-                            onNewCategory={setAddingFor}
+                            onToggleTag={toggleTag}
+                            onAddTags={addTags}
+                            onRemoveTag={removeTag}
                             onLimit={setLimit}
                         />
                     </div>

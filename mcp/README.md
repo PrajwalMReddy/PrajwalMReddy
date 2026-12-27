@@ -20,7 +20,7 @@ The list of tools, resources and prompts lives in one place, [`lib/mcp/catalog.j
 | Contacts | `search_contacts`, `get_contact`, `create_contact`, `update_contact`, `delete_contact`, `log_interaction`, `update_interaction`, `delete_interaction` |
 | Library | `list_library`, `save_to_library`, `update_library_item`, `delete_library_item` (saved links, online PDFs, and names of files, not their contents) |
 | Dictionary | `look_up_word` (English meanings, from Wiktionary and, for Kannada words, Alar) |
-| Screen time | `get_screen_time`, `update_screen_time_item` (apps and websites recorded by the desktop app) |
+| Screen time | `get_screen_time`, `update_screen_time_item`, `update_screen_time_tag` (apps and websites recorded by the desktop app, and their tags) |
 | Website content | `list_site_pages`, `get_cms_content`, `list_cms_images`, `update_cms_content` |
 
 Notes on behaviour:

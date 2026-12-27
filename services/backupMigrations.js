@@ -17,9 +17,10 @@
  * page (which upgrades a backup before sending it), so keep it free of Node-only APIs.
  */
 
+const { cleanSettings: cleanScreenTimeSettings } = require('../lib/screenTime');
 const { isLegacyPhotographyData, unifyLegacyPhotographyData } = require('../lib/photographyFormat');
 
-const BACKUP_FORMAT_VERSION = 6;
+const BACKUP_FORMAT_VERSION = 7;
 
 // Collections that no longer exist. Restoring them would bring back dead data.
 const RETIRED_COLLECTIONS = [
@@ -227,6 +228,19 @@ function migrateV5ToV6(backup) {
     return { ...backup, manifest: { ...(backup.manifest || {}), version: 6 }, collections };
 }
 
+/** Version 6 → 7: apps and websites in screen time have any number of tags in place of one category. */
+function migrateV6ToV7(backup) {
+    const collections = { ...(backup.collections || {}) };
+    if (Array.isArray(collections.screen_time_settings)) {
+        collections.screen_time_settings = collections.screen_time_settings.map((doc) => {
+            if (!doc || !Array.isArray(doc.categories)) return doc;
+            const { categories, ...rest } = doc;
+            return { ...rest, ...cleanScreenTimeSettings(doc) };
+        });
+    }
+    return { ...backup, manifest: { ...(backup.manifest || {}), version: 7 }, collections };
+}
+
 // MIGRATIONS[n] upgrades a backup from version n to version n + 1
 const MIGRATIONS = {
     1: migrateV1ToV2,
@@ -234,6 +248,7 @@ const MIGRATIONS = {
     3: migrateV3ToV4,
     4: migrateV4ToV5,
     5: migrateV5ToV6,
+    6: migrateV6ToV7,
 };
 
 /**

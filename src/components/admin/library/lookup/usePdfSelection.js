@@ -32,11 +32,38 @@ const toWholeWords = (selection) => {
 };
 
 /**
- * The text selected in the PDF, as { text, range }, or null. toolsRef is the card shown for it: using the card
- * leaves the selection as it is, even on phones, which drop it when a button is pressed.
+ * The range from the first letter selected to the last. The browser's own may also take in elements that hold no
+ * text, or the very start of the next line, and its box is then larger than what is highlighted. null: no letters.
+ */
+const lettersOf = (range) => {
+    const root = range.commonAncestorContainer;
+    const letters = document.createRange();
+    let found = false;
+    const add = (node) => {
+        const from = node === range.startContainer ? range.startOffset : 0;
+        const to = node === range.endContainer ? range.endOffset : node.length;
+        const text = node.data.slice(from, to);
+        if (!text.trim()) return;
+        if (!found) letters.setStart(node, from + text.length - text.trimStart().length);
+        letters.setEnd(node, from + text.trimEnd().length);
+        found = true;
+    };
+    if (root.nodeType === Node.TEXT_NODE) add(root);
+    else {
+        const nodes = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        while (nodes.nextNode()) if (range.intersectsNode(nodes.currentNode)) add(nodes.currentNode);
+    }
+    return found ? letters : null;
+};
+
+/**
+ * [selected, selecting]: the text selected in the PDF, as { text, range }, or null, and whether the mouse is
+ * selecting right now. toolsRef is the card shown for it: using the card leaves the selection as it is, even on phones,
+ * which drop it when a button is pressed.
  */
 export const usePdfSelection = (containerRef, toolsRef) => {
     const [selected, setSelected] = useState(null);
+    const [selecting, setSelecting] = useState(false);
 
     useEffect(() => {
         const container = containerRef.current;
@@ -53,9 +80,10 @@ export const usePdfSelection = (containerRef, toolsRef) => {
             if (inTools(selection.anchorNode) || (selection.isCollapsed && usingTools)) return;
             if (!selection.isCollapsed) keepOnPage(selection, container);
             if (madeByMouse && !selection.isCollapsed && container.contains(selection.anchorNode)) toWholeWords(selection);
-            const range = selection.isCollapsed ? null : selection.getRangeAt(0).cloneRange();
-            const text = range && container.contains(range.commonAncestorContainer) ? tidySelection(selection.toString()) : '';
-            setSelected(text ? { text, range } : null);
+            const whole = selection.isCollapsed ? null : selection.getRangeAt(0);
+            const range = whole && container.contains(whole.commonAncestorContainer) ? lettersOf(whole) : null;
+            setSelected(range && { text: tidySelection(selection.toString()), range });
+            setSelecting(false);
         };
         const readAfter = (ms) => {
             clearTimeout(timer);
@@ -64,7 +92,9 @@ export const usePdfSelection = (containerRef, toolsRef) => {
 
         const onPointerDown = (e) => {
             usingTools = inTools(e.target);
-            dragging = e.pointerType === 'mouse' && container.contains(e.target);
+            // Not the scroll bar, which is the container's own
+            dragging = e.pointerType === 'mouse' && e.button === 0 && container.querySelector('.pdfViewer').contains(e.target);
+            if (dragging) setSelecting(true);
         };
         const onPointerUp = () => {
             if (!dragging) return;
@@ -100,5 +130,5 @@ export const usePdfSelection = (containerRef, toolsRef) => {
         };
     }, [containerRef, toolsRef]);
 
-    return selected;
+    return [selected, selecting];
 };

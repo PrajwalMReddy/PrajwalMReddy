@@ -1,3 +1,4 @@
+import { cleanSettings } from '../../lib/screenTime';
 import { hasDesktop, markUsageSaved, setUsageRules, takeUsage } from './desktop';
 
 const API = '/api/screen-time';
@@ -15,7 +16,11 @@ async function request(path, options = {}) {
 
 const put = (path, body) => request(path, { method: 'PUT', body: JSON.stringify(body) });
 
-export const loadScreenTime = (from, to) => request(`?from=${from}&to=${to}`);
+export async function loadScreenTime(from, to) {
+    const { days, settings } = await request(`?from=${from}&to=${to}`);
+    // What was kept for use without internet can be from before there were tags
+    return { days, settings: cleanSettings(settings) };
+}
 export const saveScreenTimeSettings = (change) => put('/settings', change);
 
 /** Uploads what the desktop app has recorded since the last time. Does nothing in a browser. */

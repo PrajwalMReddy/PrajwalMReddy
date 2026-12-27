@@ -43,7 +43,7 @@ const Meaning = ({ word }) => {
         <div lang={language}>
             {translation && <p className="library-lookup-main">{translation}</p>}
             {incomplete && <Failed message={t('admin.library.selection.meaningFailed')} onRetry={retry} />}
-            {!incomplete && !entries.length && <p className="library-lookup-quiet">{t('admin.library.selection.noMeaning')}</p>}
+            {!incomplete && !entries.length && <p className="library-lookup-quiet">{t(`admin.library.selection.${translation ? 'onlyTranslation' : 'noMeaning'}`)}</p>}
             {shown.map((entry, n) => (
                 <Entry
                     key={n}

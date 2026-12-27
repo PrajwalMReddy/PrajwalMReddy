@@ -422,8 +422,11 @@
 
 /* The card for selected text; usePlacement.js puts it beside the text, or docks it on touch screens */
 .library-lookup {
-    position: absolute;
+    position: fixed;
+    inset: auto;
     z-index: 3;
+    margin: 0;
+    padding: 0;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -444,12 +447,14 @@
 }
 
 .library-lookup.is-docked {
+    position: absolute;
     right: 8px;
     bottom: 8px;
     left: 8px;
     width: auto;
-    max-width: none;
+    max-width: 520px;
     max-height: calc(50% - 8px);
+    margin: 0 auto;
 }
 
 .library-lookup.is-docked.is-at-top {

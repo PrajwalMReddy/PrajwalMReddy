@@ -40,7 +40,7 @@ check('an unknown address finds nothing', findLibraryItem('nothing-ffffff', item
 
 check('only words are looked up', [cleanWord(' “Ran,” '), cleanWord('ಮನೆ\u200c'), cleanWord('<b>'), cleanWord('../x?y=1'), cleanWord('a'.repeat(61))], ['Ran', 'ಮನೆ', 'b', '', '']);
 check('Kannada endings come off', [['ಪುಸ್ತಕದಲ್ಲಿ', 'ಪುಸ್ತಕ'], ['ಪುಸ್ತಕಗಳನ್ನು', 'ಪುಸ್ತಕ'], ['ಮನೆಯಲ್ಲಿ', 'ಮನೆ'], ['ಊರಿನಲ್ಲಿ', 'ಊರು'], ['ಹುಡುಗನಿಗೆ', 'ಹುಡುಗ'], ['ಮಾಡುತ್ತಾನೆ', 'ಮಾಡು'],
-    ['ಬರೆಯುತ್ತಾನೆ', 'ಬರೆ'], ['ಮಾಡಿದನು', 'ಮಾಡು'], ['ಹೋದನು', 'ಹೋಗು'], ['ಬಂದರು', 'ಬರು'], ['ಕೊಟ್ಟಿದ್ದರು', 'ಕೊಡು']].filter(([word, stem]) => !kannadaStems(word).includes(stem)), []);
+    ['ಬರೆಯುತ್ತಾನೆ', 'ಬರೆ'], ['ಮಾಡಿದನು', 'ಮಾಡು'], ['ಹೋದನು', 'ಹೋಗು'], ['ಬಂದರು', 'ಬರು'], ['ಕೊಟ್ಟಿದ್ದರು', 'ಕೊಡು'], ['ಮಾಡಿಕೋ', 'ಮಾಡು'], ['ತಿಳಿದುಕೋ', 'ತಿಳಿ'], ['ಯಾಕೋ', 'ಯಾಕೆ'], ['ಯಾರೋ', 'ಯಾರು']].filter(([word, stem]) => !kannadaStems(word).includes(stem)), []);
 check('definitions become plain text', plain('To <a href="/x">read</a> &amp; <i>study</i><dl><dd>quoted</dd></dl>'), 'To read & study');
 
 const page = [[0.1, 0.02, [['Left', 0.1, 0.1], ['line', 0.21, 0.1]]], [0.13, 0.03, [['below', 0.1, 0.2]]], [0.1, 0.02, [['Right', 0.6, 0.2]]]];
@@ -104,18 +104,28 @@ check('and the first is left alone for a while', [await translate('five', 'kn'),
 refused = 'google';
 check('when both refuse it fails', await translate('six', 'kn').catch((error) => error.message), 'Google Translate answered 429');
 
-const view = { left: 100, top: 50, right: 1100, bottom: 850 };
-const at = (left, top, right, bottom) => placeBeside({ left, top, right, bottom }, view, 360);
-check('the card goes below the text, centred', at(500, 200, 600, 220), { above: false, left: 270, top: 178, maxHeight: 420 });
-check('above it near the bottom', at(500, 700, 600, 720), { above: true, left: 270, bottom: 158, maxHeight: 420 });
-check('and stays inside at the sides', [at(100, 200, 140, 220).left, at(1060, 200, 1100, 220).left], [8, 632]);
-check('over a selection that fills the view', at(100, 0, 1100, 900), { above: true, left: 320, bottom: 8, maxHeight: 400 });
-check('and is hidden with text out of view', [at(500, 10, 600, 40), at(500, 860, 600, 880), at(0, 0, 0, 0)], [{ hidden: true }, { hidden: true }, { hidden: true }]);
-check('wherever the text is, the card is inside the view and clear of the text', Array.from({ length: 79 }, (_, n) => 51 + n * 10).every((top) => {
-    const place = at(500, top, 600, top + 18);
-    const end = place.above ? view.bottom - place.bottom : view.top + place.top;
-    return place.maxHeight >= 300 && (place.above ? end <= top && end - place.maxHeight >= view.top : end >= top + 18 && end + place.maxHeight <= view.bottom);
-}));
+const view = { left: 100, top: 250, right: 1100, bottom: 550 };
+const size = { width: 1200, height: 620 };
+const at = (left, top, right, bottom) => placeBeside({ left, top, right, bottom }, view, size, 360);
+check('the card goes just below the text, centred on it', at(500, 260, 600, 280), { above: false, left: 370, top: 288, maxHeight: 324 });
+check('just above it where there is more room', at(500, 400, 600, 420), { above: true, left: 370, bottom: 228, maxHeight: 384 });
+check('and stays inside at the sides', [at(100, 260, 120, 280).left, placeBeside({ left: 1150, top: 260, right: 1190, bottom: 280 }, { ...view, right: 1200 }, size, 360).left], [8, 832]);
+check('beside the end that can be seen of a selection that scrolled partly away', [at(100, 100, 1100, 300).top, at(100, 400, 1100, 900).bottom], [308, 228]);
+check('over a selection that fills the view', at(100, 0, 1100, 900), { above: true, left: 420, bottom: 78, maxHeight: 150 });
+check('and is hidden with text out of view', [at(500, 200, 600, 240), at(500, 560, 600, 580), at(0, 0, 0, 0)], [{ hidden: true }, { hidden: true }, { hidden: true }]);
+const misplaced = [];
+for (const height of [480, 560, 620, 760, 900, 1300]) {
+    for (const pdf of [120, 302, 700]) {
+        const seen = { ...view, top: 100, bottom: Math.min(height, 100 + pdf) };
+        for (let top = seen.top; top + 20 <= seen.bottom; top += 5) {
+            const place = placeBeside({ left: 500, top, right: 600, bottom: top + 20 }, seen, { width: 1200, height }, 360);
+            const gap = place.above ? top - (height - place.bottom) : place.top - (top + 20);
+            const inside = place.above ? height - place.bottom - place.maxHeight >= 0 : place.top + place.maxHeight <= height;
+            if (gap !== 8 || !inside || place.left !== 370 || place.maxHeight < 200) misplaced.push([height, pdf, top]);
+        }
+    }
+}
+check('in windows of any height it is right beside the word, centred and on screen', misplaced, []);
 const phone = { left: 0, top: 60, right: 390, bottom: 700 };
 const line = (top) => ({ left: 20, top, right: 200, bottom: top + 20 });
 check('on a phone it is at the bottom, and at the top for text down there', [200, 500, 640].map((top) => dockAtTop(line(top), phone, 54)), [false, false, true]);

@@ -1,30 +1,37 @@
-// Where the card beside selected text goes. Boxes are { left, top, right, bottom } in the same coordinates;
-// the answer is relative to the view.
+// Where the card beside selected text goes. Boxes are { left, top, right, bottom } in the window.
 
-const EDGE = 8; // between the card and the text, and the card and the view's edge
+const EDGE = 8; // between the card and the text, and the card and the window's edge
 const MOST = 420;
 const COMFORTABLE = 300; // enough height for an answer
-const LEAST = 160;
+const LEAST = 120;
 
 /**
- * Below the text, or above it where there is more room. It depends on the room and never on what the card
- * holds, so the card stays where it is when an answer opens.
- * { hidden } when the text is out of view, else { above, left, maxHeight } and either top or bottom.
+ * Just below the text and centred on it, or just above where there is more room. view is the part of the PDF
+ * that is on screen; the card may reach over what is around it, so the room is the window's. It never depends
+ * on what the card holds, so the card stays where it is when an answer opens.
+ * { hidden } when the text is out of view, else { above, left, maxHeight } and either top or bottom, each
+ * measured from that edge of the window.
  */
-export function placeBeside(text, view, width) {
-    if (text.right <= text.left || text.bottom <= view.top || text.top >= view.bottom) return { hidden: true };
-    const height = view.bottom - view.top;
-    const roomAbove = text.top - view.top - EDGE * 2;
-    const roomBelow = view.bottom - text.bottom - EDGE * 2;
-    const middle = (Math.max(text.left, view.left) + Math.min(text.right, view.right)) / 2 - view.left;
-    const left = Math.max(EDGE, Math.min(middle - width / 2, view.right - view.left - width - EDGE));
+export function placeBeside(text, view, window, width) {
+    const seen = {
+        left: Math.max(text.left, view.left), right: Math.min(text.right, view.right),
+        top: Math.max(text.top, view.top), bottom: Math.min(text.bottom, view.bottom),
+    };
+    if (seen.right <= seen.left || seen.bottom <= seen.top) return { hidden: true };
+    const left = Math.max(EDGE, Math.min((seen.left + seen.right - width) / 2, window.width - width - EDGE));
 
-    // The selection fills the view: over its end
-    if (Math.max(roomAbove, roomBelow) < LEAST) return { above: true, left, bottom: EDGE, maxHeight: Math.min(MOST, height / 2) };
+    // Only beside an end of the selection that can be seen
+    const roomAbove = text.top >= view.top ? text.top - EDGE * 2 : 0;
+    const roomBelow = text.bottom <= view.bottom ? window.height - text.bottom - EDGE * 2 : 0;
+    const room = Math.max(roomAbove, roomBelow);
+    if (room < LEAST) {
+        // The selection fills the view: over its last lines
+        return { above: true, left, bottom: window.height - seen.bottom + EDGE, maxHeight: Math.min(MOST, (seen.bottom - seen.top) / 2) };
+    }
     const above = roomBelow < COMFORTABLE && roomAbove > roomBelow;
     return above
-        ? { above, left, bottom: view.bottom - text.top + EDGE, maxHeight: Math.min(MOST, roomAbove) }
-        : { above, left, top: text.bottom - view.top + EDGE, maxHeight: Math.min(MOST, roomBelow) };
+        ? { above, left, bottom: window.height - text.top + EDGE, maxHeight: Math.min(MOST, roomAbove) }
+        : { above, left, top: text.bottom + EDGE, maxHeight: Math.min(MOST, roomBelow) };
 }
 
 /**
