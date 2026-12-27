@@ -18,7 +18,7 @@ body.dark-mode .screen-time {
     --screen-time-7: #d55181;
 }
 
-/* Which time is shown on the left, what of it on the right; all in one row where it fits */
+/* The period on the left, the rest on the right; all in one row where it fits */
 .screen-time-bar {
     display: flex;
     flex-wrap: wrap;
@@ -26,8 +26,15 @@ body.dark-mode .screen-time {
     gap: 0.75rem 1.25rem;
 }
 
-.screen-time-controls {
-    margin-left: auto;
+.screen-time-bar .admin-tabs {
+    margin-right: auto;
+}
+
+/* The arrows stay in place when the button to go back to today appears before them */
+.screen-time-when {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
 }
 
 /* One control: earlier, the time shown, later */
@@ -778,13 +785,23 @@ body .admin-page .screen-time .admin-tabs {
 }
 
 @media (max-width: 640px) {
-    .screen-time-dates {
+    /* The dates stay beside the period, with the button to go back to today below them */
+    .screen-time-when {
+        display: contents;
+    }
+
+    .screen-time-when > * {
         margin-left: auto;
     }
 
-    /* The menu opens below the row, as wide as it needs */
+    .screen-time-when .screen-time-button {
+        order: 1;
+    }
+
+    /* Below the period and the dates. The menu opens below the row, as wide as it needs */
     .screen-time-controls {
         position: relative;
+        order: 2;
         flex: 1 0 100%;
         flex-wrap: nowrap;
     }

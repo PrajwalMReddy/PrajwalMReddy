@@ -291,14 +291,6 @@ const ScreenTimeAdmin = () => {
                             </button>
                         ))}
                     </div>
-                    <div className="screen-time-dates">
-                        <button type="button" onClick={() => setDate(stepScreenTime(period, date, -1))} aria-label={words('earlier')}>‹</button>
-                        <span aria-live="polite">{period === 'day' ? dayName(to) : `${shortDate(from)} – ${shortDate(to)}`}</span>
-                        <button type="button" disabled={isCurrent} onClick={() => setDate(stepScreenTime(period, date, 1))} aria-label={words('later')}>›</button>
-                    </div>
-                    {!isCurrent && (
-                        <button type="button" className="screen-time-button" onClick={() => setDate(addDays(new Date(), 0))}>{words('today')}</button>
-                    )}
                     {!failed && view && view.all.total > 0 && (
                         <div className="admin-todo-controls-group screen-time-controls">
                             <ScreenTimeSearch search={search} onSearch={setSearch} words={words} />
@@ -311,6 +303,16 @@ const ScreenTimeAdmin = () => {
                             />
                         </div>
                     )}
+                    <div className="screen-time-when">
+                        {!isCurrent && (
+                            <button type="button" className="screen-time-button" onClick={() => setDate(addDays(new Date(), 0))}>{words('today')}</button>
+                        )}
+                        <div className="screen-time-dates">
+                            <button type="button" onClick={() => setDate(stepScreenTime(period, date, -1))} aria-label={words('earlier')}>‹</button>
+                            <span aria-live="polite">{period === 'day' ? dayName(to) : `${shortDate(from)} – ${shortDate(to)}`}</span>
+                            <button type="button" disabled={isCurrent} onClick={() => setDate(stepScreenTime(period, date, 1))} aria-label={words('later')}>›</button>
+                        </div>
+                    </div>
                 </div>
 
                 {failed && (

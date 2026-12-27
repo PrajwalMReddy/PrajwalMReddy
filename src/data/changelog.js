@@ -34,8 +34,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-27',
         area: 'screenTime',
-        en: 'Screen Time: the period, the dates, a new search box and the categories share one row at the top. Search finds apps and websites by name or category.',
-        kn: 'ಪರದೆಯ ಹೊತ್ತು: ದಿನ, ವಾರ, ತಿಂಗಳ ಆಯ್ಕೆ, ದಿನಾಂಕ, ಹೊಸ ಹುಡುಕಾಟ ಮತ್ತು ಬಗೆಗಳು ಈಗ ಮೇಲೆ ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ. ತಂತ್ರಾಂಶ ಮತ್ತು ಜಾಲತಾಣಗಳನ್ನು ಹೆಸರು ಅಥವಾ ಬಗೆಯಿಂದ ಹುಡುಕಬಹುದು.',
+        en: 'Screen Time: the period, a new search box, the categories and the dates share one row at the top. Search finds apps and websites by name or category.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ದಿನ, ವಾರ, ತಿಂಗಳ ಆಯ್ಕೆ, ಹೊಸ ಹುಡುಕಾಟ, ಬಗೆಗಳು ಮತ್ತು ದಿನಾಂಕ ಈಗ ಮೇಲೆ ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ. ತಂತ್ರಾಂಶ ಮತ್ತು ಜಾಲತಾಣಗಳನ್ನು ಹೆಸರು ಅಥವಾ ಬಗೆಯಿಂದ ಹುಡುಕಬಹುದು.',
     },
     {
         date: '2026-12-27',
