@@ -28,6 +28,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-27',
         area: 'library',
+        en: 'Dictionary: answers are in the language of the site. In Kannada, meanings come from the Kannada Wiktionary, and are translated when it lacks a word. Unrelated words that are only shortened the same way are left out. MCP can ask for either language.',
+        kn: 'ನಿಗಂಟು: ಕನ್ನಡದಲ್ಲಿ ಬಳಸುವಾಗ ಅರ್ತಗಳೂ ಅನುವಾದವೂ ಕನ್ನಡದಲ್ಲೇ ಕಾಣುತ್ತವೆ. ಅರ್ತಗಳು ಕನ್ನಡ ವಿಕ್ಶನರಿಯಿಂದ ಬರುತ್ತವೆ, ಅಲ್ಲಿ ಇಲ್ಲದ ಪದಗಳ ಅರ್ತವನ್ನು ಅನುವಾದಿಸಿ ತೋರಿಸಲಾಗುತ್ತದೆ. ಸಂಬಂದವಿಲ್ಲದ ಪದಗಳು ಇನ್ನು ಬರುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'library',
         en: 'Library: on phones, the bar for selected text stays at the bottom of the screen, clear of the phone\'s own menu, and pressing its buttons no longer loses the selection. The Note button is gone.',
         kn: 'ಪುಸ್ತಕಾಲಯ: ಪದಗಳನ್ನು ಆಯ್ದಾಗ ಕಾಣುವ ಪಟ್ಟಿ ಈಗ ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಕೆಳಗೇ ಇರುತ್ತದೆ. ಸಾದನದ ಸ್ವಂತ ಪಟ್ಟಿ ಅದನ್ನು ಮುಚ್ಚುವುದಿಲ್ಲ, ಗುಂಡಿ ಒತ್ತಿದಾಗ ಆಯ್ಕೆಯೂ ಹೋಗುವುದಿಲ್ಲ. ಟಿಪ್ಪಣಿ ಗುಂಡಿಯನ್ನು ತೆಗೆದಿದೆ.',
     },

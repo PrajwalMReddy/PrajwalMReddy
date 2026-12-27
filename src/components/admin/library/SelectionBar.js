@@ -13,6 +13,7 @@ const ROOM = 300; // enough for an answer to open into
 const PHONE_MENU = 110; // the phone's own menu and the selection's handles, beside the text
 const TAP_MS = 1000;
 const TARGETS = ['en', 'kn'];
+const KINDS = { noun: 'noun', 'proper noun': 'noun', verb: 'verb', adjective: 'adjective', adverb: 'adverb', pronoun: 'pronoun' };
 const FIRST_ENTRIES = 2;
 const FIRST_MEANINGS = 3;
 
@@ -20,6 +21,7 @@ const isTouch = () => window.matchMedia('(pointer: coarse)').matches;
 const elementOf = (node) => (node?.closest ? node : node?.parentElement);
 
 const wiktionaryPage = (word) => `https://en.wiktionary.org/wiki/${encodeURIComponent(word)}`;
+const kannadaWiktionaryPage = (word) => `https://kn.wiktionary.org/wiki/${encodeURIComponent(word)}`;
 const alarPage = (word) => `https://alar.ink/dictionary/kannada/english/${encodeURIComponent(word)}`;
 
 /** A drag that ended outside the PDF selects the rest of the site too: it is cut to the page it began on. */
@@ -49,13 +51,27 @@ const toWholeWords = (selection) => {
     selection.setBaseAndExtent(...from, ...to);
 };
 
+/** Entries that are in English, put in Kannada. */
+const translateEntries = async (entries, signal) => {
+    const lines = entries.flatMap((entry) => entry.meanings.map((meaning) => meaning.replace(/\n/g, ' ')));
+    if (!lines.length) return entries;
+    let translated = (await translate(lines.join('\n'), 'kn', signal)).split('\n').map((line) => line.trim());
+    if (translated.length !== lines.length) translated = await Promise.all(lines.map((line) => translate(line, 'kn', signal)));
+    let at = 0;
+    return entries.map((entry) => {
+        const meanings = translated.slice(at, at + entry.meanings.length);
+        at += entry.meanings.length;
+        return { ...entry, meanings: [...new Set(meanings)] };
+    });
+};
+
 /**
  * The bar beside text selected in a PDF: its meaning, translation, reading aloud, copying and searching.
  * On touch screens it stays at the bottom of the view, away from the phone's own menu beside the text.
  * Answers open in the bar itself. containerRef is the viewer's scroller.
  */
 const SelectionBar = ({ containerRef }) => {
-    const { t } = useContent();
+    const { t, language } = useContent();
     const [selected, setSelected] = useState(null); // { text, page }
     const [panel, setPanel] = useState(null); // { kind: 'meaning' | 'translate', status, target, answer }
     const [reading, setReading] = useState(null); // 'selected' | 'answer'
@@ -239,9 +255,17 @@ const SelectionBar = ({ containerRef }) => {
         }
     };
     const otherLanguage = languageOf(text) === 'kn' ? 'en' : 'kn';
-    // The dictionaries are in English and list rare meanings too, so the plain translation comes first
+    const inSiteLanguage = languageOf(text) === language;
+    // Answers are in the site's language. Dictionaries list rare meanings too, so a plain translation comes first
     const showMeaning = () => ask({ kind: 'meaning' }, async (signal) => {
-        const [found, translated] = await Promise.allSettled([lookUpWord(word, signal), translate(word, otherLanguage, signal)]);
+        const inKannada = async () => {
+            const { entries: all } = await lookUpWord(word, 'kn', signal);
+            return { entries: all.some((entry) => entry.source !== 'kn-wiktionary') ? await translateEntries(all, signal) : all };
+        };
+        const [found, translated] = await Promise.allSettled([
+            language === 'kn' ? inKannada() : lookUpWord(word, 'en', signal),
+            inSiteLanguage ? '' : translate(word, language, signal),
+        ]);
         const translation = translated.status === 'fulfilled' && translated.value.toLowerCase() !== word.toLowerCase() ? translated.value : '';
         if (found.status === 'rejected' && !translation) throw found.reason;
         return { translation, entries: found.value?.entries || [], failed: found.status === 'rejected' };
@@ -271,7 +295,7 @@ const SelectionBar = ({ containerRef }) => {
 
     const actions = [
         word && ['meaning', BookIcon, showMeaning, panel?.kind === 'meaning'],
-        ['translate', TranslateIcon, () => showTranslation(otherLanguage), panel?.kind === 'translate'],
+        ['translate', TranslateIcon, () => showTranslation(inSiteLanguage ? otherLanguage : language), panel?.kind === 'translate'],
         [reading === 'selected' ? 'stop' : 'read', reading === 'selected' ? StopIcon : SpeakerIcon, () => toggleReading('selected', text)],
         ['copy', CopyIcon, () => copy(text)],
     ].filter(Boolean);
@@ -279,6 +303,11 @@ const SelectionBar = ({ containerRef }) => {
     const answer = panel?.status === 'ready' ? panel.answer : null;
     const entries = panel?.kind === 'meaning' && answer ? answer.entries : [];
     const shown = panel?.all ? entries : entries.slice(0, FIRST_ENTRIES).map((entry) => ({ ...entry, meanings: entry.meanings.slice(0, FIRST_MEANINGS) }));
+    const about = ({ kind, language: from, note, source }) => {
+        const known = KINDS[kind.toLowerCase()];
+        if (language === 'kn') return source === 'kn-wiktionary' ? kind : known && t(`admin.library.selection.kinds.${known}`);
+        return [kind.toLowerCase(), !['English', 'Kannada'].includes(from) && from, note].filter(Boolean).join(' · ');
+    };
     const hasMore = !panel?.all && (entries.length > shown.length || shown.some((entry, n) => entry.meanings.length < entries[n].meanings.length));
 
     return (
@@ -344,7 +373,7 @@ const SelectionBar = ({ containerRef }) => {
                     )}
 
                     {answer && panel.kind === 'meaning' && answer.translation && (
-                        <p className="library-selection-translation" lang={otherLanguage}>{answer.translation}</p>
+                        <p className="library-selection-translation" lang={language}>{answer.translation}</p>
                     )}
                     {answer && panel.kind === 'meaning' && !entries.length && (
                         <p className="library-selection-quiet">{t(`admin.library.selection.${answer.failed ? 'meaningFailed' : 'noMeaning'}`)}</p>
@@ -352,10 +381,10 @@ const SelectionBar = ({ containerRef }) => {
                     {entries.length > 0 && (
                         <>
                             {shown.map((entry, n) => (
-                                <section key={n} lang="en">
+                                <section key={n} lang={language}>
                                     <h4>
                                         {(entry.word !== shown[n - 1]?.word) && entry.word.toLowerCase() !== word.toLowerCase() && <strong>{entry.word}</strong>}
-                                        <span>{[entry.kind.toLowerCase(), !['English', 'Kannada'].includes(entry.language) && entry.language, entry.note].filter(Boolean).join(' · ')}</span>
+                                        <span>{about(entry)}</span>
                                     </h4>
                                     <ol>{entry.meanings.map((meaning) => <li key={meaning}>{meaning}</li>)}</ol>
                                 </section>
@@ -368,7 +397,7 @@ const SelectionBar = ({ containerRef }) => {
                             <div className="library-selection-foot">
                                 <span>
                                     {[...new Map(entries.map((entry) => [entry.source, entry.word]))].map(([source, listed]) => (
-                                        <a key={source} href={source === 'alar' ? alarPage(listed) : wiktionaryPage(listed)} target="_blank" rel="noopener noreferrer">
+                                        <a key={source} href={(source === 'alar' ? alarPage : source === 'kn-wiktionary' ? kannadaWiktionaryPage : wiktionaryPage)(listed)} target="_blank" rel="noopener noreferrer">
                                             {source === 'alar' ? 'Alar' : 'Wiktionary'}
                                         </a>
                                     ))}

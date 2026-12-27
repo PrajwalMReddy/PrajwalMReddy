@@ -109,9 +109,9 @@ export const loadWords = async (id, page, signal) => (await json(`/${id}/words/$
 
 export const saveWords = (id, page, lines) => json(`/${id}/words/${page}`, { method: 'PUT', body: { lines } });
 
-/** What a word means: { word, entries } (see lib/api-handlers/dictionary.js). */
-export const lookUpWord = async (word, signal) => {
-    const res = await fetch(`/api/dictionary?${new URLSearchParams({ word })}`, { credentials: 'include', signal });
+/** What a word means, in 'en' or 'kn': { word, entries } (see lib/api-handlers/dictionary.js). */
+export const lookUpWord = async (word, meaningsIn, signal) => {
+    const res = await fetch(`/api/dictionary?${new URLSearchParams({ word, in: meaningsIn })}`, { credentials: 'include', signal });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
 };

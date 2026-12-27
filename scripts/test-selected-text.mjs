@@ -4,7 +4,7 @@ import { inPieces, languageOf, tidySelection, wordToLookUp } from '../src/utils/
 import { besideLines, evenLines } from '../src/utils/scannedLines.js';
 import { findLibraryItem, libraryPath, librarySlug } from '../src/utils/libraryPath.js';
 
-const { cleanWord, kannadaStems, lookUp, plain } = createRequire(import.meta.url)('../services/dictionary');
+const { cleanWord, kannadaStems, lookUp, plain, readKannadaPage } = createRequire(import.meta.url)('../services/dictionary');
 
 let passed = 0;
 let failed = 0;
@@ -69,6 +69,18 @@ check('a French word', await found('maison'), ['maison: house']);
 check('Kannada words that only sound alike are left out', await found('ಮನೆ'), ['ಮನೆ: a house']);
 check('an inflected Kannada word', await found('ಮನೆಯಲ್ಲಿ'), ['ಮನೆ: a house']);
 check('an unknown word', await found('qwxzz'), []);
+
+const wikitext = "==ಕನ್ನಡ==\n===ನಾಮಪದ===\n'''ಜನ'''\n# [[ ಮಂದಿ]],[[ ಜನಗಳು]]\n#: '''ಜನ'''ರು\n# [[]]\n====ಅನುವಾದ====\n* English: [[people]]\n{{-ಕ್ರಿಯಾಪದ-}}\n# [[a|ಹುಟ್ಟು]] = {{x}}ಬರು";
+check('meanings in the Kannada Wiktionary', readKannadaPage('ಜನ', wikitext).map(({ kind, meanings }) => [kind, meanings]), [['ನಾಮಪದ', ['ಮಂದಿ, ಜನಗಳು']], ['ಕ್ರಿಯಾಪದ', ['ಹುಟ್ಟು = ಬರು']]]);
+check('meanings in Kannada when it has none come in English', (await lookUp('ran', 'kn')).entries.map((entry) => entry.source), ['wiktionary']);
+const ownFetch = global.fetch;
+global.fetch = async (address) => (address.startsWith('https://kn.wiktionary.org/')
+    ? Response.json({ query: { pages: [{ title: 'ಜನ', revisions: [{ slots: { main: { content: wikitext } } }] }] } }) : ownFetch(address));
+global.fetch = async (address) => (address.startsWith('https://kn.wiktionary.org/') ? new Response('', { status: 429 }) : ownFetch(address));
+check('a refused Kannada answer is not kept', (await lookUp('ran', 'kn')).standIn === undefined && (await lookUp('running', 'kn')).standIn, true);
+global.fetch = async (address) => (address.startsWith('https://kn.wiktionary.org/')
+    ? Response.json({ query: { pages: [{ title: 'ಜನ', revisions: [{ slots: { main: { content: wikitext } } }] }] } }) : ownFetch(address));
+check('an inflected word explained in Kannada', (await lookUp('ಜನಗಳನ್ನು', 'kn')).entries.map((entry) => entry.word), ['ಜನ', 'ಜನ']);
 
 console.log(`selected text: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

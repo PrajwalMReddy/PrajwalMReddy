@@ -1,6 +1,7 @@
 /**
- * Word meanings, in English: Wiktionary for words of any language, and Alar (alar.ink, the Kannada–English
- * dictionary by V. Krishna) for Kannada words, which Wiktionary has few of.
+ * Word meanings. In English: Wiktionary for words of any language, and Alar (alar.ink, the Kannada–English
+ * dictionary by V. Krishna) for Kannada words, which Wiktionary has few of. In Kannada: the Kannada Wiktionary, which explains
+ * Kannada and English words.
  */
 const TIMEOUT_MS = 8000;
 const MAX_WORD = 60;
@@ -93,6 +94,8 @@ async function wiktionaryCopy(word) {
         .filter((entry) => entry.meanings.length);
 }
 
+const SHORT_FOR = /^(?:abbreviation|initialism|acronym|clipping|short(?:ening|ened)?) (?:for|form|of)\b/i;
+
 async function wiktionary(word, language) {
     const lower = word.toLowerCase();
     let found = await wiktionaryPage(lower);
@@ -106,7 +109,9 @@ async function wiktionary(word, language) {
     const languages = [...new Set(found.map((entry) => entry.language))];
     const wanted = language || (languages.includes('English') ? 'English' : '');
     const keep = wanted ? [wanted] : languages.slice(0, MOST_LANGUAGES);
-    const entries = found.filter((entry) => keep.includes(entry.language));
+    let entries = found.filter((entry) => keep.includes(entry.language));
+    // ಜನ, a word of its own, is also short for ಜನವರಿ
+    if (entries.some((entry) => !entry.base)) entries = entries.filter((entry) => !(entry.base && SHORT_FOR.test(entry.meanings[0])));
 
     // "ran" only says it is the past of "run": the meanings of "run" are what is wanted, with that as a note
     const form = entries.find((entry) => entry.base);
@@ -231,21 +236,99 @@ async function kannada(word) {
         .map(({ weak, ...entry }) => entry);
 }
 
+// The headings of the Kannada Wiktionary are written as ===ನಾಮಪದ=== or {{-ನಾಮಪದ-}}
+const HEADING = /^(?:=+\s*(.+?)\s*=+|\{\{-(.+?)-\}\})\s*$/;
+const KANNADA_KIND = /^(?:.*(?:ನಾಮ|ಕ್ರಿಯಾ|ಗುಣ)ಪದ|.*ವಾಚಕ|.*ವಿಶೇಷಣ|.*ಅವ್ಯಯ|ಸರ್ವನಾಮ)$/;
+const plainWikitext = (text) => plain(text
+    .replace(/<ref[\s\S]*?(?:<\/ref>|\/>)/g, '')
+    .replace(/\{\{[^{}]*\}\}/g, '')
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, '$1')
+    .replace(/'{2,}/g, ''))
+    .replace(/\s*,[\s,]*/g, ', ')
+    .replace(/^[\s,]+|[\s,]+$/g, '');
+
+/** The entries of a page of the Kannada Wiktionary, from its wikitext. */
+function readKannadaPage(word, wikitext) {
+    const entries = [];
+    let entry = null;
+    for (const line of String(wikitext || '').split('\n')) {
+        const heading = line.trim().match(HEADING);
+        if (heading) {
+            const kind = plainWikitext(heading[1] || heading[2]);
+            entry = KANNADA_KIND.test(kind) ? { word, language: isKannada(word) ? 'Kannada' : 'English', kind, meanings: [], source: 'kn-wiktionary' } : null;
+            if (entry) entries.push(entry);
+        } else if (entry && /^#(?![#:*])/.test(line)) {
+            const meaning = plainWikitext(line.slice(1));
+            if (isKannada(meaning) && meaning !== word) entry.meanings.push(meaning);
+        }
+    }
+    return entries.filter(({ meanings }) => meanings.length).map((one) => ({ ...one, meanings: one.meanings.slice(0, MOST_MEANINGS) }));
+}
+
+/** What the first of these words that the Kannada Wiktionary has means. words: [[word, 'noun' | 'verb' | '']] */
+async function firstInKannada(words) {
+    const query = new URLSearchParams({
+        action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: 1, format: 'json', formatversion: 2,
+        titles: [...new Set(words.map(([word]) => word))].join('|'),
+    });
+    const answer = await getJson(`https://kn.wiktionary.org/w/api.php?${query}`);
+    const pages = new Map((answer?.query?.pages || []).map((page) => [page.title, page.revisions?.[0]?.slots?.main?.content]));
+    const target = new Map((answer?.query?.redirects || []).map(({ from, to }) => [from, to]));
+    for (const [word, kind] of words) {
+        const title = target.get(word) || word;
+        const entries = readKannadaPage(title, pages.get(title));
+        const isKind = (entry) => !kind || entry.kind.endsWith(kind === 'verb' ? 'ಕ್ರಿಯಾಪದ' : 'ನಾಮಪದ');
+        if (entries.length) return [...entries.filter(isKind), ...entries.filter((entry) => !isKind(entry))].slice(0, MOST_KINDS);
+    }
+    return [];
+}
+
+/** Meanings in Kannada, or those in English when there are none. missed() is called when the Kannada ones could not be asked for. */
+async function inKannada(word, missed) {
+    if (isKannada(word)) {
+        const pronoun = pronounOf(word);
+        const stems = word.includes(' ') ? [] : pronoun ? [[pronoun, '']] : stemsOf(word);
+        const words = pronoun || /ಿಗೆ$/.test(word) ? [...stems, [word, '']] : [[word, ''], ...stems];
+        const found = await firstInKannada(words).catch(() => {
+            missed();
+            return [];
+        });
+        return found.length ? found : kannada(word);
+    }
+    const english = await inEnglish(word).catch(() => null);
+    const listed = [english?.[0]?.word, word.toLowerCase(), word].filter(Boolean).map((one) => [one, '']);
+    const found = await firstInKannada(listed).catch((error) => {
+        if (!english) throw error;
+        missed();
+        return [];
+    });
+    return found.length ? found : english || [];
+}
+
+async function inEnglish(word) {
+    const entries = await (isKannada(word) ? kannada(word) : wiktionary(word));
+    // proto-historic is listed as protohistoric
+    return !entries.length && word.includes('-') ? wiktionary(word.replace(/-/g, '')) : entries;
+}
+
 /**
  * { word, entries: [{ word, language, kind, meanings, source, note? }] }; no entries when it isn't in the
  * dictionaries. note says which form of the listed word was asked for: "simple past of run".
+ * meaningsIn: 'en' or 'kn'. Asked for in Kannada, only entries whose source is 'kn-wiktionary' are in it.
  */
-async function lookUp(value) {
+async function lookUp(value, meaningsIn = 'en') {
     const word = cleanWord(value);
     if (!word) return { word: '', entries: [] };
-    if (!known.has(word)) {
-        let entries = await (isKannada(word) ? kannada(word) : wiktionary(word));
-        // proto-historic is listed as protohistoric
-        if (!entries.length && word.includes('-')) entries = await wiktionary(word.replace(/-/g, ''));
-        known.set(word, entries);
+    const key = `${meaningsIn}:${word}`;
+    if (!known.has(key)) {
+        let standIn = false;
+        const entries = await (meaningsIn === 'kn' ? inKannada(word, () => { standIn = true; }) : inEnglish(word));
+        // An answer that only stands in for a better one is not kept
+        if (standIn) return { word, entries, standIn };
+        known.set(key, entries);
         if (known.size > KEEP) known.delete(known.keys().next().value);
     }
-    return { word, entries: known.get(word) };
+    return { word, entries: known.get(key) };
 }
 
-module.exports = { lookUp, cleanWord, kannadaStems, plain };
+module.exports = { lookUp, cleanWord, kannadaStems, plain, readKannadaPage };
