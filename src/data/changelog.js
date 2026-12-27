@@ -28,6 +28,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-27',
         area: 'screenTime',
+        en: 'Screen Time: the period, the dates, the search and the tag filter share one row at the top.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ದಿನ, ವಾರ, ತಿಂಗಳ ಆಯ್ಕೆ, ದಿನಾಂಕ, ಹುಡುಕಾಟ ಮತ್ತು ಹಣೆಪಟ್ಟಿಗಳು ಈಗ ಮೇಲೆ ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'screenTime',
         en: 'Screen Time: categories are now tags, as in To-do and Networking. An app or website can have several, and you can filter the whole page by tags or search it. The Tags card shows the time of each tag, and lets you rename or delete it. Your categories have become tags, with everything still in place.',
         kn: 'ಪರದೆಯ ಹೊತ್ತು: ಕೆಲಸಗಳು ಮತ್ತು ನಂಟುಗಳಲ್ಲಿರುವಂತೆ ಬಗೆಗಳ ಬದಲು ಈಗ ಹಣೆಪಟ್ಟಿಗಳಿವೆ. ಒಂದು ತಂತ್ರಾಂಶ ಅಥವಾ ಜಾಲತಾಣಕ್ಕೆ ಹಲವು ಹಣೆಪಟ್ಟಿ ಹಾಕಬಹುದು, ಇಡೀ ಪುಟವನ್ನು ಹಣೆಪಟ್ಟಿಗಳ ಮೂಲಕ ಸೋಸಬಹುದು ಅಥವಾ ಹುಡುಕಬಹುದು. ಪ್ರತಿ ಹಣೆಪಟ್ಟಿಯ ಹೊತ್ತು ಒಂದೆಡೆ ಕಾಣುತ್ತದೆ, ಅಲ್ಲೇ ಅದರ ಹೆಸರು ಬದಲಿಸಬಹುದು ಅಥವಾ ಅಳಿಸಬಹುದು. ನಿಮ್ಮ ಹಳೆಯ ಬಗೆಗಳೆಲ್ಲ ಹಣೆಪಟ್ಟಿಗಳಾಗಿವೆ.',
     },

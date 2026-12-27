@@ -363,24 +363,23 @@ const ScreenTimeAdmin = () => {
                         <button type="button" onClick={() => setDate(stepScreenTime(period, date, -1))} aria-label={words('earlier')}>‹</button>
                         <span aria-live="polite">{period === 'day' ? dayName(to) : `${shortDate(from)} – ${shortDate(to)}`}</span>
                         <button type="button" disabled={isCurrent} onClick={() => setDate(stepScreenTime(period, date, 1))} aria-label={words('later')}>›</button>
-                        {!isCurrent && (
-                            <button type="button" onClick={() => setDate(addDays(new Date(), 0))}>{words('today')}</button>
-                        )}
                     </div>
+                    {!isCurrent && (
+                        <button type="button" className="screen-time-button" onClick={() => setDate(addDays(new Date(), 0))}>{words('today')}</button>
+                    )}
+                    {!failed && view && view.all.total > 0 && (
+                        <ScreenTimeFilters
+                            tags={tagTimes}
+                            selected={selected}
+                            onSelect={setSelectedTags}
+                            search={search}
+                            onSearch={setSearch}
+                            words={words}
+                            duration={duration}
+                            toneOf={toneOf}
+                        />
+                    )}
                 </div>
-
-                {!failed && view && view.all.total > 0 && (
-                    <ScreenTimeFilters
-                        tags={tagTimes}
-                        selected={selected}
-                        onSelect={setSelectedTags}
-                        search={search}
-                        onSearch={setSearch}
-                        words={words}
-                        duration={duration}
-                        toneOf={toneOf}
-                    />
-                )}
 
                 {failed && (
                     <section className="bs-card screen-time-empty" role="alert">
