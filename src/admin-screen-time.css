@@ -506,7 +506,18 @@ body.dark-mode .screen-time {
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 0.9rem;
+    max-height: min(50vh, 320px);
+    padding: 0.85rem;
+    overflow-y: auto;
+}
+
+.screen-time .screen-time-category-menu {
+    width: 380px;
+}
+
+.screen-time-category-menu .screen-time-note {
+    padding: 0.75rem 0.85rem 0;
+    font-size: 0.82rem;
 }
 
 .screen-time-category {
@@ -765,14 +776,28 @@ body.dark-mode .screen-time {
 }
 
 @media (max-width: 640px) {
+    /* Both menus open below the row, as wide as they need */
     .screen-time-controls {
-        flex-wrap: nowrap;
+        position: relative;
     }
 
     .screen-time-controls .admin-todo-search-wrap {
+        flex: 1 1 100%;
+    }
+
+    .screen-time-controls .admin-todo-tag-filter-wrap {
+        position: static;
         flex: 1 1 0;
-        width: auto;
-        min-width: 0;
+    }
+
+    .screen-time-controls .admin-todo-tag-filter-btn {
+        flex: 1;
+        justify-content: center;
+    }
+
+    .screen-time-controls .admin-todo-tag-dropdown-menu {
+        right: 0;
+        max-width: 100%;
     }
 
     .screen-time-row {
@@ -784,7 +809,7 @@ body.dark-mode .screen-time {
         grid-row: 2;
     }
 
-    .screen-time-row select {
+    .screen-time-row .screen-time-category-field {
         grid-column: 1 / -1;
         grid-row: 3;
         width: 100%;

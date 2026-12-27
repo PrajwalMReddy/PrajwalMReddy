@@ -73,7 +73,6 @@ const ScreenTimeAdmin = () => {
     const [date, setDate] = useState(() => addDays(new Date(), 0)); // a day in the period shown
     const [data, setData] = useState(null);
     const [failed, setFailed] = useState(false);
-    const [addingFor, setAddingFor] = useState(null); // the item a new category is being made for
     const [selectedTags, setSelectedTags] = useState(readSelectedTags);
     const [search, setSearch] = useState('');
     const request = useRef(0);
@@ -220,12 +219,13 @@ const ScreenTimeAdmin = () => {
         }
     };
 
-    const saveCategory = async (category) => {
-        const saved = await saveCategories({ category });
-        if (!saved) return false;
-        if (!category.id && addingFor) save({ item: { key: addingFor.key, category: saved.categories.at(-1).id } }, saved);
-        setAddingFor(null);
-        return true;
+    /** Gives the item the category with that name, which is made if there is none. */
+    const setNewCategory = async (item, name) => {
+        const isSame = (category) => category.name.toLowerCase() === name.toLowerCase();
+        const found = [...data.settings.categories, other].find(isSame);
+        if (found) return save({ item: { key: item.key, category: found.id } });
+        const saved = await saveCategories({ category: { name } });
+        return Boolean(saved) && save({ item: { key: item.key, category: saved.categories.at(-1).id } }, saved);
     };
 
     const setLimit = async (item, limit) => {
@@ -355,7 +355,15 @@ const ScreenTimeAdmin = () => {
                         search={search}
                         onSearch={setSearch}
                         words={words}
-                    />
+                    >
+                        <ScreenTimeCategories
+                            categories={data.settings.categories}
+                            words={words}
+                            toneOf={toneOf}
+                            onSave={async (category) => Boolean(await saveCategories({ category }))}
+                            onDelete={({ id }) => saveCategories({ removeCategory: id })}
+                        />
+                    </ScreenTimeFilters>
                 )}
 
                 {failed && (
@@ -450,16 +458,6 @@ const ScreenTimeAdmin = () => {
                             </section>
                         )}
 
-                        <ScreenTimeCategories
-                            categories={data.settings.categories}
-                            addingFor={addingFor}
-                            words={words}
-                            toneOf={toneOf}
-                            onSave={saveCategory}
-                            onDelete={({ id }) => saveCategories({ removeCategory: id })}
-                            onCancelAdding={() => setAddingFor(null)}
-                        />
-
                         <ScreenTimeList
                             categories={categories}
                             toneOf={toneOf}
@@ -474,7 +472,7 @@ const ScreenTimeAdmin = () => {
                             selectedTags={selected}
                             onTags={setTags}
                             onToggleTag={toggleTag}
-                            onNewCategory={setAddingFor}
+                            onNewCategory={setNewCategory}
                             onLimit={setLimit}
                         />
                     </div>

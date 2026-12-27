@@ -6,6 +6,46 @@ const NEW = 'new';
 const FIRST_ROWS = 10;
 const FILTERS = { all: '', apps: 'app:', sites: 'site:' };
 
+/** The category of one app or website. A new one is typed in the same place. */
+const CategoryField = ({ item, categories, words, onCategory, onNewCategory }) => {
+    const [adding, setAdding] = useState(false);
+    if (!adding) {
+        return (
+            <select
+                className="screen-time-category-field"
+                value={item.category}
+                aria-label={words('categoryOf', { name: item.name })}
+                onChange={({ target }) => (target.value === NEW ? setAdding(true) : onCategory(item, target.value))}
+            >
+                {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                <option value={NEW}>{words('newCategoryOption')}</option>
+            </select>
+        );
+    }
+    const add = async (event) => {
+        const name = event.target.value.trim().replace(/\s+/g, ' ');
+        if (!name || await onNewCategory(item, name)) setAdding(false);
+    };
+    return (
+        <input
+            type="text"
+            className="screen-time-category-field"
+            maxLength="40"
+            autoFocus
+            placeholder={words('newCategory')}
+            aria-label={words('newCategoryFor', { name: item.name })}
+            onBlur={add}
+            onKeyDown={(event) => {
+                if (event.key === 'Enter') event.target.blur();
+                if (event.key !== 'Escape') return;
+                event.stopPropagation();
+                event.target.value = '';
+                event.target.blur();
+            }}
+        />
+    );
+};
+
 /** The tags of one app or website, to add and remove. Several can be typed at once, with commas between them. */
 const TagEditor = ({ item, tags, words, onTags }) => {
     const [text, setText] = useState('');
@@ -143,14 +183,7 @@ const ScreenTimeList = ({
                                         <span style={{ width: `${(item.seconds / items[0].seconds) * 100}%` }} />
                                     </div>
                                 </div>
-                                <select
-                                    value={item.category}
-                                    aria-label={words('categoryOf', { name: item.name })}
-                                    onChange={({ target }) => (target.value === NEW ? onNewCategory(item) : onCategory(item, target.value))}
-                                >
-                                    {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                                    <option value={NEW}>{words('newCategoryOption')}</option>
-                                </select>
+                                <CategoryField item={item} categories={categories} words={words} onCategory={onCategory} onNewCategory={onNewCategory} />
                                 <button
                                     type="button"
                                     className="screen-time-button screen-time-more"

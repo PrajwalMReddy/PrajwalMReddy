@@ -28,6 +28,12 @@ export const CHANGELOG = [
     {
         date: '2026-12-27',
         area: 'screenTime',
+        en: 'Screen Time: categories are managed from a menu at the top, beside the tags, which leaves more room on the page. A new category for an app or website is typed right in its row.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಬಗೆಗಳನ್ನು ಈಗ ಮೇಲಿರುವ ಹಣೆಪಟ್ಟಿಗಳ ಪಕ್ಕದಲ್ಲಿ ತೆರೆದು ಬದಲಿಸಬಹುದು, ಇದರಿಂದ ಪುಟದಲ್ಲಿ ಹೆಚ್ಚು ಜಾಗ ಉಳಿಯುತ್ತದೆ. ಒಂದು ತಂತ್ರಾಂಶ ಅಥವಾ ಜಾಲತಾಣದ ಹೊಸ ಬಗೆಯನ್ನು ಅದರ ಸಾಲಿನಲ್ಲೇ ಬರೆಯಬಹುದು.',
+    },
+    {
+        date: '2026-12-27',
+        area: 'screenTime',
         en: 'Screen Time: the period, the dates, the search and the tag filter share one row at the top.',
         kn: 'ಪರದೆಯ ಹೊತ್ತು: ದಿನ, ವಾರ, ತಿಂಗಳ ಆಯ್ಕೆ, ದಿನಾಂಕ, ಹುಡುಕಾಟ ಮತ್ತು ಹಣೆಪಟ್ಟಿಗಳು ಈಗ ಮೇಲೆ ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ.',
     },

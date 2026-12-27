@@ -19,3 +19,12 @@ export const TagIcon = ({ size }) => (
         <line x1="7" y1="7" x2="7.01" y2="7" />
     </Icon>
 );
+
+export const CategoryIcon = () => (
+    <Icon size={13} width={2.2}>
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <rect x="14" y="14" width="7" height="7" rx="1" />
+    </Icon>
+);

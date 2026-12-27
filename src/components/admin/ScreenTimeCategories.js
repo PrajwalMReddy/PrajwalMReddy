@@ -1,18 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { confirmAction, notify } from '../../utils/adminDialog';
+import ScreenTimeMenu from './ScreenTimeMenu';
+import { CategoryIcon } from './screenTimeIcons';
 
-/**
- * The user's own categories: add, rename, delete. addingFor is an app or website that is waiting for
- * a new category; the next one added is given to it.
- */
-const ScreenTimeCategories = ({ categories, addingFor, words, toneOf, onSave, onDelete, onCancelAdding }) => {
+/** The menu of the user's own categories: add, rename, delete. */
+const ScreenTimeCategories = ({ categories, words, toneOf, onSave, onDelete }) => {
     const [name, setName] = useState('');
     const [saving, setSaving] = useState(false);
-    const input = useRef(null);
-
-    useEffect(() => {
-        if (addingFor) input.current?.focus();
-    }, [addingFor]);
 
     /** The name if it can be used, or null after saying why not. */
     const check = (value, id) => {
@@ -47,8 +41,7 @@ const ScreenTimeCategories = ({ categories, addingFor, words, toneOf, onSave, on
     };
 
     return (
-        <section className="bs-card">
-            <header className="bs-card-head"><h2>{words('categories')}</h2></header>
+        <ScreenTimeMenu icon={<CategoryIcon />} label={words('categories')} className="screen-time-category-menu">
             <p className="screen-time-note">{words(categories.length ? 'categoriesHelp' : 'categoriesNone')}</p>
             <div className="screen-time-categories">
                 {categories.map((category) => (
@@ -61,7 +54,10 @@ const ScreenTimeCategories = ({ categories, addingFor, words, toneOf, onSave, on
                             defaultValue={category.name}
                             aria-label={words('categoryName')}
                             onBlur={(event) => rename(event, category)}
-                            onKeyDown={(event) => event.key === 'Enter' && event.target.blur()}
+                            onKeyDown={(event) => {
+                                if (event.key === 'Escape') event.target.value = category.name;
+                                if (event.key === 'Enter') event.target.blur();
+                            }}
                         />
                         <button
                             type="button"
@@ -76,21 +72,18 @@ const ScreenTimeCategories = ({ categories, addingFor, words, toneOf, onSave, on
                 <form className="screen-time-category is-new" onSubmit={add}>
                     <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M6 1v10M1 6h10" /></svg>
                     <input
-                        ref={input}
                         type="text"
                         maxLength="40"
                         size={Math.max(name.length, words('newCategory').length)}
                         value={name}
                         placeholder={words('newCategory')}
-                        aria-label={addingFor ? words('newCategoryFor', { name: addingFor.name }) : words('newCategory')}
+                        aria-label={words('newCategory')}
                         onChange={(event) => setName(event.target.value)}
-                        onKeyDown={(event) => event.key === 'Escape' && onCancelAdding()}
                     />
                     {name.trim() && <button type="submit" disabled={saving}>{words('addCategory')}</button>}
                 </form>
-                {addingFor && <span className="screen-time-note" role="status">{words('newCategoryFor', { name: addingFor.name })}</span>}
             </div>
-        </section>
+        </ScreenTimeMenu>
     );
 };
 
