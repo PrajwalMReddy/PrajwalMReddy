@@ -1,6 +1,6 @@
 /* Screen time (/admin/screen-time). Cards, figures and chart colours come from the budget statistics
-   ("bs-" in admin-theme.css). Each tag has one of eight colours; what has none is
-   grey. The search box, the tag menu and the tags themselves look as in To-do and Networking (admin.css). */
+   ("bs-" in admin-theme.css). Each category has one of eight colours; Other is grey.
+   Tags and the search box look as in To-do and Networking (admin.css). */
 .screen-time {
     --screen-time-1: var(--bs-series-1);
     --screen-time-2: var(--bs-series-3);
@@ -18,44 +18,25 @@ body.dark-mode .screen-time {
     --screen-time-7: #d55181;
 }
 
-/* Which time is shown on the left, what of it on the right; all in one row where it fits */
-.screen-time-bar {
+.screen-time-bar,
+.screen-time-dates {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem 1.25rem;
+    gap: 0.75rem;
 }
 
-.screen-time-controls {
-    margin-left: auto;
-}
-
-/* One control: earlier, the time shown, later */
-.screen-time-dates {
-    display: inline-flex;
-    align-items: center;
-    height: 38px;
-    box-sizing: border-box;
-    border: 1px solid var(--ui-border-input);
-    border-radius: var(--ui-radius);
-    background: var(--ui-surface);
-}
-
-.screen-time-dates span {
-    min-width: 5.5rem;
-    color: var(--ui-text-strong);
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-align: center;
-    white-space: nowrap;
+.screen-time-bar {
+    justify-content: space-between;
 }
 
 .screen-time p {
     margin: 0;
 }
 
+.screen-time-dates button,
 .screen-time-button {
-    min-height: 38px;
+    min-height: 36px;
     padding: 0 12px;
     background: var(--ui-surface);
     border: 1px solid var(--ui-border-input);
@@ -67,18 +48,7 @@ body.dark-mode .screen-time {
 }
 
 .screen-time-dates button {
-    width: 36px;
-    height: 36px;
-    min-height: 0;
-    padding: 0;
-    background: none;
-    border: 0;
-    border-radius: var(--ui-radius);
-    color: var(--ui-text);
-    font: inherit;
-    font-size: 1.15rem;
-    line-height: 1;
-    cursor: pointer;
+    min-width: 36px;
 }
 
 .screen-time-dates button:hover:not(:disabled),
@@ -128,9 +98,7 @@ body.dark-mode .screen-time {
 }
 
 /* Three short tabs never scroll, and scrolling would cut off their focus ring */
-body .admin-page .screen-time .admin-tabs {
-    margin-bottom: 0;
-    border-bottom: 0;
+.screen-time .admin-tabs {
     overflow: visible;
 }
 
@@ -143,6 +111,42 @@ body .admin-page .screen-time .admin-tabs {
 
 .screen-time-view.is-loading {
     opacity: 0.55;
+}
+
+/* ---------- Search and tags ---------- */
+
+.screen-time-controls {
+    justify-content: flex-end;
+}
+
+.screen-time-name .admin-networking-card-tags {
+    flex: none;
+    margin-top: 0.3rem;
+}
+
+.screen-time .screen-time-options .admin-todo-tags-section {
+    flex: 1 1 320px;
+    min-width: 0;
+    margin: 0;
+}
+
+.screen-time .screen-time-options .admin-todo-tag-input {
+    width: auto;
+}
+
+.screen-time-options .admin-todo-tag-add-btn {
+    height: 36px;
+    padding-block: 0;
+}
+
+.screen-time-options .admin-todo-tag-pills {
+    margin: 0;
+}
+
+.screen-time-suggested {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
 }
 
 /* ---------- Summary ---------- */
@@ -176,12 +180,35 @@ body .admin-page .screen-time .admin-tabs {
     font-size: 0.95rem;
 }
 
-/* A name with its time below */
+.screen-time-split {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.screen-time-split-bar {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.screen-time-split-bar span {
+    flex: 1 1 0;
+    min-width: 3px;
+    background: var(--tone);
+}
+
+/* A name with its time below, for the categories and the facts alike */
 .screen-time-figures {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
     gap: 1.1rem 1.5rem;
     margin: 0;
+}
+
+.screen-time-split .screen-time-figures {
+    margin-top: 1.1rem;
 }
 
 .screen-time-facts {
@@ -198,6 +225,16 @@ body .admin-page .screen-time .admin-tabs {
     color: var(--ui-text-muted);
     font-size: 0.85rem;
     overflow-wrap: anywhere;
+}
+
+.screen-time-split dt::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 3px;
+    background: var(--tone);
 }
 
 .screen-time-figures dd {
@@ -462,13 +499,32 @@ body .admin-page .screen-time .admin-tabs {
     background: var(--tone);
 }
 
-/* ---------- Tags ---------- */
+/* ---------- Categories ---------- */
 
-.screen-time-controls {
-    justify-content: flex-end;
+.screen-time-categories {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
 }
 
-.screen-time-dot {
+.screen-time-category {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    height: 36px;
+    margin: 0;
+    padding: 0 4px 0 12px;
+    box-sizing: border-box;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border-input);
+    border-radius: 18px;
+}
+
+.screen-time-category:not(.is-new)::before {
+    content: '';
     flex: none;
     width: 10px;
     height: 10px;
@@ -476,87 +532,75 @@ body .admin-page .screen-time .admin-tabs {
     border-radius: 50%;
 }
 
-.screen-time .screen-time-tags {
-    display: grid;
-    gap: 2px;
-    margin-top: 0.75rem;
-}
-
-.screen-time-tags li {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 44px;
-    padding: 0 0.5rem;
-    border-radius: var(--ui-radius);
-}
-
-.screen-time-tags li:hover {
+.screen-time-category:hover {
     background: var(--ui-hover);
 }
 
-.screen-time-tags li.is-selected {
-    background: var(--ui-accent-tint);
+.screen-time-category:focus-within {
+    background: var(--ui-input-bg);
+    border-color: var(--ui-accent-text);
 }
 
-/* The bars of all rows start and end at the same places */
-.screen-time-tag {
-    display: grid;
-    flex: 1 1 0;
-    grid-template-columns: 10px minmax(0, 12rem) minmax(0, 1fr) 7rem 3rem;
-    gap: 0.25rem 0.75rem;
-    align-items: center;
-    min-width: 0;
-    min-height: 44px;
-    padding: 0;
-    background: none;
-    border: 0;
-    color: var(--ui-text);
-    font: inherit;
-    font-size: 0.9rem;
-    text-align: left;
-    cursor: pointer;
-}
-
-.screen-time-tag strong {
-    color: var(--ui-text-strong);
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.screen-time-tag-time,
-.screen-time-tag-share {
-    text-align: right;
-    white-space: nowrap;
-}
-
-.screen-time-tag-share {
+.screen-time-category.is-new {
+    border-style: dashed;
     color: var(--ui-text-muted);
 }
 
-.screen-time-tags .admin-networking-card-quick-actions {
-    flex: 0 0 68px;
-    align-self: center;
-    justify-content: flex-end;
+.screen-time-category svg {
+    flex: none;
 }
 
-/* "Untagged" has no buttons */
-.screen-time-tags li > .screen-time-tag:last-child {
-    margin-right: calc(68px + 0.5rem);
-}
-
-.screen-time-tag-form {
-    display: flex;
-    flex: 1 1 0;
-    gap: 0.5rem;
-    min-width: 0;
+/* As wide as the name in it */
+.screen-time .screen-time-category input {
+    field-sizing: content;
+    width: auto;
+    min-width: 3ch;
+    height: 100%;
     margin: 0;
-    padding: 4px 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    outline: none;
+    color: var(--ui-text);
+    font: inherit;
+    font-size: 0.9rem;
 }
 
-.screen-time-tag-form input {
-    max-width: 20rem;
-    margin: 0;
+.screen-time .screen-time-category.is-new input {
+    padding-right: 8px;
+}
+
+.screen-time .screen-time-category input::placeholder {
+    color: var(--ui-text-muted);
+    opacity: 1;
+}
+
+.screen-time-category button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    min-width: 28px;
+    height: 28px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 14px;
+    color: var(--ui-text-muted);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.screen-time-category button:hover {
+    background: var(--bs-track);
+    color: var(--ui-text-strong);
+}
+
+.screen-time-category button[type='submit'] {
+    padding: 0 10px;
+    color: var(--ui-accent-text);
+    font-weight: 600;
 }
 
 .screen-time-button:disabled {
@@ -603,7 +647,7 @@ body .admin-page .screen-time .admin-tabs {
 
 .screen-time-row {
     display: grid;
-    grid-template-columns: 36px minmax(0, 4fr) minmax(0, 5fr) minmax(0, 5fr) 36px;
+    grid-template-columns: 36px minmax(0, 2fr) minmax(0, 3fr) 140px 36px;
     gap: 0.5rem 0.9rem;
     align-items: center;
     padding: 0.7rem 0;
@@ -656,65 +700,56 @@ body .admin-page .screen-time .admin-tabs {
     margin-left: auto;
 }
 
-.screen-time-add-tag {
-    padding: 0.15rem 0.55rem;
-    background: none;
-    border: 1px dashed var(--ui-border-input);
-    border-radius: var(--ui-radius-pill);
-    color: var(--ui-text-muted);
+.screen-time-list select,
+.screen-time-list input {
+    width: 140px;
+    height: 36px;
+    margin: 0;
+    padding: 0 8px;
+    box-sizing: border-box;
+    background: var(--ui-input-bg);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
     font: inherit;
-    font-size: 0.72rem;
-    line-height: 1.2;
-    cursor: pointer;
+    font-size: 0.875rem;
 }
 
-.screen-time-add-tag:hover {
-    background: var(--ui-hover);
-    color: var(--ui-text-strong);
+.screen-time-more {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    padding: 0;
 }
 
-.screen-time-edit[aria-expanded='true'] {
-    background: var(--ui-accent-tint);
-    color: var(--ui-accent-text);
+.screen-time-more svg {
+    transition: transform 0.15s ease;
+}
+
+.screen-time-more[aria-expanded='true'] svg {
+    transform: rotate(180deg);
 }
 
 .screen-time-options {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 1rem 2rem;
-    margin: 0 0 0.9rem;
-    padding: 0.9rem 1rem;
+    gap: 0.75rem 1.5rem;
+    margin: 0 0 0.8rem;
+    padding: 0.75rem 1rem;
     background: var(--ui-surface-muted);
     border-radius: var(--ui-radius);
 }
 
-.screen-time-options form {
-    flex: 1 1 320px;
-    min-width: 0;
+.screen-time-options label {
+    display: grid;
+    gap: 0.45rem;
     margin: 0;
-}
-
-.screen-time-options .admin-todo-tag-pills {
-    margin: 0;
+    font-size: 0.9rem;
 }
 
 .screen-time-options input {
-    margin: 0;
-    background: var(--ui-input-bg);
-}
-
-.screen-time-suggested {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-}
-
-.screen-time-limit {
-    display: grid;
-    gap: 0.45rem;
-    width: 12rem;
-    margin: 0.25rem 0 0;
+    width: 100px;
 }
 
 @media (max-width: 900px) {
@@ -730,47 +765,8 @@ body .admin-page .screen-time .admin-tabs {
 }
 
 @media (max-width: 640px) {
-    .screen-time-row {
-        grid-template-columns: 36px minmax(0, 1fr) 36px;
-    }
-
-    .screen-time-edit {
-        grid-column: 3;
-        grid-row: 1;
-    }
-
-    .screen-time-row .admin-networking-card-tags,
-    .screen-time-amount {
-        grid-column: 1 / -1;
-    }
-
-    .screen-time-tag {
-        grid-template-columns: 10px minmax(0, 1fr) 6.5rem;
-        padding: 0.5rem 0;
-    }
-
-    .screen-time-tag .screen-time-track {
-        grid-column: 2;
-        grid-row: 2;
-        margin: 0;
-    }
-
-    .screen-time-tag-time {
-        grid-column: 3;
-        grid-row: 1;
-    }
-
-    .screen-time-tag-share {
-        grid-column: 3;
-        grid-row: 2;
-    }
-
-    .screen-time-add-tag {
-        padding-inline: 0.9rem;
-    }
-
-    .screen-time-tag-form {
-        flex-wrap: wrap;
+    .screen-time-controls {
+        flex-wrap: nowrap;
     }
 
     .screen-time-controls .admin-todo-search-wrap {
@@ -779,9 +775,19 @@ body .admin-page .screen-time .admin-tabs {
         min-width: 0;
     }
 
-    .screen-time-controls {
-        flex: 1 0 100%;
-        flex-wrap: nowrap;
+    .screen-time-row {
+        grid-template-columns: 36px minmax(0, 1fr) 36px;
+    }
+
+    .screen-time-amount {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .screen-time-row select {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        width: 100%;
     }
 
     .screen-time-axis {

@@ -6,9 +6,9 @@ const SEARCH_FROM = 6; // tags, from which the list can be searched
 
 /**
  * The search box and the tag menu above the page, as in To-do and Networking.
- * tags: [{ id, name, seconds }], with "untagged" last. selected: a Set of their ids.
+ * tags: [{ id, name, count }], the id being the name in lower case. selected: a Set of ids.
  */
-const ScreenTimeFilters = ({ tags, selected, onSelect, search, onSearch, words, duration, toneOf }) => {
+const ScreenTimeFilters = ({ tags, selected, onSelect, search, onSearch, words }) => {
     const { formatNumber } = useContent();
     const [open, setOpen] = useState(false);
     const [tagSearch, setTagSearch] = useState('');
@@ -97,7 +97,7 @@ const ScreenTimeFilters = ({ tags, selected, onSelect, search, onSearch, words, 
                             </div>
                         )}
                         <div className="admin-todo-tag-dropdown-list">
-                            {!shown.length && <div className="admin-todo-tag-dropdown-empty">{words('noMatchingTags')}</div>}
+                            {!shown.length && <div className="admin-todo-tag-dropdown-empty">{words(tags.length ? 'noMatchingTags' : 'noTags')}</div>}
                             {shown.map((tag) => {
                                 const isSelected = selected.has(tag.id);
                                 return (
@@ -115,28 +115,29 @@ const ScreenTimeFilters = ({ tags, selected, onSelect, search, onSearch, words, 
                                                 </svg>
                                             )}
                                         </span>
-                                        <span className="screen-time-dot" style={toneOf(tag.id)} aria-hidden="true" />
                                         <span className="admin-todo-tag-dropdown-item-name">{tag.name}</span>
-                                        <span className="admin-todo-tag-dropdown-item-count">{duration(tag.seconds)}</span>
+                                        <span className="admin-todo-tag-dropdown-item-count">{formatNumber(tag.count)}</span>
                                     </button>
                                 );
                             })}
                         </div>
-                        <div className="admin-todo-tag-dropdown-footer">
-                            <span className="admin-todo-tag-dropdown-summary">{words('selectedCount', { count: formatNumber(selected.size) })}</span>
-                            <div className="admin-todo-tag-dropdown-footer-actions">
-                                {selected.size < tags.length && (
-                                    <button type="button" className="admin-todo-tag-dropdown-select-all-btn" onClick={() => onSelect(new Set(tags.map(({ id }) => id)))}>
-                                        {words('selectAll')}
-                                    </button>
-                                )}
-                                {selected.size > 0 && (
-                                    <button type="button" className="admin-todo-tag-dropdown-clear-btn" onClick={() => onSelect(new Set())}>
-                                        {words('clear')}
-                                    </button>
-                                )}
+                        {tags.length > 0 && (
+                            <div className="admin-todo-tag-dropdown-footer">
+                                <span className="admin-todo-tag-dropdown-summary">{words('selectedCount', { count: formatNumber(selected.size) })}</span>
+                                <div className="admin-todo-tag-dropdown-footer-actions">
+                                    {selected.size < tags.length && (
+                                        <button type="button" className="admin-todo-tag-dropdown-select-all-btn" onClick={() => onSelect(new Set(tags.map(({ id }) => id)))}>
+                                            {words('selectAll')}
+                                        </button>
+                                    )}
+                                    {selected.size > 0 && (
+                                        <button type="button" className="admin-todo-tag-dropdown-clear-btn" onClick={() => onSelect(new Set())}>
+                                            {words('clear')}
+                                        </button>
+                                    )}
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 )}
             </div>

@@ -34,8 +34,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-27',
         area: 'screenTime',
-        en: 'Screen Time: categories are now tags, as in To-do and Networking. An app or website can have several, and you can filter the whole page by tags or search it. The Tags card shows the time of each tag, and lets you rename or delete it. Your categories have become tags, with everything still in place.',
-        kn: 'ಪರದೆಯ ಹೊತ್ತು: ಕೆಲಸಗಳು ಮತ್ತು ನಂಟುಗಳಲ್ಲಿರುವಂತೆ ಬಗೆಗಳ ಬದಲು ಈಗ ಹಣೆಪಟ್ಟಿಗಳಿವೆ. ಒಂದು ತಂತ್ರಾಂಶ ಅಥವಾ ಜಾಲತಾಣಕ್ಕೆ ಹಲವು ಹಣೆಪಟ್ಟಿ ಹಾಕಬಹುದು, ಇಡೀ ಪುಟವನ್ನು ಹಣೆಪಟ್ಟಿಗಳ ಮೂಲಕ ಸೋಸಬಹುದು ಅಥವಾ ಹುಡುಕಬಹುದು. ಪ್ರತಿ ಹಣೆಪಟ್ಟಿಯ ಹೊತ್ತು ಒಂದೆಡೆ ಕಾಣುತ್ತದೆ, ಅಲ್ಲೇ ಅದರ ಹೆಸರು ಬದಲಿಸಬಹುದು ಅಥವಾ ಅಳಿಸಬಹುದು. ನಿಮ್ಮ ಹಳೆಯ ಬಗೆಗಳೆಲ್ಲ ಹಣೆಪಟ್ಟಿಗಳಾಗಿವೆ.',
+        en: 'Screen Time: apps and websites can have tags as well as a category. Open a row to add them, then search the page or filter it by tags, as in To-do and Networking.',
+        kn: 'ಪರದೆಯ ಹೊತ್ತು: ತಂತ್ರಾಂಶಗಳು ಮತ್ತು ಜಾಲತಾಣಗಳಿಗೆ ಬಗೆಯ ಜೊತೆಗೆ ಹಣೆಪಟ್ಟಿಗಳನ್ನೂ ಹಾಕಬಹುದು. ಸಾಲನ್ನು ತೆರೆದು ಅವನ್ನು ಸೇರಿಸಿ. ಕೆಲಸಗಳು ಮತ್ತು ನಂಟುಗಳಲ್ಲಿರುವಂತೆ ಪುಟದಲ್ಲಿ ಹುಡುಕಬಹುದು, ಹಣೆಪಟ್ಟಿಗಳ ಮೂಲಕ ಸೋಸಬಹುದು.',
     },
     {
         date: '2026-12-27',
@@ -46,8 +46,8 @@ export const CHANGELOG = [
     {
         date: '2026-12-27',
         area: 'mcp',
-        en: 'Claude: the Screen Time tools work with tags. An app or website can be given several at once, and a tag can be renamed or deleted.',
-        kn: 'Claude: ಪರದೆಯ ಹೊತ್ತಿನ ಸಲಕರಣೆಗಳು ಈಗ ಹಣೆಪಟ್ಟಿಗಳನ್ನು ಬಳಸುತ್ತವೆ. ಒಮ್ಮೆಗೇ ಹಲವು ಹಣೆಪಟ್ಟಿ ಹಾಕಬಹುದು, ಹೆಸರು ಬದಲಿಸಬಹುದು ಅಥವಾ ಅಳಿಸಬಹುದು.',
+        en: 'Claude: it can also read and change the tags of apps and websites in Screen Time.',
+        kn: 'Claude: ಪರದೆಯ ಹೊತ್ತಿನಲ್ಲಿರುವ ತಂತ್ರಾಂಶಗಳು ಮತ್ತು ಜಾಲತಾಣಗಳ ಹಣೆಪಟ್ಟಿಗಳನ್ನೂ ಈಗ ಓದಬಹುದು ಮತ್ತು ಬದಲಿಸಬಹುದು.',
     },
     {
         date: '2026-12-27',

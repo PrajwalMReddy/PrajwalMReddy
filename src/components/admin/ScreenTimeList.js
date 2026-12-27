@@ -1,81 +1,79 @@
 import React, { useState } from 'react';
 import { useContent } from '../../utils/ContentContext';
-import { EditIcon, TagIcon } from './screenTimeIcons';
+import { TagIcon } from './screenTimeIcons';
 
+const NEW = 'new';
 const FIRST_ROWS = 10;
 const FILTERS = { all: '', apps: 'app:', sites: 'site:' };
 
-/** Changing the tags and the daily limit of one app or website. Every change is saved at once. */
-const Editor = ({ item, tags, words, onAddTags, onRemoveTag, onLimit }) => {
+/** The tags of one app or website, to add and remove. Several can be typed at once, with commas between them. */
+const TagEditor = ({ item, tags, words, onTags }) => {
     const [text, setText] = useState('');
-    const own = item.tags.map((id) => tags.find((tag) => tag.id === id));
     const typed = text.trim().replace(/^#/, '').toLowerCase();
-    const others = tags.filter(({ id, name }) => !item.tags.includes(id) && name.toLowerCase().includes(typed));
+    const own = item.tags.map((name) => name.toLowerCase());
+    const others = tags.filter(({ id }) => !own.includes(id) && id.includes(typed));
 
-    const add = async (event) => {
-        event.preventDefault();
-        if (text.trim() && await onAddTags(item, text)) setText('');
+    const add = (names) => {
+        onTags(item, [...item.tags, ...names]);
+        setText('');
     };
 
     return (
-        <div className="screen-time-options">
-            <form className="admin-todo-tags-section" onSubmit={add}>
-                <label className="admin-todo-tags-label" htmlFor={`tags-${item.key}`}>{words('tags')}</label>
-                {own.length > 0 && (
-                    <div className="admin-todo-tag-pills">
-                        {own.map((tag) => (
-                            <span key={tag.id} className="admin-todo-tag-pill">
-                                {tag.name}
-                                <button type="button" className="admin-todo-tag-remove" onClick={() => onRemoveTag(item, tag.id)} aria-label={words('removeTag', { name: tag.name })} title={words('removeTag', { name: tag.name })}>✕</button>
-                            </span>
-                        ))}
-                    </div>
-                )}
-                <div className="admin-todo-tag-input-row">
-                    <input
-                        id={`tags-${item.key}`}
-                        type="text"
-                        className="admin-todo-tag-input"
-                        autoComplete="off"
-                        placeholder={words('addTagPlaceholder')}
-                        value={text}
-                        onChange={(event) => setText(event.target.value)}
-                    />
-                    <button type="submit" className="admin-todo-tag-add-btn">{words('addTag')}</button>
-                </div>
-                {others.length > 0 && (
-                    <div className="screen-time-suggested" role="group" aria-label={words('yourTags')}>
-                        {others.map((tag) => (
-                            <button key={tag.id} type="button" className="admin-networking-tag-badge" onClick={async () => await onAddTags(item, tag.name) && setText('')}>
-                                <span aria-hidden="true">+</span>
-                                <span>{tag.name}</span>
+        <form
+            className="admin-todo-tags-section"
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (text.trim()) add(text.split(','));
+            }}
+        >
+            <label htmlFor={`tags-${item.key}`}>{words('tags')}</label>
+            {item.tags.length > 0 && (
+                <div className="admin-todo-tag-pills">
+                    {item.tags.map((name) => (
+                        <span key={name} className="admin-todo-tag-pill">
+                            {name}
+                            <button
+                                type="button"
+                                className="admin-todo-tag-remove"
+                                aria-label={words('removeTag', { name })}
+                                title={words('removeTag', { name })}
+                                onClick={() => onTags(item, item.tags.filter((tag) => tag !== name))}
+                            >
+                                ✕
                             </button>
-                        ))}
-                    </div>
-                )}
-            </form>
-            <label className="screen-time-limit">
-                <span className="admin-todo-tags-label">{words('limit')}</span>
+                        </span>
+                    ))}
+                </div>
+            )}
+            <div className="admin-todo-tag-input-row">
                 <input
-                    key={item.limit || 0}
-                    type="number"
+                    id={`tags-${item.key}`}
+                    type="text"
                     className="admin-todo-tag-input"
-                    min="0"
-                    max="1440"
-                    step="5"
-                    defaultValue={item.limit || ''}
-                    placeholder={words('noLimit')}
-                    onBlur={(event) => onLimit(item, event.target.value)}
-                    onKeyDown={(event) => event.key === 'Enter' && event.target.blur()}
+                    autoComplete="off"
+                    placeholder={words('addTagPlaceholder')}
+                    value={text}
+                    onChange={(event) => setText(event.target.value)}
                 />
-            </label>
-        </div>
+                <button type="submit" className="admin-todo-tag-add-btn">{words('addTag')}</button>
+            </div>
+            {others.length > 0 && (
+                <div className="screen-time-suggested" role="group" aria-label={words('yourTags')}>
+                    {others.map(({ id, name }) => (
+                        <button key={id} type="button" className="admin-networking-tag-badge" onClick={() => add([name])}>
+                            <span aria-hidden="true">+</span>
+                            <span>{name}</span>
+                        </button>
+                    ))}
+                </div>
+            )}
+        </form>
     );
 };
 
-/** Every app and website shown, with its tags. Pressing a tag shows only what has it. */
+/** Every app and website of the period. Its tags and limit open below a row. */
 const ScreenTimeList = ({
-    items, tags, total, selected, changeOf, toneOf, words, duration, percent, onToggleTag, onAddTags, onRemoveTag, onLimit,
+    items, categories, total, changeOf, toneOf, words, duration, percent, onCategory, onNewCategory, onLimit, tags, selectedTags, onTags, onToggleTag,
 }) => {
     const { formatNumber } = useContent();
     const [filter, setFilter] = useState('all');
@@ -102,35 +100,32 @@ const ScreenTimeList = ({
                 {shown.map((item) => {
                     const change = changeOf(item);
                     const isOpen = open === item.key;
-                    const toggleOpen = () => setOpen(isOpen ? null : item.key);
                     return (
-                        <li key={item.key} style={toneOf(item.mainTag)}>
+                        <li key={item.key} style={toneOf(categories.find(({ id }) => id === item.category))}>
                             <div className="screen-time-row">
                                 <span className="screen-time-letter" aria-hidden="true">{[...item.name][0]?.toUpperCase()}</span>
                                 <div className="screen-time-name">
                                     <strong>{item.name}</strong>
                                     {item.key.startsWith('site:') && <span>{item.app}</span>}
-                                </div>
-                                <div className="admin-networking-card-tags">
-                                    {item.tags.map((id) => {
-                                        const { name } = tags.find((tag) => tag.id === id);
-                                        const isActive = selected.has(id);
-                                        return (
-                                            <button
-                                                key={id}
-                                                type="button"
-                                                className={`admin-networking-tag-badge ${isActive ? 'is-active' : ''}`}
-                                                aria-pressed={isActive}
-                                                title={words(isActive ? 'stopFilter' : 'filterByTag', { name })}
-                                                onClick={() => onToggleTag(id)}
-                                            >
-                                                <TagIcon size={9} />
-                                                <span>{name}</span>
-                                            </button>
-                                        );
-                                    })}
-                                    {!item.tags.length && !isOpen && (
-                                        <button type="button" className="screen-time-add-tag" onClick={toggleOpen}>{words('addTag')}</button>
+                                    {item.tags.length > 0 && (
+                                        <div className="admin-networking-card-tags">
+                                            {item.tags.map((name) => {
+                                                const isActive = selectedTags.has(name.toLowerCase());
+                                                return (
+                                                    <button
+                                                        key={name}
+                                                        type="button"
+                                                        className={`admin-networking-tag-badge ${isActive ? 'is-active' : ''}`}
+                                                        aria-pressed={isActive}
+                                                        title={words(isActive ? 'stopFilter' : 'filterByTag', { name })}
+                                                        onClick={() => onToggleTag(name.toLowerCase())}
+                                                    >
+                                                        <TagIcon size={9} />
+                                                        {name}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     )}
                                 </div>
                                 <div className="screen-time-amount">
@@ -148,18 +143,45 @@ const ScreenTimeList = ({
                                         <span style={{ width: `${(item.seconds / items[0].seconds) * 100}%` }} />
                                     </div>
                                 </div>
+                                <select
+                                    value={item.category}
+                                    aria-label={words('categoryOf', { name: item.name })}
+                                    onChange={({ target }) => (target.value === NEW ? onNewCategory(item) : onCategory(item, target.value))}
+                                >
+                                    {categories.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                                    <option value={NEW}>{words('newCategoryOption')}</option>
+                                </select>
                                 <button
                                     type="button"
-                                    className="admin-networking-card-icon-btn screen-time-edit"
+                                    className="screen-time-button screen-time-more"
                                     aria-expanded={isOpen}
-                                    aria-label={words('edit', { name: item.name })}
-                                    title={words('edit', { name: item.name })}
-                                    onClick={toggleOpen}
+                                    aria-label={words('optionsOf', { name: item.name })}
+                                    onClick={() => setOpen(isOpen ? null : item.key)}
                                 >
-                                    <EditIcon />
+                                    <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <path d="M5 8l5 5 5-5" />
+                                    </svg>
                                 </button>
                             </div>
-                            {isOpen && <Editor item={item} tags={tags} words={words} onAddTags={onAddTags} onRemoveTag={onRemoveTag} onLimit={onLimit} />}
+                            {isOpen && (
+                                <div className="screen-time-options">
+                                    <TagEditor item={item} tags={tags} words={words} onTags={onTags} />
+                                    <label>
+                                        <span>{words('limit')}</span>
+                                        <input
+                                            key={item.limit || 0}
+                                            type="number"
+                                            min="0"
+                                            max="1440"
+                                            step="5"
+                                            defaultValue={item.limit || ''}
+                                            placeholder={words('noLimit')}
+                                            onBlur={(event) => onLimit(item, event.target.value)}
+                                            onKeyDown={(event) => event.key === 'Enter' && event.target.blur()}
+                                        />
+                                    </label>
+                                </div>
+                            )}
                         </li>
                     );
                 })}

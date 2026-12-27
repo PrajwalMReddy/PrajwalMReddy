@@ -364,7 +364,7 @@ try {
     });
 
     // ----- Screen time -----
-    await test('screen time: save a day twice, totals, tags, limits', async () => {
+    await test('screen time: save a day twice, totals, categories, limits', async () => {
         const send = (method, url, body) => call(method, url, { headers: session, body });
         assert.strictEqual((await call('GET', '/api/screen-time?from=2026-03-01&to=2026-03-02')).status, 401);
         assert.strictEqual((await send('GET', '/api/screen-time?from=2026-03-02&to=2026-03-01')).status, 400);
@@ -378,36 +378,40 @@ try {
         assert.strictEqual((await send('PUT', '/api/screen-time/days/abcdef123456_2026-02-30', { entries })).status, 400);
         const got = await tool('get_screen_time', { from: '2026-03-01' });
         assert.strictEqual(got.totalMinutes, 80);
-        assert.deepStrictEqual(got.minutesByTag, { Untagged: 80 }, 'untagged until there are tags');
+        assert.deepStrictEqual(got.minutesByCategory, { Other: 80 }, 'Other until there are categories');
         assert.deepStrictEqual(got.items.map((i) => [i.key, i.minutes]), [['app:code', 50], ['site:youtube.com', 30]]);
 
         const limited = await tool('update_screen_time_item', { key: 'site:youtube.com', dailyLimitMinutes: 20 });
-        assert.deepStrictEqual(limited.updated, { key: 'site:youtube.com', tags: [], dailyLimitMinutes: 20 });
-        await tool('update_screen_time_item', { key: 'site:youtube.com', tags: [' Watching ', 'Fun', 'watching'] });
+        assert.deepStrictEqual(limited.updated, { key: 'site:youtube.com', category: 'Other', dailyLimitMinutes: 20 });
+        await tool('update_screen_time_item', { key: 'site:youtube.com', category: ' Watching ' });
         const [item] = (await tool('get_screen_time', { from: '2026-03-01' })).items.slice(1);
-        assert.deepStrictEqual([item.tags, item.dailyLimitMinutes], [['Watching', 'Fun'], 20], 'one change keeps the other');
+        assert.deepStrictEqual([item.category, item.dailyLimitMinutes], ['Watching', 20], 'one change keeps the other');
         assert.strictEqual((await send('PUT', day, { deviceName: 'PC', entries })).data.saved, 2);
-        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByTag,
-            { Watching: 30, Fun: 30, Untagged: 50 }, 'chosen tags stay, and each has all the time');
-        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByDay['2026-03-01'].total, 80);
+        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByCategory,
+            { Watching: 30, Other: 50 }, 'a chosen category stays');
         assert.match(await toolError('update_screen_time_item', { key: 'nonsense' }), /item key/);
+
+        const tagged = await tool('update_screen_time_item', { key: 'site:youtube.com', tags: ['#fun', ' Evening ', 'FUN', ''] });
+        assert.deepStrictEqual(tagged.updated, { key: 'site:youtube.com', category: 'Watching', tags: ['fun', 'Evening'], dailyLimitMinutes: 20 });
+        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).items[1].tags, ['fun', 'Evening']);
+        await tool('update_screen_time_item', { key: 'site:youtube.com', tags: [] });
 
         // Left over from when things could be excluded: recorded like the rest
         const settings = async (change) => send('PUT', '/api/screen-time/settings', change);
-        const { tags: [watching, fun], items } = (await settings({ item: { key: 'app:code', ignored: true, kind: 'focus' } })).data;
-        assert.deepStrictEqual(items, [{ key: 'site:youtube.com', tags: [watching.id, fun.id], limit: 20 }]);
+        const { categories: [watching], items } = (await settings({ item: { key: 'app:code', ignored: true, kind: 'focus' } })).data;
+        assert.deepStrictEqual(items, [{ key: 'site:youtube.com', category: watching.id, limit: 20 }]);
 
-        for (const name of ['watching', 'UNTAGGED', ' ']) assert.strictEqual((await settings({ tag: { name } })).status, 400, name);
-        assert.strictEqual((await settings({ item: { key: 'app:code', tags: ['nope'] } })).status, 400);
-        const { data: two } = await settings({ tag: { name: 'ಕೆಲಸ' } });
-        assert.deepStrictEqual(two.tags.map((tag) => [tag.name, tag.color]), [['Watching', 0], ['Fun', 1], ['ಕೆಲಸ', 2]]);
-        await tool('update_screen_time_item', { key: 'app:code', tags: ['ಕೆಲಸ'] });
-        assert.deepStrictEqual((await tool('update_screen_time_tag', { name: 'watching', newName: 'Videos' })).tags, ['Videos', 'Fun', 'ಕೆಲಸ']);
-        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByTag, { Videos: 30, Fun: 30, 'ಕೆಲಸ': 50, Untagged: 0 });
-        for (const name of ['Videos', 'Fun']) await tool('update_screen_time_tag', { name, delete: true });
-        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByTag, { 'ಕೆಲಸ': 50, Untagged: 30 });
+        for (const name of ['watching', 'OTHER', ' ']) assert.strictEqual((await settings({ category: { name } })).status, 400, name);
+        assert.strictEqual((await settings({ item: { key: 'app:code', category: 'nope' } })).status, 400);
+        const { data: two } = await settings({ category: { name: 'ಕೆಲಸ' } });
+        assert.deepStrictEqual(two.categories.map((c) => [c.name, c.color]), [['Watching', 0], ['ಕೆಲಸ', 1]]);
+        await tool('update_screen_time_item', { key: 'app:code', category: 'ಕೆಲಸ' });
+        assert.deepStrictEqual((await tool('update_screen_time_category', { name: 'watching', newName: 'Videos' })).categories, ['Videos', 'ಕೆಲಸ']);
+        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByCategory, { Videos: 30, 'ಕೆಲಸ': 50, Other: 0 });
+        await tool('update_screen_time_category', { name: 'Videos', delete: true });
+        assert.deepStrictEqual((await tool('get_screen_time', { from: '2026-03-01' })).minutesByCategory, { 'ಕೆಲಸ': 50, Other: 30 });
         assert.strictEqual((await tool('get_screen_time', { from: '2026-03-01' })).items[1].dailyLimitMinutes, 20, 'its limit stays');
-        assert.match(await toolError('update_screen_time_tag', { name: 'Videos', delete: true }), /No such tag/);
+        assert.match(await toolError('update_screen_time_category', { name: 'Videos', delete: true }), /No such category/);
         assert.strictEqual((await send('PUT', day, { entries })).data.saved, 2);
         assert.strictEqual((await send('DELETE', '/api/screen-time')).status, 405);
     });

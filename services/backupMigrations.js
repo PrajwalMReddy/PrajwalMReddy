@@ -20,7 +20,7 @@
 const { cleanSettings: cleanScreenTimeSettings } = require('../lib/screenTime');
 const { isLegacyPhotographyData, unifyLegacyPhotographyData } = require('../lib/photographyFormat');
 
-const BACKUP_FORMAT_VERSION = 7;
+const BACKUP_FORMAT_VERSION = 8;
 
 // Collections that no longer exist. Restoring them would bring back dead data.
 const RETIRED_COLLECTIONS = [
@@ -228,17 +228,22 @@ function migrateV5ToV6(backup) {
     return { ...backup, manifest: { ...(backup.manifest || {}), version: 6 }, collections };
 }
 
-/** Version 6 → 7: apps and websites in screen time have any number of tags in place of one category. */
+/** Version 6 → 7: nothing to change. In version 7, for a short time, screen time had tags in place of categories. */
 function migrateV6ToV7(backup) {
+    return { ...backup, manifest: { ...(backup.manifest || {}), version: 7 } };
+}
+
+/** Version 7 → 8: the tags of an app or website in screen time are kept as names, beside its category. */
+function migrateV7ToV8(backup) {
     const collections = { ...(backup.collections || {}) };
     if (Array.isArray(collections.screen_time_settings)) {
         collections.screen_time_settings = collections.screen_time_settings.map((doc) => {
-            if (!doc || !Array.isArray(doc.categories)) return doc;
-            const { categories, ...rest } = doc;
+            if (!doc || !Array.isArray(doc.tags)) return doc;
+            const { tags, ...rest } = doc;
             return { ...rest, ...cleanScreenTimeSettings(doc) };
         });
     }
-    return { ...backup, manifest: { ...(backup.manifest || {}), version: 7 }, collections };
+    return { ...backup, manifest: { ...(backup.manifest || {}), version: 8 }, collections };
 }
 
 // MIGRATIONS[n] upgrades a backup from version n to version n + 1
@@ -249,6 +254,7 @@ const MIGRATIONS = {
     4: migrateV4ToV5,
     5: migrateV5ToV6,
     6: migrateV6ToV7,
+    7: migrateV7ToV8,
 };
 
 /**
