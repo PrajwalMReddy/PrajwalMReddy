@@ -8,7 +8,10 @@ const KINDS = {
     noun: 'noun', 'proper noun': 'noun', name: 'noun', verb: 'verb', adjective: 'adjective', adverb: 'adverb', pronoun: 'pronoun',
     preposition: 'preposition', postposition: 'postposition', conjunction: 'conjunction', interjection: 'interjection',
     particle: 'particle', numeral: 'numeral', number: 'numeral', phrase: 'phrase',
+    abbreviation: 'abbreviation', initialism: 'abbreviation', symbol: 'symbol', prefix: 'prefix', suffix: 'suffix',
 };
+
+const IN_KANNADA = ['mysore', 'parishat', 'kn-wiktionary'];
 
 /**
  * The dictionaries' entries, all in the language wanted: those that are only in English are translated when
@@ -22,8 +25,14 @@ async function findEntries(word, language, signal) {
         kindName: KINDS[entry.kind.toLowerCase()],
         from: ['English', 'Kannada'].includes(entry.language) ? '' : entry.language,
     }));
-    const foreign = all.filter((entry) => language === 'kn' && entry.source !== 'kn-wiktionary');
-    if (!foreign.length) return all;
+    if (language !== 'kn') return all;
+    const foreign = all.filter((entry) => !IN_KANNADA.includes(entry.source));
+    if (!foreign.length) {
+        // Only the note, "past of run", is in English; without a translation of it the meanings are still good
+        const notes = all.map(({ note }) => note).filter(Boolean);
+        const translated = notes.length ? await translateAll(notes, language, signal).catch(() => []) : [];
+        return all.map((entry) => (entry.note ? { ...entry, note: translated[notes.indexOf(entry.note)] } : entry));
+    }
     const detailsOf = (entry) => ['note', 'from', !entry.kindName && 'kind'].filter((name) => entry[name]);
     const texts = foreign.flatMap((entry) => [...entry.meanings, ...detailsOf(entry).map((name) => entry[name])]);
     const translated = await translateAll(texts, language, signal);
@@ -48,12 +57,13 @@ export async function findMeaning(word, language, signal) {
     return { entries, translation: translation.toLowerCase() === word.toLowerCase() ? '' : translation };
 }
 
+// Those without a page of their own are only named: admin.library.selection.sources
 const PAGES = {
     wiktionary: ['Wiktionary', 'https://en.wiktionary.org/wiki/'],
     'kn-wiktionary': ['Wiktionary', 'https://kn.wiktionary.org/wiki/'],
     alar: ['Alar', 'https://alar.ink/dictionary/kannada/english/'],
 };
 
-/** The dictionaries' own pages: [{ name, url }] */
+/** The dictionaries: [{ source, name, url }], without name and url when it has no page for the word. */
 export const sourcePages = (entries) => [...new Map(entries.map((entry) => [entry.source, entry.word]))]
-    .map(([source, word]) => ({ name: PAGES[source][0], url: PAGES[source][1] + encodeURIComponent(word) }));
+    .map(([source, word]) => (PAGES[source] ? { source, name: PAGES[source][0], url: PAGES[source][1] + encodeURIComponent(word) } : { source }));

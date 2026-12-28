@@ -27,6 +27,12 @@ export const CHANGELOG = [
     // 2026-12-28
     {
         date: '2026-12-28',
+        area: 'library',
+        en: 'Library: In Kannada, meanings now come from dictionaries written in Kannada, the University of Mysore’s for English words and the Kannada Sahitya Parishat’s for Kannada words. Only words they don’t have are translated from English.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಪದಗಳ ಅರ್ತಗಳು ಈಗ ಕನ್ನಡದಲ್ಲೇ ಬರೆದ ನಿಗಂಟುಗಳಿಂದ ಬರುತ್ತವೆ: ಆಂಗ್ಲ ಪದಗಳಿಗೆ ಮೈಸೂರು ವಿಶ್ವವಿದ್ಯಾಲಯದ್ದು, ಕನ್ನಡ ಪದಗಳಿಗೆ ಕನ್ನಡ ಸಾಹಿತ್ಯ ಪರಿಶತ್ತಿನದು. ಅವುಗಳಲ್ಲಿ ಇಲ್ಲದ ಪದಗಳ ಅರ್ತಗಳನ್ನು ಮಾತ್ರ ಆಂಗ್ಲದಿಂದ ಅನುವಾದಿಸಲಾಗುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-28',
         area: 'todo',
         en: 'Day planner: the red label for the current time is shorter and no longer overlaps the hours beside it.',
         kn: 'ದಿನದ ಹಮ್ಮುಗೆ: ಈಗಿನ ಹೊತ್ತನ್ನು ತೋರಿಸುವ ಕೆಂಪು ಗುರುತು ಈಗ ಚಿಕ್ಕದಾಗಿದೆ, ಪಕ್ಕದ ಗಂಟೆಗಳ ಮೇಲೆ ಬೀಳುವುದಿಲ್ಲ.',

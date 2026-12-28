@@ -630,6 +630,11 @@
     margin-left: auto;
 }
 
+.library-lookup-foot small {
+    color: var(--ui-text-muted);
+    font-size: 13px;
+}
+
 .library-lookup-foot a,
 .library-lookup-foot button:not(.library-icon-btn) {
     padding: 4px 0;

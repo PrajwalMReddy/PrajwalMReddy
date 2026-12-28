@@ -46,3 +46,6 @@ scratch/
 /desktop/signing-key/
 *.key
 *.key.pub
+
+# Dictionaries without a licence to publish them (scripts/build-dictionaries.js); deploys need a copy
+/dictionaries/

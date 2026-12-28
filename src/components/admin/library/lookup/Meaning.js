@@ -51,7 +51,9 @@ const Meaning = ({ word }) => {
             {entries.length > 0 && (
                 <div className="library-lookup-foot">
                     {hasMore && <button type="button" onClick={() => setAll(true)}>{t('admin.library.selection.moreMeanings')}</button>}
-                    {sourcePages(entries).map(({ name, url }) => <OutsideLink key={url} href={url}>{name}</OutsideLink>)}
+                    {sourcePages(entries).map(({ source, name, url }) => (url
+                        ? <OutsideLink key={source} href={url}>{name}</OutsideLink>
+                        : <small key={source}>{t(`admin.library.selection.sources.${source}`)}</small>))}
                 </div>
             )}
         </div>

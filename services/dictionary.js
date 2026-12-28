@@ -1,11 +1,14 @@
 /**
  * Word meanings. In English: Wiktionary for words of any language, and Alar (alar.ink, the Kannada–English
- * dictionary by V. Krishna) for Kannada words, which Wiktionary has few of. In Kannada: the Kannada
- * Wiktionary, which explains Kannada and English words.
+ * dictionary by V. Krishna) for Kannada words, which Wiktionary has few of. In Kannada: the two dictionaries of
+ * kannadaDictionaries.js, then the Kannada Wiktionary, which explains Kannada and English words.
  *
  * missed(), given to the functions here, is called when a dictionary could not be asked: the answer may lack
  * something, so it is given but not kept.
  */
+const kannadaDictionaries = require('./kannadaDictionaries');
+const { keyOf } = kannadaDictionaries;
+
 const TIMEOUT_MS = 8000;
 const MAX_WORD = 60;
 const MOST_LANGUAGES = 3;
@@ -288,19 +291,41 @@ async function firstInKannada(words) {
     return [];
 }
 
+// A meaning that says to do something is a verb's: ಪಲಾಯನ ಮಾಡು
+const isVerbMeaning = (text) => /(?:ಸು|ಡು|ಗು|ಳ್ಳು|ಲ್ಲು)$/.test(text.split(/[;,]/)[0]);
+
+/** What the first of these words that the dictionaries written in Kannada have means. */
+async function firstWrittenInKannada(words) {
+    for (const [word, kind] of words) {
+        const entries = await kannadaDictionaries.findKannadaMeanings(word);
+        // They don't say what kind of word a Kannada one is, and ಓಡಿದನು comes from ಓಡು, "run", not ಓಡು, "potsherd"
+        const verbs = kind === 'verb' ? entries.filter(({ meanings }) => isVerbMeaning(meanings[0])) : [];
+        if (entries.length) return [...verbs, ...entries.filter((entry) => !verbs.includes(entry))].slice(0, MOST_KINDS);
+    }
+    return [];
+}
+
 /** Meanings in Kannada, or those in English when there are none. */
 async function inKannada(word, missed) {
     if (isKannada(word)) {
         const pronoun = pronounOf(word);
         const stems = word.includes(' ') ? [] : pronoun ? [[pronoun, '']] : stemsOf(word);
         const words = pronoun || /ಿಗೆ$/.test(word) ? [...stems, [word, '']] : [[word, ''], ...stems];
+        const written = await firstWrittenInKannada(words);
+        if (written.length) return written;
         const found = await firstInKannada(words).catch(() => {
             missed();
             return [];
         });
         return found.length ? found : kannada(word, missed);
     }
+    // Wiktionary knows that "ran" is a form of "run"
     const english = await inEnglish(word, missed).catch(() => null);
+    const [form] = english || [];
+    const [ofListed, own] = await Promise.all([form?.word || word, word].map((one) => firstWrittenInKannada([[one, '']])));
+    if (ofListed.length && form?.note) ofListed[0] = { ...ofListed[0], note: form.note };
+    const written = keyOf(form?.word || word) === keyOf(word) ? ofListed : [...ofListed, ...own];
+    if (written.length) return written.slice(0, MOST_KINDS);
     const listed = [english?.[0]?.word, word.toLowerCase(), word].filter(Boolean).map((one) => [one, '']);
     const found = await firstInKannada(listed).catch((error) => {
         if (!english) throw error;
@@ -320,7 +345,7 @@ async function inEnglish(word, missed) {
 /**
  * { word, entries: [{ word, language, kind, meanings, source, note? }] }; no entries when it isn't in the
  * dictionaries. note says which form of the listed word was asked for: "simple past of run".
- * meaningsIn: 'en' or 'kn'. Asked for in Kannada, only entries whose source is 'kn-wiktionary' are in it.
+ * meaningsIn: 'en' or 'kn'. Asked for in Kannada, entries whose source is 'wiktionary' or 'alar' are still in English, and so is any note.
  */
 async function lookUp(value, meaningsIn = 'en') {
     const word = cleanWord(value);

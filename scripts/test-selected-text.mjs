@@ -6,7 +6,12 @@ import { dockAtTop, placeBeside } from '../src/utils/placeBeside.js';
 import { translate, translateAll } from '../src/utils/translate.js';
 import { findLibraryItem, libraryPath, librarySlug } from '../src/utils/libraryPath.js';
 
-const { cleanWord, kannadaStems, lookUp, plain, readKannadaPage } = createRequire(import.meta.url)('../services/dictionary');
+const require = createRequire(import.meta.url);
+const { cleanWord, kannadaStems, lookUp, plain, readKannadaPage } = require('../services/dictionary');
+const { readMysore, spellings } = require('./build-dictionaries');
+const kannadaDictionaries = require('../services/kannadaDictionaries');
+let written = {}; // the dictionaries written in Kannada, whose files aren't in git
+kannadaDictionaries.findKannadaMeanings = async (word) => (written[word] || []).map((meaning) => ({ word, language: '', kind: '', meanings: [meaning], source: 'written' }));
 
 let passed = 0;
 let failed = 0;
@@ -84,6 +89,14 @@ check('an inflected word explained in Kannada', (await lookUp('ಜನಗಳನ�
 
 global.fetch = async (address) => (address.includes('wiktionary') ? new Response('', { status: 429 }) : ownFetch(address));
 check('nor one that lacks a dictionary', await lookUp('ಮನೆಯಿಂದ').then(({ entries, partial }) => [entries.map((entry) => entry.word), partial]), [['ಮನೆ'], true]);
+
+global.fetch = ownFetch;
+written = { run: ['ಓಟ'], ಓಡು: ['ಮಡಕೆಯ ಚೂರು', 'ಪಲಾಯನ ಮಾಡು'] };
+check('a dictionary written in Kannada comes first', (await lookUp('runs', 'kn')).entries.length === 0 && (await lookUp('Ran', 'kn')).entries.map(({ word, meanings, note }) => [word, meanings[0], note]), [['run', 'ಓಟ', 'past of run']]);
+check('a verb form gives the verb first', (await lookUp('ಓಡಿದನು', 'kn')).entries.map(({ meanings }) => meanings[0]), ['ಪಲಾಯನ ಮಾಡು', 'ಮಡಕೆಯ ಚೂರು']);
+check('English meanings leave it out', await found('ran'), ['run: To move swiftly']);
+check('an entry of the Mysore dictionary', readMysore('RAN', 'RAN<br><br><br>RAN<br><br>ಸಂಕ್ಷಿಪ್ತ<br><br>Royal Australian Navy.<br><br>²ran<br>![ರ್ಯಾನ್](x.png)<br><br>ನಾಮವಾಚಕ<br><br>(ಆಡುಮಾತು)<br><br>1.  ದಾರದ<br>    ಲಡಿ: a ran ಲಡಿ.<br>2.  1. ಸುರುಳಿ<br><br>ಪದಗುಚ್ಛ<br><br>x y'), [['ran', 'noun', ['ದಾರದ ಲಡಿ', 'ಸುರುಳಿ']]]);
+check('words with two spellings', [spellings('al(l)odial'), spellings('ಅಖಿಲ(ಳ)')], [['alodial', 'allodial'], ['ಅಖಿಲ', 'ಅಖಿಳ']]);
 
 // Google Translate: a list in, a list out
 const requests = [];
