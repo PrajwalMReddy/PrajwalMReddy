@@ -612,6 +612,47 @@ try {
         await db.collection('recurring_reminders').deleteOne({ _id: new ObjectId(own.data.id) });
     });
 
+    await test('deleting a note, reminder or contact leaves nothing of it in the database', async () => {
+        const { ObjectId } = require('mongodb');
+        const { connectToDatabase: connect } = require('../lib/db.js');
+        const db = await connect();
+        const media = db.collection('note_media');
+        const send = async (method, path, body) => (await call(method, path, { headers: session, body })).data;
+        const exists = async (id) => Boolean(await media.findOne({ _id: new ObjectId(id) }));
+        const record = async () => (await send('POST', '/api/notes/media', { mime: 'audio/webm', data: 'AAAA', duration: 1 })).id;
+        const noteWith = (mediaId) => send('POST', '/api/notes', { title: 'Delete me', blocks: [{ id: 'v', type: 'voice', mediaId }] });
+
+        const shared = await record();
+        const [first, copy] = [await noteWith(shared), await noteWith(shared)];
+        await send('DELETE', `/api/notes/${first.id}`);
+        assert.ok(await exists(shared), 'a copy of the note still uses it');
+        await send('DELETE', `/api/notes/${copy.id}`);
+        assert.ok(!(await exists(shared)), 'gone with the last note');
+
+        // Its widget was removed, or its note never saved
+        const loose = await record();
+        const kept = await record();
+        const note = await noteWith(kept);
+        await send('GET', '/api/notes');
+        assert.ok((await media.findOne({ _id: new ObjectId(loose) })).orphanedAt, 'marked first, so an undo still works');
+        const longAgo = { $set: { orphanedAt: new Date(Date.now() - 25 * 60 * 60 * 1000) } };
+        await media.updateMany({ _id: { $in: [loose, kept].map((id) => new ObjectId(id)) } }, longAgo);
+        await send('GET', '/api/notes');
+        assert.deepStrictEqual([await exists(loose), await exists(kept)], [false, true]);
+        assert.strictEqual((await media.findOne({ _id: new ObjectId(kept) })).orphanedAt, undefined);
+        await send('DELETE', `/api/notes/${note.id}`);
+
+        const reminder = await send('POST', '/api/reminders', { title: 'Delete me', date: '2027-01-01' });
+        const person = await send('POST', '/api/networking/people', { name: 'Delete Me' });
+        const keys = [`reminder:${reminder.id}:2027-01-01`, `cold:${person.id}:`];
+        for (const key of keys) await send('PUT', '/api/notifications/read', { key });
+        const marks = () => db.collection('notification_reads').countDocuments({ key: { $in: keys } });
+        assert.strictEqual(await marks(), 2);
+        await send('DELETE', `/api/reminders/${reminder.id}`);
+        await send('DELETE', `/api/networking/people/${person.id}`);
+        assert.strictEqual(await marks(), 0);
+    });
+
     // ----- Website content -----
     await test('website content: read, replace, and Konami levels share one copy', async () => {
         const home = await tool('get_cms_content', { type: 'home' });
