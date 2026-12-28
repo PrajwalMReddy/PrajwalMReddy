@@ -4,7 +4,7 @@ import { languageOf, wordToLookUp } from '../../../../utils/selectedText';
 import { BookIcon, CloseIcon, SearchIcon, TranslateIcon } from '../icons';
 import Meaning from './Meaning';
 import Translation from './Translation';
-import { CopyButton, ReadButton } from './parts';
+import { BarLabel, CopyButton, ReadButton } from './parts';
 import { usePdfSelection } from './usePdfSelection';
 import { usePlacement } from './usePlacement';
 
@@ -23,9 +23,8 @@ const Card = ({ cardRef, containerRef, selected: { text, range }, selecting }) =
     const { className, ...placement } = usePlacement(cardRef, containerRef, range, Boolean(open));
 
     const viewButton = (name, Icon, label) => (
-        <button type="button" className="library-lookup-view" aria-expanded={open === name} onClick={() => setView(open === name ? null : name)}>
-            <Icon />
-            <span>{label}</span>
+        <button type="button" className="library-lookup-action" aria-expanded={open === name} onClick={() => setView(open === name ? null : name)}>
+            <BarLabel Icon={Icon}>{label}</BarLabel>
         </button>
     );
     return (
@@ -39,10 +38,10 @@ const Card = ({ cardRef, containerRef, selected: { text, range }, selecting }) =
             <div className="library-lookup-bar" role="toolbar" aria-label={t('admin.library.selection.title')}>
                 {word && viewButton('meaning', BookIcon, t('admin.library.selection.meaning'))}
                 {viewButton('translation', TranslateIcon, t('admin.library.selection.translate'))}
-                <ReadButton text={text} />
-                <CopyButton text={text} />
-                <a className="library-icon-btn" href={searchPage(text)} target="_blank" rel="noopener noreferrer" title={t('admin.library.selection.search')} aria-label={t('admin.library.selection.search')}>
-                    <SearchIcon />
+                <ReadButton text={text} inBar />
+                <CopyButton text={text} inBar />
+                <a className="library-lookup-action" href={searchPage(text)} target="_blank" rel="noopener noreferrer">
+                    <BarLabel Icon={SearchIcon}>{t('admin.library.selection.search')}</BarLabel>
                 </a>
             </div>
             {open && (

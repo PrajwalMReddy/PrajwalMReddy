@@ -4,8 +4,16 @@ import { notify } from '../../../../utils/adminDialog';
 import { readAloud } from '../../../../utils/readAloud';
 import { CopyIcon, SpeakerIcon, StopIcon } from '../icons';
 
-/** Reads the text aloud, and stops when pressed again, or when the text changes or goes away. */
-export const ReadButton = ({ text }) => {
+/** What a button of the bar shows: its icon above its name. */
+export const BarLabel = ({ Icon, children }) => (
+    <>
+        <Icon />
+        <span>{children}</span>
+    </>
+);
+
+/** Reads the text aloud, and stops when pressed again, or when the text changes or goes away. inBar: with its name below the icon. */
+export const ReadButton = ({ text, inBar }) => {
     const { t } = useContent();
     const [reading, setReading] = useState(false);
     const stop = useRef(null);
@@ -20,14 +28,16 @@ export const ReadButton = ({ text }) => {
         });
     };
     const label = t(`admin.library.selection.${reading ? 'stop' : 'read'}`);
+    const Icon = reading ? StopIcon : SpeakerIcon;
+    if (inBar) return <button type="button" className="library-lookup-action" onClick={toggle}><BarLabel Icon={Icon}>{label}</BarLabel></button>;
     return (
         <button type="button" className="library-icon-btn" onClick={toggle} title={label} aria-label={label}>
-            {reading ? <StopIcon /> : <SpeakerIcon />}
+            <Icon />
         </button>
     );
 };
 
-export const CopyButton = ({ text }) => {
+export const CopyButton = ({ text, inBar }) => {
     const { t } = useContent();
     const copy = async () => {
         try {
@@ -38,6 +48,7 @@ export const CopyButton = ({ text }) => {
         }
     };
     const label = t('admin.library.selection.copy');
+    if (inBar) return <button type="button" className="library-lookup-action" onClick={copy}><BarLabel Icon={CopyIcon}>{label}</BarLabel></button>;
     return (
         <button type="button" className="library-icon-btn" onClick={copy} title={label} aria-label={label}>
             <CopyIcon />

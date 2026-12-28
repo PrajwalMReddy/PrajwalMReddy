@@ -24,6 +24,13 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-28
+    {
+        date: '2026-12-28',
+        area: 'library',
+        en: 'Library: the buttons for selected text in a PDF are all the same size, each with its name below its icon.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಕಡತದಲ್ಲಿ ಆಯ್ದ ಪದಗಳ ಸಲಕರಣೆಗಳೆಲ್ಲ ಈಗ ಒಂದೇ ಅಳತೆಯಲ್ಲಿವೆ, ಪ್ರತಿ ಚಿತ್ರದ ಕೆಳಗೆ ಅದರ ಹೆಸರಿದೆ.',
+    },
     // 2026-12-27
     {
         date: '2026-12-27',
