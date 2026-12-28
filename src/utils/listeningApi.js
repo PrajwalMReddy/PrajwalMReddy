@@ -1,10 +1,7 @@
 /** Requests for listening to the Library's PDFs (see lib/api-handlers/listening.js). */
 const ATTEMPTS = 4;
 
-// Kokoro's voices. Keep in step with VOICES on the server. Kannada has one voice, which is always used for it.
-export const VOICES = ['am_michael', 'af_heart', 'bf_emma', 'bm_george'];
-export const DEFAULT_VOICE = VOICES[0];
-const FORMAT = 2; // keep in step with FORMAT on the server
+const FORMAT = 3; // keep in step with FORMAT on the server
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -31,7 +28,7 @@ async function request(path, { method = 'GET', body, attempts = 1, keepalive } =
 /** { voice, wanted, needed, next, pageCount, making, bytes, place, pages: [[page, seconds], …] } */
 export const getListening = (id) => request(`/library/${id}/listening`);
 
-/** changes: any of { wanted, voice, pageCount, place }. Another voice removes the audio made so far. */
+/** changes: any of { wanted, pageCount, place }. */
 export const updateListening = (id, changes, options) => request(`/library/${id}/listening`, { method: 'PUT', body: changes, ...options });
 
 export const removeListening = (id) => request(`/library/${id}/listening`, { method: 'DELETE' });

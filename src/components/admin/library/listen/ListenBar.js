@@ -2,10 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useContent } from '../../../../utils/ContentContext';
 import { confirmAction, notify } from '../../../../utils/adminDialog';
 import { SPEEDS, createBookPlayer } from '../../../../utils/bookPlayer';
-import { DEFAULT_VOICE, VOICES, isComputer } from '../../../../utils/listeningApi';
+import { isComputer } from '../../../../utils/listeningApi';
 import LoadError from '../../../LoadError';
 import { useListening } from './useListening';
-import { Back15Icon, CheckIcon, CloseIcon, DeleteIcon, DownloadIcon, Forward15Icon, HeadphonesIcon, MoreIcon, PauseIcon, PlayIcon } from '../icons';
+import { Back15Icon, CheckIcon, CloseIcon, DeleteIcon, DownloadIcon, Forward15Icon, PauseIcon, PlayIcon } from '../icons';
 
 /**
  * Has a PDF read aloud. visiblePage: the page on screen, if the PDF is shown. onMark(ranges) gets the sentence being
@@ -16,11 +16,8 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
     const listening = useListening(item);
     const { info, making, saved, saving } = listening;
     const [state, setState] = useState(null);
-    const [voice, setVoice] = useState(null);
-    const [menuOpen, setMenuOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const player = useRef(null);
-    const menuRef = useRef(null);
     const latest = useRef(listening);
     latest.current = listening;
 
@@ -57,25 +54,8 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
     useEffect(() => { onMark?.(state?.playing ? mark : null); }, [mark, state?.playing, onMark]);
     useEffect(() => () => onMark?.(null), [onMark]);
 
-    useEffect(() => {
-        if (!menuOpen) return undefined;
-        const onPointerDown = (e) => !menuRef.current?.contains(e.target) && setMenuOpen(false);
-        const onKeyDown = (e) => {
-            if (e.key !== 'Escape') return;
-            e.stopPropagation();
-            setMenuOpen(false);
-        };
-        document.addEventListener('pointerdown', onPointerDown);
-        document.addEventListener('keydown', onKeyDown, true);
-        return () => {
-            document.removeEventListener('pointerdown', onPointerDown);
-            document.removeEventListener('keydown', onKeyDown, true);
-        };
-    }, [menuOpen]);
-
     const text = (key, values) => t(`admin.library.listen.${key}`, values);
     const attempt = async (task, problem = 'changeFailed') => {
-        setMenuOpen(false);
         setBusy(true);
         try {
             await task();
@@ -86,23 +66,14 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
         setBusy(false);
     };
 
-    const chosenVoice = voice || info?.voice || DEFAULT_VOICE;
-    const voiceSelect = (onChoose) => (
-        <select value={chosenVoice} disabled={busy} onChange={(e) => onChoose(e.target.value)} title={text('voice')} aria-label={text('voice')}>
-            {VOICES.map((name) => <option key={name} value={name}>{text(`voices.${name}`)}</option>)}
-        </select>
-    );
-    const changeVoice = async (next) => {
-        setMenuOpen(false);
-        if (next === info.voice || !(await confirmAction(text('voiceConfirm')))) return;
-        player.current.pause();
-        await attempt(() => listening.prepare(next));
-    };
     const removeAll = async () => {
-        setMenuOpen(false);
         if (!(await confirmAction(text('removeConfirm'), { itemName: item.name }))) return;
         player.current.pause();
         await attempt(listening.remove);
+    };
+
+    const removeHere = async () => {
+        if (await confirmAction(text('removeHereConfirm'), { itemName: item.name })) await attempt(listening.removeHere);
     };
 
     const duration = (value) => {
@@ -149,8 +120,7 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
             <section className="library-listen is-setup" aria-label={text('title')}>
                 <p>{text(computer ? 'aboutHere' : 'aboutElsewhere')}</p>
                 <div className="library-listen-row">
-                    {voiceSelect(setVoice)}
-                    <button type="button" className="library-btn library-btn-primary" disabled={busy} onClick={() => attempt(() => listening.prepare(chosenVoice, info.place ? undefined : visiblePage || 1))}>{text('prepare')}</button>
+                    <button type="button" className="library-btn library-btn-primary" disabled={busy} onClick={() => attempt(() => listening.prepare(info.place ? undefined : visiblePage || 1))}>{text('prepare')}</button>
                     {close}
                 </div>
             </section>
@@ -167,7 +137,7 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
             if (count) return `${text('preparing')} ${count}`;
             return making?.phase === 'making' ? text('preparingFirstPart', { n: formatNumber(Math.round(making.progress * 100)) }) : text('preparingFirst');
         }
-        if (!info.needed) return text('readyMore', { time: duration(ready.time) });
+        if (!info.needed) return text('ready', { time: duration(ready.time) });
         return [text(computer ? 'waitingHere' : 'waitingElsewhere'), count].filter(Boolean).join(' ');
     };
     const canStart = making?.phase === 'failed' || (computer && info.needed && !making && !info.making);
@@ -181,12 +151,22 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
     const elsewhere = Boolean(visiblePage && page && visiblePage !== page);
     const prepareFrom = () => {
         player.current.moveTo(visiblePage);
-        attempt(() => listening.prepare(info.voice, visiblePage));
+        attempt(() => listening.prepare(visiblePage));
     };
+
+    const link = (label, onClick) => <button type="button" className="library-listen-link" disabled={busy} onClick={onClick}>{label}</button>;
+    /** A button with its words where there is room for them */
+    const action = (Icon, label, onClick, props) => (
+        <button type="button" className="library-listen-action" onClick={onClick} title={label} aria-label={label} {...props}><Icon /><span>{label}</span></button>
+    );
+    const canPlayHere = elsewhere && seconds.get(visiblePage) > 0;
+    const canPrepareHere = elsewhere && !seconds.has(visiblePage) && !listening.offline;
+    const canPrepareMore = !isDone && !info.wanted && !listening.offline;
+    const showProgress = info.wanted && (canStart || canStop || (!isDone && !isSaved));
 
     return (
         <section className="library-listen" aria-label={text('title')}>
-            <div className="library-listen-row">
+            <div className="library-listen-row library-listen-player">
                 <div className="library-control-group">
                     <button type="button" className="library-icon-btn" disabled={!canPlay} onClick={() => player.current.back()} title={text('back')} aria-label={text('back')}><Back15Icon /></button>
                     <button type="button" className="library-icon-btn library-listen-play" disabled={!canPlay} onClick={() => { player.current.toggle(); if (!state.playing) onShow?.(mark, page); }} title={text(state?.playing ? 'pause' : 'play')} aria-label={text(state?.playing ? 'pause' : 'play')}>
@@ -194,46 +174,31 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
                     </button>
                     <button type="button" className="library-icon-btn" disabled={!canPlay} onClick={() => player.current.forward()} title={text('forward')} aria-label={text('forward')}><Forward15Icon /></button>
                 </div>
-                <div className="library-listen-text">
+                <div className="library-listen-place">
                     {onShow && elsewhere
                         ? <button type="button" className="library-listen-link" onClick={() => onShow(mark, page)} title={text('showPlace')}>{status()}</button>
-                        : <span>{status()}</span>}
-                    {isDone && <span className="library-meta">{text('left', { time: duration(ready.time) })}</span>}
+                        : status()}
                 </div>
+                <div className="library-listen-notes">
+                    {isDone && <span>{text('left', { time: duration(ready.time) })}</span>}
+                    {saving !== null && <span role="status">{text('saving', { n: formatNumber(Math.round(saving * 100)) })}</span>}
+                    {saving === null && savedTime > 0 && <span>{text('savedHere', { time: duration(savedTime) })}</span>}
+                    {showProgress && <span role="status">{progress()}</span>}
+                    {showProgress && canStart && link(text(making ? 'tryAgain' : 'prepareHere'), () => attempt(() => listening.prepare()))}
+                    {showProgress && !canStart && canStop && link(text('stop'), () => attempt(listening.stop))}
+                    {canPrepareMore && link(text('prepareRest'), () => attempt(() => listening.prepare()))}
+                    {canPlayHere && link(text('fromPage', { n: formatNumber(visiblePage) }), () => player.current.playFrom(visiblePage))}
+                    {canPrepareHere && link(text('prepareFrom', { n: formatNumber(visiblePage) }), prepareFrom)}
+                </div>
+                {saved
+                    ? action(CheckIcon, text('removeHere'), removeHere, { disabled: busy })
+                    : action(DownloadIcon, text('saveHere'), () => attempt(listening.saveHere, 'saveFailed'), { disabled: busy || !made || saving !== null })}
+                {!listening.offline && action(DeleteIcon, text('remove'), removeAll, { disabled: busy })}
                 <select className="library-listen-speed" value={state?.speed || 1} onChange={(e) => player.current.setSpeed(Number(e.target.value))} title={text('speed')} aria-label={text('speed')}>
                     {SPEEDS.map((speed) => <option key={speed} value={speed}>{formatNumber(speed)}×</option>)}
                 </select>
-                <div className="library-menu" ref={menuRef}>
-                    <button type="button" className="library-icon-btn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} title={t('admin.library.more')} aria-label={text('options')}><MoreIcon /></button>
-                    {menuOpen && (
-                        <div className="library-menu-list">
-                            {!listening.offline && <div className="library-listen-voice"><span>{text('voice')}</span>{voiceSelect(changeVoice)}</div>}
-                            {elsewhere && seconds.get(visiblePage) > 0 && <button type="button" onClick={() => { setMenuOpen(false); player.current.playFrom(visiblePage); }}><PlayIcon />{text('fromPage', { n: formatNumber(visiblePage) })}</button>}
-                            {elsewhere && !seconds.has(visiblePage) && !listening.offline && <button type="button" disabled={busy} onClick={prepareFrom}><HeadphonesIcon />{text('prepareFrom', { n: formatNumber(visiblePage) })}</button>}
-                            {saved
-                                ? <button type="button" disabled={busy} onClick={() => attempt(listening.removeHere)}><DeleteIcon />{text('removeHere')}</button>
-                                : <button type="button" disabled={busy || !made} onClick={() => attempt(listening.saveHere, 'saveFailed')}><DownloadIcon />{text('saveHere')}</button>}
-                            {!isDone && !info.wanted && !listening.offline && <button type="button" disabled={busy} onClick={() => attempt(() => listening.prepare(info.voice))}><CheckIcon />{text('prepareRest')}</button>}
-                            {!listening.offline && <button type="button" className="is-danger" disabled={busy} onClick={removeAll}><DeleteIcon />{text('remove')}</button>}
-                        </div>
-                    )}
-                </div>
                 {close}
             </div>
-            {saving !== null && (
-                <div className="library-listen-row library-listen-note" role="status">
-                    <span className="library-listen-text">{text('saving', { n: formatNumber(Math.round(saving * 100)) })}</span>
-                </div>
-            )}
-            {saving === null && savedTime > 0 && <p className="library-listen-note">{text('savedHere', { time: duration(savedTime) })}</p>}
-            {info.wanted && (canStart || canStop || (!isDone && !isSaved)) && (
-                <div className="library-listen-row library-listen-note">
-                    <span className="library-listen-text" role="status">{progress()}</span>
-                    {canStart
-                        ? <button type="button" className="library-listen-link" disabled={busy} onClick={() => attempt(() => listening.prepare(info.voice))}>{text(making ? 'tryAgain' : 'prepareHere')}</button>
-                        : canStop && <button type="button" className="library-listen-link" disabled={busy} onClick={() => attempt(listening.stop)}>{text('stop')}</button>}
-                </div>
-            )}
         </section>
     );
 };

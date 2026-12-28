@@ -46,8 +46,27 @@ check('misread letters in a scan', read(book({ 1: ['The cat sat down. ಲಿ ೦
 check('ligatures', read(book({ 1: ['The ﬁrst ofﬁce.'] }), 1), ['The first office.']);
 check('language', ['Hello', 'ಮರ', 'नमस्ते', '1999'].map(voiceLanguage), ['en', 'kn', null, 'en']);
 check('Kannada figures', forVoice('೧೯ ಮರ 20', 'kn'), 'ಒಂದು ಒಂಬತ್ತು ಮರ ಎರಡು ಸೊನ್ನೆ');
-check('references', forVoice('It is slow [11], as in [3, 7].', 'en'), 'It is slow, as in.');
+check('references', read(book({ 1: ['It is slow [11], as in [3, 7].'] }), 1), ['It is slow, as in.']);
 check('capitals', [forVoice('CITIES AND MEMORY', 'en'), forVoice('The USA won.', 'en')], ['Cities And Memory', 'The USA won.']);
+
+// Lines with a place and size of their own: [text, y, size, x], several to a line as [[…], …]
+const page = (...lines) => toLines(lines.flatMap((line) => (Array.isArray(line[0]) ? line : [line]).map(([str, y, size = 10, x = 50, turned], k, all) => ({
+    str, width: str.length * 5, hasEOL: k === all.length - 1, transform: turned ? [0, size, -size, 0, x, y] : [size, 0, 0, size, x, y],
+}))));
+const body = (from, count) => Array.from({ length: count }, (_, i) => [`Plain words are on line ${'abcdefghijklmnopqrst'[i]} here.`, from - i * 12]);
+const article = new Map([
+    [1, page(...body(700, 8), [['A claim', 604], ['3', 608, 6, 90], [' that holds (Smith 2001; see also Rao and Sak, 2017, p. 4).', 604]], ['See e.g. Fig. 2 and https://a.org/b now.', 592], ['3 A note on the claim, which goes', 100, 8], ['on for a second line.', 90, 8])],
+    [2, page(...body(700, 8), ['Table 1: What was found', 580], ['North 12 14.5 88 91 South 3 4 5 6', 540], ['log price index', 400, 14, 20, true], ['y = a + bx', 500], ['2.1 Results', 470, 12], ['They were good.', 450])],
+    [3, page(...body(700, 8), ['References', 580, 12], ['Smith, J. 2001. A book. London.', 560], ['Rao, K. and Sak, H. 2017. Another.', 548], ['Appendix', 500, 12], ['More to hear.', 480])],
+]);
+const heard = (n) => sentencesOf(article, n, findRepeats(article)).map(({ text, language }) => forVoice(text, language)).filter((text) => !text.startsWith('Plain words'));
+check('no notes, their marks, sources or addresses', heard(1), ['A claim that holds.', 'See for example, Figure 2 and now.']);
+check('no tables, captions, turned text or equations', heard(2), ['Results', 'They were good.']);
+check('no list of sources, but what follows it', heard(3), ['Appendix', 'More to hear.']);
+check('a sentence that begins with a table', read(book({ 1: ['They use local', 'tables. This works.'] }), 1), ['They use local tables.', 'This works.']);
+check('a running header, on its first page too', ['4 THE ROAD TO OXIANA PT.', 'I THE ROAD TO OXIANA 5', '20 The Indianized States of Asia'].map((header) => read(new Map([[1, page([header, 720, /[a-z]/.test(header) ? 9 : 12], ...body(700, 6), ['It ends.', 628])]]), 1)[0].slice(0, 11)), Array(3).fill('Plain words'));
+check('years and names stay', read(book({ 1: ['In March (March 2009) he left, in 1920, aged 45.'] }), 1), ['In March (March 2009) he left, in 1920, aged 45.']);
+check('contents are not read', read(new Map([[1, page(...Array.from({ length: 9 }, (_, i) => [`Chapter about things ${i + 10}`, 700 - i * 12]))]]), 1), []);
 
 console.log(`Spoken text: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

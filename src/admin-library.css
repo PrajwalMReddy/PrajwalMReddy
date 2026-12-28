@@ -811,25 +811,102 @@ body .admin-page .library-add input.library-add-tags {
     font-size: 14px;
 }
 
-.library-listen.is-setup select,
 .library-listen.is-setup .library-btn {
     height: 40px;
     min-height: 0;
 }
 
 .library-listen-text {
-    display: flex;
     flex: 1;
-    flex-direction: column;
-    align-items: flex-start;
     min-width: 0;
+}
+
+/* The player: one row, with the notes in the space left over; in two rows where it is narrow */
+.library-listen {
+    container-type: inline-size;
+}
+
+.library-listen-player {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+
+.library-listen-place {
+    margin-right: 8px;
+}
+
+.library-listen-notes {
+    display: flex;
+    flex: 1 1 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 16px;
+    min-width: 0;
+    color: var(--ui-text-muted);
+    font-size: 14px;
     overflow-wrap: anywhere;
 }
 
-.library-listen-note {
-    padding: 2px 4px;
-    color: var(--ui-text-muted);
+.library-listen-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 36px;
+    padding: 0 10px;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    font: inherit;
     font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.library-listen-action:hover:not(:disabled) {
+    background: var(--ui-hover);
+}
+
+.library-listen-action:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.library-listen-action svg {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+}
+
+@container (max-width: 1100px) {
+    .library-listen-action {
+        width: 36px;
+        padding: 0;
+    }
+
+    .library-listen-action span {
+        display: none;
+    }
+}
+
+@container (max-width: 640px) {
+    .library-listen-place {
+        flex: 1;
+        min-width: 0;
+        margin-right: 0;
+        padding-left: 4px;
+    }
+
+    .library-listen-notes {
+        flex-basis: 100%;
+        order: 1;
+        padding: 0 6px;
+    }
+
+    .library-listen-notes:empty {
+        display: none;
+    }
 }
 
 .library-listen .library-listen-play {
@@ -862,28 +939,6 @@ body .admin-page .library-add input.library-add-tags {
     border-radius: var(--ui-radius-sm);
     color: var(--ui-text);
     font-size: 16px; /* iOS zooms the page into smaller fields */
-}
-
-.library-listen-voice {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-}
-
-.library-listen .library-menu-list {
-    top: auto;
-    bottom: calc(100% + 4px);
-    width: max-content;
-    max-width: min(320px, calc(100vw - 24px));
-}
-
-.library-menu-list .library-listen-voice {
-    padding: 4px 12px;
-}
-
-.library-menu-list .library-listen-voice select {
-    flex: 1;
 }
 
 /* The number inside has to be readable */
@@ -1252,12 +1307,8 @@ body .admin-page .library-add input.library-add-tags {
         gap: 8px;
     }
 
-    .library-listen.is-setup select {
-        flex: 1;
-    }
-
-    .library-listen.is-setup select,
     .library-listen.is-setup .library-btn {
+        flex: 1;
         height: 44px;
     }
 
@@ -1269,24 +1320,17 @@ body .admin-page .library-add input.library-add-tags {
         width: 68px;
         height: 42px;
     }
+
+    .library-listen-action {
+        min-width: 42px;
+        height: 42px;
+    }
 }
 
 /* A phone held sideways has no height to spare */
 @media (max-height: 500px) and (pointer: coarse) {
     .library-listen {
-        display: flex;
-        align-items: center;
-        gap: 16px;
         padding-block: 2px;
-    }
-
-    .library-listen > .library-listen-row:first-child {
-        flex: 1 0 auto;
-    }
-
-    .library-listen-note {
-        flex: 0 1 auto;
-        min-width: 0;
     }
 }
 

@@ -458,12 +458,11 @@ try {
 
         const listening = `/api/library/${made.id}/listening`;
         const audio = `/api/library/${made.id}/audio/2`;
-        const sound = { format: 2, voice: 'am_michael', seconds: 1.5, marks: [[0, [[2, 0, 0, 3, 7]]]], data: Buffer.from('sound').toString('base64') };
+        const sound = { format: 3, voice: 'am_michael', seconds: 1.5, marks: [[0, [[2, 0, 0, 3, 7]]]], data: Buffer.from('sound').toString('base64') };
         assert.strictEqual((await call('GET', listening)).status, 401);
         assert.strictEqual((await call('GET', audio)).status, 401);
         assert.strictEqual((await call('GET', '/api/listening')).status, 401);
         assert.deepStrictEqual((await send('GET', listening)).data, { voice: 'am_michael', wanted: false, needed: false, next: null, pageCount: 0, place: null, making: false, bytes: 0, pages: [] });
-        assert.strictEqual((await send('PUT', listening, { voice: 'x' })).status, 400);
         assert.strictEqual((await send('PUT', listening, { place: { page: 0, time: 1, at: 1 } })).status, 400);
         assert.strictEqual((await send('PUT', listening, { wanted: true, pageCount: 3, place: { page: 2, time: 4, at: 2000 } })).status, 200);
         await send('PUT', listening, { place: { page: 1, time: 0, at: 1000 } });
@@ -479,7 +478,7 @@ try {
         assert.strictEqual((await send('PUT', audio, { ...sound, format: undefined })).status, 400);
         const { format, ...silent } = sound;
         await (await db()).collection('file_audio').insertOne({ _id: `${made.id}:2`, ...silent });
-        assert.strictEqual((await send('GET', audio)).status, 404, 'pages of the first, silent format are not made yet');
+        assert.strictEqual((await send('GET', audio)).status, 404, 'pages of an earlier format are not made yet');
         assert.deepStrictEqual((await send('GET', listening)).data.pages, []);
         assert.strictEqual((await send('PUT', audio, sound)).status, 200);
         assert.strictEqual((await send('PUT', audio.replace(/2$/, '3'), { ...sound, seconds: 0, marks: [], data: '' })).status, 200);
@@ -507,8 +506,7 @@ try {
         await send('PUT', listening, { place: { page: 1, time: 0, at: 5000 } });
         assert.strictEqual((await send('GET', listening)).data.next, 1, 'back to a part that was skipped');
         await send('PUT', listening, { voice: 'af_heart' });
-        assert.deepStrictEqual((await send('GET', listening)).data.pages, [], 'another voice starts again');
-        await send('PUT', audio, { ...sound, voice: 'af_heart' });
+        assert.strictEqual((await send('GET', listening)).data.voice, 'am_michael', 'there is one voice');
 
         assert.strictEqual((await tool('list_library', { search: 'ಕಡತ' })).items[0].id, made.id);
         assert.strictEqual((await tool('update_library_item', { id: made.id, name: ' Tax  2026.pdf ' })).updated.name, 'Tax 2026.pdf');

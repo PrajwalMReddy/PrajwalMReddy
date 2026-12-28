@@ -202,8 +202,7 @@ async function work() {
                     change({ id: null, phase: null });
                 } catch (error) {
                     console.error('Not prepared for listening:', error);
-                    if (error.status === 409) wait = 0; // another voice was chosen
-                    else if (error.status === 507 || error.voice || /Exception$/.test(error.name)) {
+                    if (error.status === 507 || error.voice || /Exception$/.test(error.name)) {
                         failed.add(next.id);
                         change({ phase: 'failed', problem: error.status === 507 ? 'noRoom' : 'failed' });
                     } else wait = RETRY_MS; // most likely no internet
