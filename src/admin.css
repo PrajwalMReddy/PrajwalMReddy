@@ -38,6 +38,7 @@ body.dark-mode .admin-page,
 
 .admin-loading,
 .admin-login-page {
+    padding: 1rem;
     display: flex;
     align-items: center;
     justify-content: center;
