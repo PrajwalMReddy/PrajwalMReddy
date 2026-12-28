@@ -25,6 +25,7 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2026-12-28
+    { date: '2026-12-28', area: 'library', en: 'Text in Hindi, Tamil, Telugu, Malayalam and other Indian scripts is read aloud too, by the Kannada voice, instead of being skipped.', kn: 'ಹಿಂದಿ, ತಮಿಳು, ತೆಲುಗು, ಮಲಯಾಳಂ ಮುಂತಾದ ನುಡಿಗಳ ಬರಹವನ್ನೂ ಈಗ ಕನ್ನಡದ ದನಿ ಓದಿ ಹೇಳುತ್ತದೆ. ಮೊದಲು ಅದನ್ನು ಬಿಡಲಾಗುತ್ತಿತ್ತು.' },
     { date: '2026-12-28', area: 'library', en: 'When a PDF is read aloud, its cover and title pages are read from top to bottom, and a title is no longer taken for a running header.', kn: 'PDF ಓದಿ ಹೇಳುವಾಗ ಹೊದಿಕೆ ಮತ್ತು ತಲೆಬರಹದ ಪುಟಗಳನ್ನು ಮೇಲಿನಿಂದ ಕೆಳಗೆ ಓದಲಾಗುತ್ತದೆ. ಪುಸ್ತಕದ ಹೆಸರು ಈಗ ಬಿಟ್ಟುಹೋಗುವುದಿಲ್ಲ.' },
     { date: '2026-12-28', area: 'library', en: 'The speed of listening is chosen from a small panel in the colours of the site, with all speeds in view.', kn: 'ಕೇಳುವ ವೇಗವನ್ನು ಈಗ ಜಾಲತಾಣದ ಬಣ್ಣಗಳ ಚಿಕ್ಕ ಪಟ್ಟಿಯಿಂದ ಆರಿಸಬಹುದು. ಎಲ್ಲಾ ವೇಗಗಳು ಒಟ್ಟಿಗೆ ಕಾಣುತ್ತವೆ.' },
     { date: '2026-12-28', area: 'library', en: 'PDFs are read aloud like an audiobook: only the text and its headings. Page numbers, running headers, footnotes and their marks, citations, web addresses, tables, captions, equations and lists of sources are left out.', kn: 'PDFಗಳನ್ನು ಈಗ ಪುಸ್ತಕ ಓದಿ ಹೇಳುವಂತೆಯೇ ಓದಲಾಗುತ್ತದೆ: ಬರಹ ಮತ್ತು ಅದರ ತಲೆಬರಹಗಳನ್ನು ಮಾತ್ರ. ಪುಟದ ಸಂಕ್ಯೆ, ಪುಟದ ಮೇಲಿನ ಹೆಸರು, ಅಡಿ ಟಿಪ್ಪಣಿ, ಆಕರಗಳು, ಜಾಲತಾಣದ ವಿಳಾಸ, ಕೋಶ್ಟಕ, ಚಿತ್ರದ ವಿವರ ಮತ್ತು ಸಮೀಕರಣಗಳನ್ನು ಬಿಡಲಾಗುತ್ತದೆ.' },

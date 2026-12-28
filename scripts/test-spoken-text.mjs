@@ -44,7 +44,13 @@ const kannada = book({ 1: ['ಒಂದು ಊರಿನಲ್ಲಿ ಒಬ್ಬ �
 check('Kannada', [read(kannada, 1), read(kannada, 2)], [['ಒಂದು ಊರಿನಲ್ಲಿ ಒಬ್ಬ ಮುದುಕಿ ಇದ್ದಳು.', 'ಅವಳ ಮನೆಯ ಮುಂದೆ ಮರ ಇತ್ತು.'], ['ಸರಿ.']]);
 check('misread letters in a scan', read(book({ 1: ['The cat sat down. ಲಿ ೦. It slept.'] }), 1), ['The cat sat down.', 'It slept.']);
 check('ligatures', read(book({ 1: ['The ﬁrst ofﬁce.'] }), 1), ['The first office.']);
-check('language', ['Hello', 'ಮರ', 'नमस्ते', '1999'].map(voiceLanguage), ['en', 'kn', null, 'en']);
+check('language', ['Hello', 'ಮರ', 'नमस्ते', 'வணக்கம்', '你好', '1999'].map(voiceLanguage), ['en', 'kn', 'kn', 'kn', null, 'en']);
+const inKannada = (cases) => [Object.keys(cases).map((text) => forVoice(text, 'kn')), Object.values(cases)];
+check('Hindi as it is said', ...inKannada({ 'मेरा नाम राम है।': 'ಮೇರಾ ನಾಮ್ ರಾಮ್ ಹೈ.', 'घर लड़का ज़मीन मित्र भारतीय १९': 'ಘರ್ ಲಡ್ಕಾ ಜಮೀನ್ ಮಿತ್ರ ಭಾರ್ತೀಯ ಒಂದು ಒಂಬತ್ತು' }));
+check('Sanskrit keeps its vowels', ...inKannada({ 'रामः वनं गच्छति।': 'ರಾಮಃ ವನಂ ಗಚ್ಛತಿ.' }));
+check('Tamil, soft and hard', ...inKannada({ 'தமிழ் நாடு அங்கே பாட்டு வெற்றி': 'ತಮಿಳ್ ನಾಡು ಅಂಗೇ ಪಾಟ್ಟು ವೆತ್ತಿ' }));
+check('other Indian scripts', ...inKannada({ 'తెలుగు భాష': 'ತೆಲುಗು ಭಾಷ', 'അവൻ കേരളം എന്റെ': 'ಅವನ್ ಕೇರಳಂ ಎಣ್ಟೆ', 'ਸ਼ਹਿਰ ਪੱਕਾ': 'ಶಹಿರ್ ಪಕ್ಕಾ', 'আমার ঘর': 'ಆಮಾರ್ ಘರ್', 'ગુજરાત': 'ಗುಜ್ರಾತ್', 'ଭାରତର': 'ಭಾರತರ' }));
+check('a Hindi page', read(book({ 1: ['मेरा नाम राम है। यह मेरा घर है।'] }), 1), ['मेरा नाम राम है।', 'यह मेरा घर है।']);
 check('Kannada figures', forVoice('೧೯ ಮರ 20', 'kn'), 'ಒಂದು ಒಂಬತ್ತು ಮರ ಎರಡು ಸೊನ್ನೆ');
 check('references', read(book({ 1: ['It is slow [11], as in [3, 7].'] }), 1), ['It is slow, as in.']);
 check('capitals', [forVoice('CITIES AND MEMORY', 'en'), forVoice('The USA won.', 'en')], ['Cities And Memory', 'The USA won.']);

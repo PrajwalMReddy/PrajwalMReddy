@@ -7,8 +7,10 @@
  * Every sentence remembers where it stands in the page, so that it can be marked while it is read:
  * ranges: [[page, first item, from, last item, to], …], where an item is one of pdf.js's text items.
  */
+import { INDIAN, toKannada } from './speech/toKannada.js';
+
 const LONGEST = 280; // characters; the voices cut off much longer sentences
-const FEWEST_KANNADA = 12; // letters, in a page of English; fewer are most likely a scan that was misread
+const FEWEST_INDIAN = 12; // letters, in a page of English; fewer are most likely a scan that was misread
 const REPEATS = 3; // pages with the same first or last line, for it to be a running header
 const FRONT = 10; // the first pages, where a cover can be
 const BIG_GAP = 1.5; // times the usual distance between lines
@@ -45,17 +47,16 @@ const ASIDES = [
     /[*†‡§](?=[\s.,;:]|$)/gu,
 ];
 
-const KANNADA = /\p{Script=Kannada}/gu;
 const LATIN = /\p{Script=Latin}/gu;
 const LETTERS = /\p{L}/gu;
 const count = (text, letters) => (text.match(letters) || []).length;
 
-/** 'en', 'kn', or null for a language there is no voice for. */
+/** 'en', 'kn' for Kannada and the other Indian scripts, or null for a script there is no voice for. */
 export function voiceLanguage(text) {
-    const kannada = count(text, KANNADA);
+    const indian = count(text, INDIAN);
     const latin = count(text, LATIN);
-    if (Math.max(kannada, latin) * 2 < count(text, LETTERS)) return null;
-    return kannada > latin ? 'kn' : 'en';
+    if (Math.max(indian, latin) * 2 < count(text, LETTERS)) return null;
+    return indian > latin ? 'kn' : 'en';
 }
 
 /**
@@ -394,7 +395,7 @@ export function sentencesOf(lines, n, repeats) {
                 const places = from.slice(0, upTo);
                 const spoken = text.slice(0, upTo).trim();
                 const language = voiceLanguage(spoken);
-                const misread = inEnglish && language === 'kn' && count(spoken, KANNADA) < FEWEST_KANNADA;
+                const misread = inEnglish && language === 'kn' && count(spoken, INDIAN) < FEWEST_INDIAN;
                 if (language && !misread && /\p{L}|\p{N}{3}/u.test(spoken)) {
                     const pages = [...new Set(places.map(([page]) => page))];
                     sentences.push({
@@ -435,7 +436,7 @@ const SAID = [
 export function forVoice(text, language) {
     if (language === 'kn') {
         // The Kannada voice skips figures, so they are read one by one
-        return text
+        return toKannada(text)
             .replace(/[೦-೯]/g, (digit) => String(digit.charCodeAt(0) - 0x0ce6))
             .replace(/\d+/g, (number) => ` ${[...number].map((digit) => DIGITS[digit]).join(' ')} `)
             .replace(/\s+/g, ' ')
