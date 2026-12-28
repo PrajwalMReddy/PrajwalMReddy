@@ -85,13 +85,10 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
     };
 
     const chosenVoice = voice || info?.voice || DEFAULT_VOICE;
-    const voiceChoice = (onChoose) => (
-        <label className="library-listen-voice">
-            <span>{text('voice')}</span>
-            <select value={chosenVoice} disabled={busy} onChange={(e) => onChoose(e.target.value)}>
-                {VOICES.map((name) => <option key={name} value={name}>{text(`voices.${name}`)}</option>)}
-            </select>
-        </label>
+    const voiceSelect = (onChoose) => (
+        <select value={chosenVoice} disabled={busy} onChange={(e) => onChoose(e.target.value)} title={text('voice')} aria-label={text('voice')}>
+            {VOICES.map((name) => <option key={name} value={name}>{text(`voices.${name}`)}</option>)}
+        </select>
     );
     const changeVoice = async (next) => {
         setMenuOpen(false);
@@ -139,15 +136,12 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
 
     if (!made && !info.wanted) {
         return (
-            <section className="library-listen" aria-label={text('title')}>
+            <section className="library-listen is-setup" aria-label={text('title')}>
+                <p>{text(computer ? 'aboutHere' : 'aboutElsewhere')}</p>
                 <div className="library-listen-row">
-                    <p className="library-listen-text"><strong>{text('title')}</strong></p>
-                    {close}
-                </div>
-                <p className="library-listen-note">{text(computer ? 'aboutHere' : 'aboutElsewhere')}</p>
-                <div className="library-listen-row is-setup">
-                    {voiceChoice(setVoice)}
+                    {voiceSelect(setVoice)}
                     <button type="button" className="library-btn library-btn-primary" disabled={busy} onClick={() => attempt(() => listening.prepare(chosenVoice))}>{text('prepare')}</button>
+                    {close}
                 </div>
             </section>
         );
@@ -197,7 +191,7 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
                     <button type="button" className="library-icon-btn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} title={t('admin.library.more')} aria-label={text('options')}><MoreIcon /></button>
                     {menuOpen && (
                         <div className="library-menu-list">
-                            {!listening.offline && voiceChoice(changeVoice)}
+                            {!listening.offline && <div className="library-listen-voice"><span>{text('voice')}</span>{voiceSelect(changeVoice)}</div>}
                             {savedAll
                                 ? <button type="button" disabled={busy} onClick={() => attempt(listening.removeHere)}><DeleteIcon />{text('removeHere')}</button>
                                 : <button type="button" disabled={busy || !made} onClick={() => attempt(listening.saveHere, 'saveFailed')}><DownloadIcon />{text('saveHere')}</button>}

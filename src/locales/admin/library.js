@@ -97,8 +97,8 @@ export const adminLibrary = {
             },
             listen: {
                 title: 'Listen',
-                aboutHere: 'This computer turns the PDF into speech, page by page, while this site is open. A 170-page book takes about two hours, and you can start listening after the first page.',
-                aboutElsewhere: 'A computer turns the PDF into speech, page by page. Ask for it here, then open this site on your computer and press Prepare here. The pages show up on this device as they are ready.',
+                aboutHere: 'Have this PDF read aloud. Keep the site open while it is prepared: about two hours for 170 pages, but you can listen after the first.',
+                aboutElsewhere: 'Have this PDF read aloud. Your computer prepares it: press Prepare, then open this site there.',
                 prepare: 'Prepare',
                 prepareHere: 'Prepare here',
                 prepareRest: 'Prepare the rest',
@@ -254,8 +254,8 @@ export const adminLibrary = {
             },
             listen: {
                 title: 'ಕೇಳಿ',
-                aboutHere: 'ಈ ಜಾಲತಾಣ ತೆರೆದಿರುವಾಗ ಈ ಗಣಕ PDFನ ಒಂದೊಂದೇ ಪುಟವನ್ನು ದನಿಯಾಗಿ ಮಾರ್ಪಡಿಸುತ್ತದೆ. ೧೭೦ ಪುಟಗಳ ಪುಸ್ತಕಕ್ಕೆ ಸುಮಾರು ಎರಡು ಗಂಟೆ ಬೇಕು. ಮೊದಲ ಪುಟ ಸಿದ್ದವಾದ ಕೂಡಲೇ ಕೇಳಲು ಶುರುಮಾಡಬಹುದು.',
-                aboutElsewhere: 'ಗಣಕವೊಂದು PDFನ ಒಂದೊಂದೇ ಪುಟವನ್ನು ದನಿಯಾಗಿ ಮಾರ್ಪಡಿಸುತ್ತದೆ. ಇಲ್ಲಿ ಕೇಳಿಕೊಂಡು, ನಿಮ್ಮ ಗಣಕದಲ್ಲಿ ಈ ಜಾಲತಾಣ ತೆರೆದು "ಇಲ್ಲಿ ಸಿದ್ದಪಡಿಸಿ" ಒತ್ತಿ. ಸಿದ್ದವಾದ ಪುಟಗಳು ಈ ಸಾದನದಲ್ಲಿ ಕಾಣುತ್ತವೆ.',
+                aboutHere: 'ಈ PDFಅನ್ನು ಓದಿ ಹೇಳಿಸಿ. ಸಿದ್ದವಾಗುವವರೆಗೆ ಜಾಲತಾಣ ತೆರೆದಿರಲಿ: ೧೭೦ ಪುಟಗಳಿಗೆ ಸುಮಾರು ಎರಡು ಗಂಟೆ ಬೇಕು, ಆದರೆ ಮೊದಲ ಪುಟ ಸಿದ್ದವಾದ ಕೂಡಲೇ ಕೇಳಬಹುದು.',
+                aboutElsewhere: 'ಈ PDFಅನ್ನು ಓದಿ ಹೇಳಿಸಿ. ಅದನ್ನು ನಿಮ್ಮ ಗಣಕ ಸಿದ್ದಪಡಿಸುತ್ತದೆ: "ಸಿದ್ದಪಡಿಸಿ" ಒತ್ತಿ, ನಂತರ ಗಣಕದಲ್ಲಿ ಈ ಜಾಲತಾಣ ತೆರೆಯಿರಿ.',
                 prepare: 'ಸಿದ್ದಪಡಿಸಿ',
                 prepareHere: 'ಇಲ್ಲಿ ಸಿದ್ದಪಡಿಸಿ',
                 prepareRest: 'ಉಳಿದದ್ದನ್ನು ಸಿದ್ದಪಡಿಸಿ',

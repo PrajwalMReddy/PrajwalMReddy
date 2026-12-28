@@ -4,6 +4,7 @@ const ATTEMPTS = 4;
 // Kokoro's voices. Keep in step with VOICES on the server. Kannada has one voice, which is always used for it.
 export const VOICES = ['am_michael', 'af_heart', 'bf_emma', 'bm_george'];
 export const DEFAULT_VOICE = VOICES[0];
+const FORMAT = 2; // keep in step with FORMAT on the server
 
 const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
@@ -55,7 +56,7 @@ const toBase64 = (buffer) => new Promise((resolve, reject) => {
 });
 
 export const saveAudio = async (id, page, { voice, seconds, marks, mp3 }) => request(`/library/${id}/audio/${page}`, {
-    method: 'PUT', body: { voice, seconds, marks, data: mp3 ? await toBase64(mp3) : '' }, attempts: ATTEMPTS,
+    method: 'PUT', body: { format: FORMAT, voice, seconds, marks, data: mp3 ? await toBase64(mp3) : '' }, attempts: ATTEMPTS,
 });
 
 /** One page: { seconds, marks, blob } */

@@ -458,7 +458,7 @@ try {
 
         const listening = `/api/library/${made.id}/listening`;
         const audio = `/api/library/${made.id}/audio/2`;
-        const sound = { voice: 'am_michael', seconds: 1.5, marks: [[0, [[2, 0, 0, 3, 7]]]], data: Buffer.from('sound').toString('base64') };
+        const sound = { format: 2, voice: 'am_michael', seconds: 1.5, marks: [[0, [[2, 0, 0, 3, 7]]]], data: Buffer.from('sound').toString('base64') };
         assert.strictEqual((await call('GET', listening)).status, 401);
         assert.strictEqual((await call('GET', audio)).status, 401);
         assert.strictEqual((await call('GET', '/api/listening')).status, 401);
@@ -476,6 +476,11 @@ try {
         assert.strictEqual((await send('GET', audio)).status, 404);
         assert.strictEqual((await send('PUT', audio, { ...sound, voice: 'af_heart' })).status, 409);
         assert.strictEqual((await send('PUT', audio, { ...sound, data: '' })).status, 400);
+        assert.strictEqual((await send('PUT', audio, { ...sound, format: undefined })).status, 400);
+        const { format, ...silent } = sound;
+        await (await db()).collection('file_audio').insertOne({ _id: `${made.id}:2`, ...silent });
+        assert.strictEqual((await send('GET', audio)).status, 404, 'pages of the first, silent format are not made yet');
+        assert.deepStrictEqual((await send('GET', listening)).data.pages, []);
         assert.strictEqual((await send('PUT', audio, sound)).status, 200);
         assert.strictEqual((await send('PUT', audio.replace(/2$/, '3'), { ...sound, seconds: 0, marks: [], data: '' })).status, 200);
         assert.deepStrictEqual((await send('GET', audio)).data, { seconds: 1.5, marks: sound.marks, data: sound.data });

@@ -2,14 +2,17 @@
  * Books kept on this device to listen to without internet: { id, name, voice, pageCount, pages: [[page, seconds], …],
  * place } and the audio of their pages. They are removed when signing out.
  */
+const NAME = 'listening-2';
+const OLD_NAME = 'listening'; // its audio was silent
 let database = null;
 
 const open = () => {
     database ??= new Promise((resolve, reject) => {
-        const request = indexedDB.open('listening', 1);
+        const request = indexedDB.open(NAME, 1);
         request.onupgradeneeded = () => {
             request.result.createObjectStore('books', { keyPath: 'id' });
             request.result.createObjectStore('audio');
+            indexedDB.deleteDatabase(OLD_NAME);
         };
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);

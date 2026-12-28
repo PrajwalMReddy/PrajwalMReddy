@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prajwal-site-v9';
+const CACHE_NAME = 'prajwal-site-v10';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -81,7 +81,7 @@ self.addEventListener('fetch', (event) => {
   // Code and styles - Network first, cache only as an offline fallback.
   // bundle.js keeps the same name on every deploy, so serving it from cache first would run
   // the previous version of the site (new pages would show as 404 until a second reload).
-  if (request.destination === 'script' || request.destination === 'style' || url.pathname.endsWith('.json')) {
+  if (['script', 'worker', 'sharedworker'].includes(request.destination) || request.destination === 'style' || url.pathname.endsWith('.json')) {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {

@@ -796,9 +796,25 @@ body .admin-page .library-add input.library-add-tags {
     gap: 8px;
 }
 
-.library-listen-row.is-setup {
-    justify-content: space-between;
-    padding: 8px 0 4px;
+/* Before a book is prepared: what it does, and beside it, or below where there is no room, the choices */
+.library-listen.is-setup {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    padding: 8px 12px 8px 16px;
+}
+
+.library-listen.is-setup p {
+    flex: 1 1 300px;
+    color: var(--ui-text-muted);
+    font-size: 14px;
+}
+
+.library-listen.is-setup select,
+.library-listen.is-setup .library-btn {
+    height: 40px;
+    min-height: 0;
 }
 
 .library-listen-text {
@@ -1225,6 +1241,24 @@ body .admin-page .library-add input.library-add-tags {
 
     .library-listen-close {
         display: none;
+    }
+
+    .library-listen.is-setup {
+        padding: 10px 16px;
+    }
+
+    .library-listen.is-setup .library-listen-row {
+        flex: 1 0 auto;
+        gap: 8px;
+    }
+
+    .library-listen.is-setup select {
+        flex: 1;
+    }
+
+    .library-listen.is-setup select,
+    .library-listen.is-setup .library-btn {
+        height: 44px;
     }
 
     .library-listen .library-control-group {

@@ -44,7 +44,7 @@ const closeWorker = (reason) => {
 
 function speak(sentences, voice, onLoading) {
     if (!worker) {
-        worker = new Worker(new URL('./speech.worker.js', import.meta.url), { type: 'module' });
+        worker = new Worker(/* webpackChunkName: "speech-voice-2" */ new URL('./speech.worker.js', import.meta.url), { type: 'module' });
         worker.onmessage = ({ data }) => {
             if (data.type === 'loading') job?.onLoading(data.progress);
             else if (data.type === 'sentence') job?.onLoading(null);
