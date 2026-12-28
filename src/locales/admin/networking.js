@@ -89,7 +89,7 @@ export const adminNetworking = {
             searchTagsPlaceholder: 'ಹಣೆಪಟ್ಟಿಗಳನ್ನು ಹುಡುಕಿ...',
             noTagsFound: 'ಇನ್ನೂ ಯಾವುದೇ ಹಣೆಪಟ್ಟಿಗಳಿಲ್ಲ',
             noMatchingTags: 'ಯಾವುದೇ ಹೊಂದಿಕೆಯಾಗುವ ಹಣೆಪಟ್ಟಿಗಳಿಲ್ಲ',
-            selectedCount: 'ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ',
+            selectedCount: '{count} ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ',
             noMatchingFilterContacts: 'ನಿಮ್ಮ ಹುಡುಕಾಟ ಮತ್ತು ಹಣೆಪಟ್ಟಿ ಸೋಸುವಿಕೆಗೆ ಯಾವುದೇ ಸಂಪರ್ಕಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.',
             noMatchingTagContacts: 'ಈ ಹಣೆಪಟ್ಟಿ ಸೋಸುವಿಕೆಗೆ ಯಾವುದೇ ಸಂಪರ್ಕಗಳು ಹೊಂದಿಕೆಯಾಗುತ್ತಿಲ್ಲ.',
             scheduledDate: 'ನಿಗದಿತ ದಿನಾಂಕ',

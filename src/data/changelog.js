@@ -25,6 +25,10 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2026-12-28
+    { date: '2026-12-28', area: 'library', en: 'Tags: add them to anything in the Library, see them in the list and filter by them, the same way as for tasks and contacts.', kn: 'ಹಣೆಪಟ್ಟಿಗಳು: ಪುಸ್ತಕಾಲಯದಲ್ಲಿ ಯಾವುದಕ್ಕಾದರೂ ಹಣೆಪಟ್ಟಿ ಸೇರಿಸಬಹುದು, ಪಟ್ಟಿಯಲ್ಲಿ ನೋಡಬಹುದು, ಅವುಗಳಿಂದ ಸೋಸಬಹುದು. ಕೆಲಸಗಳಲ್ಲಿ ಮತ್ತು ನಂಟುಗಳಲ್ಲಿ ಇರುವಂತೆಯೇ.' },
+    { date: '2026-12-28', area: 'library', en: 'PDFs in full screen, now on phones too: the bars go when you scroll down and come back when you scroll up.', kn: 'ಪೂರ್ತಿ ಪರದೆಯಲ್ಲಿ PDF ಓದುವಾಗ, ಕೆಳಗೆ ಸರಿಸಿದರೆ ಮೇಲಿನ ಮತ್ತು ಕೆಳಗಿನ ಗುಂಡಿಗಳು ಮರೆಯಾಗುತ್ತವೆ, ಮೇಲೆ ಸರಿಸಿದರೆ ಮತ್ತೆ ಬರುತ್ತವೆ. ಪೂರ್ತಿ ಪರದೆ ಈಗ ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲೂ ಇದೆ.' },
+    { date: '2026-12-28', area: 'library', en: 'An open item is as tall as the window, and nothing sits under the edges of a phone’s screen.', kn: 'ತೆರೆದದ್ದು ಈಗ ಕಿಟಕಿಯಶ್ಟೇ ಎತ್ತರ, ಚಿಕ್ಕ ಪರದೆಗಳ ಅಂಚಿನಲ್ಲಿ ಏನೂ ಮರೆಯಾಗುವುದಿಲ್ಲ.' },
+    { date: '2026-12-28', area: 'dashboard', en: 'News: long publication names no longer run out of the card.', kn: 'ಸುದ್ದಿ: ಪತ್ರಿಕೆಯ ಉದ್ದ ಹೆಸರು ಈಗ ಚೌಕದಿಂದ ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ.' },
     {
         date: '2026-12-28',
         area: 'admin',

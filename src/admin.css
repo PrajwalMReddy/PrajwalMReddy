@@ -152,6 +152,13 @@ body.dark-mode .admin-page,
     background: transparent;
 }
 
+/* Clear of the notch when a phone is held sideways */
+.admin-header-bar,
+.admin-main {
+    border-right: env(safe-area-inset-right, 0px) solid transparent;
+    border-left: env(safe-area-inset-left, 0px) solid transparent;
+}
+
 /* Hamburger button (Mobile only) */
 .admin-hamburger-btn {
     display: none;
@@ -923,7 +930,7 @@ body.admin-notes-full-screen-active {
 .admin-notes-workspace.is-full-screen .admin-note-editor {
     position: fixed;
     inset: 0;
-    padding-top: env(safe-area-inset-top, 0px);
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
     z-index: 1001;
     min-height: 0;
     overflow: auto;
@@ -2694,7 +2701,7 @@ body.dark-mode .admin-note-block-resize {
 
 .admin-note-group-bar {
     position: sticky;
-    bottom: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
     display: inline-flex;
@@ -8985,7 +8992,7 @@ body.dark-mode .admin-comparison-bar span {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1rem;
+    padding: max(1rem, env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) max(1rem, env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px));
 }
 
 .admin-todo-modal-card {
@@ -10115,6 +10122,9 @@ body.dark-mode .admin-todo-search-clear:hover,
 
 .admin-todo-tag-pill {
     display: inline-flex;
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     align-items: center;
     gap: 0.35rem;
     padding: 0.3rem 0.65rem;
@@ -10940,7 +10950,7 @@ body.dark-mode .admin-note-block-timeline {
     text-decoration: underline;
 }
 
-/* One line: a long author's name is cut short, the publication and the time are not */
+/* One line: a long author's name is cut short, then the publication's; the time never is */
 .memo-news-meta-row {
     display: flex;
     align-items: baseline;
@@ -10956,7 +10966,11 @@ body.dark-mode .admin-note-block-timeline {
     flex-shrink: 0;
 }
 
-.memo-news-source {
+.memo-news-meta-row > .memo-news-source {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 600;
     color: var(--ui-text-muted);
 }
@@ -11038,8 +11052,8 @@ body.dark-mode .memo-news-headline-link:hover {
 }
 
 .memo-news-meta-row > .memo-news-author {
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: 0 1000 auto;
+    min-width: 3em;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--ui-text-muted);
@@ -13145,7 +13159,7 @@ body.dark-mode .admin-timetable-event-preview-popover .preview-description {
     align-items: center;
     justify-content: center;
     z-index: 1050;
-    padding: 1.25rem;
+    padding: max(1.25rem, env(safe-area-inset-top, 0px)) max(1.25rem, env(safe-area-inset-right, 0px)) max(1.25rem, env(safe-area-inset-bottom, 0px)) max(1.25rem, env(safe-area-inset-left, 0px));
     animation: fadeIn 0.18s ease;
 }
 
@@ -18267,7 +18281,20 @@ body.dark-mode .admin-networking-card-history-item {
 
 .admin-networking-tag-badge {
     border-radius: var(--ui-radius-pill);
+    box-sizing: border-box;
+    max-width: 100%;
     padding: 0.15rem 0.55rem;
+}
+
+.admin-networking-tag-badge svg {
+    flex-shrink: 0;
+}
+
+.admin-networking-tag-badge span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .admin-networking-card-history-toggle {

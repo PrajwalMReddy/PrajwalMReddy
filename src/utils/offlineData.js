@@ -3,6 +3,7 @@
  * show changes that are not uploaded yet (offline.js). Shapes follow the API handlers.
  */
 import { cleanUrl } from '../../lib/webAddress.js';
+import { toTags } from './tags.js';
 
 const day = (value) => (value ? String(value).slice(0, 10) : null);
 const isoDate = (value) => (Number.isNaN(Date.parse(value)) ? value : new Date(value).toISOString());
@@ -83,8 +84,9 @@ export const LISTS = {
     },
     '/api/library': {
         fields: {
-            name: '', url: '', source: 'link', type: 'website', site: '', description: '', image: '', embed: null, read: false, page: 1,
+            name: '', url: '', source: 'link', type: 'website', site: '', description: '', image: '', embed: null, read: false, page: 1, tags: [],
         },
+        clean: { tags: toTags },
     },
     // Recordings: only ones waiting to be uploaded are kept here
     '/api/notes/media': { fields: { noteId: '', mime: '', data: '', duration: 0 }, noList: true },

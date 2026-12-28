@@ -1,23 +1,22 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { dockAtTop, placeBeside } from '../../../../utils/placeBeside';
+import { useMediaQuery } from '../../../../utils/useMediaQuery';
 
 const TOUCH = '(pointer: coarse)';
 const MARGIN = 16; // left around the text when the page moves for an answer
 
-const useTouch = () => {
-    const [touch, setTouch] = useState(() => window.matchMedia(TOUCH).matches);
-    useEffect(() => {
-        const query = window.matchMedia(TOUCH);
-        const onChange = () => setTouch(query.matches);
-        query.addEventListener('change', onChange);
-        return () => query.removeEventListener('change', onChange);
-    }, []);
-    return touch;
+/** The part of the PDF that no bar lies over (see useReadingBars). */
+const clearOfBars = (container) => {
+    const { left, top, right, bottom } = container.getBoundingClientRect();
+    if (container.closest('.bars-hidden')) return { left, top, right, bottom };
+    const style = getComputedStyle(container);
+    const bar = (name) => parseFloat(style.getPropertyValue(name)) || 0;
+    return { left, top: top + bar('--bar-top'), right, bottom: bottom - bar('--bar-bottom') };
 };
 
-/** The part of the element that is on screen. */
-const onScreen = (element, { width, height }) => {
-    const { left, top, right, bottom } = element.getBoundingClientRect();
+/** The part of it that is on screen. */
+const onScreen = (container, { width, height }) => {
+    const { left, top, right, bottom } = clearOfBars(container);
     return { left: Math.max(0, left), top: Math.max(0, top), right: Math.min(width, right), bottom: Math.min(height, bottom) };
 };
 
@@ -26,7 +25,7 @@ const onScreen = (element, { width, height }) => {
  * view. open: an answer is shown.
  */
 export const usePlacement = (cardRef, containerRef, range, open) => {
-    const touch = useTouch();
+    const touch = useMediaQuery(TOUCH);
     const [placement, setPlacement] = useState({ className: 'is-hidden' });
 
     useLayoutEffect(() => {
@@ -37,7 +36,7 @@ export const usePlacement = (cardRef, containerRef, range, open) => {
         const place = () => {
             const text = range.getBoundingClientRect();
             if (touch) {
-                const atTop = dockAtTop(text, container.getBoundingClientRect(), card.offsetHeight);
+                const atTop = dockAtTop(text, clearOfBars(container), card.offsetHeight);
                 setPlacement({ className: atTop ? 'is-docked is-at-top' : 'is-docked' });
                 return;
             }

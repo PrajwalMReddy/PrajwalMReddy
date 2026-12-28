@@ -571,7 +571,7 @@ button.cms-tag:disabled {
     align-items: center;
     justify-content: center;
     z-index: 1000;
-    padding: 1.5rem;
+    padding: max(1.5rem, env(safe-area-inset-top, 0px)) max(1.5rem, env(safe-area-inset-right, 0px)) max(1.5rem, env(safe-area-inset-bottom, 0px)) max(1.5rem, env(safe-area-inset-left, 0px));
     animation: cmsFadeIn 0.15s ease;
 }
 
@@ -857,7 +857,7 @@ button.cms-tag:disabled {
     align-items: center;
     justify-content: center;
     z-index: 2000;
-    padding: 1.5rem;
+    padding: max(1.5rem, env(safe-area-inset-top, 0px)) max(1.5rem, env(safe-area-inset-right, 0px)) max(1.5rem, env(safe-area-inset-bottom, 0px)) max(1.5rem, env(safe-area-inset-left, 0px));
 }
 
 .cms-photo-fullscreen-img {

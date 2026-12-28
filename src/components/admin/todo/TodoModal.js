@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
+import TagField from '../tags/TagField';
+import { toTags } from '../../../utils/tags';
 import { RECURRENCE_DAYS } from './todoUtils';
 import { showAlert } from '../../../utils/adminDialog';
 
 const TodoModal = ({ todo, isOpen, onClose, onSave, isRecurringColumn = false }) => {
     const { t, formatNumber } = useContent();
     const [draft, setDraft] = useState({});
-    const [tagInput, setTagInput] = useState('');
+    const [newTag, setNewTag] = useState('');
     const isMaster = Boolean(isRecurringColumn || todo?.isRecurringMaster);
 
     useEffect(() => {
@@ -16,7 +18,7 @@ const TodoModal = ({ todo, isOpen, onClose, onSave, isRecurringColumn = false })
                 tags: Array.isArray(todo.tags) ? [...todo.tags] : [],
                 link: todo.link || '',
             });
-            setTagInput('');
+            setNewTag('');
         }
     }, [todo]);
 
@@ -45,31 +47,10 @@ const TodoModal = ({ todo, isOpen, onClose, onSave, isRecurringColumn = false })
         }
         await onSave({
             ...draft,
+            tags: toTags([...(draft.tags || []), newTag]),
             applyToSeries: isMaster,
         });
         onClose();
-    };
-
-    const handleAddTag = () => {
-        const trimmed = tagInput.trim();
-        if (!trimmed) return;
-        const currentTags = Array.isArray(draft.tags) ? draft.tags : [];
-        if (!currentTags.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
-            setDraft({ ...draft, tags: [...currentTags, trimmed] });
-        }
-        setTagInput('');
-    };
-
-    const handleRemoveTag = (tagToRemove) => {
-        const currentTags = Array.isArray(draft.tags) ? draft.tags : [];
-        setDraft({ ...draft, tags: currentTags.filter((t) => t !== tagToRemove) });
-    };
-
-    const handleTagKeyDown = (e) => {
-        if (e.key === 'Enter' || e.key === ',') {
-            e.preventDefault();
-            handleAddTag();
-        }
     };
 
     const updateSubtask = (index, updates) => {
@@ -233,46 +214,7 @@ const TodoModal = ({ todo, isOpen, onClose, onSave, isRecurringColumn = false })
                             />
                             <span className="admin-todo-field-help">{t('admin.todoSection.modal.showTaskHelp')}</span>
                         </div>
-                        <div className="admin-todo-tags-section">
-                            <label className="admin-todo-tags-label">
-                                {t('admin.todoSection.modal.tags')} <span className="admin-todo-optional">({t('admin.todoSection.modal.optional')})</span>
-                            </label>
-                            <div className="admin-todo-tag-input-row">
-                                <input
-                                    type="text"
-                                    className="admin-todo-tag-input"
-                                    value={tagInput}
-                                    onChange={(e) => setTagInput(e.target.value)}
-                                    onKeyDown={handleTagKeyDown}
-                                    placeholder={t('admin.todoSection.modal.tagPlaceholder')}
-                                />
-                                <button
-                                    type="button"
-                                    className="admin-todo-tag-add-btn"
-                                    onClick={handleAddTag}
-                                >
-                                    {t('admin.todoSection.modal.addTag')}
-                                </button>
-                            </div>
-                            {Array.isArray(draft.tags) && draft.tags.length > 0 && (
-                                <div className="admin-todo-tag-pills">
-                                    {draft.tags.map((tag, idx) => (
-                                        <span key={idx} className="admin-todo-tag-pill">
-                                            {tag}
-                                            <button
-                                                type="button"
-                                                className="admin-todo-tag-remove"
-                                                onClick={() => handleRemoveTag(tag)}
-                                                aria-label={t('admin.ui.todoModal.removeTag', { p0: tag })}
-                                                title={t('admin.ui.todoModal.removeTag2')}
-                                            >
-                                                ✕
-                                            </button>
-                                        </span>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                        <TagField tags={draft.tags} onChange={(tags) => setDraft((before) => ({ ...before, tags }))} text={newTag} onText={setNewTag} />
                         <div className="admin-todo-subtasks-section">
                             <div className="admin-todo-subtasks-header">
                                 <div>

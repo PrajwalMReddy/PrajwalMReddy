@@ -6,6 +6,7 @@ import { loadFile } from '../../../utils/libraryApi';
 import { DOCUMENT_OPTIONS, loadViewer, pdfjsLib } from './pdfjs';
 import { makeSelectable } from './scannedText';
 import SelectionTools from './lookup/SelectionTools';
+import { useReadingBars } from './useReadingBars';
 import { FitIcon, MinusIcon, NextIcon, PlusIcon, PreviousIcon, TwoPagesIcon } from './icons';
 
 // The zoom each file was left at. The page is kept on the server, so it follows you between devices.
@@ -20,12 +21,22 @@ const savedTwoPages = () => {
 const ONE_PAGE = 0; // pdf.js's SpreadMode
 const LIKE_A_BOOK = 2; // the first page alone, then 2–3, 4–5…
 
+// pdf.js puts the page it goes to at the very top, where the toolbar lies over it
+const belowToolbar = (container) => {
+    container.scrollTop -= parseFloat(getComputedStyle(container).getPropertyValue('--bar-top')) || 0;
+};
+
 const distance = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 
-const PdfViewer = ({ file, onPage }) => {
+/**
+ * barsOverPages: the PDF fills the screen, and the toolbar (toolbarRef) and the controls below lie over it.
+ * onBarsHidden: whether they are out of the way (see useReadingBars).
+ */
+const PdfViewer = ({ file, onPage, barsOverPages, toolbarRef, onBarsHidden }) => {
     const { t, formatNumber } = useContent();
     const containerRef = useRef(null);
     const viewerRef = useRef(null);
+    const controlsRef = useRef(null);
     const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'password' | 'error'
     const [progress, setProgress] = useState(0);
     const [attempt, setAttempt] = useState(0);
@@ -94,7 +105,10 @@ const PdfViewer = ({ file, onPage }) => {
             eventBus.on('pagesinit', () => {
                 viewer.spreadMode = spreadRef.current;
                 viewer.currentScaleValue = zooms.get(file.id) || 'auto';
-                if (file.page > 1) viewer.currentPageNumber = Math.min(file.page, pdf.numPages);
+                if (file.page > 1) {
+                    viewer.currentPageNumber = Math.min(file.page, pdf.numPages);
+                    belowToolbar(container);
+                }
             });
             eventBus.on('pagechanging', ({ pageNumber }) => {
                 setPage(pageNumber);
@@ -151,6 +165,8 @@ const PdfViewer = ({ file, onPage }) => {
         viewer.currentScaleValue = 'auto';
     }, [spreadMode]);
 
+    useReadingBars({ active: barsOverPages, id: file.id, containerRef, toolbarRef, controlsRef, onHidden: onBarsHidden });
+
     const toggleTwoPages = () => {
         try { localStorage.setItem(TWO_PAGES, String(!twoPages)); } catch { /* only not remembered */ }
         setTwoPages(!twoPages);
@@ -193,8 +209,13 @@ const PdfViewer = ({ file, onPage }) => {
 
     const goToPage = useCallback((number) => {
         const viewer = viewerRef.current;
-        if (viewer && number >= 1 && number <= viewer.pagesCount) viewer.currentPageNumber = number;
+        if (!viewer || !(number >= 1 && number <= viewer.pagesCount)) return;
+        viewer.currentPageNumber = number;
+        belowToolbar(containerRef.current);
     }, []);
+    const turnPage = (way) => {
+        if (viewerRef.current?.[way]()) belowToolbar(containerRef.current);
+    };
 
     const commitPage = () => {
         if (pageInput !== null) goToPage(parseInt(pageInput, 10));
@@ -250,9 +271,9 @@ const PdfViewer = ({ file, onPage }) => {
                 )}
             </div>
 
-            <div className={`library-pdf-controls${ready ? '' : ' is-waiting'}`}>
+            <div ref={controlsRef} className={`library-pdf-controls${ready ? '' : ' is-waiting'}`}>
                 <div className="library-control-group">
-                    <button type="button" className="library-icon-btn" disabled={page <= 1} onClick={() => viewerRef.current?.previousPage()} title={t('admin.library.previousPage')} aria-label={t('admin.library.previousPage')}>
+                    <button type="button" className="library-icon-btn" disabled={page <= 1} onClick={() => turnPage('previousPage')} title={t('admin.library.previousPage')} aria-label={t('admin.library.previousPage')}>
                         <PreviousIcon />
                     </button>
                     <span className="library-page-number">
@@ -269,7 +290,7 @@ const PdfViewer = ({ file, onPage }) => {
                         />
                         <span>/ {formatNumber(pageCount)}</span>
                     </span>
-                    <button type="button" className="library-icon-btn" disabled={page >= pageCount} onClick={() => viewerRef.current?.nextPage()} title={t('admin.library.nextPage')} aria-label={t('admin.library.nextPage')}>
+                    <button type="button" className="library-icon-btn" disabled={page >= pageCount} onClick={() => turnPage('nextPage')} title={t('admin.library.nextPage')} aria-label={t('admin.library.nextPage')}>
                         <NextIcon />
                     </button>
                 </div>

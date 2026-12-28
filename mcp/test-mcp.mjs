@@ -492,6 +492,11 @@ try {
         assert.strictEqual((await tool('update_library_item', { id: saved.id, read: true })).updated.read, true);
         assert.deepStrictEqual((await tool('list_library', { status: 'unread' })).items.map((i) => i.id), [inside.id]);
         assert.strictEqual((await tool('list_library', { search: 'story' })).total, 1);
+        assert.deepStrictEqual((await tool('update_library_item', { id: saved.id, tags: ['#ಕೆಲಸ', 'Work, work', ' '] })).updated.tags, ['ಕೆಲಸ', 'Work']);
+        assert.deepStrictEqual((await tool('save_to_library', { url: 'https://www.page.invalid/story?id=4', tags: ['work', 'Later'] })).alreadySaved.tags, ['ಕೆಲಸ', 'Work', 'Later']);
+        assert.deepStrictEqual((await tool('list_library', { tag: 'work' })).items.map((i) => i.id), [saved.id]);
+        assert.strictEqual((await tool('list_library', { search: 'later' })).total, 1);
+        assert.deepStrictEqual((await tool('update_library_item', { id: saved.id, tags: [] })).updated.tags, []);
         await tool('delete_library_item', { id: saved.id });
         await tool('delete_library_item', { id: inside.id });
         assert.strictEqual((await tool('list_library')).total, 0);

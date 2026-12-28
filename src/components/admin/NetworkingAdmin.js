@@ -2,6 +2,10 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
 import LoadError from '../LoadError';
+import TagBadges from './tags/TagBadges';
+import TagFilter from './tags/TagFilter';
+import { useTagFilter } from './tags/useTagFilter';
+import { toTags } from '../../utils/tags';
 import PersonModal from './networking/PersonModal';
 import { getFollowUpDisplay } from './networking/followUpUtils';
 import { confirmAction, notify, showAlert } from '../../utils/adminDialog';
@@ -13,24 +17,6 @@ function normalizeWebsiteUrl(input = '') {
     if (val.startsWith('http://') || val.startsWith('https://')) return val;
     if (val.startsWith('linkedin.com')) return `https://${val}`;
     return `https://${val}`;
-}
-
-function extractPersonTags(person) {
-    if (!person) return [];
-    const raw = person.tags;
-    if (Array.isArray(raw)) {
-        return raw
-            .flatMap((t) => String(t || '').split(','))
-            .map((s) => s.trim().replace(/^#/, ''))
-            .filter(Boolean);
-    }
-    if (typeof raw === 'string') {
-        return raw
-            .split(',')
-            .map((s) => s.trim().replace(/^#/, ''))
-            .filter(Boolean);
-    }
-    return [];
 }
 
 function getInitials(name = '') {
@@ -46,8 +32,6 @@ function getAvatarHue(name = '') {
     for (const ch of String(name)) hash = (hash * 31 + ch.codePointAt(0)) % 360;
     return hash;
 }
-
-const SELECTED_TAGS_KEY = 'admin_networking_selected_tags';
 
 const NetworkingAdmin = () => {
     const { t, formatDate, formatNumber } = useContent();
@@ -67,24 +51,7 @@ const NetworkingAdmin = () => {
         notes: '',
     });
 
-    // Tag filter state
-    const [selectedTags, setSelectedTags] = useState(() => {
-        try {
-            const saved = localStorage.getItem(SELECTED_TAGS_KEY);
-            if (saved) {
-                const parsed = JSON.parse(saved);
-                if (Array.isArray(parsed)) {
-                    return new Set(parsed.map((s) => String(s).toLowerCase()));
-                }
-            }
-        } catch {
-            // ignore localStorage parse error
-        }
-        return new Set();
-    });
-    const [isTagDropdownOpen, setIsTagDropdownOpen] = useState(false);
-    const [tagFilterSearch, setTagFilterSearch] = useState('');
-    const tagDropdownRef = useRef(null);
+    const tagFilter = useTagFilter('admin_networking_selected_tags', people);
 
     // Person Modal state (Edit Person & Follow-up)
     const [selectedPersonForModal, setSelectedPersonForModal] = useState(null);
@@ -162,102 +129,12 @@ const NetworkingAdmin = () => {
         loadPeople();
     }, [loadPeople]);
 
-    // Persist selected tags to localStorage
-    useEffect(() => {
-        try {
-            localStorage.setItem(
-                SELECTED_TAGS_KEY,
-                JSON.stringify(Array.from(selectedTags))
-            );
-        } catch {
-            // ignore storage error
-        }
-    }, [selectedTags]);
-
-    // Close tag dropdown on click outside or Escape
-    useEffect(() => {
-        if (!isTagDropdownOpen) return;
-        const handleClickOutside = (e) => {
-            if (tagDropdownRef.current && !tagDropdownRef.current.contains(e.target)) {
-                setIsTagDropdownOpen(false);
-            }
-        };
-        const handleKeyDown = (e) => {
-            if (e.key === 'Escape') {
-                setIsTagDropdownOpen(false);
-            }
-        };
-        document.addEventListener('mousedown', handleClickOutside);
-        document.addEventListener('keydown', handleKeyDown);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [isTagDropdownOpen]);
-
-    // Available tags aggregated from all people
-    const allAvailableTags = useMemo(() => {
-        const tagMap = new Map();
-        people.forEach((person) => {
-            const personTags = extractPersonTags(person);
-            personTags.forEach((tag) => {
-                const lower = tag.toLowerCase();
-                if (tagMap.has(lower)) {
-                    tagMap.get(lower).count += 1;
-                } else {
-                    tagMap.set(lower, {
-                        key: lower,
-                        label: tag,
-                        count: 1,
-                    });
-                }
-            });
-        });
-        return Array.from(tagMap.values()).sort((a, b) => a.label.localeCompare(b.label));
-    }, [people]);
-
-    const filteredDropdownTags = useMemo(() => {
-        const q = tagFilterSearch.trim().toLowerCase();
-        if (!q) return allAvailableTags;
-        return allAvailableTags.filter((t) => t.label.toLowerCase().includes(q));
-    }, [allAvailableTags, tagFilterSearch]);
-
-    const toggleTag = useCallback((tagKey) => {
-        setSelectedTags((prev) => {
-            const next = new Set(prev);
-            if (next.has(tagKey)) {
-                next.delete(tagKey);
-            } else {
-                next.add(tagKey);
-            }
-            return next;
-        });
-    }, []);
-
-    const selectAllTags = useCallback(() => {
-        const allKeys = new Set(allAvailableTags.map((t) => t.key));
-        setSelectedTags(allKeys);
-    }, [allAvailableTags]);
-
-    const clearAllTags = useCallback(() => {
-        setSelectedTags(new Set());
-    }, []);
-
     // Filtered People by Search Query & Selected Tags
     const searchFilteredPeople = useMemo(() => {
         const query = search.trim().toLowerCase();
 
         return people.filter((person) => {
-            const personTags = extractPersonTags(person);
-
-            if (selectedTags.size > 0) {
-                const lowerTags = personTags.map((t) => t.toLowerCase());
-                const hasMatchingTag = lowerTags.some((t) => selectedTags.has(t));
-                if (!hasMatchingTag) {
-                    return false;
-                }
-            }
-
+            if (!tagFilter.matches(person)) return false;
             if (!query) return true;
 
             const nameMatch = (person.name || '').toLowerCase().includes(query);
@@ -270,7 +147,7 @@ const NetworkingAdmin = () => {
             const locationMatch = (person.location || '').toLowerCase().includes(query);
             const followUpMatch = (person.followUpNotes || '').toLowerCase().includes(query);
             const contactedMatch = (person.lastInteractionAt || '').toLowerCase().includes(query);
-            const tagMatch = personTags.some((t) => t.toLowerCase().includes(query));
+            const tagMatch = toTags(person.tags).some((tag) => tag.toLowerCase().includes(query));
 
             return (
                 nameMatch ||
@@ -286,7 +163,7 @@ const NetworkingAdmin = () => {
                 tagMatch
             );
         });
-    }, [people, search, selectedTags]);
+    }, [people, search, tagFilter.matches]);
 
     const handleFormSubmit = async (e) => {
         e.preventDefault();
@@ -301,16 +178,13 @@ const NetworkingAdmin = () => {
             setFormError('');
 
             const normalizedUrl = normalizeWebsiteUrl(formData.website);
-            const parsedTags = typeof formData.tags === 'string'
-                ? formData.tags.split(',').map((t) => t.trim().replace(/^#/, '')).filter(Boolean)
-                : (Array.isArray(formData.tags) ? formData.tags : []);
 
             const payload = {
                 name: trimmedName,
                 website: normalizedUrl,
                 linkedin: normalizedUrl,
                 whereMet: formData.whereMet.trim(),
-                tags: parsedTags,
+                tags: toTags(formData.tags),
                 notes: formData.notes.trim(),
             };
 
@@ -534,119 +408,7 @@ const NetworkingAdmin = () => {
                         )}
                     </div>
 
-                    {/* Tag Filter Dropdown Button & Popover */}
-                    <div className="admin-todo-tag-filter-wrap" ref={tagDropdownRef}>
-                        <button
-                            type="button"
-                            className={`admin-todo-tag-filter-btn ${selectedTags.size > 0 ? 'has-active' : ''} ${isTagDropdownOpen ? 'is-open' : ''}`}
-                            onClick={() => setIsTagDropdownOpen((prev) => !prev)}
-                            aria-expanded={isTagDropdownOpen}
-                            title={t('admin.networkingSection.filterByTags')}
-                        >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                                <line x1="7" y1="7" x2="7.01" y2="7" />
-                            </svg>
-                            <span>{t('admin.networkingSection.tags')}</span>
-                            {selectedTags.size > 0 && (
-                                <span className="admin-todo-tag-filter-badge">
-                                    {formatNumber(selectedTags.size)}
-                                </span>
-                            )}
-                            <svg className={`admin-todo-tag-filter-arrow ${isTagDropdownOpen ? 'rotated' : ''}`} width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                <polyline points="6 9 12 15 18 9" />
-                            </svg>
-                        </button>
-
-                        {isTagDropdownOpen && (
-                            <div className="admin-todo-tag-dropdown-menu">
-                                <div className="admin-todo-tag-dropdown-header">
-                                    <span className="admin-todo-tag-dropdown-title">
-                                        {t('admin.networkingSection.filterByTags')}
-                                    </span>
-                                </div>
-
-                                {allAvailableTags.length > 5 && (
-                                    <div className="admin-todo-tag-dropdown-search">
-                                        <input
-                                            type="text"
-                                            placeholder={t('admin.networkingSection.searchTagsPlaceholder')}
-                                            value={tagFilterSearch}
-                                            onChange={(e) => setTagFilterSearch(e.target.value)}
-                                            className="admin-todo-tag-dropdown-search-input"
-                                            autoFocus
-                                        />
-                                    </div>
-                                )}
-
-                                <div className="admin-todo-tag-dropdown-list">
-                                    {allAvailableTags.length === 0 ? (
-                                        <div className="admin-todo-tag-dropdown-empty">
-                                            {t('admin.networkingSection.noTagsFound')}
-                                        </div>
-                                    ) : filteredDropdownTags.length === 0 ? (
-                                        <div className="admin-todo-tag-dropdown-empty">
-                                            {t('admin.networkingSection.noMatchingTags')}
-                                        </div>
-                                    ) : (
-                                        filteredDropdownTags.map((tag) => {
-                                            const isSelected = selectedTags.has(tag.key);
-                                            return (
-                                                <button
-                                                    key={tag.key}
-                                                    type="button"
-                                                    className={`admin-todo-tag-dropdown-item ${isSelected ? 'is-selected' : ''}`}
-                                                    onClick={() => toggleTag(tag.key)}
-                                                >
-                                                    <span className={`admin-todo-tag-checkbox ${isSelected ? 'checked' : ''}`}>
-                                                        {isSelected && (
-                                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
-                                                                <polyline points="20 6 9 17 4 12" />
-                                                            </svg>
-                                                        )}
-                                                    </span>
-                                                    <span className="admin-todo-tag-dropdown-item-name">
-                                                        {tag.label}
-                                                    </span>
-                                                    <span className="admin-todo-tag-dropdown-item-count">
-                                                        {formatNumber(tag.count)}
-                                                    </span>
-                                                </button>
-                                            );
-                                        })
-                                    )}
-                                </div>
-
-                                {allAvailableTags.length > 0 && (
-                                    <div className="admin-todo-tag-dropdown-footer">
-                                        <span className="admin-todo-tag-dropdown-summary">
-                                            {t('admin.networkingSection.selectedCount').replace('{count}', formatNumber(selectedTags.size))}
-                                        </span>
-                                        <div className="admin-todo-tag-dropdown-footer-actions">
-                                            {selectedTags.size < allAvailableTags.length && (
-                                                <button
-                                                    type="button"
-                                                    className="admin-todo-tag-dropdown-select-all-btn"
-                                                    onClick={selectAllTags}
-                                                >
-                                                    {t('admin.networkingSection.selectAllTags')}
-                                                </button>
-                                            )}
-                                            {selectedTags.size > 0 && (
-                                                <button
-                                                    type="button"
-                                                    className="admin-todo-tag-dropdown-clear-btn"
-                                                    onClick={clearAllTags}
-                                                >
-                                                    {t('admin.networkingSection.clearTags')}
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
+                    <TagFilter filter={tagFilter} />
                 </div>
 
                 {/* Contact Cards Grid */}
@@ -662,9 +424,9 @@ const NetworkingAdmin = () => {
                     </p>
                 ) : searchFilteredPeople.length === 0 ? (
                     <p className="admin-empty">
-                        {selectedTags.size > 0 && search
+                        {tagFilter.selected.size > 0 && search
                             ? t('admin.networkingSection.noMatchingFilterContacts')
-                            : selectedTags.size > 0
+                            : tagFilter.selected.size > 0
                             ? t('admin.networkingSection.noMatchingTagContacts')
                             : t('admin.networkingSection.noMatch')}
                     </p>
@@ -834,30 +596,10 @@ const NetworkingAdmin = () => {
                                     )}
 
                                     {/* Bottom: tags, and the history toggle while closed */}
-                                    {(!isHistoryOpen || extractPersonTags(person).length > 0) && (
+                                    {(!isHistoryOpen || toTags(person.tags).length > 0) && (
                                     <div className="admin-networking-card-footer">
                                         <div className="admin-networking-card-tags">
-                                            {extractPersonTags(person).map((tagStr, idx) => {
-                                                const isTagSelected = selectedTags.has(tagStr.toLowerCase());
-                                                return (
-                                                    <button
-                                                        key={idx}
-                                                        type="button"
-                                                        className={`admin-networking-tag-badge ${isTagSelected ? 'is-active' : ''}`}
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            toggleTag(tagStr.toLowerCase());
-                                                        }}
-                                                        title={isTagSelected ? t('admin.networkingSection.activeTagFilter', { tag: tagStr }) : t('admin.networkingSection.filterByTag', { tag: tagStr })}
-                                                    >
-                                                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                                                            <line x1="7" y1="7" x2="7.01" y2="7" />
-                                                        </svg>
-                                                        <span>{tagStr}</span>
-                                                    </button>
-                                                );
-                                            })}
+                                            <TagBadges tags={person.tags} filter={tagFilter} />
                                         </div>
 
                                         {!isHistoryOpen && (

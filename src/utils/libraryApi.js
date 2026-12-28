@@ -97,11 +97,11 @@ export const listItems = () => json('');
  * Saves a web address. The result has existed: true when it was already in the Library.
  * An address of a PDF saves the PDF itself; if that fails, pdfProblem is 'failed', 'tooLarge' or 'noRoom'.
  * replaced is the id of an earlier link that the PDF took the place of.
- * details: { name, site } to use instead of what the page says.
+ * details: { name, site } to use instead of what the page says, and { tags }.
  */
 export const saveLink = (url, details) => json('', { method: 'POST', body: { ...details, url } });
 
-/** changes: any of { name, read, page } */
+/** changes: any of { name, read, page, tags } */
 export const updateItem = (id, changes) => json(`/${id}`, { method: 'PUT', body: changes });
 
 /** The words read from a scanned page of a PDF (see library/scannedText.js), or null when it wasn't read yet. */
@@ -125,9 +125,9 @@ export const deleteItem = async (id) => {
 };
 
 /** Uploads one file and resolves to its entry in the list. onProgress gets 0…1. */
-export async function uploadFile(file, onProgress = () => {}) {
+export async function uploadFile(file, tags = [], onProgress = () => {}) {
     const mime = fileType(file);
-    const { id, chunkSize, chunkCount } = await json('', { method: 'POST', body: { name: file.name, size: file.size, mime }, attempts: ATTEMPTS });
+    const { id, chunkSize, chunkCount } = await json('', { method: 'POST', body: { name: file.name, size: file.size, mime, tags }, attempts: ATTEMPTS });
     try {
         let done = 0;
         await inParallel(chunkCount, async (n) => {

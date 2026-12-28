@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useContent } from '../../../utils/ContentContext';
+import TagField from '../tags/TagField';
+import { toTags } from '../../../utils/tags';
 
 function normalizeWebsiteUrl(input = '') {
     let val = input.trim();
@@ -31,7 +33,7 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
         followUpDueDate: '',
         syncTodo: true,
     });
-    const [tagInput, setTagInput] = useState('');
+    const [newTag, setNewTag] = useState('');
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState('');
 
@@ -67,7 +69,7 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
                 followUpDueDate: (isFollowUpActive || hasDates) ? (person.followUpDueDate || person.nextFollowUpAt || '') : '',
                 syncTodo: (isFollowUpActive || hasDates) ? hasExistingSync : false,
             });
-            setTagInput('');
+            setNewTag('');
         }
         setError('');
     }, [person, isOpen]);
@@ -107,31 +109,9 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, draft, onClose]);
+    }, [isOpen, draft, newTag, onClose]);
 
     if (!isOpen || !person) return null;
-
-    const handleAddTag = () => {
-        const trimmed = tagInput.trim().replace(/^#/, '');
-        if (!trimmed) return;
-        const currentTags = Array.isArray(draft.tags) ? draft.tags : [];
-        if (!currentTags.some((t) => t.toLowerCase() === trimmed.toLowerCase())) {
-            setDraft({ ...draft, tags: [...currentTags, trimmed] });
-        }
-        setTagInput('');
-    };
-
-    const handleRemoveTag = (tagToRemove) => {
-        const currentTags = Array.isArray(draft.tags) ? draft.tags : [];
-        setDraft({ ...draft, tags: currentTags.filter((t) => t !== tagToRemove) });
-    };
-
-    const handleTagKeyDown = (e) => {
-        if (e.key === 'Enter' || e.key === ',') {
-            e.preventDefault();
-            handleAddTag();
-        }
-    };
 
     const handleAddInteraction = async () => {
         const trimmed = interactionText.trim();
@@ -199,9 +179,7 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
             const isFollowUpConfigured = Boolean(followUpDueVal || followUpScheduledVal || followUpTitleVal);
 
             const normalizedUrl = normalizeWebsiteUrl(draft.website);
-            const parsedTags = Array.isArray(draft.tags)
-                ? draft.tags.map((t) => String(t).trim().replace(/^#/, '')).filter(Boolean)
-                : [];
+            const parsedTags = toTags([...toTags(draft.tags), newTag]);
 
             const payload = {
                 name: trimmedName,
@@ -309,50 +287,7 @@ const PersonModal = ({ person, isOpen, onClose, onSave, onDelete }) => {
                             />
                         </div>
 
-                        {/* Tags Section matching TodoModal */}
-                        <div className="admin-todo-tags-section">
-                            <label className="admin-todo-tags-label">
-                                {t('admin.networkingSection.tags')} <span className="admin-todo-optional">({t('admin.networkingSection.optional')})</span>
-                            </label>
-                            <div className="admin-todo-tag-input-row">
-                                <input
-                                    type="text"
-                                    className="admin-todo-tag-input"
-                                    value={tagInput}
-                                    onChange={(e) => setTagInput(e.target.value)}
-                                    onKeyDown={handleTagKeyDown}
-                                    placeholder={t('admin.networkingSection.addTagPlaceholder')}
-                                />
-                                <button
-                                    type="button"
-                                    className="admin-todo-tag-add-btn"
-                                    onClick={handleAddTag}
-                                >
-                                    {t('admin.networkingSection.addTagBtn')}
-                                </button>
-                            </div>
-                            {Array.isArray(draft.tags) && draft.tags.length > 0 && (
-                                <div className="admin-todo-tag-pills">
-                                    {draft.tags.map((tag, idx) => (
-                                        <span key={idx} className="admin-todo-tag-pill">
-                                            {tag}
-                                            <button
-                                                type="button"
-                                                className="admin-todo-tag-remove"
-                                                onClick={() => handleRemoveTag(tag)}
-                                                aria-label={t('admin.ui.personModal.removeTag', { p0: tag })}
-                                                title={t('admin.ui.personModal.removeTag2')}
-                                            >
-                                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <line x1="18" y1="6" x2="6" y2="18" />
-                                                    <line x1="6" y1="6" x2="18" y2="18" />
-                                                </svg>
-                                            </button>
-                                        </span>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+                        <TagField tags={draft.tags} onChange={(tags) => setDraft((before) => ({ ...before, tags }))} text={newTag} onText={setNewTag} />
 
                         {/* Notes Field */}
                         <div className="admin-todo-modal-field">

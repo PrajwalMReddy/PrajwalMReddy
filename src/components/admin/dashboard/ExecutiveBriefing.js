@@ -235,7 +235,7 @@ const ExecutiveBriefing = () => {
                                             {item.title}
                                         </a>
                                         <div className="memo-news-meta-row">
-                                            <span className="memo-news-source">{item.source}</span>
+                                            <span className="memo-news-source" title={item.source}>{item.source}</span>
                                             {item.author && item.author !== item.source && (
                                                 <>
                                                     <span className="memo-news-dot">&middot;</span>

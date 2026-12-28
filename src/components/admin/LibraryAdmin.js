@@ -5,12 +5,18 @@ import { useContent } from '../../utils/ContentContext';
 import LoadError from '../LoadError';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import { confirmAction, notify } from '../../utils/adminDialog';
+import { toTags } from '../../utils/tags';
+import { useMediaQuery } from '../../utils/useMediaQuery';
 import { findLibraryItem, libraryPath, librarySlug } from '../../utils/libraryPath';
 import {
     ACCEPTED_FILES, MAX_FILE_BYTES, deleteItem, downloadName, fileType, listItems, loadFile, saveLink, updateItem, uploadFile,
 } from '../../utils/libraryApi';
+import ItemModal from './library/ItemModal';
 import LinkView from './library/LinkView';
 import MediaView from './library/MediaView';
+import TagBadges from './tags/TagBadges';
+import TagFilter from './tags/TagFilter';
+import { useTagFilter } from './tags/useTagFilter';
 import {
     AudioIcon, BackIcon, CloseIcon, CheckIcon, DeleteIcon, DownloadIcon, ExitFullScreenIcon, FileIcon, FullScreenIcon, ImageIcon,
     LinkIcon, MoreIcon, OpenIcon, RenameIcon, SearchIcon, UploadIcon, VideoIcon,
@@ -22,6 +28,8 @@ const PdfViewer = lazy(() => import(/* webpackChunkName: "pdf-viewer" */ './libr
 const TYPE_ICONS = { website: LinkIcon, video: VideoIcon, image: ImageIcon, audio: AudioIcon, pdf: FileIcon };
 const STATUSES = ['unread', 'read', 'all'];
 const LINKS_AT_ONCE = 3;
+const NO_ITEMS = [];
+const PHONE = '(max-width: 900px), (max-height: 500px) and (pointer: coarse)'; // as in admin-library.css
 
 // The web addresses in pasted text: one, or a whole list of open tabs
 const findLinks = (text) => [...new Set(String(text || '').split(/\s+/).filter((word) => /^https?:\/\/\S+\.\S+/i.test(word)))];
@@ -37,14 +45,17 @@ const LibraryAdmin = () => {
     const [status, setStatus] = useState('unread');
     const [search, setSearch] = useState('');
     const [linkText, setLinkText] = useState('');
+    const [tagText, setTagText] = useState(''); // tags for what is added next
     const [busy, setBusy] = useState(null); // { label, name, progress } while saving links or uploading
     const [dragging, setDragging] = useState(false);
     const [fullScreen, setFullScreen] = useState(false);
-    const [newName, setNewName] = useState(null); // text while renaming
+    const [editing, setEditing] = useState(false); // the open item's name and tags
+    const [barsHidden, setBarsHidden] = useState(false); // while reading down a PDF that fills the screen
     const [menuOpen, setMenuOpen] = useState(false);
     const inputRef = useRef(null);
     const linkRef = useRef(null);
     const menuRef = useRef(null);
+    const toolbarRef = useRef(null);
     const dragDepth = useRef(0);
     const working = useRef(false);
     const waiting = useRef([]); // files still to upload
@@ -59,15 +70,18 @@ const LibraryAdmin = () => {
         if (current && address !== librarySlug(current)) navigate(libraryPath(current), { replace: true });
     }, [current, address, navigate]);
 
+    const tagFilter = useTagFilter('admin_library_selected_tags', items || NO_ITEMS);
+    const hasTag = tagFilter.matches;
     const visible = useMemo(() => {
         const words = search.toLowerCase().split(/\s+/).filter(Boolean);
         return (items || []).filter((item) => {
+            if (!hasTag(item)) return false;
             // A search looks through everything, read or not
             if (!words.length) return status === 'all' || item.read === (status === 'read');
-            const text = [item.name, item.site, item.description, item.url].join(' ').toLowerCase();
+            const text = [item.name, item.site, item.description, item.url, ...toTags(item.tags)].join(' ').toLowerCase();
             return words.every((word) => text.includes(word));
         });
-    }, [items, status, search]);
+    }, [items, status, search, hasTag]);
 
     // The switcher always holds the open item, even once it is marked read
     const choices = current && !visible.includes(current) ? [current, ...visible] : visible;
@@ -96,7 +110,7 @@ const LibraryAdmin = () => {
     }, []);
 
     useEffect(() => {
-        setNewName(null);
+        setEditing(false);
         setMenuOpen(false);
         if (!id) setFullScreen(false);
     }, [id]);
@@ -122,7 +136,8 @@ const LibraryAdmin = () => {
         'library.previous': () => step(-1),
         'library.next': () => step(1),
         'library.exitFullScreen': () => {
-            if (menuOpen) setMenuOpen(false);
+            if (editing) setEditing(false);
+            else if (menuOpen) setMenuOpen(false);
             else if (fullScreen) setFullScreen(false);
             else return false;
             return true;
@@ -164,7 +179,7 @@ const LibraryAdmin = () => {
         language === 'kn' ? 'kn-IN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }
     ));
 
-    const saveLinks = async (urls) => {
+    const saveLinks = async (urls, tags = []) => {
         if (!urls.length || working.current) return false;
         working.current = true;
         const failed = [];
@@ -185,11 +200,13 @@ const LibraryAdmin = () => {
             while (queue.length) {
                 const url = queue.shift();
                 try {
-                    const { existed, replaced, pdfProblem, ...item } = await saveLink(url);
+                    const { existed, replaced, pdfProblem, ...item } = await saveLink(url, tags.length ? { tags } : undefined);
                     if (pdfProblem) problems.add(pdfProblem);
                     else if (item.type === 'pdf') lastPdf = item;
-                    if (existed) repeated += 1;
-                    else addItem(item, replaced);
+                    if (existed) {
+                        repeated += 1;
+                        replaceItem(item); // it may have new tags
+                    } else addItem(item, replaced);
                 } catch (error) {
                     console.error('Link not saved:', error);
                     failed.push(url);
@@ -212,9 +229,16 @@ const LibraryAdmin = () => {
         if (failed.length) {
             notify(t('admin.library.linksFailed'), { type: 'error' });
             setLinkText(failed.join(' ')); // still there to try again
+            setTagText(tags.join(', '));
         }
         if (waiting.current.length) uploadAll([]);
         return !failed.length;
+    };
+
+    // The tags typed beside what is being added; they are used once
+    const takeTags = () => {
+        setTagText('');
+        return toTags(tagText);
     };
 
     const handleAdd = (e) => {
@@ -233,7 +257,7 @@ const LibraryAdmin = () => {
         }
         if (working.current) return;
         setLinkText('');
-        saveLinks(links);
+        saveLinks(links, takeTags());
     };
 
     const problemOf = (file) => {
@@ -251,17 +275,19 @@ const LibraryAdmin = () => {
         const refuse = (file, problem) => setRefused((before) => [...before, t(`admin.library.${problem}`, { name: file.name })]);
         const chosen = Array.from(list || []);
         if (chosen.length && !working.current) setRefused([]);
-        chosen.forEach((file) => {
+        const accepted = chosen.filter((file) => {
             const problem = problemOf(file);
             if (problem) refuse(file, problem);
-            else waiting.current.push(file);
+            return !problem;
         });
+        const tags = accepted.length ? takeTags() : [];
+        waiting.current.push(...accepted.map((file) => ({ file, tags })));
         if (!waiting.current.length || working.current) return;
 
         working.current = true;
         const added = [];
         for (let n = 1; waiting.current.length; n++) {
-            const file = waiting.current.shift();
+            const { file, tags } = waiting.current.shift();
             const show = (progress) => {
                 const total = n + waiting.current.length;
                 const label = total > 1
@@ -271,7 +297,7 @@ const LibraryAdmin = () => {
             };
             show(0);
             try {
-                const entry = await uploadFile(file, show);
+                const entry = await uploadFile(file, tags, show);
                 added.push(entry);
                 addItem(entry);
             } catch (error) {
@@ -312,7 +338,7 @@ const LibraryAdmin = () => {
         const links = findLinks(e.clipboardData.getData('text'));
         if (!links.length) return;
         e.preventDefault();
-        saveLinks(links);
+        saveLinks(links, takeTags());
     };
     useEffect(() => {
         const listener = (e) => onPaste.current(e);
@@ -339,7 +365,7 @@ const LibraryAdmin = () => {
             dragDepth.current = 0;
             setDragging(false);
             if (e.dataTransfer.files.length) uploadAll(e.dataTransfer.files);
-            else saveLinks(findLinks(e.dataTransfer.getData('text/uri-list')));
+            else saveLinks(findLinks(e.dataTransfer.getData('text/uri-list')), takeTags());
         },
     };
 
@@ -370,13 +396,11 @@ const LibraryAdmin = () => {
         }
     };
 
-    const handleRename = async (e) => {
-        e.preventDefault();
-        const name = newName.trim();
-        setNewName(null);
-        if (!name || name === current.name) return;
+    const closeEditor = useCallback(() => setEditing(false), []);
+    const handleEdit = async (changes) => {
+        setEditing(false);
         try {
-            replaceItem(await updateItem(current.id, { name }));
+            replaceItem(await updateItem(current.id, changes));
         } catch (error) {
             notify(t('admin.library.changeFailed'), { type: 'error' });
         }
@@ -403,7 +427,9 @@ const LibraryAdmin = () => {
     };
 
     // An opened item that covers the page (full screen, phone) gives the list back where it was
-    const covered = fullScreen || (Boolean(id) && window.matchMedia('(max-width: 900px)').matches);
+    const onPhone = useMediaQuery(PHONE);
+    const covered = fullScreen || (Boolean(id) && onPhone);
+    const readingPdf = fullScreen && current?.type === 'pdf'; // the bars lie over the pages
     const listScroll = useRef(0);
     const shellRef = useRef(null);
     useLayoutEffect(() => {
@@ -430,6 +456,16 @@ const LibraryAdmin = () => {
         };
     }, [covered]);
 
+    // Opening an item brings all of it into view, below the top of the page where the viewer starts
+    const opened = Boolean(current);
+    useEffect(() => {
+        if (!opened || covered) return;
+        const shell = shellRef.current;
+        if (shell.querySelector('.library-viewer').getBoundingClientRect().bottom <= window.innerHeight) return;
+        const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: window.scrollY + shell.getBoundingClientRect().top - 16, behavior: calm ? 'instant' : 'smooth' });
+    }, [opened, id, covered]);
+
     const fullScreenLabel = t(fullScreen ? 'admin.library.exitFullScreen' : 'admin.library.fullScreen');
     const readLabel = (item) => t(item.read ? 'admin.library.markUnread' : 'admin.library.markRead');
 
@@ -451,6 +487,15 @@ const LibraryAdmin = () => {
                             placeholder={t('admin.library.addPlaceholder')}
                             aria-label={t('admin.library.addPlaceholder')}
                             onChange={(e) => setLinkText(e.target.value)}
+                        />
+                        <input
+                            type="text"
+                            className="library-add-tags"
+                            autoComplete="off"
+                            value={tagText}
+                            placeholder={t('admin.library.tagsPlaceholder')}
+                            aria-label={t('admin.library.tagsPlaceholder')}
+                            onChange={(e) => setTagText(e.target.value)}
                         />
                         <input
                             ref={inputRef}
@@ -518,28 +563,31 @@ const LibraryAdmin = () => {
                                 );
                             })}
                         </div>
-                        <div className="admin-todo-search-wrap">
-                            <span className="admin-todo-search-icon"><SearchIcon /></span>
-                            <input
-                                type="text"
-                                inputMode="search"
-                                className="admin-todo-search-input"
-                                data-shortcut="search"
-                                value={search}
-                                placeholder={t('admin.library.search')}
-                                aria-label={t('admin.library.search')}
-                                onChange={(e) => setSearch(e.target.value)}
-                                onKeyDown={(e) => {
-                                    if (e.key !== 'Escape' || !search) return;
-                                    e.stopPropagation();
-                                    setSearch('');
-                                }}
-                            />
-                            {search && (
-                                <button type="button" className="admin-todo-search-clear" onClick={() => setSearch('')} aria-label={t('admin.library.clearSearch')} title={t('admin.library.clearSearch')}>
-                                    ✕
-                                </button>
-                            )}
+                        <div className="admin-todo-controls-group">
+                            <div className="admin-todo-search-wrap">
+                                <span className="admin-todo-search-icon"><SearchIcon /></span>
+                                <input
+                                    type="text"
+                                    inputMode="search"
+                                    className="admin-todo-search-input"
+                                    data-shortcut="search"
+                                    value={search}
+                                    placeholder={t('admin.library.search')}
+                                    aria-label={t('admin.library.search')}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    onKeyDown={(e) => {
+                                        if (e.key !== 'Escape' || !search) return;
+                                        e.stopPropagation();
+                                        setSearch('');
+                                    }}
+                                />
+                                {search && (
+                                    <button type="button" className="admin-todo-search-clear" onClick={() => setSearch('')} aria-label={t('admin.library.clearSearch')} title={t('admin.library.clearSearch')}>
+                                        ✕
+                                    </button>
+                                )}
+                            </div>
+                            <TagFilter filter={tagFilter} />
                         </div>
                     </div>
                 </div>
@@ -558,7 +606,7 @@ const LibraryAdmin = () => {
                         )}
                         {items && items.length > 0 && !visible.length && (
                             <p className="library-empty">
-                                {t(search.trim() ? 'admin.library.noMatches' : `admin.library.none.${status}`)}
+                                {t(tagFilter.selected.size ? 'admin.library.noneWithTags' : search.trim() ? 'admin.library.noMatches' : `admin.library.none.${status}`)}
                             </p>
                         )}
                         {visible.length > 0 && (
@@ -587,6 +635,9 @@ const LibraryAdmin = () => {
                                             <button type="button" className="library-icon-btn library-check" aria-pressed={item.read} onClick={() => toggleRead(item)} title={readLabel(item)} aria-label={`${readLabel(item)}: ${item.name}`}>
                                                 <CheckIcon />
                                             </button>
+                                            {toTags(item.tags).length > 0 && (
+                                                <div className="library-item-tags"><TagBadges tags={item.tags} filter={tagFilter} /></div>
+                                            )}
                                         </li>
                                     );
                                 })}
@@ -594,30 +645,13 @@ const LibraryAdmin = () => {
                         )}
                     </aside>
 
-                    <section className="library-viewer" aria-label={current?.name || t('admin.library.title')}>
+                    <section className={`library-viewer${readingPdf ? ' is-reading' : ''}${readingPdf && barsHidden && !menuOpen ? ' bars-hidden' : ''}`} aria-label={current?.name || t('admin.library.title')}>
                         {id && (
-                            <div className="library-toolbar">
+                            <div className="library-toolbar" ref={toolbarRef}>
                                 <button type="button" className="library-icon-btn library-back" onClick={() => navigate('/admin/library')} title={t('admin.library.back')} aria-label={t('admin.library.back')}>
                                     <BackIcon />
                                 </button>
-                                {current && (newName !== null ? (
-                                    <form className="library-rename" onSubmit={handleRename}>
-                                        <input
-                                            type="text"
-                                            autoFocus
-                                            maxLength={300}
-                                            value={newName}
-                                            aria-label={t('admin.library.newName')}
-                                            onChange={(e) => setNewName(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key !== 'Escape') return;
-                                                e.stopPropagation();
-                                                setNewName(null);
-                                            }}
-                                        />
-                                        <button type="submit" className="library-btn library-btn-primary">{t('admin.library.save')}</button>
-                                    </form>
-                                ) : (
+                                {current && (
                                     <>
                                         <h2 className="library-title" title={current.name}>{current.name}</h2>
                                         {/* Where the list is hidden (phone, full screen), the name is the switcher */}
@@ -631,14 +665,14 @@ const LibraryAdmin = () => {
                                         </select>
                                         <div className="library-control-group">
                                             <button type="button" className="library-icon-btn library-check" data-shortcut="read" aria-pressed={current.read} onClick={() => toggleRead(current)} title={`${readLabel(current)} (${shortcutHint('library.read')})`} aria-label={readLabel(current)}><CheckIcon /></button>
-                                            <button type="button" className="library-icon-btn library-full" data-shortcut="fullscreen" aria-pressed={fullScreen} onClick={() => setFullScreen((on) => !on)} title={`${fullScreenLabel} (${shortcutHint('library.fullScreen')})`} aria-label={fullScreenLabel}>
+                                            <button type="button" className={`library-icon-btn library-full${current.type === 'pdf' ? '' : ' not-on-phone'}`} data-shortcut="fullscreen" aria-pressed={fullScreen} onClick={() => setFullScreen((on) => !on)} title={`${fullScreenLabel} (${shortcutHint('library.fullScreen')})`} aria-label={fullScreenLabel}>
                                                 {fullScreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
                                             </button>
                                             <div className="library-menu" ref={menuRef}>
                                                 <button type="button" className="library-icon-btn" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} title={t('admin.library.more')} aria-label={t('admin.library.more')}><MoreIcon /></button>
                                                 {menuOpen && (
                                                     <div className="library-menu-list">
-                                                        <button type="button" onClick={() => { setMenuOpen(false); setNewName(current.name); }}><RenameIcon />{t('admin.library.rename')}</button>
+                                                        <button type="button" onClick={() => { setMenuOpen(false); setEditing(true); }}><RenameIcon />{t('admin.library.edit')}</button>
                                                         {current.source === 'file' && current.url && (
                                                             <a href={current.url} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)}><OpenIcon />{t('admin.library.openWebsite')}</a>
                                                         )}
@@ -649,7 +683,7 @@ const LibraryAdmin = () => {
                                             </div>
                                         </div>
                                     </>
-                                ))}
+                                )}
                             </div>
                         )}
                         {!current && (
@@ -660,13 +694,14 @@ const LibraryAdmin = () => {
                         {current?.source === 'link' && <LinkView key={current.id} item={current} busy={Boolean(busy)} onSavePdf={() => saveLinks([current.url])} />}
                         {current?.type === 'pdf' && (
                             <Suspense fallback={<p className="library-placeholder">{t('admin.library.opening')}</p>}>
-                                <PdfViewer file={current} onPage={handlePage} />
+                                <PdfViewer file={current} onPage={handlePage} barsOverPages={readingPdf} toolbarRef={toolbarRef} onBarsHidden={setBarsHidden} />
                             </Suspense>
                         )}
                         {current?.source === 'file' && current.type !== 'pdf' && <MediaView item={current} />}
                     </section>
                 </div>
 
+                {editing && current && <ItemModal key={current.id} item={current} onClose={closeEditor} onSave={handleEdit} />}
                 {dragging && <div className="library-drop" aria-hidden="true">{t('admin.library.dropHere')}</div>}
             </div>
         </AdminLayout>
