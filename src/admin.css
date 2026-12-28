@@ -17058,11 +17058,16 @@ body.dark-mode .admin-todo-planner-h-hour-slot {
 }
 
 .admin-todo-planner-h-hour-label {
+    white-space: nowrap;
     font-size: 0.7rem;
     font-weight: 600;
     color: var(--g-mute);
     user-select: none;
     font-variant-numeric: tabular-nums;
+}
+
+.admin-todo-planner-h-hour-label.is-covered {
+    visibility: hidden;
 }
 
 body.dark-mode .admin-todo-planner-h-hour-label {

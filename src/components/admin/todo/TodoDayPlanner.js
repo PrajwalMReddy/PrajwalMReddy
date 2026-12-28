@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { dashboardApi } from '../../../utils/dashboardApi';
 import { confirmAction, notify } from '../../../utils/adminDialog';
@@ -213,6 +213,8 @@ const TodoDayPlanner = ({
         return () => window.removeEventListener('resize', handleResize);
     }, []);
     const hourWidth = isMobile ? 120 : 180;
+    // Room for the last label, midnight, on one line in both languages
+    const MIDNIGHT_WIDTH = 84;
 
     // 1. User Planned Blocks (Saved to Local Storage & Cleared Everyday)
     const [blocks, setBlocks] = useState(() => {
@@ -821,6 +823,26 @@ const TodoDayPlanner = ({
 
     // Current time position line
     const currentTimeLeftPx = (currentTimeMin / 60) * hourWidth;
+    // The hours beside it say morning or afternoon, so the label for now needs only the time.
+    const currentClock = formatNumber(`${Math.floor(currentTimeMin / 60) % 12 || 12}:${String(currentTimeMin % 60).padStart(2, '0')}`);
+
+    // An hour is hidden while the label for now passes over it.
+    useLayoutEffect(() => {
+        const update = () => {
+            const grid = timelineGridRef.current;
+            const now = grid?.querySelector('.admin-todo-planner-h-now-pill')?.getBoundingClientRect();
+            grid?.querySelectorAll('.admin-todo-planner-h-hour-label').forEach((label) => {
+                const box = label.getBoundingClientRect();
+                const covered = Boolean(now) && box.left < now.right + 3 && box.right > now.left - 3;
+                label.classList.toggle('is-covered', covered);
+            });
+        };
+        update();
+        // Once more when the lettering has loaded, which changes the widths.
+        let current = true;
+        document.fonts?.ready.then(() => { if (current) update(); });
+        return () => { current = false; };
+    }, [currentClock, currentTimeLeftPx, hourWidth]);
 
     return (
         <section
@@ -896,7 +918,7 @@ const TodoDayPlanner = ({
                     className="admin-todo-planner-h-timeline"
                     ref={timelineGridRef}
                     onMouseDown={handleGridMouseDown}
-                    style={{ width: `${totalGridWidthPx + (isMobile ? 40 : 60)}px` }}
+                    style={{ width: `${totalGridWidthPx + MIDNIGHT_WIDTH}px` }}
                 >
                     {/* Hourly Header Bar */}
                     <div className="admin-todo-planner-h-hour-bar">
@@ -911,7 +933,7 @@ const TodoDayPlanner = ({
                                 </span>
                             </div>
                         ))}
-                        <div className="admin-todo-planner-h-hour-slot is-midnight" style={{ width: isMobile ? '40px' : '60px' }}>
+                        <div className="admin-todo-planner-h-hour-slot is-midnight" style={{ width: `${MIDNIGHT_WIDTH}px` }}>
                             <span className="admin-todo-planner-h-hour-label">{formatHourLabel(24)}</span>
                         </div>
                     </div>
@@ -947,7 +969,7 @@ const TodoDayPlanner = ({
                                 title={`${t('admin.todoSection.currentTime')}: ${formatMinutesToTime(currentTimeMin)}`}
                             >
                                 <span className="admin-todo-planner-h-now-pill">
-                                    {formatMinutesToTime(currentTimeMin)}
+                                    {currentClock}
                                 </span>
                                 <div className="admin-todo-planner-h-now-bar" />
                             </div>

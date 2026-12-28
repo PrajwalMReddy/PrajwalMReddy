@@ -27,6 +27,12 @@ export const CHANGELOG = [
     // 2026-12-28
     {
         date: '2026-12-28',
+        area: 'todo',
+        en: 'Day planner: the red label for the current time is shorter and no longer overlaps the hours beside it.',
+        kn: 'ದಿನದ ಹಮ್ಮುಗೆ: ಈಗಿನ ಹೊತ್ತನ್ನು ತೋರಿಸುವ ಕೆಂಪು ಗುರುತು ಈಗ ಚಿಕ್ಕದಾಗಿದೆ, ಪಕ್ಕದ ಗಂಟೆಗಳ ಮೇಲೆ ಬೀಳುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-28',
         area: 'site',
         en: 'Phones: tapping a field no longer zooms the page. Page titles start at the same height on every page.',
         kn: 'ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿದಾಗ ಪುಟ ಇನ್ನು ದೊಡ್ಡದಾಗುವುದಿಲ್ಲ. ಎಲ್ಲ ಪುಟಗಳ ತಲೆಬರಹಗಳು ಒಂದೇ ಎತ್ತರದಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ.',
