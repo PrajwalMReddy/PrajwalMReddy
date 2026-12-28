@@ -602,7 +602,8 @@ body.dark-mode .admin-mobile-logout:hover,
     }
 }
 
-@media (max-width: 768px) {
+/* Where the links no longer fit in one row, they move into the menu */
+@media (max-width: 1200px) {
     .admin-hamburger-btn {
         display: flex;
     }
@@ -615,19 +616,24 @@ body.dark-mode .admin-mobile-logout:hover,
     .admin-header-right {
         display: none !important;
     }
+}
 
+@media (max-width: 1400px) {
+    .admin-nav,
+    .admin-header-right {
+        gap: 1.4rem;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 768px) {
     .admin-header {
         padding: 0.75rem 1rem;
         justify-content: space-between;
     }
 
     .admin-main {
-        padding: 1rem 0.75rem 3rem 0.75rem;
-    }
-
-    .admin-page-title {
-        font-size: 22px;
-        margin-bottom: 16px;
+        padding: 1.25rem 1rem 3rem;
     }
 }
 
@@ -795,9 +801,6 @@ body.dark-mode .admin-mobile-logout:hover,
     text-transform: uppercase;
     letter-spacing: 0.05em;
     font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .admin-todo-stat strong {
@@ -1248,7 +1251,7 @@ body.dark-mode .admin-note-view-toggle button.active {
 .admin-note-view-toggle span {
     margin-left: 0.15rem;
     color: inherit;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     font-weight: 500;
 }
 
@@ -1378,7 +1381,7 @@ body.dark-mode .admin-note-view-toggle button.active {
     align-items: center;
     justify-content: center;
     width: 0.8rem;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     color: var(--ui-text-muted);
     flex-shrink: 0;
 }
@@ -1409,7 +1412,7 @@ body.dark-mode .admin-note-view-toggle button.active {
     border-radius: var(--ui-radius-pill);
     background: rgba(var(--g-ink-rgb), 0.08);
     color: var(--ui-accent-text);
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     font-weight: 600;
     flex-shrink: 0;
 }
@@ -1419,6 +1422,9 @@ body.dark-mode .admin-note-view-toggle button.active {
     align-items: center;
     gap: 0.15rem;
     flex-shrink: 0;
+    /* No room taken from the name until they show */
+    width: 0;
+    overflow: hidden;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s ease;
@@ -1426,6 +1432,7 @@ body.dark-mode .admin-note-view-toggle button.active {
 
 .admin-note-folder-header:hover .admin-note-folder-actions,
 .admin-note-folder-header:focus-within .admin-note-folder-actions {
+    width: auto;
     opacity: 1;
     pointer-events: auto;
 }
@@ -1702,7 +1709,7 @@ body.dark-mode .admin-note-list-item p {
 }
 
 .admin-note-folder-chip-arrow {
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     color: var(--ui-text-muted);
     margin-left: 0.15rem;
     transition: transform 0.15s ease;
@@ -1741,7 +1748,7 @@ body.dark-mode .admin-note-list-item p {
 
 .admin-note-folder-menu-header {
     padding: 0.45rem 0.65rem 0.35rem;
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -2238,7 +2245,7 @@ body.dark-mode .admin-note-widget-palette b {
     flex: 0 0 auto;
     margin-right: 0.1rem;
     color: var(--ui-accent-text);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -2323,7 +2330,7 @@ body.dark-mode .admin-note-widget-palette b {
     min-width: 0;
     margin-right: 0.15rem;
     color: var(--ui-accent-text);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -2480,7 +2487,7 @@ body.dark-mode .admin-note-habit-header input[type="month"]:focus {
 
 .admin-note-habit-weekdays span {
     color: var(--g-mute);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 650;
     text-align: center;
     line-height: 1;
@@ -3565,7 +3572,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     gap: 0.22rem;
     min-width: 0;
     color: var(--ui-text-muted);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -3767,7 +3774,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     align-items: center;
     gap: 0.3rem;
     color: var(--ui-text-muted);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 600;
 }
 
@@ -3804,7 +3811,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
     flex-direction: column;
     gap: 0.15rem;
     color: var(--ui-warning);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 600;
 }
 
@@ -3826,7 +3833,7 @@ body.dark-mode .admin-note-callout-block-idea .admin-note-callout-label::placeho
 
 .admin-note-picker-result-label {
     color: var(--ui-warning);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 600;
 }
 
@@ -4083,7 +4090,7 @@ body.dark-mode .admin-note-linked-note-link {
     gap: 0.25rem;
     width: 100%;
     color: var(--ui-accent-text);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -4178,7 +4185,7 @@ body.dark-mode .admin-note-linked-note-link {
 
 .admin-note-linked-note-meta {
     color: var(--ui-text-muted);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
 }
 
 .admin-note-linked-note-preview {
@@ -4194,7 +4201,7 @@ body.dark-mode .admin-note-linked-note-link {
     color: var(--ui-accent-text);
     cursor: pointer;
     font: inherit;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     font-weight: 600;
 }
 
@@ -5577,10 +5584,6 @@ body.dark-mode .admin-markdown-spoiler.is-revealed {
 }
 
 @media (max-width: 480px) {
-    .admin-main {
-        padding: 0.75rem 0.5rem 2rem 0.5rem !important;
-    }
-
     .admin-notes-toolbar {
         padding: 0.65rem 0.5rem !important;
         gap: 0.5rem !important;
@@ -5832,7 +5835,7 @@ body.dark-mode .admin-todo-column-header:hover .admin-todo-column-count {
 }
 
 .admin-todo-days-dropdown-header {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -6176,7 +6179,7 @@ body.dark-mode .admin-todo-card-avatar.priority-low {
     max-width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    font-size: 0.69rem;
+    font-size: 0.7rem;
     line-height: 1.25;
     font-weight: 550;
     color: var(--ui-accent);
@@ -6622,7 +6625,7 @@ body.dark-mode .admin-stat-card.negative {
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--label-color, #4D6468);
-    font-size: 0.625rem;
+    font-size: 0.7rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
@@ -7711,7 +7714,7 @@ body.dark-mode .admin-monthly-label.is-year-start {
 }
 
 .admin-monthly-year {
-    font-size: 0.625rem;
+    font-size: 0.7rem;
     color: var(--g-mute);
     font-weight: 600;
     letter-spacing: -0.01em;
@@ -7840,7 +7843,7 @@ body.dark-mode .admin-comparison-bar span {
     }
 
     .admin-stat-label {
-        font-size: 0.61rem;
+        font-size: 0.7rem;
     }
 
     .admin-bar-row {
@@ -7965,7 +7968,7 @@ body.dark-mode .admin-comparison-bar span {
 
     color: var(--planner-muted);
 
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
@@ -8090,7 +8093,7 @@ body.dark-mode .admin-comparison-bar span {
     gap: 0.35rem;
     min-width: 0;
     color: var(--planner-muted, #4D6468);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -8196,7 +8199,7 @@ body.dark-mode .admin-comparison-bar span {
 
 .admin-planner-overview-stats span {
     color: var(--planner-muted, #4D6468);
-    font-size: 0.66rem;
+    font-size: 0.7rem;
     line-height: 1.2;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -8504,7 +8507,7 @@ body.dark-mode .admin-comparison-bar span {
 
     color: var(--planner-muted);
 
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
 }
 
@@ -8609,7 +8612,7 @@ body.dark-mode .admin-comparison-bar span {
 
     color: var(--planner-muted);
 
-    font-size: 0.63rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -8822,16 +8825,6 @@ body.dark-mode .admin-comparison-bar span {
 
     .admin-todo-column-body {
         max-height: none;
-    }
-
-    .admin-header {
-        flex-direction: column;
-        gap: 1rem;
-        align-items: flex-start;
-    }
-
-    .admin-main {
-        padding: 1rem;
     }
 
     .admin-tabs {
@@ -9385,7 +9378,7 @@ body.dark-mode .admin-todo-day-option.selected span {
     border: 1px solid rgba(var(--g-ink-rgb), 0.1);
     border-radius: var(--ui-radius-pill);
     color: var(--ui-text-muted);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 600;
     line-height: 1;
     letter-spacing: 0.01em;
@@ -10339,7 +10332,7 @@ body.dark-mode .admin-todo-card-subtask span.completed,
     background: var(--ui-accent);
     color: #ffffff;
     border-radius: var(--ui-radius-pill);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     line-height: 1;
 }
@@ -11531,7 +11524,7 @@ body.dark-mode .memo-see-more-btn {
     padding: 0.12rem 0.45rem;
     border-radius: var(--ui-radius-sm);
     font-weight: 600;
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     display: inline-flex;
     align-items: center;
     gap: 0.2rem;
@@ -12396,7 +12389,7 @@ body.dark-mode .admin-networking-interactions-empty {
     background: var(--ui-hover);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
-    font-size: 0.69rem;
+    font-size: 0.7rem;
     font-weight: 600;
     color: var(--ui-text-muted);
     margin-top: 0.2rem;
@@ -12407,7 +12400,7 @@ body.dark-mode .admin-networking-interactions-empty {
     display: inline-block;
     padding: 0.15rem 0.5rem;
     border-radius: var(--ui-radius-sm);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
@@ -12893,7 +12886,7 @@ body.dark-mode .admin-event-category-tag {
 
 .admin-timetable-event-cat {
     display: inline-block;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     color: var(--ui-accent-text);
     font-weight: 600;
     text-transform: uppercase;
@@ -14099,7 +14092,7 @@ body.dark-mode .admin-settings-tag-empty-state {
     border-radius: var(--ui-radius-sm);
     background: var(--ui-hover);
     color: var(--ui-text);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.03em;
 }
@@ -14412,7 +14405,7 @@ body.dark-mode .admin-settings-advanced-link {
 }
 
 .weather-stat-label {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.06em;
@@ -14502,7 +14495,7 @@ body.dark-mode .admin-settings-advanced-link {
 }
 
 .weather-hourly-rain {
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     font-weight: 600;
     color: var(--g-mute);
     line-height: 1;
@@ -16427,7 +16420,7 @@ body.dark-mode .admin-pinned-rendered-markdown a:hover {
     display: inline-block;
     padding: 0.15rem 0.5rem;
     border-radius: var(--ui-radius-pill);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 600;
     background: var(--ui-hover);
     color: var(--ui-text-muted);
@@ -16957,7 +16950,7 @@ body.dark-mode .admin-todo-planner-btn-clear-link:hover {
     color: var(--g-mute);
     white-space: nowrap;
     text-transform: uppercase;
-    font-size: 0.64rem;
+    font-size: 0.7rem;
     letter-spacing: 0.03em;
 }
 
@@ -16973,7 +16966,7 @@ body.dark-mode .admin-todo-planner-all-day-label {
     border: 1px solid var(--ui-border-input);
     padding: 0.12rem 0.45rem;
     border-radius: var(--ui-radius-pill);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 500;
     color: var(--ui-text);
     white-space: nowrap;
@@ -17064,7 +17057,7 @@ body.dark-mode .admin-todo-planner-h-hour-slot {
 }
 
 .admin-todo-planner-h-hour-label {
-    font-size: 0.67rem;
+    font-size: 0.7rem;
     font-weight: 600;
     color: var(--g-mute);
     user-select: none;
@@ -17142,7 +17135,7 @@ body.dark-mode .admin-todo-planner-h-half-grid-line {
     transform: translateX(-50%);
     background: var(--ui-danger-fill);
     color: #ffffff;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-weight: 700;
     padding: 1px 4px;
     border-radius: var(--ui-radius-sm);
@@ -17200,7 +17193,7 @@ body.dark-mode .admin-todo-planner-h-drop-ghost {
 .admin-todo-planner-drag-create-badge {
     background: var(--ui-accent);
     color: #ffffff;
-    font-size: 0.62rem;
+    font-size: 0.7rem;
     font-weight: 700;
     padding: 1px 4px;
     border-radius: var(--ui-radius-sm);
@@ -17395,7 +17388,7 @@ body.dark-mode .admin-todo-planner-block.is-calendar-event .admin-todo-planner-b
     transform: translateX(-50%);
     background: var(--g-night);
     color: #ffffff;
-    font-size: 0.65rem;
+    font-size: 0.7rem;
     font-weight: 700;
     padding: 2px 6px;
     border-radius: var(--ui-radius-sm);
@@ -17470,7 +17463,7 @@ body.dark-mode .admin-todo-planner-block.is-calendar-event .admin-todo-planner-b
 
 .admin-todo-planner-block.is-dense-3 .admin-todo-planner-block-title,
 .admin-todo-planner-horizontal.is-dense-3 .admin-todo-planner-block:not(.is-full-height):not(.is-dense-2) .admin-todo-planner-block-title {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     line-height: 1.1;
 }
 
@@ -17768,7 +17761,7 @@ body.dark-mode .admin-todo-planner-bottom-time-text {
     color: #ffffff;
     padding: 0.12rem 0.45rem;
     border-radius: var(--ui-radius-sm);
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     white-space: nowrap;
 }
 
@@ -17962,7 +17955,7 @@ body.dark-mode .admin-todo-planner-bottom-trash-btn:hover {
     }
 
     .admin-todo-planner-bottom-label {
-        font-size: 0.68rem;
+        font-size: 0.7rem;
         font-weight: 600;
         color: var(--g-mute);
     }
@@ -18413,7 +18406,7 @@ body.dark-mode .admin-networking-card-notes-more { color: var(--g-link); }
 }
 
 .admin-networking-card-history-count {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 700;
     color: var(--ui-text-muted);
     background: var(--ui-hover);
@@ -18959,6 +18952,11 @@ body.dark-mode .admin-recurring-error { color: var(--ui-danger); }
 /* Phones give every button a height of 40px, which would stretch the round ones */
 .admin-reminders-check,
 .cms-uploader-delete,
+.cms-tag-interactive,
+.admin-todo-card-edit,
+.admin-todo-card-delete,
+.admin-todo-card-subtasks-toggle,
+.memo-news-feed-btn,
 .admin-note-block .admin-nw :is(.admin-nw-check, .admin-nw-icon-btn.is-round, .admin-nw-timelog-go, .admin-nw-milestone-node, .admin-nw-voice-play, .admin-nw-swatch, .admin-nw-map-pin) {
     min-height: 0;
 }
@@ -19327,6 +19325,7 @@ body .admin-page .admin-planner-spending-category {
 
 /* Budget tables: plain search with explicit filters beside it */
 .admin-budget-table-header .admin-budget-filter-bar {
+    min-width: 0;
     display: flex;
     flex: 1 1 100%;
     flex-wrap: wrap;
@@ -19349,7 +19348,7 @@ body .admin-page .admin-planner-spending-category {
 }
 
 .admin-budget-filter-field > span {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     font-weight: 650;
     letter-spacing: 0.02em;
     color: var(--ui-text-muted, var(--g-mute));
@@ -19436,7 +19435,10 @@ body.dark-mode .admin-budget-filter-field input {
         flex: 1 1 100%;
     }
 
-    .admin-budget-filter-field select,
+    .admin-budget-filter-field select {
+        width: 100%;
+    }
+
     .admin-budget-filter-field.is-range input[type='date'],
     .admin-budget-filter-field.is-amount input {
         width: 100%;
@@ -19526,7 +19528,7 @@ body.dark-mode .admin-notes-fullscreen:hover {
 }
 
 .admin-todo-tag-dropdown-menu .admin-todo-tag-dropdown-title {
-    font-size: 0.66rem;
+    font-size: 0.7rem;
 }
 
 .admin-todo-tag-dropdown-menu .admin-todo-tag-dropdown-header--section {

@@ -234,7 +234,7 @@ const ExecutiveBriefing = () => {
             )}
 
             {/* Recent News List */}
-            <main>
+            <div>
                 {newsArticles.length > 0 ? (
                     <>
                         <ul className="memo-news-flat-list">
@@ -310,7 +310,7 @@ const ExecutiveBriefing = () => {
                         </div>
                     ))
                 )}
-            </main>
+            </div>
         </article>
     );
 };

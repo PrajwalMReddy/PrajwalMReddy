@@ -327,7 +327,7 @@ body.dark-mode:has(#app-root) {
     #contact-heading, #contact-list, .contact-notice, .contact-subheading, .contact-intro, .section-heading,
     #not-found-heading, .not-found-element,
     #gallery-div, .photo-gallery, #blog-heading, #blog-subtitle, #blog-notice-div, .blog-grid, .blog-external-notice,
-    .blog-post, .page-content, .research-breadcrumb, .experience-page-container
+    #blog-feed, .blog-post, .page-content, .research-breadcrumb, .experience-page-container
 ) {
     margin-left: 0 !important;
     margin-right: 0 !important;
@@ -392,7 +392,7 @@ body.dark-mode:has(#app-root) {
     padding-top: clamp(2rem, 6vh, 3.75rem) !important;
 }
 
-#app-root #projects #project-heading {
+#app-root :is(#projects, #experience) #project-heading {
     padding-top: 0 !important;
 }
 
@@ -459,7 +459,7 @@ body:not(.dark-mode) #app-root .home-text + .home-text {
 }
 
 #app-root #featured-projects,
-#app-root #experience {
+#app-root #home #experience {
     padding-top: 3rem !important;
 }
 

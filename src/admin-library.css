@@ -1015,6 +1015,22 @@
     }
 }
 
+/* The narrowest phones: page, zoom and width still fit in one row */
+@media (max-width: 400px) {
+    .library-pdf-controls {
+        gap: 0;
+        padding-inline: 2px;
+    }
+
+    .library-pdf-controls .library-control-group {
+        gap: 0;
+    }
+
+    .library-zoom {
+        min-width: 40px;
+    }
+}
+
 /* On a phone the link box has its own line, with the two buttons under it */
 @media (max-width: 768px) {
     body .admin-page .library-add .admin-todo-form-row {

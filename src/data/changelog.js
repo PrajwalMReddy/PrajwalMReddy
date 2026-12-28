@@ -27,6 +27,36 @@ export const CHANGELOG = [
     // 2026-12-28
     {
         date: '2026-12-28',
+        area: 'site',
+        en: 'Phones: tapping a field no longer zooms the page. Page titles start at the same height on every page.',
+        kn: 'ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಬರೆಯುವ ಜಾಗವನ್ನು ಒತ್ತಿದಾಗ ಪುಟ ಇನ್ನು ದೊಡ್ಡದಾಗುವುದಿಲ್ಲ. ಎಲ್ಲ ಪುಟಗಳ ತಲೆಬರಹಗಳು ಒಂದೇ ಎತ್ತರದಲ್ಲಿ ಶುರುವಾಗುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-28',
+        area: 'admin',
+        en: 'Admin on phones and tablets: pages have even margins and no empty space at the top, the menu button and title share one line, and small buttons are easier to tap. Windows that are too narrow for all the links show the menu button instead of cutting off Log out.',
+        kn: 'ಆಡಳಿತ ಪುಟಗಳು ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ: ಎರಡೂ ಬದಿಗಳಲ್ಲಿ ಸಮನಾದ ಜಾಗವಿದೆ, ಮೇಲೆ ಕಾಲಿ ಜಾಗವಿಲ್ಲ, ಪಟ್ಟಿಯ ಗುಂಡಿ ಮತ್ತು ತಲೆಬರಹ ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ, ಮತ್ತು ಚಿಕ್ಕ ಗುಂಡಿಗಳನ್ನು ಒತ್ತುವುದು ಸುಲಬ. ಎಲ್ಲ ಕೊಂಡಿಗಳಿಗೆ ಜಾಗ ಸಾಲದಿದ್ದಾಗ ಅವು ಪಟ್ಟಿಯ ಗುಂಡಿಯೊಳಗೆ ಸೇರುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-28',
+        area: 'budget',
+        en: 'Budget on phones: each expense and income entry fits the screen, with its date on one line, and so does editing it.',
+        kn: 'ಮುಂಗಡಪತ್ರ: ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಪ್ರತಿ ಕರ್ಚು ಮತ್ತು ವರಮಾನ ಪರದೆಯ ಅಗಲದಲ್ಲೇ ಪೂರ್ತಿ ಕಾಣುತ್ತದೆ, ದಿನಾಂಕ ಒಂದೇ ಸಾಲಿನಲ್ಲಿರುತ್ತದೆ. ಅವುಗಳನ್ನು ತಿದ್ದುವಾಗಲೂ ಹಾಗೆಯೇ.',
+    },
+    {
+        date: '2026-12-28',
+        area: 'networking',
+        en: 'Networking on phones: the window for editing a contact no longer runs off the side of the screen.',
+        kn: 'ನಂಟುಗಳು: ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಸಂಪರ್ಕವನ್ನು ತಿದ್ದುವ ಕಿಟಕಿ ಈಗ ಪೂರ್ತಿಯಾಗಿ ಕಾಣುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-28',
+        area: 'notes',
+        en: 'Notes: folder names have more room, and on phones the buttons to rename or delete a folder are always shown.',
+        kn: 'ಟಿಪ್ಪಣಿಗಳು: ಕೋಶಗಳ ಹೆಸರುಗಳಿಗೆ ಹೆಚ್ಚು ಜಾಗವಿದೆ. ಚಿಕ್ಕ ಪರದೆಗಳಲ್ಲಿ ಕೋಶದ ಹೆಸರನ್ನು ಬದಲಿಸುವ ಮತ್ತು ಕೋಶವನ್ನು ಅಳಿಸುವ ಗುಂಡಿಗಳು ಯಾವಾಗಲೂ ಕಾಣುತ್ತವೆ.',
+    },
+    {
+        date: '2026-12-28',
         area: 'library',
         en: 'Library: Meaning shows what the dictionaries say about a word. Its translation is shown there only when they don’t have the word. It works the same way in English and Kannada, with the kind of word and the form it is in.',
         kn: 'ಪುಸ್ತಕಾಲಯ: ಅರ್ತ ಒತ್ತಿದಾಗ ನಿಗಂಟುಗಳಲ್ಲಿರುವ ಅರ್ತಗಳು ಮಾತ್ರ ಕಾಣುತ್ತವೆ. ಪದ ನಿಗಂಟುಗಳಲ್ಲಿ ಇಲ್ಲದಿದ್ದರೆ ಮಾತ್ರ ಅದರ ಅನುವಾದ ಕಾಣುತ್ತದೆ. ಆಂಗ್ಲ ಮತ್ತು ಕನ್ನಡ ಎರಡರಲ್ಲೂ ಇದು ಒಂದೇ ರೀತಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ.',

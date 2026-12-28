@@ -259,7 +259,7 @@ const ExpenseTable = ({ expenses = [], onRefresh }) => {
                 </div>
 
                 <div className="admin-table-scroll">
-                    <table className="admin-table">
+                    <table className="admin-table admin-budget-history">
                         <thead>
                             <tr>
                                 <th>{t('admin.budgetSection.headers.serial')}</th>

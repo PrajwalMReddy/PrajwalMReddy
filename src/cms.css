@@ -372,7 +372,7 @@
 
 .cms-meta-dot {
     color: var(--g-mute);
-    font-size: 0.65rem;
+    font-size: 0.7rem;
 }
 
 .cms-item-date {
@@ -1076,6 +1076,7 @@ body.dark-mode .cms-subnav-btn.active .cms-subnav-badge {
 
     .cms-subnav {
         width: 100%;
+        box-sizing: border-box;
         display: flex;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;

@@ -52,6 +52,16 @@ const CmsAdmin = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const tabsRef = useRef(null);
+
+    // On a phone the tabs scroll sideways: bring the open one into view.
+    useEffect(() => {
+        const bar = tabsRef.current;
+        const open = bar?.querySelector('.active');
+        if (!open) return;
+        const from = open.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
+        bar.scrollLeft = from - (bar.clientWidth - open.offsetWidth) / 2;
+    }, [activeTab, loading]);
 
     const loadAllContent = useCallback(async () => {
         setLoading(true);
@@ -201,7 +211,7 @@ const CmsAdmin = () => {
     return (
         <AdminLayout title={t('admin.titles.cms')}>
             {/* Subtabs Bar matching Budget & Todo */}
-            <div className="admin-tabs" data-shortcut="tabs">
+            <div className="admin-tabs" data-shortcut="tabs" ref={tabsRef}>
                 {TABS.map((tab) => {
                     const badge = getTabBadge(tab.id);
                     return (

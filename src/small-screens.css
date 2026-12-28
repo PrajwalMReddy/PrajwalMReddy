@@ -1,0 +1,265 @@
+/* Phones and small tablets: fields, buttons and tables on every page, public and admin.
+   What belongs to one page only stays in that page's own file. */
+
+@media (max-width: 768px) {
+    /* The iPhone zooms the page into any field with text smaller than 16px and doesn't zoom back out */
+    body :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea):not(.admin-note-title) {
+        font-size: 16px !important;
+    }
+
+    /* A hint that doesn't fit ends in three dots */
+    input:placeholder-shown {
+        text-overflow: ellipsis;
+    }
+
+    /* Small buttons keep their looks and get room for a finger around them */
+    body .admin-page :is(.admin-todo-card-edit, .admin-todo-card-delete) {
+        width: 32px;
+        height: 32px;
+        margin-top: -5px;
+    }
+
+    body .admin-page .admin-todo-card-subtasks-toggle {
+        height: 30px;
+    }
+
+    body .admin-page .memo-news-feed-btn {
+        min-height: 34px;
+    }
+
+    body .admin-page .cms-tag-interactive,
+    body .admin-page .admin-reminders-section-title {
+        position: relative;
+    }
+
+    body .admin-page :is(.cms-tag-interactive, .admin-reminders-section-title)::after {
+        content: '';
+        position: absolute;
+        inset: -10px -4px;
+    }
+
+    body .admin-page .admin-note-action-icon {
+        width: 32px;
+    }
+
+    body .admin-page .konami-tab-delete {
+        min-width: 32px;
+    }
+
+    /* The colour and link buttons in the corner of a widget sit 5px apart, so they grow away from each other */
+    body .admin-page .admin-note-block-color-wrap > button {
+        position: relative;
+    }
+
+    body .admin-page .admin-note-block-color-wrap > button::after {
+        content: '';
+        position: absolute;
+        inset: -12px -8px -2px -14px;
+    }
+
+    body .admin-page .admin-note-block-color-wrap > button + button::after {
+        inset: -2px -8px -14px -14px;
+    }
+
+    body .admin-page .cms-item-link {
+        padding-block: 0.3rem;
+        margin-left: 0;
+    }
+
+    #app-root a.nav-link.featured-section-link {
+        margin-block: -0.75rem;
+        padding-block: 0.75rem;
+    }
+}
+
+/* Without a mouse to point with, a folder's buttons are always shown */
+@media (max-width: 768px) and (hover: none) {
+    body .admin-page .admin-note-folder-actions {
+        width: auto;
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+/* Expense and income history: dates and numbers stay on one line */
+body .admin-page .admin-budget-history :is(th, td:nth-child(1), td:nth-child(2), .admin-cost-cell) {
+    white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+    body .admin-page .admin-budget-history :is(th, td) {
+        padding-inline: 0.6rem;
+    }
+}
+
+/* On a phone each entry is two lines: what and how much, then when, which category and the buttons */
+@media (max-width: 720px) {
+    body .admin-page .admin-budget-table-header {
+        padding-inline: 1rem;
+    }
+
+    body .admin-page .admin-budget-history,
+    body .admin-page .admin-budget-history tbody {
+        display: block;
+    }
+
+    body .admin-page .admin-budget-history thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    body .admin-page .admin-budget-history tr {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 0.35rem 0.6rem;
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--ui-border);
+    }
+
+    body .admin-page .admin-budget-history tr:last-child {
+        border-bottom: 0;
+    }
+
+    body .admin-page .admin-budget-history td {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    body .admin-page .admin-budget-history .admin-item-cell {
+        grid-area: 1 / 2 / auto / span 2;
+        overflow-wrap: anywhere;
+    }
+
+    body .admin-page .admin-budget-history td:nth-child(1) {
+        grid-area: 1 / 1;
+    }
+
+    body .admin-page .admin-budget-history td:nth-child(2) {
+        grid-area: 2 / 1 / auto / span 2;
+        color: var(--ui-text-muted);
+    }
+
+    body .admin-page .admin-budget-history td:nth-child(4) {
+        grid-area: 2 / 3;
+    }
+
+    body .admin-page .admin-budget-history .admin-cost-cell {
+        grid-area: 1 / 4;
+        text-align: right;
+    }
+
+    body .admin-page .admin-budget-history td:nth-child(6) {
+        grid-area: 2 / 4;
+    }
+
+    body .admin-page .admin-budget-history .admin-table-actions {
+        gap: 0.4rem;
+    }
+
+    /* The total, and messages that take the whole width */
+    body .admin-page .admin-budget-history td[colspan] {
+        grid-area: 1 / 1 / auto / -1;
+    }
+
+    body .admin-page .admin-budget-history .admin-table-total td[colspan] {
+        grid-column-end: span 3;
+    }
+
+    body .admin-page .admin-budget-history .admin-table-total td:last-child {
+        display: none;
+    }
+
+    /* Editing: one field below the other, the short ones in pairs */
+    body .admin-page .admin-budget-history .admin-inline-edit-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        background: var(--ui-surface-muted);
+    }
+
+    body .admin-page .admin-budget-history .admin-inline-edit-row td:nth-child(n) {
+        grid-area: auto;
+        text-align: left;
+    }
+
+    body .admin-page .admin-budget-history .admin-inline-edit-row :is(td:nth-child(1), td:nth-child(3), td:nth-child(6)) {
+        grid-column: 1 / -1;
+    }
+
+    body .admin-page .admin-budget-history .admin-inline-edit-row td:nth-child(3) {
+        order: -1;
+    }
+
+    body .admin-page .admin-budget-history .admin-inline-edit-row td:nth-child(1) {
+        order: -2;
+    }
+
+    body .admin-page .admin-budget-history .admin-inline-edit-row :is(input, select) {
+        min-width: 0;
+        height: 40px;
+    }
+
+    body .admin-page .admin-budget-history .admin-inline-actions button {
+        flex: 1;
+    }
+}
+
+/* The windows for editing a task or a contact */
+@media (max-width: 600px) {
+    body .admin-page .admin-todo-modal-body {
+        padding: 1rem;
+    }
+
+    body .admin-page .admin-todo-modal-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+    }
+
+    body .admin-page .admin-todo-modal-field,
+    body .admin-page .admin-todo-modal-field :is(input, select, textarea) {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    body .admin-page .admin-todo-modal-footer {
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.75rem 1rem;
+    }
+
+    body .admin-page .admin-todo-modal-footer button {
+        padding-inline: 0.75rem;
+    }
+
+    /* The date and the button share a line, what happened comes below */
+    body .admin-page .admin-networking-interaction-add-row {
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    body .admin-page .admin-networking-interaction-date-input {
+        width: 9.5rem;
+    }
+
+    body .admin-page .admin-networking-interaction-text-input {
+        order: 1;
+        flex: 1 0 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+}
+
+/* One row of buttons under each entry in the content editor */
+@media (max-width: 480px) {
+    body .admin-page .cms-item-actions {
+        gap: 0.3rem;
+    }
+
+    body .admin-page .cms-item-actions .cms-btn {
+        padding-inline: 0.55rem;
+    }
+}

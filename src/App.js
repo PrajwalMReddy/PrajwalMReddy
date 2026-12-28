@@ -45,6 +45,7 @@ import './admin-note-widgets.css';
 import './admin-shortcuts.css';
 import './admin-timeline.css';
 import './theme.css';
+import './small-screens.css';
 import './site.css';
 import Experience from './components/Experience';
 import {useKonami} from './utils/KonamiContext';
