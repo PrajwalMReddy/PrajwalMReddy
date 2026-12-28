@@ -519,6 +519,7 @@
 .library-lookup-action:focus-visible,
 .library-lookup-languages button:focus-visible,
 .library-lookup-foot button:focus-visible,
+.library-lookup-source a:focus-visible,
 .library-lookup-foot a:focus-visible {
     outline: 2px solid var(--ui-accent-text);
     outline-offset: -2px;
@@ -630,9 +631,26 @@
     margin-left: auto;
 }
 
-.library-lookup-foot small {
+/* Belongs to the word above it, which has the height of the close button */
+.library-lookup-answer .library-lookup-source {
+    margin-top: -6px;
     color: var(--ui-text-muted);
     font-size: 13px;
+}
+
+.library-lookup-answer .library-lookup-source + section > ol:first-child {
+    margin-top: 6px;
+}
+
+.library-lookup-source a {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--ui-border-input);
+    text-underline-offset: 3px;
+}
+
+.library-lookup-source a:hover {
+    color: var(--ui-text);
 }
 
 .library-lookup-foot a,

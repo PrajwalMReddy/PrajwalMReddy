@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useContent } from '../../../../utils/ContentContext';
-import { findMeaning, sourcePages } from '../../../../utils/wordMeaning';
+import { findMeaning, pageOf } from '../../../../utils/wordMeaning';
 import { Failed, Loading, OutsideLink } from './parts';
 import { useAnswer } from './useAnswer';
 
@@ -24,6 +24,17 @@ const Entry = ({ entry, showWord }) => {
     );
 };
 
+/** The dictionary the meanings are from, under the word. */
+const Source = ({ entry }) => {
+    const { t } = useContent();
+    const page = pageOf(entry);
+    return (
+        <p className="library-lookup-source">
+            {page ? <OutsideLink href={page.url}>{page.name}</OutsideLink> : t(`admin.library.selection.sources.${entry.source}`)}
+        </p>
+    );
+};
+
 /** What a word means, in the site's language; its translation when it isn't in the dictionaries. */
 const Meaning = ({ word }) => {
     const { t, language } = useContent();
@@ -38,6 +49,7 @@ const Meaning = ({ word }) => {
     const hasMore = entries.length > shown.length || shown.some((entry, n) => entry.meanings.length < entries[n].meanings.length);
     return (
         <div lang={language}>
+            {entries.length > 0 && <Source entry={entries[0]} />}
             {translation && <p className="library-lookup-main">{translation}</p>}
             {!entries.length && <p className="library-lookup-quiet">{t(`admin.library.selection.${translation ? 'onlyTranslation' : 'noMeaning'}`)}</p>}
             {shown.map((entry, n) => (
@@ -48,12 +60,9 @@ const Meaning = ({ word }) => {
                     showWord={entry.word !== shown[n - 1]?.word && entry.word.toLowerCase() !== word.toLowerCase()}
                 />
             ))}
-            {entries.length > 0 && (
+            {hasMore && (
                 <div className="library-lookup-foot">
-                    {hasMore && <button type="button" onClick={() => setAll(true)}>{t('admin.library.selection.moreMeanings')}</button>}
-                    {sourcePages(entries).map(({ source, name, url }) => (url
-                        ? <OutsideLink key={source} href={url}>{name}</OutsideLink>
-                        : <small key={source}>{t(`admin.library.selection.sources.${source}`)}</small>))}
+                    <button type="button" onClick={() => setAll(true)}>{t('admin.library.selection.moreMeanings')}</button>
                 </div>
             )}
         </div>

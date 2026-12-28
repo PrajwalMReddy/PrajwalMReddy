@@ -64,6 +64,5 @@ const PAGES = {
     alar: ['Alar', 'https://alar.ink/dictionary/kannada/english/'],
 };
 
-/** The dictionaries: [{ source, name, url }], without name and url when it has no page for the word. */
-export const sourcePages = (entries) => [...new Map(entries.map((entry) => [entry.source, entry.word]))]
-    .map(([source, word]) => (PAGES[source] ? { source, name: PAGES[source][0], url: PAGES[source][1] + encodeURIComponent(word) } : { source }));
+/** The page an entry is from: { name, url }, or nothing when its dictionary has none. */
+export const pageOf = ({ source, word }) => PAGES[source] && { name: PAGES[source][0], url: PAGES[source][1] + encodeURIComponent(word) };

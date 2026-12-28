@@ -3,6 +3,10 @@
  * dictionary by V. Krishna) for Kannada words, which Wiktionary has few of. In Kannada: the two dictionaries of
  * kannadaDictionaries.js, then the Kannada Wiktionary, which explains Kannada and English words.
  *
+ * An answer is all from one dictionary, the best for that word: the first, in the order of preference, that
+ * explains it in more than a word or two without leaving out what a briefer one before it says, or else the first
+ * that has it.
+ *
  * missed(), given to the functions here, is called when a dictionary could not be asked: the answer may lack
  * something, so it is given but not kept.
  */
@@ -217,13 +221,57 @@ const stemsOf = (word) => {
 };
 const kannadaStems = (word) => stemsOf(word).map(([stem]) => stem);
 
-/** Both dictionaries on one Kannada word. Wiktionary comes first: it has few, with their everyday meaning. */
+const wordsOf = (entries) => entries.flatMap(({ meanings }) => meanings).join(' ').match(/[\p{L}\p{M}]+/gu) || [];
+const explains = (entries) => wordsOf(entries).length > 2;
+/** Whether it has all that a brief answer says; only known when both are in Kannada. */
+const covers = (entries, brief) => {
+    const said = wordsOf(entries);
+    return !said.some(isKannada) || wordsOf(brief).every((one) => said.includes(one));
+};
+
+/** The best answer of dictionaries in order of preference, each a function that asks one. */
+async function bestOf(dictionaries, missed) {
+    let brief = [];
+    let problem; // that the last one asked had: with it, nothing found doesn't mean there is nothing
+    for (const ask of dictionaries) {
+        problem = null;
+        try {
+            const entries = await ask();
+            if (explains(entries) && covers(entries, brief)) return entries;
+            if (!brief.length) brief = entries;
+        } catch (error) {
+            problem = error;
+            missed();
+        }
+    }
+    if (problem && !brief.length) throw problem;
+    return brief;
+}
+
+const COMMON_WORDS = ['with', 'from', 'that', 'this', 'which', 'used', 'something', 'someone', 'person', 'thing', 'form', 'kind', 'being', 'state'];
+const wordsIn = (texts) => new Set((texts.join(' ').toLowerCase().match(/[a-z]{3,}/g) || []).filter((one) => !COMMON_WORDS.includes(one)));
+
+/**
+ * The better dictionary on one Kannada word: Alar, which mostly has the fuller entries, or Wiktionary.
+ * Wiktionary has the everyday meaning, so Alar's entry that shares it goes first: ಕವಿ is a poet before an elephant.
+ */
 async function kannadaWord(word, missed, kind = '') {
     const [long, short] = await Promise.allSettled([alar(word), wiktionary(word, missed, 'Kannada')]);
     if (long.status === 'rejected' || short.status === 'rejected') missed();
     if (long.status === 'rejected' && short.status === 'rejected') throw long.reason;
     const isKind = (entry) => !kind || entry.kind.toLowerCase().includes(kind);
-    const all = [...(short.value || []), ...(long.value || [])];
+    const full = long.value || [];
+    const brief = short.value || [];
+    const everyday = wordsIn(brief.map((entry) => entry.meanings[0]));
+    // How far it is from the everyday meaning: another kind of word, and how late that meaning comes
+    const distance = (entry) => {
+        const at = entry.meanings.findIndex((text) => [...wordsIn([text])].some((one) => everyday.has(one)));
+        const sameKind = brief.some((one) => one.kind.toLowerCase() === entry.kind.toLowerCase());
+        return at < 0 ? 2 * MOST_MEANINGS : at + (sameKind ? 0 : MOST_MEANINGS);
+    };
+    const sorted = [...full].sort((a, b) => distance(a) - distance(b));
+    const listed = full.some((entry) => !entry.weak);
+    const all = (listed && explains(sorted)) || !brief.length || (listed && !explains(brief)) ? sorted : brief;
     return [...all.filter(isKind), ...all.filter((entry) => !isKind(entry))];
 }
 
@@ -239,6 +287,7 @@ async function kannada(word, missed) {
     const entries = inflected && stem.length ? [...stem, ...own.filter((entry) => !entry.weak)] : own;
     const said = new Set();
     return entries
+        .filter(({ source }) => source === entries[0].source)
         .filter(({ word: listed, meanings }) => !said.has(`${listed}:${meanings[0]}`) && said.add(`${listed}:${meanings[0]}`))
         .slice(0, MOST_KINDS + 1)
         .map(({ weak, ...entry }) => entry);
@@ -300,39 +349,33 @@ async function firstWrittenInKannada(words) {
         const entries = await kannadaDictionaries.findKannadaMeanings(word);
         // They don't say what kind of word a Kannada one is, and ಓಡಿದನು comes from ಓಡು, "run", not ಓಡು, "potsherd"
         const verbs = kind === 'verb' ? entries.filter(({ meanings }) => isVerbMeaning(meanings[0])) : [];
-        if (entries.length) return [...verbs, ...entries.filter((entry) => !verbs.includes(entry))].slice(0, MOST_KINDS);
+        const sorted = [...verbs, ...entries.filter((entry) => !verbs.includes(entry))];
+        // With nothing to tell them apart, its entries are one list
+        if (sorted.length && sorted.every((entry) => !entry.kind)) return [{ ...sorted[0], meanings: [...new Set(sorted.flatMap(({ meanings }) => meanings))] }];
+        if (sorted.length) return sorted.slice(0, MOST_KINDS);
     }
     return [];
 }
 
-/** Meanings in Kannada, or those in English when there are none. */
+/** Meanings in Kannada, or those in English when none are better. */
 async function inKannada(word, missed) {
     if (isKannada(word)) {
         const pronoun = pronounOf(word);
         const stems = word.includes(' ') ? [] : pronoun ? [[pronoun, '']] : stemsOf(word);
         const words = pronoun || /ಿಗೆ$/.test(word) ? [...stems, [word, '']] : [[word, ''], ...stems];
-        const written = await firstWrittenInKannada(words);
-        if (written.length) return written;
-        const found = await firstInKannada(words).catch(() => {
-            missed();
-            return [];
-        });
-        return found.length ? found : kannada(word, missed);
+        return bestOf([() => firstWrittenInKannada(words), () => firstInKannada(words), () => kannada(word, missed)], missed);
     }
     // Wiktionary knows that "ran" is a form of "run"
-    const english = await inEnglish(word, missed).catch(() => null);
-    const [form] = english || [];
-    const [ofListed, own] = await Promise.all([form?.word || word, word].map((one) => firstWrittenInKannada([[one, '']])));
-    if (ofListed.length && form?.note) ofListed[0] = { ...ofListed[0], note: form.note };
-    const written = keyOf(form?.word || word) === keyOf(word) ? ofListed : [...ofListed, ...own];
-    if (written.length) return written.slice(0, MOST_KINDS);
-    const listed = [english?.[0]?.word, word.toLowerCase(), word].filter(Boolean).map((one) => [one, '']);
-    const found = await firstInKannada(listed).catch((error) => {
-        if (!english) throw error;
-        missed();
-        return [];
-    });
-    return found.length ? found : english || [];
+    const asked = inEnglish(word, missed);
+    const [form] = await asked.catch(() => []);
+    const listed = form?.word || word;
+    const noted = ([first, ...others]) => (first ? [form?.note && keyOf(first.word) === keyOf(listed) ? { ...first, note: form.note } : first, ...others] : []);
+    const written = async () => {
+        const [ofListed, own] = await Promise.all([listed, word].map((one) => firstWrittenInKannada([[one, '']])));
+        return noted(keyOf(listed) === keyOf(word) ? ofListed : [...ofListed, ...own]).slice(0, MOST_KINDS);
+    };
+    const words = [...new Set([listed, word.toLowerCase(), word])].map((one) => [one, '']);
+    return bestOf([written, async () => noted(await firstInKannada(words)), () => asked], missed);
 }
 
 async function inEnglish(word, missed) {

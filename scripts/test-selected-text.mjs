@@ -75,6 +75,13 @@ check('a plural', kannadaStems('ಮನೆಗಳು').includes('ಮನೆ'));
 check('a French word', await found('maison'), ['maison: house']);
 check('Kannada words that only sound alike are left out', await found('ಮನೆ'), ['ಮನೆ: a house']);
 check('an inflected Kannada word', await found('ಮನೆಯಲ್ಲಿ'), ['ಮನೆ: a house']);
+const oneDictionary = async (word, everyday) => {
+    pages[`https://en.wiktionary.org/api/rest_v1/page/definition/${word}`] = { kn: [{ language: 'Kannada', partOfSpeech: 'Noun', definitions: [{ definition: everyday }] }] };
+    return (await lookUp(word)).entries.map(({ source, meanings }) => `${source}: ${meanings[0]}`);
+};
+alar.ಕವಿ = [alarEntry('ಕವಿ', 'an elephant'), alarEntry('ಕವಿ', 'a poet')];
+check('one dictionary only, its everyday meaning first', await oneDictionary('ಕವಿ', 'poet'), ['alar: a poet', 'alar: an elephant']);
+check('the other when the first lacks the word', await oneDictionary('ಗಿಣಿ', 'parrot'), ['wiktionary: parrot']);
 check('an unknown word', await found('qwxzz'), []);
 
 const wikitext = "==ಕನ್ನಡ==\n===ನಾಮಪದ===\n'''ಜನ'''\n# [[ ಮಂದಿ]],[[ ಜನಗಳು]]\n#: '''ಜನ'''ರು\n# [[]]\n====ಅನುವಾದ====\n* English: [[people]]\n{{-ಕ್ರಿಯಾಪದ-}}\n# [[a|ಹುಟ್ಟು]] = {{x}}ಬರು";
@@ -91,9 +98,17 @@ global.fetch = async (address) => (address.includes('wiktionary') ? new Response
 check('nor one that lacks a dictionary', await lookUp('ಮನೆಯಿಂದ').then(({ entries, partial }) => [entries.map((entry) => entry.word), partial]), [['ಮನೆ'], true]);
 
 global.fetch = ownFetch;
-written = { run: ['ಓಟ'], ಓಡು: ['ಮಡಕೆಯ ಚೂರು', 'ಪಲಾಯನ ಮಾಡು'] };
-check('a dictionary written in Kannada comes first', (await lookUp('runs', 'kn')).entries.length === 0 && (await lookUp('Ran', 'kn')).entries.map(({ word, meanings, note }) => [word, meanings[0], note]), [['run', 'ಓಟ', 'past of run']]);
-check('a verb form gives the verb first', (await lookUp('ಓಡಿದನು', 'kn')).entries.map(({ meanings }) => meanings[0]), ['ಪಲಾಯನ ಮಾಡು', 'ಮಡಕೆಯ ಚೂರು']);
+written = { run: ['ವೇಗವಾಗಿ ಮುಂದೆ ಹೋಗು'], maison: ['ಮನೆ'], ಮನೆ: ['ಬೀಡು'], ಓಡು: ['ಮಡಕೆಯ ಚೂರು', 'ಪಲಾಯನ ಮಾಡು'] };
+check('a dictionary written in Kannada comes first', (await lookUp('runs', 'kn')).entries.length === 0 && (await lookUp('Ran', 'kn')).entries.map(({ word, meanings, note }) => [word, meanings[0], note]), [['run', 'ವೇಗವಾಗಿ ಮುಂದೆ ಹೋಗು', 'past of run']]);
+pages['https://en.wiktionary.org/api/rest_v1/page/definition/ಮನೆ'] = { kn: [{ language: 'Kannada', partOfSpeech: 'Noun', definitions: [{ definition: 'a building to live in' }] }] };
+check('unless it says only a word and another explains', (await lookUp('ಮನೆಯಿಂದ', 'kn')).entries.map(({ source, meanings }) => [source, meanings[0]]), [['wiktionary', 'a building to live in']]);
+check('a word is better than none', (await lookUp('maison', 'kn')).entries.map(({ meanings }) => meanings[0]), ['ಮನೆ']);
+check('a verb form gives the verb first', (await lookUp('ಓಡಿದನು', 'kn')).entries.map(({ meanings }) => meanings), [['ಪಲಾಯನ ಮಾಡು', 'ಮಡಕೆಯ ಚೂರು']]);
+written.ಜನ = ['ಲೋಕ'];
+global.fetch = async (address) => (address.startsWith('https://kn.wiktionary.org/')
+    ? Response.json({ query: { pages: [{ title: 'ಜನ', revisions: [{ slots: { main: { content: wikitext } } }] }] } }) : ownFetch(address));
+check('or the other leaves out what it says', (await lookUp('ಜನದಿಂದ', 'kn')).entries.map(({ source }) => source), ['written']);
+global.fetch = ownFetch;
 check('English meanings leave it out', await found('ran'), ['run: To move swiftly']);
 check('an entry of the Mysore dictionary', readMysore('RAN', 'RAN<br><br><br>RAN<br><br>ಸಂಕ್ಷಿಪ್ತ<br><br>Royal Australian Navy.<br><br>²ran<br>![ರ್ಯಾನ್](x.png)<br><br>ನಾಮವಾಚಕ<br><br>(ಆಡುಮಾತು)<br><br>1.  ದಾರದ<br>    ಲಡಿ: a ran ಲಡಿ.<br>2.  1. ಸುರುಳಿ<br><br>ಪದಗುಚ್ಛ<br><br>x y'), [['ran', 'noun', ['ದಾರದ ಲಡಿ', 'ಸುರುಳಿ']]]);
 check('words with two spellings', [spellings('al(l)odial'), spellings('ಅಖಿಲ(ಳ)')], [['alodial', 'allodial'], ['ಅಖಿಲ', 'ಅಖಿಳ']]);

@@ -27,6 +27,24 @@ export const CHANGELOG = [
     // 2026-12-28
     {
         date: '2026-12-28',
+        area: 'admin',
+        en: 'When something can’t be loaded, every page says so in the same way, with the same Retry button. Notes, tasks, contacts, the budget and the settings had no such button before.',
+        kn: 'ಏನಾದರೂ ತುಂಬಿಸಲು ಆಗದಿದ್ದರೆ ಎಲ್ಲ ಪುಟಗಳೂ ಅದನ್ನು ಒಂದೇ ರೀತಿ ತಿಳಿಸುತ್ತವೆ, ಮತ್ತೊಮ್ಮೆ ಮಾಡಿನೋಡುವ ಗುಂಡಿಯೂ ಎಲ್ಲೆಡೆ ಒಂದೇ. ಟಿಪ್ಪಣಿಗಳು, ಕೆಲಸಗಳು, ನಂಟುಗಳು, ಮುಂಗಡಪತ್ರ ಮತ್ತು ಅಳವಡಿಕೆಗಳಲ್ಲಿ ಮೊದಲು ಈ ಗುಂಡಿ ಇರಲಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-28',
+        area: 'dashboard',
+        en: 'Recent News takes less room: the publication, author and time of a story stay on one line. The weather no longer says that no place is set when it only failed to load.',
+        kn: 'ಇತ್ತೀಚಿನ ಸುದ್ದಿಗಳು ಈಗ ಕಡಿಮೆ ಜಾಗ ತೆಗೆದುಕೊಳ್ಳುತ್ತವೆ: ಪತ್ರಿಕೆ, ಬರೆದವರು ಮತ್ತು ಹೊತ್ತು ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ಇರುತ್ತವೆ. ಹವಾಮಾನ ಪಡೆಯಲು ಆಗದಿದ್ದಾಗ ಊರನ್ನು ಆರಿಸಿಲ್ಲ ಎಂದು ಇನ್ನು ಹೇಳುವುದಿಲ್ಲ.',
+    },
+    {
+        date: '2026-12-28',
+        area: 'library',
+        en: 'Library: Meaning shows one dictionary, the one that explains the word best, with its name under the word.',
+        kn: 'ಪುಸ್ತಕಾಲಯ: ಪದದ ಅರ್ತವನ್ನು ಈಗ ಆ ಪದವನ್ನು ಚೆನ್ನಾಗಿ ವಿವರಿಸುವ ಒಂದೇ ನಿಗಂಟಿನಿಂದ ತೋರಿಸಲಾಗುತ್ತದೆ. ನಿಗಂಟಿನ ಹೆಸರು ಪದದ ಕೆಳಗೆ ಕಾಣುತ್ತದೆ.',
+    },
+    {
+        date: '2026-12-28',
         area: 'library',
         en: 'Library: In Kannada, meanings now come from dictionaries written in Kannada, the University of Mysore’s for English words and the Kannada Sahitya Parishat’s for Kannada words. Only words they don’t have are translated from English.',
         kn: 'ಪುಸ್ತಕಾಲಯ: ಪದಗಳ ಅರ್ತಗಳು ಈಗ ಕನ್ನಡದಲ್ಲೇ ಬರೆದ ನಿಗಂಟುಗಳಿಂದ ಬರುತ್ತವೆ: ಆಂಗ್ಲ ಪದಗಳಿಗೆ ಮೈಸೂರು ವಿಶ್ವವಿದ್ಯಾಲಯದ್ದು, ಕನ್ನಡ ಪದಗಳಿಗೆ ಕನ್ನಡ ಸಾಹಿತ್ಯ ಪರಿಶತ್ತಿನದು. ಅವುಗಳಲ್ಲಿ ಇಲ್ಲದ ಪದಗಳ ಅರ್ತಗಳನ್ನು ಮಾತ್ರ ಆಂಗ್ಲದಿಂದ ಅನುವಾದಿಸಲಾಗುತ್ತದೆ.',
