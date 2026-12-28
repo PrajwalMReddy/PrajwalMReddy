@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import SideNav from './SideNav';
 import Footer from './Footer';
 import { useContent } from '../utils/ContentContext';
+import LoadError from './LoadError';
 import {useCustomData} from '../utils/useCustomData';
 import './BengaluruTeluguDictionary.css';
 
@@ -35,7 +36,7 @@ const splitIntoColumns = (arr) => {
 };
 
 const BengaluruTeluguDictionary = (props) => {
-    const { data: entriesData, loading, error } = useCustomData(props, {
+    const { data: entriesData, loading, error, retry } = useCustomData(props, {
         type: 'research',
         slug: 'bengaluru-telugu-dictionary',
         defaultData: []
@@ -76,7 +77,7 @@ const BengaluruTeluguDictionary = (props) => {
                 />
             </div>
             {loading ? (<div className="blog-post-loading">{t('loading')}</div>) : error ? (
-                <div className="blog-post-error">{t('errorPrefix')}{error}</div>) : (<div className="dictionary-list">
+                <LoadError centered onRetry={retry} />) : (<div className="dictionary-list">
                 {sortedInitials.length === 0 && (<div className="blog-post-error">{t('researchNoResults')}</div>)}
                 {sortedInitials.map(initial => {
                     const [col1, col2] = splitIntoColumns(grouped[initial]);

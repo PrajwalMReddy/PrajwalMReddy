@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
+import LoadError from '../../LoadError';
 import { loadFile } from '../../../utils/libraryApi';
 
 /** An uploaded picture, sound or video. */
@@ -32,9 +33,8 @@ const MediaView = ({ item }) => {
 
     if (failed) {
         return (
-            <div className="library-placeholder" role="alert">
-                <p>{t('admin.library.openFailed')}</p>
-                <button type="button" className="library-btn" onClick={() => setAttempt((n) => n + 1)}>{t('admin.library.retry')}</button>
+            <div className="library-placeholder">
+                <LoadError centered message={t('admin.library.openFailed')} onRetry={() => setAttempt((n) => n + 1)} />
             </div>
         );
     }

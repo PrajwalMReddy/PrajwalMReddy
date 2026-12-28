@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import 'pdfjs-dist/legacy/web/pdf_viewer.css';
 import { useContent } from '../../../utils/ContentContext';
+import LoadError from '../../LoadError';
 import { loadFile } from '../../../utils/libraryApi';
 import { DOCUMENT_OPTIONS, loadViewer, pdfjsLib } from './pdfjs';
 import { makeSelectable } from './scannedText';
@@ -228,11 +229,8 @@ const PdfViewer = ({ file, onPage }) => {
                     </div>
                 )}
                 {status === 'error' && (
-                    <div className="library-pdf-message" role="alert">
-                        <p>{t('admin.library.openFailed')}</p>
-                        <button type="button" className="library-btn" onClick={() => setAttempt((n) => n + 1)}>
-                            {t('admin.library.retry')}
-                        </button>
+                    <div className="library-pdf-message">
+                        <LoadError centered message={t('admin.library.openFailed')} onRetry={() => setAttempt((n) => n + 1)} />
                     </div>
                 )}
                 {status === 'password' && (

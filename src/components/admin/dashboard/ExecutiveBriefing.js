@@ -5,6 +5,7 @@ import { listItems, saveLink } from '../../../utils/libraryApi';
 import { notify } from '../../../utils/adminDialog';
 import { cleanUrl } from '../../../../lib/webAddress';
 import SaveStory from './SaveStory';
+import LoadError from '../../LoadError';
 
 function formatNewsDate(dateString, t, formatNumber) {
     if (!dateString) return '';
@@ -67,7 +68,7 @@ const ExecutiveBriefing = () => {
     const [loading, setLoading] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
-    const [error, setError] = useState(null);
+    const [failed, setFailed] = useState(false);
     const [feed, setFeed] = useState(readSavedFeed);
     const [feedInfo, setFeedInfo] = useState(null);
 
@@ -99,7 +100,6 @@ const ExecutiveBriefing = () => {
 
     const loadNews = useCallback(async (forceFresh = false) => {
         try {
-            setError(null);
             const res = await dashboardApi.getNews({
                 ...feedParams(feed),
                 limit: PAGE_SIZE,
@@ -118,9 +118,10 @@ const ExecutiveBriefing = () => {
             } else {
                 setHasMoreNews(initialNews.length >= PAGE_SIZE);
             }
+            setFailed(false);
         } catch (err) {
             console.error(t('logs.newsLoadError'), err);
-            setError(err.message || t('admin.news.error'));
+            setFailed(true);
         } finally {
             setLoading(false);
             setRefreshing(false);
@@ -137,13 +138,9 @@ const ExecutiveBriefing = () => {
             window.localStorage.setItem(FEED_STORAGE_KEY, next);
         } catch (_) {}
         setNewsArticles([]);
+        setFailed(false);
         setRefreshing(true);
         setFeed(next);
-    };
-
-    const handleRefresh = async () => {
-        setRefreshing(true);
-        await loadNews(true);
     };
 
     const handleSeeMoreNews = async () => {
@@ -219,19 +216,7 @@ const ExecutiveBriefing = () => {
                 </div>
             </header>
 
-            {/* Error Notification */}
-            {error && (
-                <div className="memo-news-error">
-                    <span>{error}</span>
-                    <button
-                        type="button"
-                        onClick={handleRefresh}
-                        className="memo-news-retry-btn"
-                    >
-                        {t('admin.news.retry')}
-                    </button>
-                </div>
-            )}
+            {failed && <LoadError message={t('admin.news.error')} onRetry={() => loadNews(true)} />}
 
             {/* Recent News List */}
             <div>
@@ -240,8 +225,7 @@ const ExecutiveBriefing = () => {
                         <ul className="memo-news-flat-list">
                             {newsArticles.map((item, idx) => (
                                 <li key={item.id || item.url || idx} className="memo-news-flat-item">
-                                    <SaveStory story={item} saved={saved[cleanUrl(item.url)]} onSave={handleSaveStory} />
-                                    <div>
+                                    <div className="memo-news-story">
                                         <a
                                             href={item.url}
                                             target="_blank"
@@ -250,27 +234,28 @@ const ExecutiveBriefing = () => {
                                         >
                                             {item.title}
                                         </a>
+                                        <div className="memo-news-meta-row">
+                                            <span className="memo-news-source">{item.source}</span>
+                                            {item.author && item.author !== item.source && (
+                                                <>
+                                                    <span className="memo-news-dot">&middot;</span>
+                                                    <span className="memo-news-author" title={item.author}>{item.author}</span>
+                                                </>
+                                            )}
+                                            {item.publishedAt && (
+                                                <>
+                                                    <span className="memo-news-dot">&middot;</span>
+                                                    <span
+                                                        className="memo-news-date"
+                                                        title={new Date(item.publishedAt).toLocaleString(language === 'kn' ? 'kn-IN' : 'en-US')}
+                                                    >
+                                                        {formatNewsDate(item.publishedAt, t, formatNumber)}
+                                                    </span>
+                                                </>
+                                            )}
+                                        </div>
                                     </div>
-                                    <div className="memo-news-meta-row" style={{ marginTop: '0.25rem' }}>
-                                        <span className="memo-news-source">{item.source}</span>
-                                        {item.author && item.author !== item.source && (
-                                            <>
-                                                <span className="memo-news-dot">&middot;</span>
-                                                <span className="memo-news-author">{item.author}</span>
-                                            </>
-                                        )}
-                                        {item.publishedAt && (
-                                            <>
-                                                <span className="memo-news-dot">&middot;</span>
-                                                <span
-                                                    className="memo-news-date"
-                                                    title={new Date(item.publishedAt).toLocaleString(language === 'kn' ? 'kn-IN' : 'en-US')}
-                                                >
-                                                    {formatNewsDate(item.publishedAt, t, formatNumber)}
-                                                </span>
-                                            </>
-                                        )}
-                                    </div>
+                                    <SaveStory story={item} saved={saved[cleanUrl(item.url)]} onSave={handleSaveStory} />
                                 </li>
                             ))}
                         </ul>
@@ -294,7 +279,7 @@ const ExecutiveBriefing = () => {
                         </div>
                     </>
                 ) : (
-                    !error && (refreshing ? (
+                    !failed && (refreshing ? (
                         <div className="memo-news-empty">
                             {t('admin.news.loading')}
                         </div>

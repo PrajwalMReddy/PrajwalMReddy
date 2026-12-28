@@ -10,6 +10,7 @@ import CmsResearch from './cms/CmsResearch';
 import CmsPhotography from './cms/CmsPhotography';
 import CmsNow from './cms/CmsNow';
 import { useContent } from '../../utils/ContentContext';
+import LoadError from '../LoadError';
 import { notify } from '../../utils/adminDialog';
 import '../../cms.css';
 
@@ -52,6 +53,7 @@ const CmsAdmin = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [loadFailed, setLoadFailed] = useState(false);
     const tabsRef = useRef(null);
 
     // On a phone the tabs scroll sideways: bring the open one into view.
@@ -79,17 +81,10 @@ const CmsAdmin = () => {
                 fetch('/api/cms/content?type=now', { credentials: 'include' }),
             ]);
 
-            const [home, about, projects, experiences, blog, quotes, research, photography, now] = await Promise.all([
-                homeRes.ok ? homeRes.json() : null,
-                aboutRes.ok ? aboutRes.json() : null,
-                projRes.ok ? projRes.json() : { sections: [], projects: [] },
-                expRes.ok ? expRes.json() : { sections: [], experiences: [] },
-                blogRes.ok ? blogRes.json() : [],
-                quotesRes.ok ? quotesRes.json() : [],
-                resRes.ok ? resRes.json() : [],
-                photoRes.ok ? photoRes.json() : [],
-                nowRes.ok ? nowRes.json() : null,
-            ]);
+            const responses = [homeRes, aboutRes, projRes, expRes, blogRes, quotesRes, resRes, photoRes, nowRes];
+            if (responses.some((res) => !res.ok)) throw new Error('load failed'); // an empty form could be saved over what is there
+
+            const [home, about, projects, experiences, blog, quotes, research, photography, now] = await Promise.all(responses.map((res) => res.json()));
 
             setContentData({
                 home,
@@ -102,9 +97,10 @@ const CmsAdmin = () => {
                 photography,
                 now,
             });
+            setLoadFailed(false);
         } catch (err) {
             console.error(tRef.current('logs.cmsLoadError'), err);
-            setError(tRef.current('admin.ui.cmsAdmin.couldNotLoadCmsContent', { p0: err.message }));
+            setLoadFailed(true);
         } finally {
             setLoading(false);
         }
@@ -233,20 +229,12 @@ const CmsAdmin = () => {
             </div>
 
             {loading && <p className="admin-loading-text">{t('admin.messages.loading')}</p>}
-            {error && (
-                <div style={{ margin: '0.5rem 0' }}>
-                    <p className="admin-error">{error}</p>
-                    <button
-                        type="button"
-                        className="cms-btn cms-btn-sm cms-btn-secondary"
-                        onClick={loadAllContent}
-                    >
-                        {t('admin.actions.retry')}
-                    </button>
-                </div>
+            {error && <p className="admin-error">{error}</p>}
+            {!loading && loadFailed && (
+                <LoadError centered message={t('admin.ui.cmsAdmin.couldNotLoadCmsContent')} onRetry={loadAllContent} />
             )}
 
-            {!loading && (
+            {!loading && !loadFailed && (
                 <>
                     {activeTab === 'home' && (
                         <CmsHome

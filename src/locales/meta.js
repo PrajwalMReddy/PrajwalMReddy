@@ -43,7 +43,6 @@ export const meta = {
         failedToLoadResearchComponent: "Failed to load custom research component:",
         somethingWentWrong: "Something went wrong.",
         toggleMenu: "Toggle menu",
-        errorPrefix: "Error: ",
         noArticleSpecified: "No article specified",
     }, kn: {
         pageTitles: {
@@ -89,7 +88,6 @@ export const meta = {
         failedToLoadResearchComponent: "ಕಸ್ಟಮ್ ಸಂಶೋಧನಾ ಕಾಂಪೊನೆಂಟ್ ಲೋಡ್ ಮಾಡಲು ವಿಫಲವಾಗಿದೆ:",
         somethingWentWrong: "ಏನೋ ತಪ್ಪಾಗಿದೆ.",
         toggleMenu: "ಮೆನು ತೆರೆಯಿರಿ/ಮುಚ್ಚಿ",
-        errorPrefix: "ದೋಷ: ",
         noArticleSpecified: "ಯಾವುದೇ ಲೇಖನವನ್ನು ನಿರ್ದಿಷ್ಟಪಡಿಸಿಲ್ಲ",
     }
 };

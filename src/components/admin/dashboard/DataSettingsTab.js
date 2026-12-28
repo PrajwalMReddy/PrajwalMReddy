@@ -8,6 +8,7 @@ import {
     restoreBackup,
 } from '../../../utils/backupClient';
 import { useContent } from '../../../utils/ContentContext';
+import LoadError from '../../LoadError';
 import { notify, showAlert } from '../../../utils/adminDialog';
 import { hasDesktop } from '../../../utils/desktop';
 import AutomaticBackups from './AutomaticBackups';
@@ -68,7 +69,7 @@ const DataSettingsTab = () => {
     // Storage stats state
     const [stats, setStats] = useState(null);
     const [loadingStats, setLoadingStats] = useState(true);
-    const [statsError, setStatsError] = useState('');
+    const [statsFailed, setStatsFailed] = useState(false);
 
     // Backup export state
     const [downloadingBackup, setDownloadingBackup] = useState(false);
@@ -98,13 +99,13 @@ const DataSettingsTab = () => {
     // Fetch live storage metrics
     const fetchStats = async () => {
         setLoadingStats(true);
-        setStatsError('');
         try {
             const data = await dashboardApi.getDatabaseStats();
             setStats(data);
+            setStatsFailed(false);
         } catch (err) {
             console.error('Failed to load database stats:', err);
-            setStatsError(err.message || t('admin.errors.loadFailed'));
+            setStatsFailed(true);
         } finally {
             setLoadingStats(false);
         }
@@ -444,11 +445,7 @@ const DataSettingsTab = () => {
                     </div>
                 </div>
 
-                {statsError && (
-                    <div className="admin-settings-alert is-error">
-                        <span>{statsError}</span>
-                    </div>
-                )}
+                {statsFailed && <LoadError onRetry={fetchStats} />}
 
                 {loadingStats && !stats ? (
                     <div className="admin-settings-loading">

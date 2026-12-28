@@ -72,6 +72,23 @@
     }
 }
 
+/* Today's Events: the two views show only their icons, so the title and the Outlook button fit beside them */
+@media (max-width: 600px) {
+    body .admin-page .admin-view-toggle-btn {
+        justify-content: center;
+        min-width: 38px;
+        min-height: 34px;
+    }
+
+    body .admin-page .admin-view-toggle-btn span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
 /* Without a mouse to point with, a folder's buttons are always shown */
 @media (max-width: 768px) and (hover: none) {
     body .admin-page .admin-note-folder-actions {

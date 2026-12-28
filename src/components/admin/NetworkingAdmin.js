@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
+import LoadError from '../LoadError';
 import PersonModal from './networking/PersonModal';
 import { getFollowUpDisplay } from './networking/followUpUtils';
 import { confirmAction, notify, showAlert } from '../../utils/adminDialog';
@@ -53,7 +54,7 @@ const NetworkingAdmin = () => {
     const [people, setPeople] = useState([]);
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
-    const [error, setError] = useState('');
+    const [loadFailed, setLoadFailed] = useState(false);
     const [formError, setFormError] = useState('');
     const [search, setSearch] = useState('');
 
@@ -134,7 +135,6 @@ const NetworkingAdmin = () => {
 
     const loadPeople = useCallback(async () => {
         try {
-            setError('');
             const res = await fetch(NETWORKING_API, {
                 credentials: 'include',
             });
@@ -145,8 +145,10 @@ const NetworkingAdmin = () => {
 
             const rawPeople = Array.isArray(data.people) ? data.people : [];
             setPeople(rawPeople);
+            setLoadFailed(false);
         } catch (err) {
-            setError(err.message || t('admin.errors.loadFailed'));
+            console.error('Contacts failed to load:', err);
+            setLoadFailed(true);
         } finally {
             setLoading(false);
         }
@@ -647,18 +649,13 @@ const NetworkingAdmin = () => {
                     </div>
                 </div>
 
-                {/* Error Banner */}
-                {error && (
-                    <div className="admin-error-banner">
-                        {error}
-                    </div>
-                )}
-
                 {/* Contact Cards Grid */}
                 {loading ? (
                     <div style={{ textAlign: 'center', padding: '3.5rem 0', color: 'var(--text-muted)' }}>
                         {t('admin.networkingSection.loadingContacts')}
                     </div>
+                ) : loadFailed ? (
+                    <LoadError centered onRetry={loadPeople} />
                 ) : people.length === 0 ? (
                     <p className="admin-empty">
                         {t('admin.networkingSection.noContacts')}
@@ -916,7 +913,7 @@ const NetworkingAdmin = () => {
                                             {!history || history.loading ? (
                                                 <p className="admin-networking-interactions-empty">{t('admin.networkingSection.loadingHistory')}</p>
                                             ) : history.error ? (
-                                                <p className="admin-networking-interactions-empty">{t('admin.errors.loadFailed')}</p>
+                                                <LoadError onRetry={() => loadHistory(person.id)} />
                                             ) : history.items.length === 0 ? (
                                                 <p className="admin-networking-interactions-empty">{t('admin.networkingSection.noInteractions')}</p>
                                             ) : (

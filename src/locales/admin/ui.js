@@ -66,7 +66,7 @@ export const adminUi = {
                 optionalIntroDescriptionBeforeLinks: 'Optional intro description before links',
             },
             cmsAdmin: {
-                couldNotLoadCmsContent: 'Could not load CMS content: {p0}',
+                couldNotLoadCmsContent: 'The content could not be loaded.',
                 saveFailed: 'Save failed: {p0}',
             },
             cmsBlog: {
@@ -468,7 +468,7 @@ export const adminUi = {
                 optionalIntroDescriptionBeforeLinks: 'ಕೊಂಡಿಗಳ ಮೊದಲು ಬರುವ ಪರಿಚಯ (ಬೇಕಿದ್ದರೆ)',
             },
             cmsAdmin: {
-                couldNotLoadCmsContent: 'ಒಳವಿಶಯವನ್ನು ತುಂಬಿಸಲು ಆಗಲಿಲ್ಲ: {p0}',
+                couldNotLoadCmsContent: 'ಒಳವಿಶಯವನ್ನು ತುಂಬಿಸಲು ಆಗಲಿಲ್ಲ.',
                 saveFailed: 'ಉಳಿಸಲು ಆಗಲಿಲ್ಲ: {p0}',
             },
             cmsBlog: {

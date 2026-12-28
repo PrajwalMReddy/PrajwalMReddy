@@ -38,7 +38,7 @@ export const adminCms = {
             moveDown: 'Move Down',
             feature: 'Feature',
             featured: 'Featured',
-            retry: 'Retry Loading',
+            retry: 'Retry',
         },
 
         // Filter Options

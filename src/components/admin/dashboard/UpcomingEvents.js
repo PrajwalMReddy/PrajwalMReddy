@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
+import LoadError from '../../LoadError';
 import { Link } from 'react-router-dom';
 
 // Blocks planned in the To-Do day planner (same browser), keyed by local date
@@ -309,8 +310,7 @@ const UpcomingEvents = ({ onOpenSettings }) => {
         };
     }, []);
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [error, setError] = useState(null);
+    const [failed, setFailed] = useState(false);
 
     const handleViewChange = (mode) => {
         setViewMode(mode);
@@ -323,7 +323,6 @@ const UpcomingEvents = ({ onOpenSettings }) => {
 
     const loadEvents = useCallback(async (forceFresh = true) => {
         try {
-            setError(null);
             const res = await dashboardApi.getCalendar('today', { fresh: forceFresh });
             const list = Array.isArray(res?.events) ? res.events : [];
             setEvents(list);
@@ -332,23 +331,18 @@ const UpcomingEvents = ({ onOpenSettings }) => {
                 happeningNow: res?.happeningNow || null,
                 calendarHtmlUrl: res?.calendarHtmlUrl || '',
             });
+            setFailed(false);
         } catch (err) {
             console.error(t('logs.eventsLoadError'), err);
-            setError(err.message || t('admin.events.error'));
+            setFailed(true);
         } finally {
             setLoading(false);
-            setRefreshing(false);
         }
     }, [t]);
 
     useEffect(() => {
         loadEvents();
     }, [loadEvents]);
-
-    const handleRefresh = async () => {
-        setRefreshing(true);
-        await loadEvents(true);
-    };
 
     const toggleExpand = (id) => {
         setExpandedEvents((prev) => ({
@@ -361,7 +355,7 @@ const UpcomingEvents = ({ onOpenSettings }) => {
     const currentNyTime = useMemo(() => {
         const parts = getNyTimeParts(new Date().toISOString());
         return parts.minutes;
-    }, [events, refreshing]);
+    }, [events]);
 
     // Timetable calculations
     const { timedEvents, minHour, maxHour } = useMemo(() => {
@@ -494,23 +488,11 @@ const UpcomingEvents = ({ onOpenSettings }) => {
                 </div>
             </header>
 
-            {/* Error Notification */}
-            {error && (
-                <div className="events-error-banner">
-                    <span>{error}</span>
-                    <button
-                        type="button"
-                        onClick={handleRefresh}
-                        className="events-retry-btn"
-                    >
-                        {t('admin.events.retry')}
-                    </button>
-                </div>
-            )}
+            {failed && <LoadError message={t('admin.events.error')} onRetry={() => loadEvents(true)} />}
 
             {/* Main Content: List or Timetable View */}
             <div>
-                {events.length === 0 && !error && !(viewMode === 'timetable' && plannedBlocks.length > 0) ? (
+                {events.length === 0 && !failed && !(viewMode === 'timetable' && plannedBlocks.length > 0) ? (
                     <div className="admin-events-empty-state" style={{ padding: '3rem 1rem' }}>
                         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--ui-text-muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ margin: '0 auto 0.75rem auto', display: 'block' }}>
                             <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />

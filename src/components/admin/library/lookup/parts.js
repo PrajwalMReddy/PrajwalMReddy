@@ -66,14 +66,6 @@ export const Loading = () => {
     );
 };
 
-export const Failed = ({ message, onRetry }) => {
-    const { t } = useContent();
-    return (
-        <div className="library-lookup-failed" role="alert">
-            <p>{message}</p>
-            <button type="button" className="library-btn" onClick={onRetry}>{t('admin.library.retry')}</button>
-        </div>
-    );
-};
+export { default as Failed } from '../../../LoadError';
 
 export const OutsideLink = ({ href, children }) => <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;

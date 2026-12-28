@@ -1,5 +1,6 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import { useContent } from '../../utils/ContentContext';
+import LoadError from '../LoadError';
 import {
     AYANA_START_DATE,
     budgetApi,
@@ -33,6 +34,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [loadFailed, setLoadFailed] = useState(false);
 
     const [budgetTotal, setBudgetTotal] = useState('');
     const [monthlyBudget, setMonthlyBudget] = useState({});
@@ -85,6 +87,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
             );
 
             setPlans(sorted);
+            setLoadFailed(false);
 
             if (preferId) {
                 setSelectedPlanId(preferId);
@@ -95,7 +98,8 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                 setSelectedPlanId(sorted[0].id);
             }
         } catch (err) {
-            setError(err.message || t('admin.errors.loadFailed'));
+            console.error('Plans failed to load:', err);
+            setLoadFailed(true);
         } finally {
             setLoading(false);
         }
@@ -659,6 +663,8 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
             </p>
         );
     }
+
+    if (loadFailed) return <LoadError centered onRetry={() => loadPlans()} />;
 
     return (
         <div className="admin-data-section admin-budget-planner">

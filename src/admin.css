@@ -10926,11 +10926,12 @@ body.dark-mode .admin-note-block-timeline {
 /* News Items with Source & Date on Next Line */
 
 .memo-news-headline-link {
+    display: block;
     font-size: 0.93rem;
     font-weight: 600;
     color: var(--ui-text-strong);
     text-decoration: none;
-    line-height: 1.45;
+    line-height: 1.4;
     transition: color 0.15s ease;
 }
 
@@ -10939,13 +10940,20 @@ body.dark-mode .admin-note-block-timeline {
     text-decoration: underline;
 }
 
+/* One line: a long author's name is cut short, the publication and the time are not */
 .memo-news-meta-row {
     display: flex;
-    align-items: center;
+    align-items: baseline;
     gap: 0.35rem;
+    margin-top: 0.15rem;
     font-size: 0.77rem;
     color: var(--g-mute);
-    line-height: 1.3;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+.memo-news-meta-row > * {
+    flex-shrink: 0;
 }
 
 .memo-news-source {
@@ -11029,7 +11037,11 @@ body.dark-mode .memo-news-headline-link:hover {
     color: var(--g-bg);
 }
 
-.memo-news-author {
+.memo-news-meta-row > .memo-news-author {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--ui-text-muted);
     font-style: italic;
 }
@@ -11048,12 +11060,6 @@ body.dark-mode .memo-news-date {
 
 body.dark-mode .memo-news-empty {
     color: var(--g-mute);
-}
-
-body.dark-mode .memo-news-error {
-    background: color-mix(in srgb, var(--ui-danger) 12%, transparent);
-    border-color: var(--ui-danger-border);
-    color: var(--ui-danger);
 }
 
 /* Events & News Loading States */
@@ -11124,17 +11130,22 @@ body.dark-mode .memo-news-flat-item {
 
 /* Infinite Flat News List & See More Button */
 .memo-news-flat-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
 .memo-news-flat-item {
-    padding: 0.45rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0;
     border-bottom: 1px solid var(--g-line);
+}
+
+.memo-news-story {
+    flex: 1;
+    min-width: 0;
 }
 
 /* The header rule already spaces the list; the first story starts right under it. */
@@ -11146,15 +11157,14 @@ body.dark-mode .memo-news-flat-item {
     border-bottom: none;
 }
 
-/* Floated, so a long headline wraps beside it and the row keeps its height */
 .memo-news-save {
     display: inline-flex;
-    float: right;
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin: 0 -12px 0 8px;
+    margin: -4px -12px -4px 0;
     padding: 0;
     background: transparent;
     border: 0;
@@ -11187,7 +11197,7 @@ body.dark-mode .memo-news-flat-item {
 }
 
 .memo-news-more-wrap {
-    margin-top: 1.25rem;
+    margin-top: 0.75rem;
     text-align: center;
 }
 
@@ -11323,6 +11333,7 @@ body.dark-mode .memo-see-more-btn {
     width: 100%;
     display: flex;
     flex-direction: column;
+    gap: 1.5rem;
     height: fit-content;
 }
 
@@ -12248,10 +12259,6 @@ body.dark-mode .admin-networking-interactions-empty {
 /* ============================================================
    UPCOMING EVENTS WIDGET: ADMIN DASHBOARD
    ============================================================ */
-
-.admin-events-card {
-    margin-bottom: 1.75rem;
-}
 
 .admin-events-pulse-pill {
     display: inline-flex;
@@ -14679,7 +14686,6 @@ body.dark-mode .admin-dashboard-settings-btn:active {
 }
 
 .admin-weather-widget.briefing-memo-document {
-    margin-top: 1.25rem;
     gap: 0.85rem;
     height: auto;
 }
@@ -18546,10 +18552,6 @@ body.dark-mode .admin-networking-card-timeline-item:not(:last-child)::after { ba
 }
 
 /* ===== Dashboard: Today's reminders ===== */
-.admin-reminders-card {
-    margin-bottom: 1.75rem;
-}
-
 .admin-reminders-heading {
     display: flex;
     align-items: center;
@@ -18684,16 +18686,6 @@ body.dark-mode .admin-networking-card-timeline-item:not(:last-child)::after { ba
 }
 
 .admin-reminders-empty.is-clear { margin-top: 0; color: var(--ui-success); font-weight: 600; }
-
-.admin-reminders-retry {
-    border: none;
-    background: none;
-    color: var(--ui-accent);
-    font: inherit;
-    cursor: pointer;
-    text-decoration: underline;
-    padding: 0;
-}
 
 body.dark-mode .admin-reminders-count,
 body.dark-mode .admin-reminders-tag { background: var(--ui-surface-raised); color: var(--g-mute); }

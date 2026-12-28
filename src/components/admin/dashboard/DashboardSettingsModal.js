@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
+import LoadError from '../../LoadError';
 import DataSettingsTab from './DataSettingsTab';
 import RemindersSettingsTab from './RemindersSettingsTab';
 import { showAlert, notify } from '../../../utils/adminDialog';
@@ -10,6 +11,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
     const [activeTab, setActiveTab] = useState(initialTab);
     const [settings, setSettings] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [attempt, setAttempt] = useState(0);
     const [saving, setSaving] = useState(false);
     const [testingCalendar, setTestingCalendar] = useState(false);
     const [calendarTestResult, setCalendarTestResult] = useState(null);
@@ -76,7 +78,6 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
             .catch((err) => {
                 if (isMounted) {
                     console.error('Failed to load dashboard settings:', err);
-                    showAlert(err.message || t('admin.settings.loadFailed'));
                     setLoading(false);
                 }
             });
@@ -84,7 +85,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
         return () => {
             isMounted = false;
         };
-    }, [isOpen]);
+    }, [isOpen, attempt]);
 
     if (!isOpen) return null;
 
@@ -1225,7 +1226,9 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                                 </div>
                             )}
                         </>
-                    ) : null}
+                    ) : (
+                        <LoadError centered message={t('admin.settings.loadFailed')} onRetry={() => setAttempt((n) => n + 1)} />
+                    )}
                 </div>
 
                 {/* Modal Footer */}
@@ -1244,7 +1247,7 @@ const DashboardSettingsModal = ({ isOpen, onClose, initialTab = 'data', onSettin
                                 type="button"
                                 className="admin-settings-btn-primary"
                                 onClick={handleSave}
-                                disabled={saving || loading}
+                                disabled={saving || loading || !settings}
                             >
                                 {saving ? t('admin.settings.saving') : t('admin.settings.save')}
                             </button>

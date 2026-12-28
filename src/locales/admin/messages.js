@@ -28,6 +28,7 @@ export const adminMessages = {
             untitled: 'Untitled',
         },
         errors: {
+            notLoaded: 'This could not be loaded.',
             loadFailed: 'Could not load. Please try again.',
             saveFailed: 'Could not save. Please try again.',
             deleteFailed: 'Could not delete. Please try again.',
@@ -127,6 +128,7 @@ export const adminMessages = {
             untitled: 'ತಲೆಬರಹವಿಲ್ಲದ್ದು',
         },
         errors: {
+            notLoaded: 'ಇದನ್ನು ತುಂಬಿಸಲು ಆಗಲಿಲ್ಲ.',
             loadFailed: 'ತುಂಬಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ.',
             saveFailed: 'ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ.',
             deleteFailed: 'ಅಳಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೊಮ್ಮೆ ಪ್ರಯತ್ನಿಸಿ.',

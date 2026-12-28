@@ -22,7 +22,7 @@ import { tStatic } from '../locales';
  * @param {('research'|'blog')} [options.type='research'] - Content collection type
  * @param {string} [options.slug] - Explicit slug override (falls back to props/useParams)
  * @param {any} [options.defaultData=null] - Default fallback value
- * @returns {{ data: any, post: Object|null, loading: boolean, error: string|null }}
+ * @returns {{ data: any, post: Object|null, loading: boolean, error: string|null, retry: Function }}
  */
 export const useCustomData = (props = {}, options = {}) => {
     const params = useParams();
@@ -37,6 +37,7 @@ export const useCustomData = (props = {}, options = {}) => {
     const [post, setPost] = useState(() => props?.post || null);
     const [loading, setLoading] = useState(!hasPassedData);
     const [error, setError] = useState(null);
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
         // If data was passed via props, update state immediately without network requests
@@ -94,7 +95,7 @@ export const useCustomData = (props = {}, options = {}) => {
         return () => {
             isMounted = false;
         };
-    }, [passedData, hasPassedData, explicitType, slug, props?.componentName]);
+    }, [passedData, hasPassedData, explicitType, slug, props?.componentName, attempt]);
 
-    return { data, post, loading, error };
+    return { data, post, loading, error, retry: () => setAttempt((n) => n + 1) };
 };

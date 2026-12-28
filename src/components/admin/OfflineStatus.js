@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useContent } from '../../utils/ContentContext';
 import { confirmAction, notify } from '../../utils/adminDialog';
 import { discardRefused, offlineStatus, onOfflineChange, retryRefused } from '../../utils/offline';
+import { RetryButton } from '../LoadError';
 import '../../admin-desktop.css';
 
 /** In the desktop app: says when there is no internet, and what is not uploaded yet. */
@@ -41,7 +42,7 @@ const OfflineStatus = () => {
             {refused.length > 0 && (
                 <p>
                     {words('refused').replace('{names}', names.join(', '))}
-                    <button type="button" onClick={retryRefused}>{words('retry')}</button>
+                    <RetryButton onRetry={retryRefused} />
                     <button type="button" onClick={discard}>{words('discard')}</button>
                 </p>
             )}

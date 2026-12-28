@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
+import LoadError from '../LoadError';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
 import { confirmAction, notify } from '../../utils/adminDialog';
@@ -47,6 +48,7 @@ const KonamiAdmin = () => {
     const [activeLevelIdx, setActiveLevelIdx] = useState(0);
     const [activeTool, setActiveTool] = useState(TOOL_DEFS[0].id);
     const [loading, setLoading] = useState(true);
+    const [loadFailed, setLoadFailed] = useState(false);
     const [saving, setSaving] = useState(false);
     const [widthInput, setWidthInput] = useState('');
     const [selectedGroup, setSelectedGroup] = useState(null);
@@ -235,39 +237,30 @@ const KonamiAdmin = () => {
         setLoading(true);
         try {
             const res = await fetch('/api/konami/levels', { credentials: 'include' });
-            if (res.ok) {
-                const data = await res.json();
-                if (Array.isArray(data)) {
-                    if (data.length > 0) {
-                        const normalized = data.map((lvl, idx) => {
-                            let g = lvl.grid || lvl.map;
-                            const w = lvl.width || (Array.isArray(g) && g[0] ? g[0].length : DEFAULT_WIDTH);
-                            if (Array.isArray(g) && g.length === GRID_HEIGHT) {
-                                g = g.map(row => (typeof row === 'string' ? row.split('') : [...row]));
-                            } else {
-                                g = createDefaultGrid(w);
-                            }
-                            return {
-                                ...lvl,
-                                id: lvl.id || `level-${idx + 1}`,
-                                name: lvl.name || `${t('editor.nameLabel')} ${idx + 1}`,
-                                width: w,
-                                height: GRID_HEIGHT,
-                                grid: g
-                            };
-                        });
-                        setLevels(normalized);
-                    } else {
-                        setLevels([]);
-                    }
-                    return;
+            if (!res.ok) throw new Error('load failed');
+            const data = await res.json();
+            const saved = Array.isArray(data) ? data : [];
+            setLevels(saved.map((lvl, idx) => {
+                let g = lvl.grid || lvl.map;
+                const w = lvl.width || (Array.isArray(g) && g[0] ? g[0].length : DEFAULT_WIDTH);
+                if (Array.isArray(g) && g.length === GRID_HEIGHT) {
+                    g = g.map(row => (typeof row === 'string' ? row.split('') : [...row]));
+                } else {
+                    g = createDefaultGrid(w);
                 }
-            }
-            setLevels([]);
+                return {
+                    ...lvl,
+                    id: lvl.id || `level-${idx + 1}`,
+                    name: lvl.name || `${t('editor.nameLabel')} ${idx + 1}`,
+                    width: w,
+                    height: GRID_HEIGHT,
+                    grid: g
+                };
+            }));
+            setLoadFailed(false);
         } catch (err) {
             console.error(t('logs.levelsLoadError'), err);
-            showToast(t('editor.failedLoadLevels'), 'error');
-            setLevels([]);
+            setLoadFailed(true);
         } finally {
             setLoading(false);
         }
@@ -638,6 +631,14 @@ const KonamiAdmin = () => {
                 <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>
                     {t('editor.loadingLevels')}
                 </div>
+            </AdminLayout>
+        );
+    }
+
+    if (loadFailed) {
+        return (
+            <AdminLayout title={t('editor.title')}>
+                <LoadError centered message={t('editor.failedLoadLevels')} onRetry={fetchLevels} />
             </AdminLayout>
         );
     }

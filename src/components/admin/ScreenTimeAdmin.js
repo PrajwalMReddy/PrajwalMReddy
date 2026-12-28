@@ -5,6 +5,7 @@ import ScreenTimeChart from './ScreenTimeChart';
 import ScreenTimeList from './ScreenTimeList';
 import ScreenTimeSearch from './ScreenTimeSearch';
 import { useContent } from '../../utils/ContentContext';
+import LoadError from '../LoadError';
 import { notify } from '../../utils/adminDialog';
 import {
     loadScreenTime, saveScreenTimeSettings, sendUsageRules, syncUsage,
@@ -74,14 +75,15 @@ const ScreenTimeAdmin = () => {
     const load = useCallback(async () => {
         request.current += 1;
         const id = request.current;
-        setFailed(false);
         try {
             // In the desktop app, what it recorded in the last minutes counts too
             await syncUsage().catch(() => {});
             // With the period before it, to compare
             const loaded = await loadScreenTime(compareFrom, to);
             // What is shown stays until the new period is there
-            if (request.current === id) setData({ ...loaded, period, from, to });
+            if (request.current !== id) return;
+            setData({ ...loaded, period, from, to });
+            setFailed(false);
         } catch (error) {
             if (request.current !== id) return;
             console.error('Screen time failed to load:', error);
@@ -316,9 +318,8 @@ const ScreenTimeAdmin = () => {
                 </div>
 
                 {failed && (
-                    <section className="bs-card screen-time-empty" role="alert">
-                        <p>{words('loadFailed')}</p>
-                        <button type="button" className="screen-time-button" onClick={load}>{words('retry')}</button>
+                    <section className="bs-card">
+                        <LoadError centered message={words('loadFailed')} onRetry={load} />
                     </section>
                 )}
                 {!failed && !view && <p role="status">{t('loading')}</p>}

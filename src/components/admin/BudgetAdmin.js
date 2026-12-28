@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
+import LoadError from '../LoadError';
 import BudgetStats from './BudgetStats';
 import ExpenseTable from './ExpenseTable';
 import IncomeTable from './IncomeTable';
@@ -45,10 +46,9 @@ const BudgetAdmin = () => {
     const [income, setIncome] = useState([]);
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
+    const [failed, setFailed] = useState(false);
 
     const loadData = useCallback(async () => {
-        setError('');
         try {
             const [expensesData, incomeData, statsData] = await Promise.all([
                 budgetApi.getExpenses(),
@@ -58,8 +58,10 @@ const BudgetAdmin = () => {
             setExpenses(expensesData);
             setIncome(incomeData);
             setStats(statsData);
+            setFailed(false);
         } catch (err) {
-            setError(err.message);
+            console.error('Budget failed to load:', err);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
@@ -93,9 +95,9 @@ const BudgetAdmin = () => {
             </div>
 
             {loading && <p className="admin-loading-text">{t('admin.budgetSection.loading')}</p>}
-            {error && <p className="admin-error">{error}</p>}
+            {failed && <LoadError centered={!stats} onRetry={loadData} />}
 
-            {!loading && !error && (
+            {!loading && stats && (
                 <>
                     {activeTab === 'expenses' && (
                         <ExpenseTable expenses={expenses} onRefresh={handleRefresh} />

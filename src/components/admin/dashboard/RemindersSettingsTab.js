@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
+import LoadError from '../../LoadError';
 import {
     REMINDERS_API,
     REMINDER_REPEATS,
@@ -31,30 +32,28 @@ const RemindersSettingsTab = ({ onChanged }) => {
     const [editingId, setEditingId] = useState(null);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [loadFailed, setLoadFailed] = useState(false);
     const [search, setSearch] = useState('');
     const nameInputRef = useRef(null);
     const rootRef = useRef(null);
 
+    const load = useCallback(async () => {
+        try {
+            const res = await fetch(REMINDERS_API, { credentials: 'include' });
+            if (!res.ok) throw new Error('load failed');
+            const data = await res.json();
+            setRemindersState(Array.isArray(data) ? data : []);
+            setLoadFailed(false);
+        } catch {
+            setLoadFailed(true);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
-        let alive = true;
-        fetch(REMINDERS_API, { credentials: 'include' })
-            .then((res) => {
-                if (!res.ok) throw new Error('load failed');
-                return res.json();
-            })
-            .then((data) => {
-                if (alive) setRemindersState(Array.isArray(data) ? data : []);
-            })
-            .catch(() => {
-                if (alive) setError(t('admin.errors.loadFailed'));
-            })
-            .finally(() => {
-                if (alive) setLoading(false);
-            });
-        return () => {
-            alive = false;
-        };
-    }, [t]);
+        load();
+    }, [load]);
 
     const onChange = useCallback((next) => {
         setRemindersState(next);
@@ -287,6 +286,8 @@ const RemindersSettingsTab = ({ onChanged }) => {
 
             {loading ? (
                 <p className="admin-recurring-empty">{t('admin.settings.loading')}</p>
+            ) : loadFailed ? (
+                <LoadError onRetry={load} />
             ) : reminders.length === 0 ? (
                 <p className="admin-recurring-empty">{t('admin.reminders.manage.empty')}</p>
             ) : groups.length === 0 ? (

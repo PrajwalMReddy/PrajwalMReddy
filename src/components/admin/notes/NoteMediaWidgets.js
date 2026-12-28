@@ -4,6 +4,7 @@
  * and draws itself with the same shell as every other widget, passed in as `kit` by NoteBlock.
  */
 import React from 'react';
+import { RetryButton } from '../../LoadError';
 import { MERIDIEM_REGISTRY } from '../../../utils/ContentContext';
 
 const { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } = React;
@@ -755,9 +756,7 @@ export const VoiceMemoWidget = ({ kit }) => {
                 <span className="admin-nw-error" role="alert">{error}</span>
                 <span className="admin-nw-foot-spacer" />
                 {pendingRef.current && !readOnly && (
-                    <button type="button" className="admin-nw-btn is-primary" onClick={() => upload(pendingRef.current)}>
-                        {t('admin.actions.retry')}
-                    </button>
+                    <RetryButton className="admin-nw-btn is-primary" onRetry={() => upload(pendingRef.current)} />
                 )}
                 <button
                     type="button"

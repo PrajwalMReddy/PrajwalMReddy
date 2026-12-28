@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
+import LoadError from '../LoadError';
 import TodoCard from './todo/TodoCard';
 import TodoModal from './todo/TodoModal';
 import TodoDayPlanner from './todo/TodoDayPlanner';
@@ -34,6 +35,7 @@ const TodoAdmin = () => {
     const [dragOverId, setDragOverId] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [loadFailed, setLoadFailed] = useState(false);
     const [activeTab, setActiveTab] = useState('all');
     const [activeTodo, setActiveTodo] = useState(null);
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -174,8 +176,10 @@ const TodoAdmin = () => {
                 throw new Error(t('admin.errors.loadFailed'));
             }
             setTodos(Array.isArray(data) ? data : []);
+            setLoadFailed(false);
         } catch (err) {
-            setError(err.message);
+            console.error('Tasks failed to load:', err);
+            setLoadFailed(true);
         } finally {
             setLoading(false);
         }
@@ -1323,6 +1327,8 @@ const TodoAdmin = () => {
                 <div className="admin-todo-board-pane">
                     {loading ? (
                         <p className="admin-loading-text">{t('admin.todoSection.loading')}</p>
+                    ) : loadFailed ? (
+                        <LoadError centered onRetry={loadTodos} />
                     ) : (
                         <>
                         {(search.trim() || activeFilterCount > 0) &&

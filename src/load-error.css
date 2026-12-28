@@ -1,0 +1,92 @@
+/* "Could not be loaded" and its Retry button (components/LoadError.js): the same on every page */
+
+body .load-error {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+}
+
+body .load-error.is-centered {
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px 16px;
+    text-align: center;
+}
+
+body .load-error p {
+    flex: 1 1 140px;
+    margin: 0;
+    color: var(--ui-text-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+}
+
+body .load-error.is-centered p {
+    flex: none;
+}
+
+body .retry-button,
+body .desktop-offline button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 12px;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius);
+    color: var(--ui-text-strong);
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+body .retry-button:hover:not(:disabled),
+body .desktop-offline button:hover:not(:disabled) {
+    background: var(--ui-hover);
+    border-color: var(--ui-border-strong);
+}
+
+body .retry-button:focus-visible {
+    outline: 2px solid var(--ui-accent-text);
+    outline-offset: 2px;
+}
+
+body .retry-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.is-busy > svg {
+    animation: retry-turn 0.8s linear infinite;
+}
+
+@keyframes retry-turn {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .is-busy > svg {
+        animation: none;
+    }
+}
+
+@media (max-width: 768px) {
+    body .retry-button,
+    body .desktop-offline button {
+        min-height: 40px;
+    }
+}
+
+/* Below notifications that did load */
+body .admin-reminders-section ~ .load-error {
+    margin-top: 0.75rem;
+}

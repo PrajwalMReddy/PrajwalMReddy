@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
+import LoadError from '../LoadError';
 import {
     BLOCK_TYPES,
     MAX_GRID_ROWS,
@@ -92,6 +93,7 @@ const NotesAdmin = () => {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [loadFailed, setLoadFailed] = useState(false);
     const [showMoreWidgets, setShowMoreWidgets] = useState(false);
     // Where the table being edited draws its structure tools (Options row).
     const [tableToolsSlot, setTableToolsSlot] = useState(null);
@@ -740,8 +742,10 @@ const NotesAdmin = () => {
             setError('');
             const data = await request(NOTES_API);
             setNotes(Array.isArray(data) ? data : []);
+            setLoadFailed(false);
         } catch (err) {
-            setError(err.message);
+            console.error('Notes failed to load:', err);
+            setLoadFailed(true);
         } finally {
             setLoading(false);
         }
@@ -1061,7 +1065,7 @@ const NotesAdmin = () => {
     }, [routeParam, navigate, flushPendingHistory]);
 
     useEffect(() => {
-        if (!loading) {
+        if (!loading && !loadFailed) {
             if (routeParam) {
                 if (!routeNote) {
                     navigate('/admin/notes', { replace: true });
@@ -1076,7 +1080,7 @@ const NotesAdmin = () => {
                 setError('');
             }
         }
-    }, [routeParam, routeNote, notes, loading, selectedId, selectNote, navigate]);
+    }, [routeParam, routeNote, notes, loading, loadFailed, selectedId, selectNote, navigate]);
 
     const handleSave = useCallback(async (event) => {
         if (event?.preventDefault) event.preventDefault();
@@ -2219,7 +2223,9 @@ const NotesAdmin = () => {
                 {error && <p className="admin-error">{error}</p>}
                 {loading && <p className="admin-loading-text">{t('admin.notesSection.loading')}</p>}
 
-                {!loading && (
+                {loadFailed && <LoadError centered onRetry={loadNotes} />}
+
+                {!loading && !loadFailed && (
                     <div className="admin-notes-layout">
                         <NoteSidebar
                             noteView={noteView}

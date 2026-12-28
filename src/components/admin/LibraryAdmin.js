@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo
 import { useNavigate, useParams } from 'react-router-dom';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
+import LoadError from '../LoadError';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import { confirmAction, notify } from '../../utils/adminDialog';
 import { findLibraryItem, libraryPath, librarySlug } from '../../utils/libraryPath';
@@ -72,9 +73,9 @@ const LibraryAdmin = () => {
     const choices = current && !visible.includes(current) ? [current, ...visible] : visible;
 
     const refresh = useCallback(async () => {
-        setLoadFailed(false);
         try {
             setItems(await listItems());
+            setLoadFailed(false);
         } catch (error) {
             console.error('Library failed to load:', error);
             setLoadFailed(true);
@@ -546,10 +547,7 @@ const LibraryAdmin = () => {
                 <div ref={shellRef} className={`library-shell${id ? ' is-open' : ''}${fullScreen ? ' is-full' : ''}${items && !items.length && !id ? ' is-empty' : ''}`}>
                     <aside className="library-sidebar">
                         {loadFailed && !items && (
-                            <div className="library-empty" role="alert">
-                                <p>{t('admin.library.loadFailed')}</p>
-                                <button type="button" className="library-btn" onClick={refresh}>{t('admin.library.retry')}</button>
-                            </div>
+                            <LoadError centered message={t('admin.library.loadFailed')} onRetry={refresh} />
                         )}
                         {!items && !loadFailed && <p className="library-empty">{t('admin.library.loading')}</p>}
                         {items && !items.length && !busy && (

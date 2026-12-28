@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { dashboardApi } from '../../../utils/dashboardApi';
 import { useContent } from '../../../utils/ContentContext';
+import LoadError from '../../LoadError';
 
 // Minimalist, monochromatic line weather & utility icons
 function WeatherIcon({ name, size = 18, className = '' }) {
@@ -105,12 +106,10 @@ const WeatherWidget = () => {
 
     const [weather, setWeather] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [refreshing, setRefreshing] = useState(false);
-    const [error, setError] = useState(null);
+    const [failed, setFailed] = useState(false);
 
     const loadWeather = useCallback(async ({ forceFresh = true } = {}) => {
         try {
-            setError(null);
             const params = {};
             if (forceFresh) {
                 params.fresh = 'true';
@@ -122,21 +121,16 @@ const WeatherWidget = () => {
             } else if (res && (res.configured === false || !res.weather)) {
                 setWeather(null);
             } else {
-                throw new Error(res?.status || t('admin.weather.error'));
+                throw new Error(res?.status || 'no weather');
             }
+            setFailed(false);
         } catch (err) {
             console.error('Weather load error:', err);
-            setError(err.message || t('admin.weather.error'));
+            setFailed(true);
         } finally {
             setLoading(false);
-            setRefreshing(false);
         }
     }, [t]);
-
-    const handleRefresh = async () => {
-        setRefreshing(true);
-        await loadWeather({ forceFresh: true });
-    };
 
     useEffect(() => {
         loadWeather({ forceFresh: true });
@@ -220,14 +214,18 @@ const WeatherWidget = () => {
                         </div>
                     </div>
                 </header>
-                <div className="weather-empty-box" style={{ padding: '28px 16px', textAlign: 'center' }}>
-                    <p style={{ margin: '0 0 6px 0', fontSize: '0.88rem', fontWeight: 600, color: 'inherit' }}>
-                        {t('admin.weather.noLocationTitle')}
-                    </p>
-                    <p style={{ margin: 0, fontSize: '0.8rem', opacity: 0.75 }}>
-                        {t('admin.weather.noLocationHelp')}
-                    </p>
-                </div>
+                {failed ? (
+                    <LoadError message={t('admin.weather.error')} onRetry={() => loadWeather()} />
+                ) : (
+                    <div className="weather-empty-box" style={{ padding: '28px 16px', textAlign: 'center' }}>
+                        <p style={{ margin: '0 0 6px 0', fontSize: '0.88rem', fontWeight: 600, color: 'inherit' }}>
+                            {t('admin.weather.noLocationTitle')}
+                        </p>
+                        <p style={{ margin: 0, fontSize: '0.8rem', opacity: 0.75 }}>
+                            {t('admin.weather.noLocationHelp')}
+                        </p>
+                    </div>
+                )}
             </article>
         );
     }
@@ -255,19 +253,7 @@ const WeatherWidget = () => {
                 </div>
             </header>
 
-            {/* Error Notification */}
-            {error && (
-                <div className="weather-error-banner">
-                    <span>{error}</span>
-                    <button
-                        type="button"
-                        onClick={handleRefresh}
-                        className="weather-retry-btn"
-                    >
-                        {t('admin.weather.retry')}
-                    </button>
-                </div>
-            )}
+            {failed && <LoadError message={t('admin.weather.error')} onRetry={() => loadWeather()} />}
 
             {/* 1. Main Weather Display (Minimalist & Unboxed) */}
             <div className="weather-current-row">

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useContent } from '../../../utils/ContentContext';
+import LoadError from '../../LoadError';
 import {
     TODO_API,
     getDueState,
@@ -372,12 +373,7 @@ const TodayReminders = ({ onOpenSettings }) => {
                     )}
 
                     {failed && (
-                        <p className="admin-reminders-empty">
-                            {t('admin.reminders.partialError')}{' '}
-                            <button type="button" className="admin-reminders-retry" onClick={load}>
-                                {t('admin.events.retry')}
-                            </button>
-                        </p>
+                        <LoadError message={t('admin.reminders.partialError')} onRetry={load} />
                     )}
                 </>
             )}
