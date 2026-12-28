@@ -1,32 +1,51 @@
-// What a word means, in the language the site is used in: a plain translation, then the dictionaries' entries.
+// What a word means, in the language the site is used in: the dictionaries' entries, or a translation when they have none.
 import { lookUpWord } from './libraryApi';
 import { languageOf } from './selectedText';
 import { translate, translateAll } from './translate';
 
-/** The dictionaries' entries. Those that are only in English are translated when Kannada is wanted. */
+// What the dictionaries call the kinds of words → admin.library.selection.kinds
+const KINDS = {
+    noun: 'noun', 'proper noun': 'noun', name: 'noun', verb: 'verb', adjective: 'adjective', adverb: 'adverb', pronoun: 'pronoun',
+    preposition: 'preposition', postposition: 'postposition', conjunction: 'conjunction', interjection: 'interjection',
+    particle: 'particle', numeral: 'numeral', number: 'numeral', phrase: 'phrase',
+};
+
+/**
+ * The dictionaries' entries, all in the language wanted: those that are only in English are translated when
+ * Kannada is. kindName: a name in KINDS, when the wording has one. from: the language of a word that is neither
+ * English nor Kannada.
+ */
 async function findEntries(word, language, signal) {
     const { entries } = await lookUpWord(word, language, signal);
-    if (language !== 'kn' || entries.every((entry) => entry.source === 'kn-wiktionary')) return entries;
-    const meanings = await translateAll(entries.flatMap((entry) => entry.meanings), language, signal);
-    let from = 0;
-    return entries.map((entry) => {
-        const own = meanings.slice(from, from += entry.meanings.length);
-        return { ...entry, meanings: [...new Set(own)] };
-    });
+    const all = entries.map((entry) => ({
+        ...entry,
+        kindName: KINDS[entry.kind.toLowerCase()],
+        from: ['English', 'Kannada'].includes(entry.language) ? '' : entry.language,
+    }));
+    const foreign = all.filter((entry) => language === 'kn' && entry.source !== 'kn-wiktionary');
+    if (!foreign.length) return all;
+    const detailsOf = (entry) => ['note', 'from', !entry.kindName && 'kind'].filter((name) => entry[name]);
+    const texts = foreign.flatMap((entry) => [...entry.meanings, ...detailsOf(entry).map((name) => entry[name])]);
+    const translated = await translateAll(texts, language, signal);
+    let at = 0;
+    const take = (count) => translated.slice(at, at += count);
+    const inKannada = new Map(foreign.map((entry) => {
+        const meanings = [...new Set(take(entry.meanings.length))];
+        const details = Object.fromEntries(detailsOf(entry).map((name) => [name, take(1)[0]]));
+        return [entry, { ...entry, meanings, ...details }];
+    }));
+    return all.map((entry) => inKannada.get(entry) || entry);
 }
 
 /**
- * { translation, entries, incomplete }. translation is '' for a word already in that language. incomplete: the
- * dictionaries did not answer, and the translation is all there is. Throws when there is nothing to show.
+ * { entries, translation }. translation is only for a word that isn't in the dictionaries, and '' when it is in
+ * that language already or can't be translated. Throws when the dictionaries can't be reached.
  */
 export async function findMeaning(word, language, signal) {
-    const [found, translated] = await Promise.allSettled([
-        findEntries(word, language, signal),
-        languageOf(word) === language ? '' : translate(word, language, signal),
-    ]);
-    const translation = translated.value && translated.value.toLowerCase() !== word.toLowerCase() ? translated.value : '';
-    if (found.status === 'rejected' && !translation) throw found.reason;
-    return { translation, entries: found.value || [], incomplete: found.status === 'rejected' };
+    const entries = await findEntries(word, language, signal);
+    if (entries.length || languageOf(word) === language) return { entries, translation: '' };
+    const translation = await translate(word, language, signal).catch(() => '');
+    return { entries, translation: translation.toLowerCase() === word.toLowerCase() ? '' : translation };
 }
 
 const PAGES = {
