@@ -250,6 +250,14 @@ export function createBookPlayer({ load, onChange, onPlace }) {
                 else change({ waiting: false });
             }
         },
+        /** Leaves what is being read for another page, without playing it. */
+        moveTo(page) {
+            pause();
+            turn += 1;
+            loadedPage = null;
+            marks = [];
+            change({ page, time: 0, mark: null, waiting: false });
+        },
         /** Where to begin, before anything was played. */
         setPlace({ page, time }) {
             if (state.playing || loadedPage) return;

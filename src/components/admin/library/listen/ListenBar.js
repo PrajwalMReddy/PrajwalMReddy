@@ -5,7 +5,7 @@ import { SPEEDS, createBookPlayer } from '../../../../utils/bookPlayer';
 import { DEFAULT_VOICE, VOICES, isComputer } from '../../../../utils/listeningApi';
 import LoadError from '../../../LoadError';
 import { useListening } from './useListening';
-import { Back15Icon, CheckIcon, CloseIcon, DeleteIcon, DownloadIcon, Forward15Icon, MoreIcon, PauseIcon, PlayIcon } from '../icons';
+import { Back15Icon, CheckIcon, CloseIcon, DeleteIcon, DownloadIcon, Forward15Icon, HeadphonesIcon, MoreIcon, PauseIcon, PlayIcon } from '../icons';
 
 /**
  * Has a PDF read aloud. visiblePage: the page on screen, if the PDF is shown. onMark(ranges) gets the sentence being
@@ -24,7 +24,9 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
     const latest = useRef(listening);
     latest.current = listening;
 
-    const seconds = useMemo(() => new Map(info?.pages), [info]);
+    // What is kept here can be played even if it was removed elsewhere to make room
+    const seconds = useMemo(() => new Map([...(saved?.pages || []), ...(info?.pages || [])]), [info, saved]);
+    listening.isPlaying.current = Boolean(state?.playing);
     const spoken = useMemo(() => [...seconds.values()].reduce((sum, one) => sum + one, 0), [seconds]);
 
     useEffect(() => {
@@ -130,9 +132,17 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
         );
     }
 
-    const made = info.pages.length;
-    const isDone = made > 0 && made >= info.pageCount;
+    const made = seconds.size;
     const computer = isComputer();
+    /** How much can be played from here without a gap, and whether that is to the end of the book. pages: Map of page → seconds */
+    const readyIn = (pages) => {
+        let time = -(state?.time || 0);
+        let next = page || 1;
+        for (; pages.has(next); next++) time += pages.get(next);
+        return { time: Math.max(0, time) / (state?.speed || 1), toEnd: next > info.pageCount };
+    };
+    const ready = readyIn(seconds);
+    const isDone = made > 0 && ready.toEnd;
 
     if (!made && !info.wanted) {
         return (
@@ -140,33 +150,39 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
                 <p>{text(computer ? 'aboutHere' : 'aboutElsewhere')}</p>
                 <div className="library-listen-row">
                     {voiceSelect(setVoice)}
-                    <button type="button" className="library-btn library-btn-primary" disabled={busy} onClick={() => attempt(() => listening.prepare(chosenVoice))}>{text('prepare')}</button>
+                    <button type="button" className="library-btn library-btn-primary" disabled={busy} onClick={() => attempt(() => listening.prepare(chosenVoice, info.place ? undefined : visiblePage || 1))}>{text('prepare')}</button>
                     {close}
                 </div>
             </section>
         );
     }
 
+    const savedTime = saved ? readyIn(new Map(saved.pages)).time : 0;
+    const isSaved = savedTime > 0 && savedTime >= ready.time; // said once, not twice
     const progress = () => {
         if (making?.phase === 'failed') return text(making.problem === 'noRoom' ? 'noRoom' : 'makeFailed');
-        const count = made ? text('made', { n: formatNumber(made), total: formatNumber(info.pageCount) }) : '';
+        const count = ready.time && !isSaved ? text('ready', { time: duration(ready.time) }) : '';
         if (making?.phase === 'voice' && making.progress < 1) return text('gettingVoice', { n: formatNumber(Math.round((making.progress || 0) * 100)) });
         if (making || info.making) {
             if (count) return `${text('preparing')} ${count}`;
             return making?.phase === 'making' ? text('preparingFirstPart', { n: formatNumber(Math.round(making.progress * 100)) }) : text('preparingFirst');
         }
+        if (!info.needed) return text('readyMore', { time: duration(ready.time) });
         return [text(computer ? 'waitingHere' : 'waitingElsewhere'), count].filter(Boolean).join(' ');
     };
-    // Once it is all there, or was stopped halfway
-    const left = [...seconds].reduce((sum, [n, one]) => (n > page ? sum + one : sum), (seconds.get(page) || 0) - (state?.time || 0));
+    const canStart = making?.phase === 'failed' || (computer && info.needed && !making && !info.making);
+    const canStop = making || info.making || info.needed;
     const status = () => {
         if (state?.waiting === 'notMade') return text('pageNotMade', { n: formatNumber(page) });
         if (state?.waiting === 'loading' && state.playing) return t('admin.library.loading');
         return text('page', { n: formatNumber(page || 1) });
     };
     const canPlay = spoken > 0;
-    const savedAll = saved && saved.pages.length >= made;
     const elsewhere = Boolean(visiblePage && page && visiblePage !== page);
+    const prepareFrom = () => {
+        player.current.moveTo(visiblePage);
+        attempt(() => listening.prepare(info.voice, visiblePage));
+    };
 
     return (
         <section className="library-listen" aria-label={text('title')}>
@@ -182,7 +198,7 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
                     {onShow && elsewhere
                         ? <button type="button" className="library-listen-link" onClick={() => onShow(mark, page)} title={text('showPlace')}>{status()}</button>
                         : <span>{status()}</span>}
-                    {isDone && <span className="library-meta">{text('left', { time: duration(left / (state?.speed || 1)) })}</span>}
+                    {isDone && <span className="library-meta">{text('left', { time: duration(ready.time) })}</span>}
                 </div>
                 <select className="library-listen-speed" value={state?.speed || 1} onChange={(e) => player.current.setSpeed(Number(e.target.value))} title={text('speed')} aria-label={text('speed')}>
                     {SPEEDS.map((speed) => <option key={speed} value={speed}>{formatNumber(speed)}×</option>)}
@@ -192,7 +208,9 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
                     {menuOpen && (
                         <div className="library-menu-list">
                             {!listening.offline && <div className="library-listen-voice"><span>{text('voice')}</span>{voiceSelect(changeVoice)}</div>}
-                            {savedAll
+                            {elsewhere && seconds.get(visiblePage) > 0 && <button type="button" onClick={() => { setMenuOpen(false); player.current.playFrom(visiblePage); }}><PlayIcon />{text('fromPage', { n: formatNumber(visiblePage) })}</button>}
+                            {elsewhere && !seconds.has(visiblePage) && !listening.offline && <button type="button" disabled={busy} onClick={prepareFrom}><HeadphonesIcon />{text('prepareFrom', { n: formatNumber(visiblePage) })}</button>}
+                            {saved
                                 ? <button type="button" disabled={busy} onClick={() => attempt(listening.removeHere)}><DeleteIcon />{text('removeHere')}</button>
                                 : <button type="button" disabled={busy || !made} onClick={() => attempt(listening.saveHere, 'saveFailed')}><DownloadIcon />{text('saveHere')}</button>}
                             {!isDone && !info.wanted && !listening.offline && <button type="button" disabled={busy} onClick={() => attempt(() => listening.prepare(info.voice))}><CheckIcon />{text('prepareRest')}</button>}
@@ -207,18 +225,13 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
                     <span className="library-listen-text">{text('saving', { n: formatNumber(Math.round(saving * 100)) })}</span>
                 </div>
             )}
-            {saving === null && savedAll && <p className="library-listen-note">{text('savedHere')}</p>}
-            {info.wanted && (
+            {saving === null && savedTime > 0 && <p className="library-listen-note">{text('savedHere', { time: duration(savedTime) })}</p>}
+            {info.wanted && (canStart || canStop || (!isDone && !isSaved)) && (
                 <div className="library-listen-row library-listen-note">
                     <span className="library-listen-text" role="status">{progress()}</span>
-                    {making?.phase === 'failed' || (computer && !making && !info.making)
+                    {canStart
                         ? <button type="button" className="library-listen-link" disabled={busy} onClick={() => attempt(() => listening.prepare(info.voice))}>{text(making ? 'tryAgain' : 'prepareHere')}</button>
-                        : <button type="button" className="library-listen-link" disabled={busy} onClick={() => attempt(listening.stop)}>{text('stop')}</button>}
-                </div>
-            )}
-            {elsewhere && seconds.get(visiblePage) > 0 && (
-                <div className="library-listen-row library-listen-note">
-                    <button type="button" className="library-listen-link" onClick={() => player.current.playFrom(visiblePage)}>{text('fromPage', { n: formatNumber(visiblePage) })}</button>
+                        : canStop && <button type="button" className="library-listen-link" disabled={busy} onClick={() => attempt(listening.stop)}>{text('stop')}</button>}
                 </div>
             )}
         </section>

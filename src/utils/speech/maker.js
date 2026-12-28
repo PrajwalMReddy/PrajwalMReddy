@@ -12,6 +12,7 @@ const LOOK_MS = 60 * 1000; // for books asked for on other devices
 const TURN_MS = 60 * 1000;
 const RETRY_MS = 30 * 1000;
 const PAGE_TRIES = 2;
+const SILENT_MS = 2 * 60 * 1000; // a sentence takes seconds; the graphics chip now and then never answers
 const NAME_KEY = 'library-speech-maker';
 
 const newName = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -34,12 +35,19 @@ const sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 let worker = null;
 let lastId = 0;
 let job = null;
+let watchdog = 0;
 
 const closeWorker = (reason) => {
+    clearTimeout(watchdog);
     worker?.terminate();
     worker = null;
     job?.reject(reason);
     job = null;
+};
+
+const expectAnswer = () => {
+    clearTimeout(watchdog);
+    if (job) watchdog = setTimeout(() => closeWorker(new Error('The voice stopped answering')), SILENT_MS);
 };
 
 function speak(sentences, voice, onLoading) {
@@ -54,11 +62,13 @@ function speak(sentences, voice, onLoading) {
                 if (data.error) reject(new Error(data.error));
                 else resolve(data);
             }
+            expectAnswer();
         };
         worker.onerror = (event) => closeWorker(new Error(event.message || 'The voice stopped working'));
     }
     return new Promise((resolve, reject) => {
         job = { id: ++lastId, resolve, reject, onLoading };
+        expectAnswer();
         worker.postMessage({
             id: job.id,
             voice,
@@ -109,6 +119,7 @@ let stopped = new Set(); // books stopped here, whatever the server still says
 let failed = new Set(); // not tried again until asked for
 let first = null; // asked for on this computer
 let wake = null;
+let asked = false; // since the list was last looked at
 let running = false;
 
 const change = (next) => {
@@ -137,14 +148,13 @@ async function makeBook({ id }) {
     const text = await openText(item);
     const heartbeat = setInterval(() => takeTurn(id, maker).catch(() => {}), TURN_MS);
     try {
-        const { voice, pages, place } = await getListening(id);
         await updateListening(id, { pageCount: text.pageCount });
-        const made = new Set(pages.map(([page]) => page));
-        const start = Math.min(place?.page || item.page || 1, text.pageCount);
-        // From where the reader is to the end, then what comes before
-        const order = Array.from({ length: text.pageCount }, (_, i) => ((start - 1 + i) % text.pageCount) + 1).filter((page) => !made.has(page));
-        for (const page of order) {
-            if (stopped.has(id)) return;
+        const { voice, next } = await getListening(id);
+        // The server says which page is next: it follows the place, and ends when there is enough to listen to for now
+        let page = next;
+        while (page) {
+            // Another book was asked for here in the meantime; this one goes on after it
+            if (stopped.has(id) || (first && first !== id)) return;
             const sentences = await text.sentences(page);
             let sound = { seconds: 0, starts: [], mp3: null };
             let said = 0;
@@ -163,10 +173,10 @@ async function makeBook({ id }) {
                 }
             }
             if (stopped.has(id)) return;
-            await saveAudio(id, page, { voice, seconds: sound.seconds, marks: sound.starts.map((time, i) => [time, sentences[i].ranges]), mp3: sound.mp3 });
+            const result = await saveAudio(id, page, { voice, seconds: sound.seconds, marks: sound.starts.map((time, i) => [time, sentences[i].ranges]), mp3: sound.mp3 });
+            page = result.next;
             change({ phase: 'making', progress: 0, madeAt: Date.now() });
         }
-        await updateListening(id, { wanted: false });
     } finally {
         clearInterval(heartbeat);
         text.close();
@@ -176,6 +186,7 @@ async function makeBook({ id }) {
 async function work() {
     for (;;) {
         let wait = LOOK_MS;
+        asked = false;
         try {
             const wanted = (await listWanted()).filter(({ id }) => !stopped.has(id) && !failed.has(id));
             let next = null;
@@ -183,6 +194,7 @@ async function work() {
             for (const book of [...wanted].sort((a, b) => (b.id === first) - (a.id === first))) {
                 if (!next && await takeTurn(book.id, maker)) next = book;
             }
+            if (next?.id !== first && !asked) first = null; // it needs nothing, or another computer is at it
             if (next) {
                 wait = 0;
                 try {
@@ -196,13 +208,14 @@ async function work() {
                         change({ phase: 'failed', problem: error.status === 507 ? 'noRoom' : 'failed' });
                     } else wait = RETRY_MS; // most likely no internet
                 } finally {
+                    if (first === next.id) first = null;
                     await endTurn(next.id, maker).catch(() => {});
                 }
             }
         } catch {
             wait = RETRY_MS;
         }
-        if (wait) {
+        if (wait && !asked) {
             if (!state.phase) closeWorker(new Error('Not needed'));
             await Promise.race([sleep(wait), new Promise((resolve) => { wake = resolve; })]);
         }
@@ -221,6 +234,7 @@ function askHere(id) {
     stopped.delete(id);
     failed.delete(id);
     first = id;
+    asked = true;
     if (state.id === id && state.phase === 'failed') change({ id: null, phase: null });
     wake?.();
 }

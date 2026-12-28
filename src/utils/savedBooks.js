@@ -69,7 +69,7 @@ export async function saveBook({ id, name, voice, pageCount, pages, place }, loa
     const here = new Map(book?.pages);
     // Asks the browser not to clear it when the device runs low
     navigator.storage?.persist?.().catch(() => {});
-    for (const [page, seconds] of pages) {
+    for (const [i, [page, seconds]] of pages.entries()) {
         if (signal?.aborted) return;
         if (!here.has(page)) {
             const audio = seconds ? await load(page) : null;
@@ -80,6 +80,6 @@ export async function saveBook({ id, name, voice, pageCount, pages, place }, loa
                 store('books').put(entry);
             });
         }
-        onProgress(here.size / pages.length);
+        onProgress((i + 1) / pages.length);
     }
 }

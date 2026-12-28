@@ -462,7 +462,7 @@ try {
         assert.strictEqual((await call('GET', listening)).status, 401);
         assert.strictEqual((await call('GET', audio)).status, 401);
         assert.strictEqual((await call('GET', '/api/listening')).status, 401);
-        assert.deepStrictEqual((await send('GET', listening)).data, { voice: 'am_michael', wanted: false, pageCount: 0, place: null, making: false, bytes: 0, pages: [] });
+        assert.deepStrictEqual((await send('GET', listening)).data, { voice: 'am_michael', wanted: false, needed: false, next: null, pageCount: 0, place: null, making: false, bytes: 0, pages: [] });
         assert.strictEqual((await send('PUT', listening, { voice: 'x' })).status, 400);
         assert.strictEqual((await send('PUT', listening, { place: { page: 0, time: 1, at: 1 } })).status, 400);
         assert.strictEqual((await send('PUT', listening, { wanted: true, pageCount: 3, place: { page: 2, time: 4, at: 2000 } })).status, 200);
@@ -486,6 +486,26 @@ try {
         assert.deepStrictEqual((await send('GET', audio)).data, { seconds: 1.5, marks: sound.marks, data: sound.data });
         const known = (await send('GET', listening)).data;
         assert.deepStrictEqual([known.pages, known.place, known.making, known.bytes], [[[2, 1.5], [3, 0]], { page: 2, time: 4, at: 2000 }, true, 5]);
+        assert.deepStrictEqual([known.needed, known.next], [false, null], 'made to the end');
+        // Only one to two hours after the place are made; what was heard stays
+        const makePage = async (page, seconds) => (await send('PUT', audio.replace(/2$/, page), { ...sound, seconds })).data.next;
+        const isListed = async () => (await send('GET', '/api/listening')).data.length === 1;
+        await send('PUT', listening, { pageCount: 9 });
+        assert.strictEqual(await isListed(), true);
+        assert.strictEqual(await makePage(4, 3000), 5);
+        assert.strictEqual(await makePage(5, 3000), 6);
+        assert.strictEqual(await isListed(), false, 'more than an hour is enough');
+        assert.strictEqual(await makePage(6, 3000), null, 'two hours are ready');
+        await send('PUT', listening, { place: { page: 5, time: 2500, at: 3000 } });
+        assert.strictEqual(await isListed(), true, 'less than an hour is left');
+        assert.strictEqual((await send('GET', listening)).data.next, 7);
+        assert.strictEqual((await send('GET', listening)).data.pages.length, 5);
+        await send('PUT', listening, { place: { page: 9, time: 0, at: 4000 } });
+        assert.strictEqual((await send('GET', listening)).data.next, 9);
+        assert.strictEqual(await makePage(9, 10), null, 'nothing after the last page');
+        assert.strictEqual(await isListed(), false);
+        await send('PUT', listening, { place: { page: 1, time: 0, at: 5000 } });
+        assert.strictEqual((await send('GET', listening)).data.next, 1, 'back to a part that was skipped');
         await send('PUT', listening, { voice: 'af_heart' });
         assert.deepStrictEqual((await send('GET', listening)).data.pages, [], 'another voice starts again');
         await send('PUT', audio, { ...sound, voice: 'af_heart' });

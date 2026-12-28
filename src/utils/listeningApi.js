@@ -28,7 +28,7 @@ async function request(path, { method = 'GET', body, attempts = 1, keepalive } =
     }
 }
 
-/** { voice, wanted, pageCount, making, bytes, place, pages: [[page, seconds], …] } */
+/** { voice, wanted, needed, next, pageCount, making, bytes, place, pages: [[page, seconds], …] } */
 export const getListening = (id) => request(`/library/${id}/listening`);
 
 /** changes: any of { wanted, voice, pageCount, place }. Another voice removes the audio made so far. */
@@ -36,7 +36,7 @@ export const updateListening = (id, changes, options) => request(`/library/${id}
 
 export const removeListening = (id) => request(`/library/${id}/listening`, { method: 'DELETE' });
 
-/** The PDFs waiting to be prepared: [{ id, name }] */
+/** The PDFs that need pages just now: [{ id, name }] */
 export const listWanted = () => request('/listening');
 
 /** Whether this computer may prepare the PDF now; another one may be doing it. */
@@ -55,6 +55,7 @@ const toBase64 = (buffer) => new Promise((resolve, reject) => {
     reader.readAsDataURL(new Blob([buffer]));
 });
 
+/** → { next }: the page to make after it, or null when there is enough for now */
 export const saveAudio = async (id, page, { voice, seconds, marks, mp3 }) => request(`/library/${id}/audio/${page}`, {
     method: 'PUT', body: { format: FORMAT, voice, seconds, marks, data: mp3 ? await toBase64(mp3) : '' }, attempts: ATTEMPTS,
 });

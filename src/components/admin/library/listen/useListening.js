@@ -4,10 +4,11 @@ import { getSavedBook, getSavedPage, removeSavedBook, saveBook, savePlaceHere } 
 import { prepareHere, stopHere, watchMaking } from '../../../../utils/speech';
 
 const LOOK_MS = 10 * 1000; // while pages are being made elsewhere
+const LOOK_IDLE_MS = 60 * 1000; // while there is enough
 
 /**
  * What is known of a PDF's audio, and what can be done with it.
- * info is null while loading: { voice, wanted, pageCount, making, place, pages }. making is this computer's own work.
+ * info is null while loading (see getListening). making is this computer's own work. Set isPlaying.current while it plays.
  */
 export function useListening({ id, name }) {
     const [info, setInfo] = useState(null);
@@ -20,6 +21,7 @@ export function useListening({ id, name }) {
     savedRef.current = saved && (!info || saved.voice === info.voice) ? saved : null;
     const stopSaving = useRef(null);
     const shown = useRef(false);
+    const isPlaying = useRef(false);
 
     const refresh = useCallback(async () => {
         const here = await getSavedBook(id).catch(() => null);
@@ -36,7 +38,7 @@ export function useListening({ id, name }) {
             setOffline(false);
         } catch {
             if (!shown.current) return;
-            if (here) setInfo((before) => before || { ...here, wanted: false, making: false });
+            if (here) setInfo((before) => before || { ...here, wanted: false, needed: false, making: false });
             setFailed(!here);
             setOffline(true);
         }
@@ -57,15 +59,37 @@ export function useListening({ id, name }) {
     useEffect(() => { if (madeAt) refresh(); }, [madeAt, refresh]);
 
     const wanted = Boolean(info?.wanted);
+    const isBusy = Boolean(info?.needed || info?.making);
     useEffect(() => {
         if (!wanted) return undefined;
-        const timer = setInterval(() => document.visibilityState === 'visible' && refresh(), LOOK_MS);
+        // Also with the screen locked, or the player would not know of the pages made since
+        const timer = setInterval(() => (document.visibilityState === 'visible' || isPlaying.current) && refresh(), isBusy ? LOOK_MS : LOOK_IDLE_MS);
         return () => clearInterval(timer);
-    }, [wanted, refresh]);
+    }, [wanted, isBusy, refresh]);
 
     const load = useCallback(async (page) => (savedRef.current && await getSavedPage(id, page).catch(() => null)) || loadAudio(id, page), [id]);
 
+    const save = useCallback(async (onProgress) => {
+        if (stopSaving.current) return;
+        const abort = new AbortController();
+        stopSaving.current = abort;
+        try {
+            await saveBook({ id, name, ...info }, (page) => loadAudio(id, page), { signal: abort.signal, onProgress });
+        } finally {
+            stopSaving.current = null;
+            const here = await getSavedBook(id).catch(() => null);
+            if (shown.current) setSaved(here);
+        }
+    }, [id, name, info]);
+
+    // A book that is kept here gets the pages made since
+    useEffect(() => {
+        const here = new Set(savedRef.current?.pages.map(([page]) => page));
+        if (savedRef.current && !offline && info.pages.some(([page]) => !here.has(page))) save().catch(() => {});
+    }, [info]);
+
     return useMemo(() => ({
+        isPlaying,
         info,
         failed,
         offline,
@@ -74,8 +98,11 @@ export function useListening({ id, name }) {
         saving,
         refresh,
         load,
-        async prepare(voice) {
-            await updateListening(id, { voice, wanted: true });
+        /** page: where to begin, if not at the place kept. */
+        async prepare(voice, page) {
+            const place = page && { page, time: 0, at: Date.now() + 1 }; // newer than the place saved on leaving the last page
+            await updateListening(id, { voice, wanted: true, ...(place && { place }) });
+            if (place) await savePlaceHere(id, place).catch(() => {});
             await refresh();
             if (isComputer()) await prepareHere(id);
         },
@@ -91,19 +118,15 @@ export function useListening({ id, name }) {
             await refresh();
         },
         async saveHere() {
-            const abort = new AbortController();
-            stopSaving.current = abort;
             setSaving(0);
             try {
-                await saveBook({ id, name, ...info }, (page) => loadAudio(id, page), { signal: abort.signal, onProgress: (value) => shown.current && setSaving(value) });
+                await save((value) => shown.current && setSaving(value));
             } finally {
-                if (shown.current) {
-                    setSaving(null);
-                    setSaved(await getSavedBook(id).catch(() => null));
-                }
+                if (shown.current) setSaving(null);
             }
         },
         async removeHere() {
+            stopSaving.current?.abort();
             await removeSavedBook(id);
             setSaved(null);
         },
@@ -111,5 +134,5 @@ export function useListening({ id, name }) {
             savePlaceHere(id, place).catch(() => {});
             updateListening(id, { place }, { keepalive: true }).catch(() => {});
         },
-    }), [id, name, info, failed, offline, making, saved, saving, refresh, load]);
+    }), [id, name, info, failed, offline, making, saved, saving, refresh, load, save]);
 }
