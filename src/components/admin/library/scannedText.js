@@ -99,14 +99,14 @@ const closeWhenIdle = () => {
     }, IDLE_MS);
 };
 
-async function recognize(page) {
+async function recognize(page, intent = 'display') {
     const { width, height } = page.getViewport({ scale: 1 });
     const viewport = page.getViewport({ scale: LONG_SIDE / Math.max(width, height) });
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(viewport.width);
     canvas.height = Math.round(viewport.height);
     try {
-        await page.render({ canvas, viewport, background: '#fff' }).promise;
+        await page.render({ canvas, viewport, intent, background: '#fff' }).promise;
         const worker = await getReader();
         const { data } = await worker.recognize(canvas, {}, { text: false, blocks: true });
         return toLines(data.blocks, canvas.width, canvas.height);
@@ -132,6 +132,15 @@ const inTurn = (task) => new Promise((resolve, reject) => {
     waiting.push(() => task().then(resolve, reject));
     work();
 });
+
+/** A scanned page's words, for reading them aloud. Unlike the pages on screen it goes on in a window that is hidden. */
+export async function scannedLines(page, id) {
+    const saved = await loadWords(id, page.pageNumber);
+    if (saved) return saved;
+    const lines = await inTurn(() => recognize(page, 'print'));
+    saveWords(id, page.pageNumber, lines).catch(() => {}); // read again next time
+    return lines;
+}
 
 async function readAll(stream) {
     const chunks = [];

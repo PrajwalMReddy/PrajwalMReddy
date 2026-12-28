@@ -456,12 +456,42 @@ try {
         assert.deepStrictEqual((await send('GET', words)).data, { lines });
         assert.strictEqual((await send('GET', words.replace(/2$/, '0'))).status, 404);
 
+        const listening = `/api/library/${made.id}/listening`;
+        const audio = `/api/library/${made.id}/audio/2`;
+        const sound = { voice: 'am_michael', seconds: 1.5, marks: [[0, [[2, 0, 0, 3, 7]]]], data: Buffer.from('sound').toString('base64') };
+        assert.strictEqual((await call('GET', listening)).status, 401);
+        assert.strictEqual((await call('GET', audio)).status, 401);
+        assert.strictEqual((await call('GET', '/api/listening')).status, 401);
+        assert.deepStrictEqual((await send('GET', listening)).data, { voice: 'am_michael', wanted: false, pageCount: 0, place: null, making: false, bytes: 0, pages: [] });
+        assert.strictEqual((await send('PUT', listening, { voice: 'x' })).status, 400);
+        assert.strictEqual((await send('PUT', listening, { place: { page: 0, time: 1, at: 1 } })).status, 400);
+        assert.strictEqual((await send('PUT', listening, { wanted: true, pageCount: 3, place: { page: 2, time: 4, at: 2000 } })).status, 200);
+        await send('PUT', listening, { place: { page: 1, time: 0, at: 1000 } });
+        assert.deepStrictEqual((await send('GET', '/api/listening')).data.map(({ id }) => id), [made.id]);
+        assert.strictEqual((await send('POST', listening, { maker: 'computer-one' })).status, 200);
+        assert.strictEqual((await send('POST', listening, { maker: 'computer-two' })).status, 409);
+        assert.strictEqual((await send('POST', listening, { maker: 'computer-one' })).status, 200, 'goes on after a reload');
+        assert.strictEqual((await send('POST', listening, { maker: 'computer-one', done: true })).status, 200);
+        assert.strictEqual((await send('POST', listening, { maker: 'computer-two' })).status, 200);
+        assert.strictEqual((await send('GET', audio)).status, 404);
+        assert.strictEqual((await send('PUT', audio, { ...sound, voice: 'af_heart' })).status, 409);
+        assert.strictEqual((await send('PUT', audio, { ...sound, data: '' })).status, 400);
+        assert.strictEqual((await send('PUT', audio, sound)).status, 200);
+        assert.strictEqual((await send('PUT', audio.replace(/2$/, '3'), { ...sound, seconds: 0, marks: [], data: '' })).status, 200);
+        assert.deepStrictEqual((await send('GET', audio)).data, { seconds: 1.5, marks: sound.marks, data: sound.data });
+        const known = (await send('GET', listening)).data;
+        assert.deepStrictEqual([known.pages, known.place, known.making, known.bytes], [[[2, 1.5], [3, 0]], { page: 2, time: 4, at: 2000 }, true, 5]);
+        await send('PUT', listening, { voice: 'af_heart' });
+        assert.deepStrictEqual((await send('GET', listening)).data.pages, [], 'another voice starts again');
+        await send('PUT', audio, { ...sound, voice: 'af_heart' });
+
         assert.strictEqual((await tool('list_library', { search: 'ಕಡತ' })).items[0].id, made.id);
         assert.strictEqual((await tool('update_library_item', { id: made.id, name: ' Tax  2026.pdf ' })).updated.name, 'Tax 2026.pdf');
         await tool('delete_library_item', { id: made.id });
         assert.strictEqual((await tool('list_library')).total, 0);
         assert.strictEqual(await (await db()).collection('file_chunks').countDocuments(), 0);
         assert.strictEqual(await (await db()).collection('file_words').countDocuments(), 0);
+        assert.strictEqual(await (await db()).collection('file_audio').countDocuments(), 0);
         assert.match(await toolError('delete_library_item', { id: made.id }), /not found/i);
     });
 

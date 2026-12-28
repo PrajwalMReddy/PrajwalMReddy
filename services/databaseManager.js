@@ -208,6 +208,7 @@ async function getBackupPage({ name, after = null, includeSensitive = false } = 
     const cursor = db.collection(name).find(filter).sort({ _id: 1 }).limit(PAGE_MAX_DOCS);
     // Parts of a file and CMS pictures are up to 2 MB each and a page holds one or two, so don't fetch a full batch every time
     if (name === 'file_chunks' || name === 'cms_images') cursor.batchSize(2);
+    if (name === 'file_audio') cursor.batchSize(10);
 
     const docs = [];
     let bytes = 0;

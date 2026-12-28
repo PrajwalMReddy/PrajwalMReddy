@@ -6,6 +6,8 @@ import { loadFile } from '../../../utils/libraryApi';
 import { DOCUMENT_OPTIONS, loadViewer, pdfjsLib } from './pdfjs';
 import { makeSelectable } from './scannedText';
 import SelectionTools from './lookup/SelectionTools';
+import ListenBar from './listen/ListenBar';
+import { useSpokenMark } from './listen/useSpokenMark';
 import { useReadingBars } from './useReadingBars';
 import { FitIcon, MinusIcon, NextIcon, PlusIcon, PreviousIcon, TwoPagesIcon } from './icons';
 
@@ -31,8 +33,9 @@ const distance = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.cli
 /**
  * barsOverPages: the PDF fills the screen, and the toolbar (toolbarRef) and the controls below lie over it.
  * onBarsHidden: whether they are out of the way (see useReadingBars).
+ * listening: whether the controls for reading it aloud are open.
  */
-const PdfViewer = ({ file, onPage, barsOverPages, toolbarRef, onBarsHidden }) => {
+const PdfViewer = ({ file, onPage, barsOverPages, toolbarRef, onBarsHidden, listening, onStopListening }) => {
     const { t, formatNumber } = useContent();
     const containerRef = useRef(null);
     const viewerRef = useRef(null);
@@ -50,6 +53,7 @@ const PdfViewer = ({ file, onPage, barsOverPages, toolbarRef, onBarsHidden }) =>
     const spreadMode = twoPages && hasRoom ? LIKE_A_BOOK : ONE_PAGE;
     const spreadRef = useRef(spreadMode);
     spreadRef.current = spreadMode;
+    const spoken = useSpokenMark(viewerRef, containerRef);
     const [password, setPassword] = useState('');
     const [passwordWrong, setPasswordWrong] = useState(false);
     const submitPassword = useRef(null);
@@ -114,7 +118,10 @@ const PdfViewer = ({ file, onPage, barsOverPages, toolbarRef, onBarsHidden }) =>
                 setPage(pageNumber);
                 reportPage.current(file.id, pageNumber);
             });
-            eventBus.on('textlayerrendered', ({ source, pageNumber }) => source.textLayer && onTextLayer(source.textLayer.div, pageNumber));
+            eventBus.on('textlayerrendered', ({ source, pageNumber }) => {
+                if (source.textLayer) onTextLayer(source.textLayer.div, pageNumber);
+                spoken.redraw();
+            });
             eventBus.on('scalechanging', ({ scale }) => setZoom(scale));
             viewer.setDocument(pdf);
             linkService.setDocument(pdf);
@@ -271,45 +278,48 @@ const PdfViewer = ({ file, onPage, barsOverPages, toolbarRef, onBarsHidden }) =>
                 )}
             </div>
 
-            <div ref={controlsRef} className={`library-pdf-controls${ready ? '' : ' is-waiting'}`}>
-                <div className="library-control-group">
-                    <button type="button" className="library-icon-btn" disabled={page <= 1} onClick={() => turnPage('previousPage')} title={t('admin.library.previousPage')} aria-label={t('admin.library.previousPage')}>
-                        <PreviousIcon />
-                    </button>
-                    <span className="library-page-number">
-                        <input
-                            type="text"
-                            inputMode="numeric"
-                            value={pageInput ?? page}
-                           
-                            aria-label={t('admin.library.pageNumber')}
-                            onFocus={(e) => e.target.select()}
-                            onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ''))}
-                            onBlur={commitPage}
-                            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-                        />
-                        <span>/ {formatNumber(pageCount)}</span>
-                    </span>
-                    <button type="button" className="library-icon-btn" disabled={page >= pageCount} onClick={() => turnPage('nextPage')} title={t('admin.library.nextPage')} aria-label={t('admin.library.nextPage')}>
-                        <NextIcon />
-                    </button>
-                </div>
-                <div className="library-control-group">
-                    <button type="button" className="library-icon-btn" onClick={() => viewerRef.current?.decreaseScale()} title={t('admin.library.zoomOut')} aria-label={t('admin.library.zoomOut')}>
-                        <MinusIcon />
-                    </button>
-                    <span className="library-zoom">{formatNumber(Math.round(zoom * 100))}%</span>
-                    <button type="button" className="library-icon-btn" onClick={() => viewerRef.current?.increaseScale()} title={t('admin.library.zoomIn')} aria-label={t('admin.library.zoomIn')}>
-                        <PlusIcon />
-                    </button>
-                    <button type="button" className="library-icon-btn" onClick={() => { viewerRef.current.currentScaleValue = 'page-width'; }} title={t('admin.library.fitWidth')} aria-label={t('admin.library.fitWidth')}>
-                        <FitIcon />
-                    </button>
-                    {hasRoom && (
-                        <button type="button" className="library-icon-btn library-two-pages" aria-pressed={twoPages} onClick={toggleTwoPages} title={t('admin.library.twoPages')} aria-label={t('admin.library.twoPages')}>
-                            <TwoPagesIcon />
+            <div ref={controlsRef} className="library-pdf-foot">
+                {ready && listening && <ListenBar key={file.id} item={file} visiblePage={page} onMark={spoken.mark} onShow={spoken.show} onClose={onStopListening} />}
+                <div className={`library-pdf-controls${ready ? '' : ' is-waiting'}`}>
+                    <div className="library-control-group">
+                        <button type="button" className="library-icon-btn" disabled={page <= 1} onClick={() => turnPage('previousPage')} title={t('admin.library.previousPage')} aria-label={t('admin.library.previousPage')}>
+                            <PreviousIcon />
                         </button>
-                    )}
+                        <span className="library-page-number">
+                            <input
+                                type="text"
+                                inputMode="numeric"
+                                value={pageInput ?? page}
+                           
+                                aria-label={t('admin.library.pageNumber')}
+                                onFocus={(e) => e.target.select()}
+                                onChange={(e) => setPageInput(e.target.value.replace(/\D/g, ''))}
+                                onBlur={commitPage}
+                                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                            />
+                            <span>/ {formatNumber(pageCount)}</span>
+                        </span>
+                        <button type="button" className="library-icon-btn" disabled={page >= pageCount} onClick={() => turnPage('nextPage')} title={t('admin.library.nextPage')} aria-label={t('admin.library.nextPage')}>
+                            <NextIcon />
+                        </button>
+                    </div>
+                    <div className="library-control-group">
+                        <button type="button" className="library-icon-btn" onClick={() => viewerRef.current?.decreaseScale()} title={t('admin.library.zoomOut')} aria-label={t('admin.library.zoomOut')}>
+                            <MinusIcon />
+                        </button>
+                        <span className="library-zoom">{formatNumber(Math.round(zoom * 100))}%</span>
+                        <button type="button" className="library-icon-btn" onClick={() => viewerRef.current?.increaseScale()} title={t('admin.library.zoomIn')} aria-label={t('admin.library.zoomIn')}>
+                            <PlusIcon />
+                        </button>
+                        <button type="button" className="library-icon-btn" onClick={() => { viewerRef.current.currentScaleValue = 'page-width'; }} title={t('admin.library.fitWidth')} aria-label={t('admin.library.fitWidth')}>
+                            <FitIcon />
+                        </button>
+                        {hasRoom && (
+                            <button type="button" className="library-icon-btn library-two-pages" aria-pressed={twoPages} onClick={toggleTwoPages} title={t('admin.library.twoPages')} aria-label={t('admin.library.twoPages')}>
+                                <TwoPagesIcon />
+                            </button>
+                        )}
+                    </div>
                 </div>
             </div>
         </div>

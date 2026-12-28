@@ -1,4 +1,4 @@
-const CACHE_NAME = 'prajwal-site-v8';
+const CACHE_NAME = 'prajwal-site-v9';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
@@ -24,7 +24,8 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames
-          .filter((name) => name !== CACHE_NAME)
+          // The voices the Library reads aloud with are kept by other code
+          .filter((name) => name.startsWith('prajwal-site-') && name !== CACHE_NAME)
           .map((name) => caches.delete(name))
       );
     }).then(() => self.clients.claim())
@@ -44,6 +45,11 @@ self.addEventListener('fetch', (event) => {
 
   // Bypass API and dynamic backend routes completely
   if (url.pathname.startsWith('/api/')) {
+    return;
+  }
+
+  // The Library's voices are hundreds of megabytes, and what loads them keeps them too
+  if (url.pathname.startsWith('/speech/') || /(^|\.)(huggingface\.co|hf\.co)$/.test(url.hostname)) {
     return;
   }
 

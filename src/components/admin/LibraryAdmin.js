@@ -18,8 +18,8 @@ import TagBadges from './tags/TagBadges';
 import TagFilter from './tags/TagFilter';
 import { useTagFilter } from './tags/useTagFilter';
 import {
-    AudioIcon, BackIcon, CloseIcon, CheckIcon, DeleteIcon, DownloadIcon, ExitFullScreenIcon, FileIcon, FullScreenIcon, ImageIcon,
-    LinkIcon, MoreIcon, OpenIcon, RenameIcon, SearchIcon, UploadIcon, VideoIcon,
+    AudioIcon, BackIcon, CloseIcon, CheckIcon, DeleteIcon, DownloadIcon, ExitFullScreenIcon, FileIcon, FullScreenIcon, HeadphonesIcon,
+    ImageIcon, LinkIcon, MoreIcon, OpenIcon, RenameIcon, SearchIcon, UploadIcon, VideoIcon,
 } from './library/icons';
 import '../../admin-library.css';
 
@@ -50,6 +50,7 @@ const LibraryAdmin = () => {
     const [dragging, setDragging] = useState(false);
     const [fullScreen, setFullScreen] = useState(false);
     const [editing, setEditing] = useState(false); // the open item's name and tags
+    const [listening, setListening] = useState(false); // the controls for having the open PDF read aloud
     const [barsHidden, setBarsHidden] = useState(false); // while reading down a PDF that fills the screen
     const [menuOpen, setMenuOpen] = useState(false);
     const inputRef = useRef(null);
@@ -112,6 +113,7 @@ const LibraryAdmin = () => {
     useEffect(() => {
         setEditing(false);
         setMenuOpen(false);
+        setListening(false);
         if (!id) setFullScreen(false);
     }, [id]);
 
@@ -665,6 +667,9 @@ const LibraryAdmin = () => {
                                         </select>
                                         <div className="library-control-group">
                                             <button type="button" className="library-icon-btn library-check" data-shortcut="read" aria-pressed={current.read} onClick={() => toggleRead(current)} title={`${readLabel(current)} (${shortcutHint('library.read')})`} aria-label={readLabel(current)}><CheckIcon /></button>
+                                            {current.type === 'pdf' && (
+                                                <button type="button" className="library-icon-btn library-check" aria-pressed={listening} onClick={() => setListening((on) => !on)} title={t('admin.library.listen.title')} aria-label={t('admin.library.listen.title')}><HeadphonesIcon /></button>
+                                            )}
                                             <button type="button" className={`library-icon-btn library-full${current.type === 'pdf' ? '' : ' not-on-phone'}`} data-shortcut="fullscreen" aria-pressed={fullScreen} onClick={() => setFullScreen((on) => !on)} title={`${fullScreenLabel} (${shortcutHint('library.fullScreen')})`} aria-label={fullScreenLabel}>
                                                 {fullScreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
                                             </button>
@@ -694,7 +699,7 @@ const LibraryAdmin = () => {
                         {current?.source === 'link' && <LinkView key={current.id} item={current} busy={Boolean(busy)} onSavePdf={() => saveLinks([current.url])} />}
                         {current?.type === 'pdf' && (
                             <Suspense fallback={<p className="library-placeholder">{t('admin.library.opening')}</p>}>
-                                <PdfViewer file={current} onPage={handlePage} barsOverPages={readingPdf} toolbarRef={toolbarRef} onBarsHidden={setBarsHidden} />
+                                <PdfViewer file={current} onPage={handlePage} barsOverPages={readingPdf} toolbarRef={toolbarRef} onBarsHidden={setBarsHidden} listening={listening} onStopListening={() => setListening(false)} />
                             </Suspense>
                         )}
                         {current?.source === 'file' && current.type !== 'pdf' && <MediaView item={current} />}

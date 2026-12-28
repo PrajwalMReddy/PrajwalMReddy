@@ -35,3 +35,9 @@ export const SpeakerIcon = icon(<path d="M11 5 6 9H3v6h3l5 4zM15.5 9a4 4 0 0 1 0
 export const StopIcon = icon(<rect x="6" y="6" width="12" height="12" rx="1" />);
 export const CopyIcon = icon(<><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" /></>);
 export const TwoPagesIcon = icon(<path d="M12 5v14M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />);
+export const HeadphonesIcon = icon(<path d="M4 15v-3a8 8 0 0 1 16 0v3M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2zM20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z" />);
+export const PlayIcon = icon(<path d="M7 4.5v15l12-7.5z" fill="currentColor" />);
+export const PauseIcon = icon(<path d="M8 5v14M16 5v14" strokeWidth="4" />);
+const seconds15 = <text x="12" y="16.2" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="currentColor" stroke="none">15</text>;
+export const Back15Icon = icon(<><path d="M4 12.5a8 8 0 1 0 2.6-5.9L4 9M4 4v5h5" />{seconds15}</>);
+export const Forward15Icon = icon(<><path d="M20 12.5a8 8 0 1 1-2.6-5.9L20 9M20 4v5h-5" />{seconds15}</>);

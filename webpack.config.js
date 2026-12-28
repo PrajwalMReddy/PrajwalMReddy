@@ -113,6 +113,18 @@ module.exports = {
                     to: `tesseract/${lang}.traineddata.gz`,
                     toType: 'file',
                 })),
+                // Reads the Library's PDFs aloud: what runs the voices, and the Kannada voice (scripts/build-voices.py)
+                {
+                    from: 'ort-wasm-simd-threaded.jsep.*',
+                    context: path.resolve(__dirname, 'node_modules/@huggingface/transformers/dist'),
+                    to: 'speech/runtime/[name][ext]',
+                },
+                {
+                    from: path.resolve(__dirname, 'speech-voices'),
+                    to: 'speech/models',
+                    // Git leaves it out, as with the photos
+                    noErrorOnMissing: !process.env.VERCEL,
+                },
                 {
                     from: path.resolve(__dirname, 'public/research'),
                     to: 'research',

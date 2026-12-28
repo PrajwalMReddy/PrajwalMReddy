@@ -2,9 +2,10 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../utils/AuthContext';
 import { useContent } from '../../utils/ContentContext';
+import SavedBooks from './library/listen/SavedBooks';
 
 const ProtectedRoute = ({ children }) => {
-    const { authenticated, loading } = useAuth();
+    const { authenticated, loading, unreachable } = useAuth();
     const { t } = useContent();
     const location = useLocation();
 
@@ -17,7 +18,8 @@ const ProtectedRoute = ({ children }) => {
     }
 
     if (!authenticated) {
-        return <Navigate to="/admin/login" state={{ from: location.pathname }} replace />;
+        const signIn = <Navigate to="/admin/login" state={{ from: location.pathname }} replace />;
+        return unreachable ? <SavedBooks>{signIn}</SavedBooks> : signIn;
     }
 
     return children;

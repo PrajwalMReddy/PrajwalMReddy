@@ -49,3 +49,6 @@ scratch/
 
 # Dictionaries without a licence to publish them (scripts/build-dictionaries.js); deploys need a copy
 /dictionaries/
+
+# The Kannada voice for the Library (scripts/build-voices.py); deploys need a copy
+/speech-voices/

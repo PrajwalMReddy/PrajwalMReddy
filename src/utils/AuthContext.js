@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { tStatic } from '../locales';
+import { removeAllSavedBooks } from './savedBooks';
 
 const AuthContext = createContext();
 
@@ -22,13 +23,16 @@ async function parseJsonResponse(res) {
 export const AuthProvider = ({ children }) => {
     const [authenticated, setAuthenticated] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [unreachable, setUnreachable] = useState(false); // no internet, so it isn't known whether you are signed in
 
     const checkSession = useCallback(async () => {
         try {
             const res = await fetch('/api/auth/session', { credentials: 'include' });
+            setUnreachable(false);
             const data = await parseJsonResponse(res);
             setAuthenticated(Boolean(data.authenticated));
-        } catch {
+        } catch (error) {
+            setUnreachable(error instanceof TypeError);
             setAuthenticated(false);
         } finally {
             setLoading(false);
@@ -60,10 +64,12 @@ export const AuthProvider = ({ children }) => {
             credentials: 'include',
         });
         setAuthenticated(false);
+        // Books kept on this device can be listened to without signing in
+        await removeAllSavedBooks().catch(() => {});
     };
 
     return (
-        <AuthContext.Provider value={{ authenticated, loading, login, logout, checkSession }}>
+        <AuthContext.Provider value={{ authenticated, loading, unreachable, login, logout, checkSession }}>
             {children}
         </AuthContext.Provider>
     );

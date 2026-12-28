@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../utils/AuthContext';
 import { useContent } from '../../utils/ContentContext';
+import { resumeMaking } from '../../utils/speech';
 import SiteLink from '../SiteLink';
 import AdminShortcuts from './AdminShortcuts';
 import AdminDialogHost from './AdminDialogHost';
@@ -20,6 +21,9 @@ const AdminLayout = ({ children, title, documentTitle, actions }) => {
 
     // Pages pass titles that are already translated.
     const getLocalizedTitle = (tTitle) => tTitle || '';
+
+    // Books being prepared for listening go on on every page
+    useEffect(resumeMaking, []);
 
     // Close mobile menu on route change
     useEffect(() => {
