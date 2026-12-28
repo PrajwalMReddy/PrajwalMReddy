@@ -10,6 +10,7 @@
 const LONGEST = 280; // characters; the voices cut off much longer sentences
 const FEWEST_KANNADA = 12; // letters, in a page of English; fewer are most likely a scan that was misread
 const REPEATS = 3; // pages with the same first or last line, for it to be a running header
+const FRONT = 10; // the first pages, where a cover can be
 const BIG_GAP = 1.5; // times the usual distance between lines
 
 const ENDS = /[.!?।…:]["'”’»)\]]*$/;
@@ -162,9 +163,19 @@ export function findRepeats(pages) {
     };
 }
 
+/** Whether a page is a cover or title page: a few short lines, without sentences or a page number. */
+const isTitlePage = (lines) => lines.length <= 15 && lines.every((line) => {
+    const text = textOf(line);
+    const goesOn = /^\p{Ll}/u.test(text) && !/^(?:by|of|and|the|in|with|a|an|to|for|translated|edited)\b/.test(text);
+    return text.length < 60 && !goesOn && !HYPHEN.test(text) && !/\p{Ll}{2}[.!?](?:\s|$)/u.test(text) && !/^\d{1,3}$/.test(text);
+});
+
 /** The page's lines of running text and headings. */
-function keepText(lines, n, { headers, offset, body: usualSize, uneven, sources }) {
-    if (!lines.length) return [];
+function keepText(page, n, { headers, offset, body: usualSize, uneven, sources }) {
+    if (!page.length) return [];
+    const isTitle = isTitlePage(page);
+    // The file can have a cover's lines in any order
+    const lines = isTitle && n <= FRONT ? [...page].sort((a, b) => b.y - a.y) : page;
     const edges = edgesOf(lines);
     const printed = offset === null ? null : n - offset;
     // A part of the book may be set in another size, such as the introduction
@@ -181,7 +192,9 @@ function keepText(lines, n, { headers, offset, body: usualSize, uneven, sources 
         .filter((line) => {
             const text = textOf(line);
             if (sources.has(line) || IMPRINT.test(text) || LEADERS.test(text)) return false;
-            if (edges.all.has(line) && (numberIn(text) !== null || headers.has(withoutDigits(text)))) return false;
+            // The title itself is not a header, though the headers repeat it
+            const isTitleLine = !numberAtEnd(text) && (isTitle || (!uneven && line.size > body * 1.1));
+            if (edges.all.has(line) && (numberIn(text) !== null || (headers.has(withoutDigits(text)) && !isTitleLine))) return false;
             // In a scan, a line of capitals measures larger than it is
             const isPlain = line.size <= body * (uneven || !/\p{Ll}/u.test(text) ? 1.5 : 1.1);
             if (lines.length > 4 && edges.outer.has(line) && isPlain && (isRunningHeader(text) || /^[ivxl]+$/i.test(text))) return false;
@@ -207,6 +220,7 @@ function keepText(lines, n, { headers, offset, body: usualSize, uneven, sources 
     const marked = (line) => FOOTNOTE.test(lines.find(({ parts }) => parts[0].item === line.parts[0].item)?.parts.map(({ text }) => text).join('') || textOf(line));
     const notes = new Set(low.filter((line) => line.size < body * (uneven ? 0.78 : 0.87)
         || low.some((other) => other.y >= line.y && !(other.end < line.x || line.end < other.x) && marked(other))));
+    if (isTitle) return kept;
     return kept.filter((line) => !notes.has(line)).map((line) => ({ ...line, isSmall: !uneven && line.size < small }));
 }
 
@@ -325,7 +339,10 @@ function cutAt(text) {
 
 const cut = ({ text, from }, start, end) => ({ text: text.slice(start, end), from: from.slice(start, end) });
 
-const rangeOf = (page, from) => [page, ...from[0], from[from.length - 1][0], from[from.length - 1][1] + 1];
+const rangeOf = (page, from) => {
+    const inOrder = [from[0], from[from.length - 1]].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return [page, ...inOrder[0], inOrder[1][0], inOrder[1][1] + 1];
+};
 
 /**
  * lines: Map of page number → toLines() of it, with at least the pages before and after the one asked for.

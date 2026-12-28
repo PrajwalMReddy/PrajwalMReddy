@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useContent } from '../../../../utils/ContentContext';
 import { confirmAction, notify } from '../../../../utils/adminDialog';
-import { SPEEDS, createBookPlayer } from '../../../../utils/bookPlayer';
+import { createBookPlayer } from '../../../../utils/bookPlayer';
 import { isComputer } from '../../../../utils/listeningApi';
 import LoadError from '../../../LoadError';
+import SpeedMenu from './SpeedMenu';
 import { useListening } from './useListening';
 import { Back15Icon, CheckIcon, CloseIcon, DeleteIcon, DownloadIcon, Forward15Icon, PauseIcon, PlayIcon } from '../icons';
 
@@ -194,9 +195,7 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
                     ? action(CheckIcon, text('removeHere'), removeHere, { disabled: busy })
                     : action(DownloadIcon, text('saveHere'), () => attempt(listening.saveHere, 'saveFailed'), { disabled: busy || !made || saving !== null })}
                 {!listening.offline && action(DeleteIcon, text('remove'), removeAll, { disabled: busy })}
-                <select className="library-listen-speed" value={state?.speed || 1} onChange={(e) => player.current.setSpeed(Number(e.target.value))} title={text('speed')} aria-label={text('speed')}>
-                    {SPEEDS.map((speed) => <option key={speed} value={speed}>{formatNumber(speed)}×</option>)}
-                </select>
+                <SpeedMenu speed={state?.speed || 1} onChange={(speed) => player.current.setSpeed(speed)} />
                 {close}
             </div>
         </section>

@@ -65,6 +65,13 @@ check('no tables, captions, turned text or equations', heard(2), ['Results', 'Th
 check('no list of sources, but what follows it', heard(3), ['Appendix', 'More to hear.']);
 check('a sentence that begins with a table', read(book({ 1: ['They use local', 'tables. This works.'] }), 1), ['They use local tables.', 'This works.']);
 check('a running header, on its first page too', ['4 THE ROAD TO OXIANA PT.', 'I THE ROAD TO OXIANA 5', '20 The Indianized States of Asia'].map((header) => read(new Map([[1, page([header, 720, /[a-z]/.test(header) ? 9 : 12], ...body(700, 6), ['It ends.', 628])]]), 1)[0].slice(0, 11)), Array(3).fill('Plain words'));
+const titled = new Map([
+    [1, page(['Edited by A. Vella', 240, 15], ['The States', 426, 36], ['of Asia', 382, 36])],
+    [2, page(['THE STATES OF ASIA', 553, 8], ['Price', 115, 18])],
+    ...[3, 4, 5].map((n) => [n, page(['THE STATES OF ASIA', 720, 8], ...body(700, 8))]),
+]);
+check('a cover is read from the top', read(titled, 1), ['The States of Asia', 'Edited by A. Vella']);
+check('a title page that is like the headers', [read(titled, 2)[0], read(titled, 3)[0].slice(0, 11)], ['THE STATES OF ASIA', 'Plain words']);
 check('years and names stay', read(book({ 1: ['In March (March 2009) he left, in 1920, aged 45.'] }), 1), ['In March (March 2009) he left, in 1920, aged 45.']);
 check('contents are not read', read(new Map([[1, page(...Array.from({ length: 9 }, (_, i) => [`Chapter about things ${i + 10}`, 700 - i * 12]))]]), 1), []);
 

@@ -930,15 +930,64 @@ body .admin-page .library-add input.library-add-tags {
     cursor: pointer;
 }
 
-.library-listen select {
-    min-width: 0;
+.library-speed {
+    position: relative;
+}
+
+.library-speed-button {
+    min-width: 60px;
     height: 36px;
-    padding: 0 6px;
-    background: var(--ui-input-bg);
+    padding: 0 8px;
+    background: transparent;
     border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius-sm);
     color: var(--ui-text);
-    font-size: 16px; /* iOS zooms the page into smaller fields */
+    font: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.library-speed-button:hover,
+.library-speed-button[aria-expanded='true'] {
+    background: var(--ui-hover);
+}
+
+.library-speed-list {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 4;
+    display: grid;
+    grid-template-columns: repeat(4, 60px);
+    gap: 4px;
+    padding: 6px;
+    background: var(--ui-surface-raised);
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-modal-shadow);
+}
+
+.library-speed-list button {
+    height: 42px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.library-speed-list button:hover {
+    background: var(--ui-hover);
+}
+
+.library-speed-list button[aria-checked='true'] {
+    background: var(--ui-accent);
+    color: var(--ui-on-fill);
+    font-weight: 600;
 }
 
 /* The number inside has to be readable */
@@ -1316,8 +1365,7 @@ body .admin-page .library-add input.library-add-tags {
         gap: 0;
     }
 
-    .library-listen .library-listen-speed {
-        width: 68px;
+    .library-speed-button {
         height: 42px;
     }
 
