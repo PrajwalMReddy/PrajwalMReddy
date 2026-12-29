@@ -959,6 +959,90 @@ body.admin-notes-full-screen-active {
     overflow: auto;
 }
 
+/* Full screen on a phone: the note gets the room. The widgets to add are one row to swipe along, and what is not for
+   writing (PDF, pin, archive, delete) is outside full screen. */
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+    .admin-notes-workspace.is-full-screen .admin-note-editor-header {
+        flex-shrink: 0;
+        gap: 0.35rem;
+        padding: 0.4rem 0.75rem !important;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-actions {
+        justify-content: space-between;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-actions > [data-shortcut='fullscreen'] {
+        padding-inline: 0.25rem;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-actions > :not([data-shortcut='fullscreen'], .primary) {
+        display: none;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-widget-palette {
+        flex-shrink: 0;
+        gap: 0.4rem;
+        margin: 0;
+        padding: 0.4rem 0.75rem !important;
+        border-width: 0 0 1px;
+        border-radius: 0;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-widget-group {
+        display: block;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-widget-top-row {
+        flex-wrap: nowrap !important;
+    }
+
+    .admin-notes-workspace.is-full-screen :is(.admin-note-widget-top-row, .admin-note-text-tools) > span {
+        display: none;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-text-tools {
+        align-items: center;
+        padding: 0;
+        border: 0;
+    }
+
+    .admin-notes-workspace.is-full-screen :is(.admin-note-widget-core, .admin-note-text-tools) {
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+
+    .admin-notes-workspace.is-full-screen :is(.admin-note-widget-core, .admin-note-text-tools) > * {
+        flex-shrink: 0;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-widget-palette :is(.admin-note-table-style-slot, .admin-note-table-tools) {
+        flex: none;
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-widget-palette :is(.admin-note-table-tools-row, .admin-note-table-group) {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-table-tools-row > * {
+        flex-shrink: 0;
+    }
+
+    .admin-notes-workspace.is-full-screen .admin-note-widget-palette button {
+        min-height: 36px;
+    }
+}
+
 .admin-note-block-note_link {
     border-left: 3px solid var(--ui-border-strong);
     background: var(--ui-surface-muted);
@@ -5428,6 +5512,21 @@ body.dark-mode .admin-markdown-spoiler.is-revealed {
         display: none !important;
     }
 
+    /* The widgets are one below the other here, so there are no rows to add */
+    .admin-note-canvas-footer {
+        display: none;
+    }
+
+    /* Clear of the colour, link and remove buttons in the corner */
+    .admin-note-blocks .admin-note-block[data-block-id]:has(> .admin-note-block-color-wrap) {
+        padding-right: 3.4rem !important;
+    }
+
+    /* As tall as what is in them: the board scrolls, they don't shrink to fit it */
+    .admin-notes-workspace.is-full-screen .admin-note-block {
+        flex-shrink: 0;
+    }
+
     .admin-note-block {
         position: relative !important;
         display: flex !important;
@@ -6775,6 +6874,21 @@ body.dark-mode .admin-stat-card.negative .admin-stat-value {
         margin-top: 0.35rem;
     }
 
+    /* The two short ones share a row */
+    .admin-budget-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-budget-form-grid > * {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+
+    .admin-budget-form-grid > :is(.admin-field-date, .admin-field-cost) {
+        grid-column: auto;
+        order: -1;
+    }
+
     .admin-budget-submit-btn,
     .admin-budget-form-actions button {
         width: 100%;
@@ -7092,6 +7206,10 @@ td.admin-table-actions-cell {
     display: flex;
     align-items: center;
     gap: 0.75rem;
+}
+
+.admin-budget-history .admin-table-actions svg {
+    display: none;
 }
 
 .admin-table-actions button {
@@ -19424,6 +19542,10 @@ body .admin-page .admin-planner-spending-category {
     box-shadow: var(--ui-focus-ring, 0 0 0 3px rgba(58, 127, 130, 0.15));
 }
 
+.admin-budget-filter-toggle {
+    display: none;
+}
+
 .admin-budget-filter-clear {
     height: 38px;
     padding: 0 0.85rem;
@@ -19453,10 +19575,41 @@ body.dark-mode .admin-budget-filter-field input {
 
 @media (max-width: 720px) {
     .admin-budget-filter-bar .admin-budget-filter-search {
-        flex-basis: 100%;
+        flex: 1 1 0;
+        min-width: 0;
     }
 
-    .admin-budget-filter-field {
+    .admin-budget-filter-search > span {
+        display: none;
+    }
+
+    /* The rest opens with a button */
+    .admin-budget-filter-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 38px;
+        padding: 0 14px;
+        background: var(--ui-surface);
+        border: 1px solid var(--ui-border-input);
+        border-radius: var(--ui-radius);
+        color: var(--ui-text-strong);
+        font: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .admin-budget-filter-toggle.is-on {
+        border-color: var(--ui-accent-text);
+        color: var(--ui-accent-text);
+    }
+
+    .admin-budget-filter-bar:not(.is-open) > :is(.admin-budget-filter-field:not(.admin-budget-filter-search), .admin-budget-filter-clear) {
+        display: none;
+    }
+
+    .admin-budget-filter-field:not(.admin-budget-filter-search) {
         flex: 1 1 100%;
     }
 

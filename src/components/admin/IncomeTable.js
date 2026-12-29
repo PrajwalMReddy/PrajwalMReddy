@@ -3,6 +3,7 @@ import { useContent } from '../../utils/ContentContext';
 import { budgetApi, formatCurrency, formatDate, getTodayInputDate, toInputDate } from '../../utils/budgetApi';
 import { EMPTY_BUDGET_FILTERS, filterBudgetEntries, hasActiveBudgetFilters } from '../../utils/budgetSearch';
 import BudgetFilterBar from './BudgetFilterBar';
+import { DeleteIcon, RenameIcon } from './library/icons';
 import { confirmAction, notify } from '../../utils/adminDialog';
 
 export const normalizeIncomeType = (type) => {
@@ -395,16 +396,18 @@ const IncomeTable = ({ income = [], onRefresh }) => {
                                                     type="button"
                                                     onClick={() => handleStartEdit(entry)}
                                                     title={t('admin.actions.edit')}
+                                                    aria-label={t('admin.actions.edit')}
                                                 >
-                                                    {t('admin.actions.edit')}
+                                                    <RenameIcon /><span>{t('admin.actions.edit')}</span>
                                                 </button>
                                                 <button
                                                     type="button"
                                                     className="danger"
                                                     onClick={() => handleDelete(entry.id)}
                                                     title={t('admin.actions.delete')}
+                                                    aria-label={t('admin.actions.delete')}
                                                 >
-                                                    {t('admin.actions.delete')}
+                                                    <DeleteIcon /><span>{t('admin.actions.delete')}</span>
                                                 </button>
                                             </div>
                                         </td>

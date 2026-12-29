@@ -1,16 +1,18 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useContent } from '../../utils/ContentContext';
 import { EMPTY_BUDGET_FILTERS, hasActiveBudgetFilters } from '../../utils/budgetSearch';
 
 // Plain text search with explicit filters beside it, shared by the expense and income tables.
 // `choice` is the one select filter: { field: 'category' | 'type', label, allLabel, options: [{ value, label }] }.
 const BudgetFilterBar = ({ filters, onChange, searchPlaceholder, choice }) => {
-    const { t } = useContent();
+    const { t, formatNumber } = useContent();
     const set = (patch) => onChange({ ...filters, ...patch });
     const active = hasActiveBudgetFilters(filters);
+    const count = [choice && filters[choice.field], filters.from || filters.to, filters.min || filters.max].filter(Boolean).length;
+    const [open, setOpen] = useState(false); // on a phone, where only the search is always shown
 
     return (
-        <div className="admin-budget-filter-bar" role="search">
+        <div className={`admin-budget-filter-bar${open ? ' is-open' : ''}`} role="search">
             <label className="admin-budget-filter-field admin-budget-filter-search">
                 <span>{t('admin.budgetSection.filters.search')}</span>
                 <div className="admin-table-search-wrap">
@@ -43,6 +45,15 @@ const BudgetFilterBar = ({ filters, onChange, searchPlaceholder, choice }) => {
                     )}
                 </div>
             </label>
+
+            <button
+                type="button"
+                className={`admin-budget-filter-toggle${count ? ' is-on' : ''}`}
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+            >
+                {t('admin.budgetSection.filters.title')}{count > 0 && ` (${formatNumber(count)})`}
+            </button>
 
             {choice && (
                 <label className="admin-budget-filter-field">

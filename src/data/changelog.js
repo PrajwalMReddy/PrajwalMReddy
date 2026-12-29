@@ -24,6 +24,10 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2026-12-29
+    { date: '2026-12-29', area: 'budget', en: 'Expenses and income are tidier on a phone: the date box stays inside its card, the filters open with a button, and each entry is shorter, with pictures for editing and deleting.', kn: 'ಚಿಕ್ಕ ಪರದೆಯಲ್ಲಿ ಕರ್ಚು ಮತ್ತು ವರಮಾನದ ಪುಟಗಳು ಈಗ ಅಚ್ಚುಕಟ್ಟಾಗಿವೆ: ದಿನಾಂಕದ ಚೌಕ ತನ್ನ ಜಾಗದಿಂದ ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ, ಸೋಸುವಿಕೆ ಗುಂಡಿ ಒತ್ತಿದಾಗ ಮಾತ್ರ ತೆರೆಯುತ್ತದೆ, ಪ್ರತಿ ದಾಕಲೆಯೂ ಚಿಕ್ಕದಾಗಿದೆ.' },
+    { date: '2026-12-29', area: 'notes', en: 'Full screen on a phone gives the room to the note: the widgets to add are one row to swipe along, the widgets of the note keep their height, and their corner buttons no longer cover what is in them.', kn: 'ಚಿಕ್ಕ ಪರದೆಯಲ್ಲಿ ಪೂರ್ತಿ ಪರದೆಗೆ ಹೋದಾಗ ಟಿಪ್ಪಣಿಗೇ ಹೆಚ್ಚು ಜಾಗ ಸಿಗುತ್ತದೆ: ಸೇರಿಸುವ ತುಣುಕುಗಳು ಒಂದೇ ಸಾಲಿನಲ್ಲಿವೆ, ಟಿಪ್ಪಣಿಯ ತುಣುಕುಗಳು ತಮ್ಮ ಎತ್ತರವನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ, ಮೂಲೆಯ ಗುಂಡಿಗಳು ಬರಹವನ್ನು ಮುಚ್ಚುವುದಿಲ್ಲ.' },
+    { date: '2026-12-29', area: 'library', en: 'Without internet, the page of books saved to listen says what can be used, and shows for each book which pages are saved and how long they are.', kn: 'ಅಂತರ್ಜಾಲ ಇಲ್ಲದಾಗ, ಕೇಳಲು ಉಳಿಸಿದ ಪುಸ್ತಕಗಳ ಪುಟ ಈಗ ಏನನ್ನು ಬಳಸಬಹುದು ಎಂದು ಹೇಳುತ್ತದೆ. ಪ್ರತಿ ಪುಸ್ತಕದ ಯಾವ ಪುಟಗಳು ಉಳಿದಿವೆ, ಅವು ಎಶ್ಟು ಹೊತ್ತಿನವು ಎಂಬುದನ್ನೂ ತೋರಿಸುತ್ತದೆ.' },
     // 2026-12-28
     { date: '2026-12-28', area: 'library', en: 'Text in Hindi, Tamil, Telugu, Malayalam and other Indian scripts is read aloud too, by the Kannada voice, instead of being skipped.', kn: 'ಹಿಂದಿ, ತಮಿಳು, ತೆಲುಗು, ಮಲಯಾಳಂ ಮುಂತಾದ ನುಡಿಗಳ ಬರಹವನ್ನೂ ಈಗ ಕನ್ನಡದ ದನಿ ಓದಿ ಹೇಳುತ್ತದೆ. ಮೊದಲು ಅದನ್ನು ಬಿಡಲಾಗುತ್ತಿತ್ತು.' },
     { date: '2026-12-28', area: 'library', en: 'When a PDF is read aloud, its cover and title pages are read from top to bottom, and a title is no longer taken for a running header.', kn: 'PDF ಓದಿ ಹೇಳುವಾಗ ಹೊದಿಕೆ ಮತ್ತು ತಲೆಬರಹದ ಪುಟಗಳನ್ನು ಮೇಲಿನಿಂದ ಕೆಳಗೆ ಓದಲಾಗುತ್ತದೆ. ಪುಸ್ತಕದ ಹೆಸರು ಈಗ ಬಿಟ್ಟುಹೋಗುವುದಿಲ್ಲ.' },

@@ -5,6 +5,7 @@ import { createBookPlayer } from '../../../../utils/bookPlayer';
 import { isComputer } from '../../../../utils/listeningApi';
 import LoadError from '../../../LoadError';
 import SpeedMenu from './SpeedMenu';
+import { durationText } from './duration';
 import { useListening } from './useListening';
 import { Back15Icon, CheckIcon, CloseIcon, DeleteIcon, DownloadIcon, Forward15Icon, PauseIcon, PlayIcon } from '../icons';
 
@@ -77,13 +78,7 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
         if (await confirmAction(text('removeHereConfirm'), { itemName: item.name })) await attempt(listening.removeHere);
     };
 
-    const duration = (value) => {
-        const minutes = Math.max(1, Math.round(value / 60));
-        const hours = Math.floor(minutes / 60);
-        return hours
-            ? text('hoursMinutes', { h: formatNumber(hours), m: formatNumber(minutes % 60) })
-            : text('minutes', { m: formatNumber(minutes) });
-    };
+    const duration = (value) => durationText(value, { t, formatNumber });
 
     const close = onClose && (
         <button type="button" className="library-icon-btn library-listen-close" onClick={onClose} title={text('close')} aria-label={text('close')}><CloseIcon /></button>

@@ -1,6 +1,22 @@
 /* Phones and small tablets: fields, buttons and tables on every page, public and admin.
    What belongs to one page only stays in that page's own file. */
 
+/* The iPhone's own date and time boxes don't keep to the width and height they are given, and run out of their card */
+@supports (-webkit-touch-callout: none) {
+    body input:is([type='date'], [type='time'], [type='datetime-local'], [type='month']) {
+        -webkit-appearance: none;
+        appearance: none;
+        box-sizing: border-box;
+        max-width: 100%;
+    }
+
+    body input::-webkit-date-and-time-value {
+        min-height: 1.5em;
+        margin: 0;
+        text-align: left;
+    }
+}
+
 @media (max-width: 768px) {
     /* The iPhone zooms the page into any field with text smaller than 16px and doesn't zoom back out */
     body :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea):not(.admin-note-title) {
@@ -132,7 +148,7 @@ body .admin-page .admin-budget-history :is(th, td:nth-child(1), td:nth-child(2),
         display: grid;
         grid-template-columns: auto auto minmax(0, 1fr) auto;
         align-items: center;
-        gap: 0.35rem 0.6rem;
+        gap: 0.15rem 0.6rem;
         padding: 0.75rem 1rem;
         border-bottom: 1px solid var(--ui-border);
     }
@@ -149,16 +165,17 @@ body .admin-page .admin-budget-history :is(th, td:nth-child(1), td:nth-child(2),
     }
 
     body .admin-page .admin-budget-history .admin-item-cell {
-        grid-area: 1 / 2 / auto / span 2;
+        grid-area: 1 / 1 / auto / span 3;
+        font-weight: 500;
         overflow-wrap: anywhere;
     }
 
     body .admin-page .admin-budget-history td:nth-child(1) {
-        grid-area: 1 / 1;
+        grid-area: 2 / 1;
     }
 
     body .admin-page .admin-budget-history td:nth-child(2) {
-        grid-area: 2 / 1 / auto / span 2;
+        grid-area: 2 / 2;
         color: var(--ui-text-muted);
     }
 
@@ -175,8 +192,46 @@ body .admin-page .admin-budget-history :is(th, td:nth-child(1), td:nth-child(2),
         grid-area: 2 / 4;
     }
 
-    body .admin-page .admin-budget-history .admin-table-actions {
-        gap: 0.4rem;
+    body .admin-page .admin-budget-history tr:not(.admin-inline-edit-row) .admin-table-actions {
+        gap: 0;
+        justify-content: flex-end;
+        margin-right: -10px;
+    }
+
+    /* Quiet pictures here; their names are for wider screens */
+    body .admin-page .admin-budget-history tr:not(.admin-inline-edit-row) .admin-table-actions button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 36px;
+        min-height: 0;
+        padding: 0;
+        background: transparent;
+        border-color: transparent;
+    }
+
+    body .admin-page .admin-budget-history tr:not(.admin-inline-edit-row) .admin-table-actions span {
+        display: none;
+    }
+
+    body .admin-page .admin-budget-history .admin-table-actions svg {
+        display: block;
+        width: 18px;
+        height: 18px;
+    }
+
+    body .admin-page .admin-budget-history .admin-category-tag {
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        box-sizing: border-box;
+        text-overflow: ellipsis;
+        vertical-align: middle;
+    }
+
+    body .admin-page .admin-budget-table-header {
+        background: var(--ui-surface);
     }
 
     /* The total, and messages that take the whole width */
@@ -195,6 +250,7 @@ body .admin-page .admin-budget-history :is(th, td:nth-child(1), td:nth-child(2),
     /* Editing: one field below the other, the short ones in pairs */
     body .admin-page .admin-budget-history .admin-inline-edit-row {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.6rem;
         background: var(--ui-surface-muted);
     }
 
@@ -203,7 +259,7 @@ body .admin-page .admin-budget-history :is(th, td:nth-child(1), td:nth-child(2),
         text-align: left;
     }
 
-    body .admin-page .admin-budget-history .admin-inline-edit-row :is(td:nth-child(1), td:nth-child(3), td:nth-child(6)) {
+    body .admin-page .admin-budget-history .admin-inline-edit-row :is(td:nth-child(1), td:nth-child(3), td:nth-child(5), td:nth-child(6)) {
         grid-column: 1 / -1;
     }
 

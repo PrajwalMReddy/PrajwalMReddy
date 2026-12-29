@@ -9,6 +9,7 @@ import {
 } from '../../utils/budgetApi';
 import { EMPTY_BUDGET_FILTERS, filterBudgetEntries, hasActiveBudgetFilters } from '../../utils/budgetSearch';
 import BudgetFilterBar from './BudgetFilterBar';
+import { DeleteIcon, RenameIcon } from './library/icons';
 import { confirmAction, notify } from '../../utils/adminDialog';
 
 const createEmptyExpense = () => ({
@@ -392,16 +393,18 @@ const ExpenseTable = ({ expenses = [], onRefresh }) => {
                                                     type="button"
                                                     onClick={() => handleStartEdit(expense)}
                                                     title={t('admin.actions.edit')}
+                                                    aria-label={t('admin.actions.edit')}
                                                 >
-                                                    {t('admin.actions.edit')}
+                                                    <RenameIcon /><span>{t('admin.actions.edit')}</span>
                                                 </button>
                                                 <button
                                                     type="button"
                                                     className="danger"
                                                     onClick={() => handleDelete(expense.id)}
                                                     title={t('admin.actions.delete')}
+                                                    aria-label={t('admin.actions.delete')}
                                                 >
-                                                    {t('admin.actions.delete')}
+                                                    <DeleteIcon /><span>{t('admin.actions.delete')}</span>
                                                 </button>
                                             </div>
                                         </td>
