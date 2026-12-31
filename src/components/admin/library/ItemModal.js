@@ -3,10 +3,14 @@ import { useContent } from '../../../utils/ContentContext';
 import { toTags } from '../../../utils/tags';
 import TagField from '../tags/TagField';
 
-/** An item's name and tags, in the same window as a task's or a contact's. onSave gets { name, tags }. */
-const ItemModal = ({ item, onClose, onSave }) => {
+const NEW_FOLDER = '\n'; // no folder can be called this
+
+/** An item's name, folder and tags, in the same window as a task's or a contact's. onSave gets { name, folder, tags }. */
+const ItemModal = ({ item, folders, onClose, onSave }) => {
     const { t } = useContent();
     const [name, setName] = useState(item.name);
+    const [folder, setFolder] = useState(item.folder || '');
+    const [newFolder, setNewFolder] = useState('');
     const [tags, setTags] = useState(() => toTags(item.tags));
     const [newTag, setNewTag] = useState('');
 
@@ -18,7 +22,7 @@ const ItemModal = ({ item, onClose, onSave }) => {
 
     const save = (e) => {
         e.preventDefault();
-        onSave({ name: name.trim() || item.name, tags: toTags([...tags, newTag]) });
+        onSave({ name: name.trim() || item.name, folder: folder === NEW_FOLDER ? newFolder.trim() : folder, tags: toTags([...tags, newTag]) });
     };
 
     return (
@@ -33,6 +37,20 @@ const ItemModal = ({ item, onClose, onSave }) => {
                         <div className="admin-todo-modal-field">
                             <label htmlFor="library-edit-name">{t('admin.library.name')}</label>
                             <input id="library-edit-name" type="text" maxLength={300} value={name} onChange={(e) => setName(e.target.value)} />
+                        </div>
+                        <div className="admin-todo-modal-field">
+                            <label htmlFor="library-edit-folder">{t('admin.library.folders.folder')}</label>
+                            <select id="library-edit-folder" value={folder} onChange={(e) => setFolder(e.target.value)}>
+                                <option value="">{t('admin.library.folders.none')}</option>
+                                {folders.map((name) => <option key={name} value={name}>{name}</option>)}
+                                <option value={NEW_FOLDER}>{t('admin.notesSection.newFolderEllipsis')}</option>
+                            </select>
+                            {folder === NEW_FOLDER && (
+                                <input type="text" className="library-edit-new-folder" autoFocus maxLength={200} value={newFolder}
+                                    placeholder={t('admin.notesSection.newFolderNamePlaceholder')}
+                                    aria-label={t('admin.notesSection.newFolderNamePlaceholder')}
+                                    onChange={(e) => setNewFolder(e.target.value)} />
+                            )}
                         </div>
                         <TagField tags={tags} onChange={setTags} text={newTag} onText={setNewTag} />
                     </div>

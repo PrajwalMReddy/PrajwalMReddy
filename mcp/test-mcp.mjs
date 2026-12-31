@@ -550,6 +550,12 @@ try {
         assert.deepStrictEqual((await tool('list_library', { tag: 'work' })).items.map((i) => i.id), [saved.id]);
         assert.strictEqual((await tool('list_library', { search: 'later' })).total, 1);
         assert.deepStrictEqual((await tool('update_library_item', { id: saved.id, tags: [] })).updated.tags, []);
+        assert.strictEqual((await tool('update_library_item', { id: saved.id, folder: ' /ಕೆಲಸ/Ideas/ ' })).updated.folder, 'ಕೆಲಸ/Ideas');
+        assert.deepStrictEqual((await tool('list_library', { folder: 'ಕೆಲಸ' })).items.map((i) => i.id), [saved.id]);
+        assert.strictEqual((await tool('save_to_library', { url: 'https://www.page.invalid/story?id=4', folder: 'Other' })).alreadySaved.folder, 'ಕೆಲಸ/Ideas');
+        assert.strictEqual((await tool('save_to_library', { url: 'http://169.254.169.254/latest', folder: 'Other' })).alreadySaved.folder, 'Other');
+        assert.strictEqual((await tool('update_library_item', { id: saved.id, folder: '' })).updated.folder, undefined);
+        assert.strictEqual((await tool('list_library', { folder: 'Work' })).total, 0);
         await tool('delete_library_item', { id: saved.id });
         await tool('delete_library_item', { id: inside.id });
         assert.strictEqual((await tool('list_library')).total, 0);

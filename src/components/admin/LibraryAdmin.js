@@ -12,6 +12,7 @@ import {
     ACCEPTED_FILES, MAX_FILE_BYTES, deleteItem, downloadName, fileType, listItems, loadFile, saveLink, updateItem, uploadFile,
 } from '../../utils/libraryApi';
 import ItemModal from './library/ItemModal';
+import LibraryFolders, { FolderNameForm, dragItem, useLibraryFolders } from './library/LibraryFolders';
 import LinkView from './library/LinkView';
 import MediaView from './library/MediaView';
 import TagBadges from './tags/TagBadges';
@@ -46,6 +47,8 @@ const LibraryAdmin = () => {
     const [search, setSearch] = useState('');
     const [linkText, setLinkText] = useState('');
     const [tagText, setTagText] = useState(''); // tags for what is added next
+    const [addFolder, setAddFolder] = useState(''); // the folder that what is added next goes into
+    const [namingFolder, setNamingFolder] = useState(false);
     const [busy, setBusy] = useState(null); // { label, name, progress } while saving links or uploading
     const [dragging, setDragging] = useState(false);
     const [fullScreen, setFullScreen] = useState(false);
@@ -73,16 +76,31 @@ const LibraryAdmin = () => {
 
     const tagFilter = useTagFilter('admin_library_selected_tags', items || NO_ITEMS);
     const hasTag = tagFilter.matches;
+    const folderList = useLibraryFolders(items);
+    const { folders, show: showFolders } = folderList;
+    const narrowed = Boolean(search.trim() || tagFilter.selected.size);
     const visible = useMemo(() => {
         const words = search.toLowerCase().split(/\s+/).filter(Boolean);
-        return (items || []).filter((item) => {
+        const matching = (items || []).filter((item) => {
             if (!hasTag(item)) return false;
             // A search looks through everything, read or not
             if (!words.length) return status === 'all' || item.read === (status === 'read');
-            const text = [item.name, item.site, item.description, item.url, ...toTags(item.tags)].join(' ').toLowerCase();
+            const text = [item.name, item.site, item.description, item.url, item.folder, ...toTags(item.tags)].join(' ').toLowerCase();
             return words.every((word) => text.includes(word));
         });
-    }, [items, status, search, hasTag]);
+        // In the order they are listed: folder by folder, then the rest
+        return [...folders, ''].flatMap((name) => matching.filter((item) => (item.folder || '') === name));
+    }, [items, status, search, hasTag, folders]);
+    // Folders without anything to show here are only in the way, except where things are put into them
+    const shownFolders = folders.filter((name) => visible.some((item) => item.folder === name)
+        || (!narrowed && (status === 'unread' || !items?.some((item) => item.folder === name))));
+
+    // What is searched for, and what is open, can be seen without opening its folder first
+    useEffect(() => {
+        if (narrowed) showFolders([...new Set(visible.map((item) => item.folder))]);
+    }, [narrowed, visible, showFolders]);
+    const currentFolder = current?.folder || '';
+    useEffect(() => showFolders(currentFolder), [currentFolder, id, showFolders]);
 
     // The switcher always holds the open item, even once it is marked read
     const choices = current && !visible.includes(current) ? [current, ...visible] : visible;
@@ -181,7 +199,7 @@ const LibraryAdmin = () => {
         language === 'kn' ? 'kn-IN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }
     ));
 
-    const saveLinks = async (urls, tags = []) => {
+    const saveLinks = async (urls, details) => {
         if (!urls.length || working.current) return false;
         working.current = true;
         const failed = [];
@@ -202,7 +220,7 @@ const LibraryAdmin = () => {
             while (queue.length) {
                 const url = queue.shift();
                 try {
-                    const { existed, replaced, pdfProblem, ...item } = await saveLink(url, tags.length ? { tags } : undefined);
+                    const { existed, replaced, pdfProblem, ...item } = await saveLink(url, details);
                     if (pdfProblem) problems.add(pdfProblem);
                     else if (item.type === 'pdf') lastPdf = item;
                     if (existed) {
@@ -231,16 +249,17 @@ const LibraryAdmin = () => {
         if (failed.length) {
             notify(t('admin.library.linksFailed'), { type: 'error' });
             setLinkText(failed.join(' ')); // still there to try again
-            setTagText(tags.join(', '));
+            setTagText((details?.tags || []).join(', '));
         }
         if (waiting.current.length) uploadAll([]);
         return !failed.length;
     };
 
-    // The tags typed beside what is being added; they are used once
-    const takeTags = () => {
+    // The tags typed beside what is being added, used once, and the folder chosen for it
+    const takeDetails = () => {
         setTagText('');
-        return toTags(tagText);
+        if (addFolder) showFolders(addFolder);
+        return { tags: toTags(tagText), folder: addFolder };
     };
 
     const handleAdd = (e) => {
@@ -259,7 +278,7 @@ const LibraryAdmin = () => {
         }
         if (working.current) return;
         setLinkText('');
-        saveLinks(links, takeTags());
+        saveLinks(links, takeDetails());
     };
 
     const problemOf = (file) => {
@@ -282,14 +301,14 @@ const LibraryAdmin = () => {
             if (problem) refuse(file, problem);
             return !problem;
         });
-        const tags = accepted.length ? takeTags() : [];
-        waiting.current.push(...accepted.map((file) => ({ file, tags })));
+        const details = accepted.length ? takeDetails() : {};
+        waiting.current.push(...accepted.map((file) => ({ file, details })));
         if (!waiting.current.length || working.current) return;
 
         working.current = true;
         const added = [];
         for (let n = 1; waiting.current.length; n++) {
-            const { file, tags } = waiting.current.shift();
+            const { file, details } = waiting.current.shift();
             const show = (progress) => {
                 const total = n + waiting.current.length;
                 const label = total > 1
@@ -299,7 +318,7 @@ const LibraryAdmin = () => {
             };
             show(0);
             try {
-                const entry = await uploadFile(file, tags, show);
+                const entry = await uploadFile(file, details, show);
                 added.push(entry);
                 addItem(entry);
             } catch (error) {
@@ -340,7 +359,7 @@ const LibraryAdmin = () => {
         const links = findLinks(e.clipboardData.getData('text'));
         if (!links.length) return;
         e.preventDefault();
-        saveLinks(links, takeTags());
+        saveLinks(links, takeDetails());
     };
     useEffect(() => {
         const listener = (e) => onPaste.current(e);
@@ -367,7 +386,7 @@ const LibraryAdmin = () => {
             dragDepth.current = 0;
             setDragging(false);
             if (e.dataTransfer.files.length) uploadAll(e.dataTransfer.files);
-            else saveLinks(findLinks(e.dataTransfer.getData('text/uri-list')), takeTags());
+            else saveLinks(findLinks(e.dataTransfer.getData('text/uri-list')), takeDetails());
         },
     };
 
@@ -380,6 +399,55 @@ const LibraryAdmin = () => {
             replaceItem(item);
             notify(t('admin.library.changeFailed'), { type: 'error' });
         }
+    };
+
+    // Changes one field of several items, a few at a time. What could not be changed goes back as it was.
+    const changeFolder = async (moving, folder) => {
+        const ids = new Set(moving.map((item) => item.id));
+        setItems((prev) => prev.map((item) => (ids.has(item.id) ? { ...item, folder } : item)));
+        const queue = [...moving];
+        const failed = new Map();
+        const worker = async () => {
+            while (queue.length) {
+                const item = queue.shift();
+                try {
+                    await updateItem(item.id, { folder });
+                } catch (error) {
+                    failed.set(item.id, item.folder || '');
+                }
+            }
+        };
+        await Promise.all(Array.from({ length: LINKS_AT_ONCE }, worker));
+        if (!failed.size) return true;
+        setItems((prev) => prev.map((item) => (failed.has(item.id) ? { ...item, folder: failed.get(item.id) } : item)));
+        notify(t('admin.library.changeFailed'), { type: 'error' });
+        return false;
+    };
+    const itemsIn = (name) => (items || []).filter((item) => item.folder === name);
+
+    const moveItem = (itemId, folder) => {
+        const item = items.find((other) => other.id === itemId);
+        if (!item || (item.folder || '') === folder) return;
+        if (folder) showFolders(folder);
+        changeFolder([item], folder);
+    };
+    const renameFolder = async (from, to) => {
+        folderList.create(to);
+        if (addFolder === from) setAddFolder(to);
+        const isNew = !folders.includes(to);
+        if (await changeFolder(itemsIn(from), to)) folderList.rename(from, to);
+        else if (isNew) folderList.rename(to, ''); // still listed if anything got there
+    };
+    const deleteFolder = async (name) => {
+        if (!(await confirmAction(t('admin.notesSection.deleteConfirmFolder'), {
+            itemName: name, detail: t('admin.library.folders.deleteDetail'),
+        }))) return;
+        if (addFolder === name) setAddFolder('');
+        if (await changeFolder(itemsIn(name), '')) folderList.rename(name, '');
+    };
+    const addToFolder = (name) => {
+        setAddFolder(name);
+        linkRef.current.focus();
     };
 
     const handleDownload = async () => {
@@ -401,6 +469,7 @@ const LibraryAdmin = () => {
     const closeEditor = useCallback(() => setEditing(false), []);
     const handleEdit = async (changes) => {
         setEditing(false);
+        if (changes.folder) folderList.create(changes.folder);
         try {
             replaceItem(await updateItem(current.id, changes));
         } catch (error) {
@@ -524,6 +593,12 @@ const LibraryAdmin = () => {
                             {t('admin.library.add')}
                         </button>
                     </div>
+                    {addFolder && (
+                        <p className="library-add-folder">
+                            {t('admin.library.folders.addingTo', { folder: addFolder })}
+                            <button type="button" className="library-icon-btn" onClick={() => setAddFolder('')} title={t('admin.library.folders.stopAdding')} aria-label={t('admin.library.folders.stopAdding')}><CloseIcon /></button>
+                        </p>
+                    )}
                     {busy && (
                         <div className="library-upload" role="status">
                             <span className="library-meta">{busy.label}</span>
@@ -590,6 +665,11 @@ const LibraryAdmin = () => {
                                 )}
                             </div>
                             <TagFilter filter={tagFilter} />
+                            {items?.length > 0 && (
+                                <button type="button" className="admin-notes-new-folder-btn library-new-folder" aria-expanded={namingFolder} onClick={() => setNamingFolder(true)}>
+                                    {t('admin.notesSection.newFolderBtn')}
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -611,12 +691,26 @@ const LibraryAdmin = () => {
                                 {t(tagFilter.selected.size ? 'admin.library.noneWithTags' : search.trim() ? 'admin.library.noMatches' : `admin.library.none.${status}`)}
                             </p>
                         )}
-                        {visible.length > 0 && (
-                            <ul className="library-list" aria-label={t('admin.library.title')}>
-                                {visible.map((item) => {
+                        {namingFolder && (
+                            <FolderNameForm className="admin-note-new-folder-form" onCancel={() => setNamingFolder(false)}
+                                onSave={(name) => { setNamingFolder(false); folderList.create(name); }} />
+                        )}
+                        {(visible.length > 0 || shownFolders.length > 0) && (
+                            <LibraryFolders
+                                items={visible}
+                                folders={shownFolders}
+                                open={folderList.open}
+                                currentFolder={currentFolder}
+                                label={t('admin.library.title')}
+                                onToggle={folderList.toggle}
+                                onAdd={addToFolder}
+                                onRename={renameFolder}
+                                onDelete={deleteFolder}
+                                onMove={moveItem}
+                                renderItem={(item) => {
                                     const Icon = TYPE_ICONS[item.type] || FileIcon;
                                     return (
-                                        <li key={item.id} className={`library-item${item.id === id ? ' active' : ''}${item.read ? ' is-read' : ''}`}>
+                                        <li key={item.id} className={`library-item${item.id === id ? ' active' : ''}${item.read ? ' is-read' : ''}`} {...dragItem(item)}>
                                             <button
                                                 type="button"
                                                 className="library-item-open"
@@ -642,8 +736,8 @@ const LibraryAdmin = () => {
                                             )}
                                         </li>
                                     );
-                                })}
-                            </ul>
+                                }}
+                            />
                         )}
                     </aside>
 
@@ -706,7 +800,7 @@ const LibraryAdmin = () => {
                     </section>
                 </div>
 
-                {editing && current && <ItemModal key={current.id} item={current} onClose={closeEditor} onSave={handleEdit} />}
+                {editing && current && <ItemModal key={current.id} item={current} folders={folders} onClose={closeEditor} onSave={handleEdit} />}
                 {dragging && <div className="library-drop" aria-hidden="true">{t('admin.library.dropHere')}</div>}
             </div>
         </AdminLayout>

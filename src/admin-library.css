@@ -92,6 +92,52 @@ body .admin-page .library-add input.library-add-tags {
     background: var(--ui-hover);
 }
 
+/* Folders, as in Notes */
+.library-folder.admin-note-folder-group { border: 0; border-radius: var(--ui-radius-sm); }
+.library-folder .admin-note-folder-header { min-height: 40px; padding: 0 4px 0 0; border-radius: var(--ui-radius-sm); }
+.library-folder .admin-note-folder-title { font-size: 15px; }
+.library-folder .admin-note-folder-icon, .library-page .admin-note-new-folder-form .admin-note-folder-icon { display: inline-flex; color: var(--ui-text-muted); }
+.library-folder .admin-note-action-icon { width: 30px; height: 30px; font-size: 14px; }
+.library-page :is(.admin-note-new-folder-form, .admin-note-rename-folder-form) input { font-size: 15px; }
+.library-page :is(.admin-note-new-folder-form, .admin-note-rename-folder-form) button { width: 32px; height: 32px; font-size: 14px; }
+
+.library-folder-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 6px 0 10px;
+    background: none;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.library-folder-open:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -2px; }
+
+.library-folder-items {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-right: 0;
+    list-style: none;
+}
+
+.library-loose .library-folder-items { margin: 0; padding: 0 0 8px; }
+
+/* An item held over a folder */
+.library-folder.is-over, .library-loose.is-over { background: var(--ui-accent-tint); }
+
+.library-add-folder { display: flex; align-items: center; gap: 4px; margin: 10px 0 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.library-edit-new-folder { margin-top: 8px; }
+
 /* Under the name, in line with it */
 .library-item-tags {
     display: flex;

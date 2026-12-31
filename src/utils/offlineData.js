@@ -84,7 +84,7 @@ export const LISTS = {
     },
     '/api/library': {
         fields: {
-            name: '', url: '', source: 'link', type: 'website', site: '', description: '', image: '', embed: null, read: false, page: 1, tags: [],
+            name: '', url: '', source: 'link', type: 'website', site: '', description: '', image: '', embed: null, read: false, page: 1, tags: [], folder: '',
         },
         clean: { tags: toTags },
     },
