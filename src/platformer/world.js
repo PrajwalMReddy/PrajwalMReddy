@@ -74,6 +74,29 @@ export function findCaves(ground, startCol, endCol) {
     });
 }
 
+/** Which stone is thin, so is built of bricks: slabs up to two rows high and walls up to two columns wide. */
+export function findBuilt(ground, startCol, endCol) {
+    const THIN = 2;
+    const joined = (c, r) => ground[r]?.[c] === '#' || ground[r]?.[c] === '%';
+    const run = (c, r, dc, dr) => {
+        let length = 1;
+        for (const way of [-1, 1]) {
+            for (let k = 1; k <= THIN; k++) {
+                const [x, y] = [c + dc * k * way, r + dr * k * way];
+                // The ground goes on past the edges
+                if (x < startCol || x >= endCol || y >= ground.length || joined(x, y)) length++;
+                else break;
+            }
+        }
+        return length;
+    };
+    return ground.map((row, r) => {
+        const cells = [];
+        for (let c = startCol; c < endCol; c++) cells.push(row[c] === '#' && (run(c, r, 0, 1) <= THIN || run(c, r, 1, 0) <= THIN));
+        return cells;
+    });
+}
+
 /**
  * The ground joined to the cell at (c, r) if nothing holds it up, else null.
  * held(c, r): this cell carries whatever is joined to it.

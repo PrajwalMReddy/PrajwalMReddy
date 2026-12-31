@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { gameState, loadLevel, VIEW_ROWS } from '../../../platformer/model';
+import { gameState, loadLevel, setView } from '../../../platformer/model';
 import { settleBackground } from '../../../platformer/scenery';
 import { drawWorld } from '../../../platformer/view';
 
@@ -69,8 +69,9 @@ const LevelCanvas = ({ level, levelIndex, zoom, tool, selection, playing, onStro
         gameState.levels = [];
         gameState.levels[levelIndex] = level;
         gameState.isTest = true;
-        loadLevel(levelIndex, ts * VIEW_ROWS);
-        Object.assign(gameState, { state: 'LOADING', wall: null, hint: null });
+        setView(canvas.width, canvas.height, ts);
+        loadLevel(levelIndex);
+        Object.assign(gameState, { state: 'LOADING', wall: null, hint: null, intro: 0 });
 
         settleBackground();
 

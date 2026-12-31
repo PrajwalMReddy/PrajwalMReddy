@@ -4,10 +4,11 @@
 import { sound } from './audio.js';
 import { ALERT_ACTIONS, triggerAlert } from './alerts.js';
 import {
-    addDoubleJumpParticles, addPower, addTextParticle, burst, cameraTarget, extendInfiniteWorld, finishRun, formatNumber, gameState,
+    addPower, addTextParticle, burst, cameraTarget, extendInfiniteWorld, finishRun, formatNumber, gameState,
     getPlatformerText, loadLevel, placeEntity, player, resetPlayerToSpawn, saveTotalCoins, settlePlayer,
     showHint, TILE_SIZE, VIEW_ROWS
 } from './model.js';
+import { dust, flingBug, updateParticles } from './effects.js';
 import { ABILITY_USES, hitBlock, throwAbility, updateBlasts } from './blasts.js';
 import { isSolid, SCENERIES } from './tiles.js';
 
@@ -113,7 +114,7 @@ function defeat(enemy) {
     addCoins(2);
     score(100, midX(enemy), enemy.y - 8, getPlatformerText('bugStomp'));
     sound.playKill(gameState.combo);
-    burst(midX(enemy), midY(enemy), '#fbbf24', 12, 4);
+    flingBug(enemy, Math.sign(midX(enemy) - midX(player)) || 1);
     shake(4);
     gameState.hitStop = 3;
     // Dashes and jumps come back, so bugs can be chained in the air
@@ -227,13 +228,15 @@ function land(speed) {
     if (speed > 0.1 * TILE_SIZE) {
         player.squash = 0.25;
         sound.playLand();
+        dust(midX(player), player.y + player.height, 5);
     }
     if (!player.pounding) return;
     // The shockwave of a ground pound; a jump right after it goes higher
     player.pounding = false;
     player.poundBoost = 14;
     shake(8);
-    burst(midX(player), player.y + player.height, '#fcd34d', 16, 6);
+    dust(midX(player), player.y + player.height, 7, -5);
+    dust(midX(player), player.y + player.height, 7, 5);
     for (const enemy of gameState.enemies) {
         const near = Math.abs(midX(enemy) - midX(player)) < 2.3 * TILE_SIZE;
         if (!enemy.dead && near && Math.abs(enemy.y - player.y) < 1.2 * TILE_SIZE) defeat(enemy);
@@ -250,7 +253,7 @@ function movePlatforms() {
             if (p.gone > 0 && --p.gone === 0) placeEntity(p);
             else if (p.timer > 0 && --p.timer === 0) {
                 p.gone = 200;
-                burst(midX(p), p.y, '#d6a15c', 5, 2);
+                dust(midX(p), p.y, 6);
             }
         }
         p.dx = p.x - x;
@@ -315,14 +318,14 @@ function movePlayer() {
             player.canDash = true;
             player.pounding = false;
             sound.playJump();
-            burst(player.wallDir < 0 ? player.x : player.x + player.width, midY(player), '#cbd5e1', 6, 2.5);
+            dust(player.wallDir < 0 ? player.x : player.x + player.width, midY(player), 5);
         } else if (player.canDoubleJump) {
             jump(DOUBLE_JUMP);
             player.pounding = false;
             player.dashTimer = 0;
             player.canDoubleJump = false;
             player.hasDoubleJumped = true;
-            addDoubleJumpParticles(midX(player), player.y + player.height);
+            dust(midX(player), player.y + player.height, 7);
             sound.playDoubleJump();
         }
     }
@@ -344,8 +347,8 @@ function movePlayer() {
 
     if ((player.dashTimer > 0 || rush) && gameState.levelFrames % 2 === 0) {
         gameState.particles.push({
-            type: 'ghost', x: player.x, y: player.y, w: player.width, h: player.height, vx: 0, vy: 0,
-            alpha: 0.5, decay: 0.05, color: rush ? '#fde047' : '#67e8f9'
+            type: 'ghost', x: player.x, y: player.y, w: player.width, h: player.height, facing: player.facing, vx: 0, vy: 0,
+            alpha: 0.6, decay: 0.05, color: rush ? '#fde047' : '#67e8f9'
         });
     }
 
@@ -429,12 +432,7 @@ function movePlayer() {
             if (player.vy > 0 && !player.pounding) {
                 player.isWallSliding = true;
                 player.vy = Math.min(player.vy, FALL * ts * 0.32);
-                if (Math.random() < 0.25) {
-                    gameState.particles.push({
-                        x: side, y: midY(player), vx: -push * Math.random(), vy: -Math.random() * 1.5,
-                        color: '#cbd5e1', size: 3, alpha: 0.8, decay: 0.08
-                    });
-                }
+                if (Math.random() < 0.25) dust(side, midY(player), 1);
             }
         }
     }
@@ -707,15 +705,6 @@ function checkFall() {
     }
 }
 
-function updateParticles() {
-    for (const p of gameState.particles) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.alpha -= p.decay || 0.04;
-    }
-    gameState.particles = gameState.particles.filter((p) => p.alpha > 0);
-}
-
 function updateTimers() {
     gameState.levelFrames++;
     if (player.invulnerableTimer > 0) player.invulnerableTimer--;
@@ -723,24 +712,27 @@ function updateTimers() {
     if (gameState.power.rush > 0) gameState.power.rush--;
     if (gameState.comboTimer > 0 && --gameState.comboTimer === 0) gameState.combo = 0;
     if (gameState.milestoneBanner && --gameState.milestoneBanner.timer <= 0) gameState.milestoneBanner = null;
-    if (gameState.hint && --gameState.hint.timer <= 0) gameState.hint = null;
+    if (gameState.intro > 0) gameState.intro--;
+    else if (gameState.hint && --gameState.hint.timer <= 0) gameState.hint = null;
 }
 
-function celebrate(viewportWidth) {
+function celebrate() {
     if (Math.random() < 0.35) {
-        const colors = ['#fbbf24', '#22c55e', '#38bdf8', '#f43f5e', '#a855f7', '#f59e0b'];
+        const { viewWidth, viewHeight } = gameState;
+        const speed = viewHeight / 640;
+        const colors = ['#ffd23c', '#5fc43c', '#4fd0ee', '#e0281e', '#b45cf0', '#f28c1c'];
         gameState.particles.push({
-            type: 'confetti', x: Math.random() * viewportWidth, y: -10, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 3.5,
-            color: colors[Math.floor(Math.random() * colors.length)], size: 4 + Math.random() * 4, alpha: 1, decay: 0.007
+            type: 'confetti', x: Math.random() * viewWidth, y: -10, vx: (Math.random() - 0.5) * 3 * speed, vy: (2 + Math.random() * 3.5) * speed,
+            color: colors[Math.floor(Math.random() * colors.length)], size: 2 + Math.floor(Math.random() * 3), alpha: 1, decay: 0.007
         });
     }
     updateParticles();
 }
 
-export function updatePhysics(viewportWidth) {
+export function updatePhysics() {
     gameState.shake *= 0.86;
     if (gameState.state === 'WIN' || gameState.state === 'GAME_OVER') gameState.endTimer++;
-    if (gameState.state === 'WIN') celebrate(viewportWidth);
+    if (gameState.state === 'WIN') celebrate();
     if (gameState.state === 'GAME_OVER') updateParticles();
     if (gameState.state !== 'PLAYING' || gameState.paused) return;
 
@@ -751,6 +743,7 @@ export function updatePhysics(viewportWidth) {
     }
 
     updateTimers();
+    if (player.onGround && Math.abs(player.vx) > RUN * TILE_SIZE * 0.8 && gameState.levelFrames % 9 === 0) dust(midX(player), player.y + player.height, 1);
     updateParticles();
     movePlatforms();
     movePlayer();
@@ -762,8 +755,8 @@ export function updatePhysics(viewportWidth) {
     }
 
     // The camera looks a little ahead
-    const maxCameraX = Math.max(0, gameState.levelWidth * TILE_SIZE - viewportWidth);
-    const target = Math.max(0, Math.min(player.x - viewportWidth * 0.36, maxCameraX));
+    const maxCameraX = Math.max(0, gameState.levelWidth * TILE_SIZE - gameState.viewWidth);
+    const target = Math.max(0, Math.min(player.x - gameState.viewWidth * 0.36, maxCameraX));
     gameState.cameraX += (target - gameState.cameraX) * 0.18;
     gameState.cameraY += (cameraTarget() - gameState.cameraY) * 0.14;
 

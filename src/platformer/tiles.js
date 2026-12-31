@@ -13,11 +13,11 @@ export const TILE_GROUPS = [
 // What the world is made of.
 // strength: blast damage it takes to break. loose: drops when the block under it goes.
 export const MATERIALS = {
-    '#': { strength: 2, dust: '#94a3b8' },              // stone: cracks first
-    '%': { strength: 1, dust: '#a8794f', loose: true }, // earth
-    X: { strength: 1, dust: '#d6a15c', loose: true },   // crate
-    O: { strength: 1, dust: '#f97316', loose: true },   // barrel: explodes
-    M: { strength: Infinity, dust: '#cbd5e1' }          // steel: never breaks, and holds things up
+    '#': { strength: 2 },             // stone: cracks first
+    '%': { strength: 1, loose: true }, // earth
+    X: { strength: 1, loose: true },   // crate
+    O: { strength: 1, loose: true },   // barrel: explodes
+    M: { strength: Infinity }          // steel: never breaks, and holds things up
 };
 export const isSolid = (char) => char !== undefined && char in MATERIALS;
 

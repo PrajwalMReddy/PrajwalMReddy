@@ -320,6 +320,16 @@ html.konami-playing {
     flex-shrink: 0;
 }
 
+/* A dark patch behind the piece, as in the game, so that pale ones show in both themes */
+.konami-piece {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 3px;
+    background: #2f6480;
+    image-rendering: pixelated;
+}
+
 .konami-tool-btn:hover {
     background: var(--ui-hover);
 }

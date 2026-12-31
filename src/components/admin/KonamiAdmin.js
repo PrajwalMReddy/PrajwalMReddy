@@ -7,12 +7,13 @@ import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
 import { confirmAction, notify } from '../../utils/adminDialog';
 import { CHASES, SCENERIES, TILE_GROUPS } from '../../platformer/tiles';
+import { ICON_SIZE, pieceIcon } from '../../platformer/pieceIcon';
 import { MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, readLevel, saveLevel } from '../../platformer/world';
 import LevelCanvas from './konami/LevelCanvas';
 import { clearLevel, copyBox, eraseBox, fillBox, fillFloor, moveBox, newLevel, paint, pasteBox, resizeLevel } from './konami/levelEdits';
 import Konami from '../Konami';
 
-const ZOOMS = [12, 16, 20, 26, 32, 42];
+const ZOOMS = [12, 16, 24, 32, 48];
 const UNDO_STEPS = 80;
 
 const PieceIcon = ({ children, filled }) => (
@@ -21,33 +22,40 @@ const PieceIcon = ({ children, filled }) => (
     </svg>
 );
 
+/** The piece as it looks in the game. */
+const PiecePicture = ({ piece }) => {
+    const ref = useRef(null);
+    useEffect(() => { ref.current.getContext('2d').drawImage(pieceIcon(piece), 0, 0); }, [piece]);
+    return <canvas ref={ref} className="konami-piece" width={ICON_SIZE} height={ICON_SIZE} aria-hidden="true" />;
+};
+
 const TOOL_DEFS = [
-    { id: 'P', key: 'spawnPoint', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="7" r="4"/><path d="M5.5 21v-2a7 7 0 0 1 13 0v2"/></svg> },
-    { id: '#', key: 'groundBlock', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="18" height="18" rx="2"/></svg> },
-    { id: 'C', key: 'coin', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg> },
-    { id: 'E', key: 'enemy', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="18" height="14" x="3" y="6" rx="2"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/></svg> },
-    { id: 'F', key: 'finishFlag', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg> },
-    { id: 'K', key: 'checkpoint', icon: <PieceIcon><path d="M6 22V3h13v9H6"/></PieceIcon> },
-    { id: '=', key: 'thinPlatform', icon: <PieceIcon filled><path d="M2 9h20v5H2z"/></PieceIcon> },
-    { id: 'H', key: 'movingPlatform', icon: <PieceIcon><path d="M2 12h20M6 8l-4 4 4 4M18 8l4 4-4 4"/></PieceIcon> },
-    { id: 'V', key: 'liftPlatform', icon: <PieceIcon><path d="M12 2v20M8 6l4-4 4 4M8 18l4 4 4-4"/></PieceIcon> },
-    { id: 'B', key: 'crumblingPlatform', icon: <PieceIcon><path d="M2 7h20v5H2zM9 7l2 5M16 7l-2 5M6 17v3M12 16v5M18 17v3"/></PieceIcon> },
-    { id: 'S', key: 'spring', icon: <PieceIcon><path d="M5 3h14M7 7l10 3-10 4 10 3-10 4"/></PieceIcon> },
-    { id: 'X', key: 'crate', icon: <PieceIcon><path d="M3 3h18v18H3zM3 3l18 18M21 3L3 21"/></PieceIcon> },
-    { id: '%', key: 'earth', icon: <PieceIcon><path d="M3 3h18v18H3zM7 8h2M14 7h3M10 13h3M6 17h2M16 16h2"/></PieceIcon> },
-    { id: 'M', key: 'steel', icon: <PieceIcon><path d="M3 3h18v18H3zM7 7h.01M17 7h.01M7 17h.01M17 17h.01"/></PieceIcon> },
-    { id: 'O', key: 'barrel', icon: <PieceIcon><path d="M5 3h14v18H5zM5 8h14M5 16h14"/></PieceIcon> },
-    { id: '4', key: 'bombAbility', icon: <PieceIcon><path d="M10 22a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM14 9l4-4M18 5h3"/></PieceIcon> },
-    { id: '5', key: 'spearAbility', icon: <PieceIcon><path d="M2 12h14M15 7l7 5-7 5z"/></PieceIcon> },
-    { id: '6', key: 'drillAbility', icon: <PieceIcon><path d="M4 4l17 8-17 8zM9 7v10M14 9v6"/></PieceIcon> },
-    { id: '^', key: 'spikes', icon: <PieceIcon filled><path d="M1 21L6 6l4 15zM9 21l4-15 4 15zM16 21l3-15 4 15z"/></PieceIcon> },
-    { id: 'W', key: 'flyer', icon: <PieceIcon><path d="M8 9h8v9H8zM8 11L2 6v7zM16 11l6-5v7z"/></PieceIcon> },
-    { id: 'R', key: 'charger', icon: <PieceIcon><path d="M11 6h10v12H11zM2 8h6M1 12h7M2 16h6"/></PieceIcon> },
-    { id: 'Z', key: 'spikyEnemy', icon: <PieceIcon><path d="M3 12h18v8H3zM3 12l3-8 3 8 3-8 3 8 3-8 3 8"/></PieceIcon> },
-    { id: 'G', key: 'gem', icon: <PieceIcon><path d="M6 3h12l4 6-10 13L2 9zM2 9h20"/></PieceIcon> },
-    { id: '1', key: 'shieldPower', icon: <PieceIcon><path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z"/></PieceIcon> },
-    { id: '2', key: 'magnetPower', icon: <PieceIcon><path d="M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0zM4 8h5M15 8h5"/></PieceIcon> },
-    { id: '3', key: 'rushPower', icon: <PieceIcon><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></PieceIcon> },
+    { id: 'P', key: 'spawnPoint' },
+    { id: '#', key: 'groundBlock' },
+    { id: 'C', key: 'coin' },
+    { id: 'E', key: 'enemy' },
+    { id: 'F', key: 'finishFlag' },
+    { id: 'K', key: 'checkpoint' },
+    { id: '=', key: 'thinPlatform' },
+    { id: 'H', key: 'movingPlatform' },
+    { id: 'V', key: 'liftPlatform' },
+    { id: 'B', key: 'crumblingPlatform' },
+    { id: 'S', key: 'spring' },
+    { id: 'X', key: 'crate' },
+    { id: '%', key: 'earth' },
+    { id: 'M', key: 'steel' },
+    { id: 'O', key: 'barrel' },
+    { id: '4', key: 'bombAbility' },
+    { id: '5', key: 'spearAbility' },
+    { id: '6', key: 'drillAbility' },
+    { id: '^', key: 'spikes' },
+    { id: 'W', key: 'flyer' },
+    { id: 'R', key: 'charger' },
+    { id: 'Z', key: 'spikyEnemy' },
+    { id: 'G', key: 'gem' },
+    { id: '1', key: 'shieldPower' },
+    { id: '2', key: 'magnetPower' },
+    { id: '3', key: 'rushPower' },
     { id: '.', key: 'eraser', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg> },
 ];
 
@@ -94,7 +102,7 @@ const KonamiAdmin = () => {
     const [loadFailed, setLoadFailed] = useState(false);
     const [saving, setSaving] = useState(false);
     const [selection, setSelection] = useState(null); // { rMin, rMax, cMin, cMax }
-    const [zoom, setZoom] = useState(26);
+    const [zoom, setZoom] = useState(24);
     const lastBlock = useRef('#');
     const clipboard = useRef(null);
     // Undo and redo, for each level by its id
@@ -571,7 +579,7 @@ const KonamiAdmin = () => {
                                                 onClick={() => chooseTool(tool.id)}
                                                 title={tool.titleKey ? t(`editor.${tool.titleKey}`) : undefined}
                                             >
-                                                {tool.icon}
+                                                {tool.icon || <PiecePicture piece={tool.id} />}
                                                 <span>{t(`editor.${tool.key}`)}</span>
                                             </button>
                                         ))}
@@ -600,7 +608,7 @@ const KonamiAdmin = () => {
                                         })}
                                     </span>
                                     <button type="button" className="konami-bulk-btn" title={t('editor.fillSelectionTitle')} onClick={() => change((l) => fillBox(l, selection, lastBlock.current))}>
-                                        {TOOL_BY_ID[lastBlock.current].icon}<span>{t('editor.fillGroup')}</span>
+                                        {TOOL_BY_ID[lastBlock.current].icon || <PiecePicture piece={lastBlock.current} />}<span>{t('editor.fillGroup')}</span>
                                     </button>
                                     <button type="button" className="konami-bulk-btn" title={shortcutHint('konami.duplicate')} onClick={duplicate}>{t('editor.duplicate')}</button>
                                     <button type="button" className="konami-bulk-btn konami-bulk-btn-danger" title={t('editor.clearSelectionTitle')} onClick={eraseSelection}>{t('editor.clearGroup')}</button>

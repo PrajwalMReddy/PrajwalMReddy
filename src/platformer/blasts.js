@@ -2,7 +2,8 @@
 // Ground that nothing holds up any more comes down in one piece.
 // The bottom row and the ground under a flag never break, so a level can always be finished.
 import { sound } from './audio.js';
-import { burst, gameState, placeEntity, player, TILE_SIZE } from './model.js';
+import { blastCloud, chips } from './effects.js';
+import { gameState, placeEntity, player, TILE_SIZE } from './model.js';
 import { isSolid, MATERIALS } from './tiles.js';
 import { findLoose } from './world.js';
 
@@ -75,7 +76,7 @@ export function hitBlock(x, y, force, dir = 0) {
     }
     if (!canDig(c, r) || (char === '#' && force !== 'dig')) return null;
     clearCells([[c, r]]);
-    burst((c + 0.5) * TILE_SIZE, (r + 0.5) * TILE_SIZE, MATERIALS[char].dust, 9, 4);
+    chips((c + 0.5) * TILE_SIZE, (r + 0.5) * TILE_SIZE, { char }, 12, 4);
     sound.playBreak();
     return char;
 }
@@ -100,14 +101,12 @@ function explode(x, y, on) {
             gameState.damage.set(key, damage);
             if (damage < MATERIALS[char].strength) continue;
             broken.push([c, r]);
-            burst((c + 0.5) * ts, (r + 0.5) * ts, MATERIALS[char].dust, 3, 5);
+            chips((c + 0.5) * ts, (r + 0.5) * ts, { char }, 9, 7);
         }
     }
     clearCells(broken);
     gameState.spikes = gameState.spikes.filter((s) => Math.hypot(s.x + s.width / 2 - x, s.y - y) > reach);
-    burst(x, y, '#fde047', 16, 8);
-    burst(x, y, '#f97316', 14, 5);
-    gameState.particles.push({ type: 'ring', x, y, vx: 0, vy: 0, size: reach, alpha: 1, decay: 0.07 });
+    blastCloud(x, y, reach);
     sound.playBlast();
     on.blast(x, y, reach);
 }
@@ -149,7 +148,7 @@ function updateFalling(on) {
         const onPlayer = player.x + player.width > block.x && player.x < block.x + ts &&
             player.y + player.height > r * ts + 1 && player.y < (r + 1) * ts;
         // Never shut the player inside a block
-        if (onPlayer || isSolid(cellAt(block.c, r))) burst(x, (r + 0.5) * ts, MATERIALS[block.char].dust, 10, 4);
+        if (onPlayer || isSolid(cellAt(block.c, r))) chips(x, (r + 0.5) * ts, { char: block.char }, 14, 4);
         else gameState.currentLevel.ground[r][block.c] = block.char;
         sound.playLand();
     }

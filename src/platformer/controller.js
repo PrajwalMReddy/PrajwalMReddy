@@ -2,7 +2,7 @@
 import { sound } from './audio';
 import { tStatic } from '../locales';
 import {
-    finishRun, gameState, initInfiniteMode, loadBest, loadLevel, player, resetRun, resizeWorld, setPlatformerLocale, syncCoinsWithCode
+    finishRun, gameState, initInfiniteMode, loadBest, loadLevel, player, resetRun, resizeWorld, setPlatformerLocale, setView, syncCoinsWithCode
 } from './model';
 import { JUMP_BUFFER_STEPS, keys, startDash, startPound, updatePhysics, useAbility } from './physics';
 import { draw } from './view';
@@ -21,8 +21,6 @@ let listeners = [];
 let lastTime = 0;
 let owed = 0;
 
-const viewHeight = () => (canvasRef ? canvasRef.height : 640);
-
 function setHovered(name) {
     gameState.hoveredButton = name;
     if (canvasRef) canvasRef.style.cursor = name ? 'pointer' : 'default';
@@ -33,8 +31,8 @@ function restart({ infinite = gameState.isInfinite, level = gameState.currentLev
     finishRun();
     resetRun();
     setHovered(null);
-    if (infinite) initInfiniteMode(viewHeight(), reward);
-    else loadLevel(level, viewHeight());
+    if (infinite) initInfiniteMode(reward);
+    else loadLevel(level);
 }
 
 function buttonAt(event) {
@@ -141,18 +139,33 @@ function gameLoop(now) {
     owed = Math.min(owed + now - lastTime, STEP * 5);
     lastTime = now;
     while (owed >= STEP - 0.5) {
-        updatePhysics(canvasRef.width);
+        updatePhysics();
         owed -= STEP;
     }
     draw(ctxRef, canvasRef.width, canvasRef.height, displayTextRef);
     animFrameId = requestAnimationFrame(gameLoop);
 }
 
+/** One canvas pixel for each pixel of the screen, so that every dot is sharp. */
+function fitCanvas() {
+    const ratio = window.devicePixelRatio || 1;
+    canvasRef.width = Math.round(window.innerWidth * ratio);
+    canvasRef.height = Math.round(window.innerHeight * ratio);
+
+    // How far a notch reaches in
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)';
+    document.body.appendChild(probe);
+    const style = getComputedStyle(probe);
+    const read = (side) => (parseFloat(style[`padding${side}`]) || 0) * ratio;
+    gameState.safe = { top: read('Top'), left: read('Left'), right: read('Right') };
+    probe.remove();
+}
+
 function resizeCanvas() {
     if (!canvasRef) return;
-    canvasRef.width = window.innerWidth;
-    canvasRef.height = window.innerHeight;
-    resizeWorld(canvasRef.height);
+    fitCanvas();
+    resizeWorld(canvasRef.width, canvasRef.height);
 }
 
 /** The saved levels, or an empty list: then the infinite run is played. */
@@ -182,8 +195,8 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
 
     canvasRef = canvas;
     ctxRef = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    fitCanvas();
+    setView(canvas.width, canvas.height);
 
     const listen = (target, type, handler) => {
         target.addEventListener(type, handler);
@@ -203,7 +216,7 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
     if (canvasRef !== canvas) return; // left the page while the levels were loading
 
     gameState.levels = levels;
-    loadLevel(0, canvas.height);
+    loadLevel(0);
     lastTime = performance.now();
     owed = 0;
     animFrameId = requestAnimationFrame(gameLoop);

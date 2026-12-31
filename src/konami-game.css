@@ -22,9 +22,11 @@
         display: grid;
         place-items: center;
         padding: 0;
-        border: 2px solid rgba(255, 255, 255, 0.6);
-        border-radius: 50%;
-        background: rgba(15, 23, 42, 0.7);
+        /* A steel plate, like those in the game */
+        border: 3px solid #0d0c12;
+        border-radius: 0;
+        background: rgba(35, 38, 45, 0.8);
+        box-shadow: inset 2px 2px 0 #9aa5b1, inset -2px -2px 0 #3a414b;
         color: #ffffff;
         pointer-events: auto;
         touch-action: none;
@@ -33,7 +35,8 @@
     }
 
     .konami-touch-keys button:active {
-        background: rgba(71, 85, 105, 0.9);
+        background: rgba(193, 18, 26, 0.9);
+        box-shadow: inset 2px 2px 0 #6b1015, inset -2px -2px 0 #ff8a70;
     }
 
     /* Moving on the left, the rest on the right */
@@ -44,6 +47,6 @@
     /* Room for the buttons: below the score instead */
     .konami-play-overlay .konami-play-close {
         bottom: auto;
-        top: 132px;
+        top: 150px;
     }
 }
