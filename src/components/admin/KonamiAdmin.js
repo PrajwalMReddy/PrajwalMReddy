@@ -6,7 +6,7 @@ import LoadError from '../LoadError';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
 import { confirmAction, notify } from '../../utils/adminDialog';
-import { CHASES, SCENERIES, TILE_GROUPS } from '../../platformer/tiles';
+import { CHASES, MAX_BOMBS, SCENERIES, TILE_GROUPS } from '../../platformer/tiles';
 import { MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, readLevel, saveLevel } from '../../platformer/world';
 import LevelCanvas from './konami/LevelCanvas';
 import { clearLevel, copyBox, eraseBox, fillBox, fillFloor, moveBox, newLevel, paint, pasteBox, resizeLevel } from './konami/levelEdits';
@@ -44,11 +44,19 @@ const TOOL_DEFS = [
     { id: 'W', key: 'flyer' },
     { id: 'R', key: 'charger' },
     { id: 'Z', key: 'spikyEnemy' },
-    { id: 'G', key: 'gem' },
+    { id: 'L', key: 'ladder' },
+    { id: 'Q', key: 'ironBox' },
+    { id: 'T', key: 'redPlate' },
+    { id: 'I', key: 'redLever' },
+    { id: 'D', key: 'redGate' },
+    { id: 'd', key: 'redGateOpen' },
+    { id: 'U', key: 'bluePlate' },
+    { id: 'J', key: 'blueLever' },
+    { id: 'N', key: 'blueGate' },
+    { id: 'n', key: 'blueGateOpen' },
     { id: '1', key: 'shieldPower' },
     { id: '2', key: 'magnetPower' },
-    { id: '3', key: 'rushPower' },
-    { id: '.', key: 'eraser' },
+    { id: '3', key: 'rushPower' }
 ];
 
 const IconButton = ({ label, path, ...rest }) => (
@@ -57,14 +65,16 @@ const IconButton = ({ label, path, ...rest }) => (
     </button>
 );
 
-// Selects and moves existing cells instead of drawing one, so it is not a cell type
-const SELECT_TOOL = { id: 'SELECT', key: 'selectGroup', titleKey: 'selectGroupTitle' };
-
-// Moves the view instead of drawing; the first choice on touch screens
-const PAN_TOOL = { id: 'PAN', key: 'panTool', titleKey: 'panToolTitle' };
-
 const TOOL_BY_ID = Object.fromEntries(TOOL_DEFS.map((tool) => [tool.id, tool]));
-const isDrawingTool = (id) => id in TOOL_BY_ID;
+const isPiece = (id) => id in TOOL_BY_ID;
+
+// What dragging over the level does. DRAW goes with the piece used last; '.' draws nothing over what is there
+const MODES = [
+    { id: 'DRAW', key: 'draw', titleKey: 'drawTitle', hintKey: 'drawHint' },
+    { id: '.', key: 'eraser', titleKey: 'eraserTitle', hintKey: 'eraseHint' },
+    { id: 'SELECT', key: 'selectGroup', titleKey: 'selectHint', hintKey: 'selectHint' },
+    { id: 'PAN', key: 'panTool', titleKey: 'panToolTitle', hintKey: 'panHint' } // the first choice on touch screens
+];
 
 // A number that can be typed freely and counts once it is in range
 const SizeInput = ({ value, min, max, onChange, ...rest }) => {
@@ -106,9 +116,13 @@ const KonamiAdmin = () => {
 
     useEffect(() => setSelection(null), [activeLevelIdx]);
 
+    const mode = MODES.find((m) => m.id === activeTool) || MODES[0];
+    const [pointedAt, setPointedAt] = useState(null);
+    const explained = TOOL_BY_ID[pointedAt] || TOOL_BY_ID[lastBlock.current];
+
     const chooseTool = (id) => {
-        if (isDrawingTool(id) && id !== '.') lastBlock.current = id;
-        setActiveTool(id);
+        if (isPiece(id)) lastBlock.current = id;
+        setActiveTool(id === 'DRAW' ? lastBlock.current : id);
     };
 
     const replaceLevel = (level) => setLevels((prev) => prev.map((l) => (l.id === level.id ? level : l)));
@@ -235,7 +249,7 @@ const KonamiAdmin = () => {
     // Settings of the level: name, scenery, chase
     const handleSettingChange = (field, value) => {
         const level = { ...currentLevel, [field]: value };
-        if (!value && field !== 'name') delete level[field];
+        if (!value && value !== 0 && field !== 'name') delete level[field];
         replaceLevel(level);
     };
 
@@ -528,6 +542,13 @@ const KonamiAdmin = () => {
                                     </select>
                                 </label>
 
+                                <label className="konami-input-group" title={t('editor.bombsTitle')}>
+                                    <span>{t('editor.bombsLabel')}</span>
+                                    <select value={currentLevel.bombs ?? ''} onChange={(e) => handleSettingChange('bombs', e.target.value === '' ? '' : Number(e.target.value))}>
+                                        <option value="">{t('editor.bombsAuto')}</option>
+                                        {Array.from({ length: MAX_BOMBS + 1 }, (_, n) => <option key={n} value={n}>{formatNumber(n)}</option>)}
+                                    </select>
+                                </label>
                             </div>
 
                             <div className="konami-level-actions" role="group" aria-label={t('editor.bulkActions')}>
@@ -556,20 +577,35 @@ const KonamiAdmin = () => {
                             </div>
                         </div>
 
-                        {/* Drawing tools: one is always active */}
-                        <div className="konami-palettes" role="group" aria-label={t('editor.tools')}>
-                            {TILE_GROUPS.map((group, i) => (
+                        {/* What dragging does, then the pieces to draw with */}
+                        <div className="konami-toolbox" role="group" aria-label={t('editor.tools')}>
+                            <div className="konami-modes" role="group">
+                                {MODES.map((m) => (
+                                    <button key={m.id} type="button" className={`konami-mode-btn ${mode === m ? 'active' : ''}`}
+                                        aria-pressed={mode === m} onClick={() => chooseTool(m.id)} title={t(`editor.${m.titleKey}`)}>
+                                        {t(`editor.${m.key}`)}
+                                    </button>
+                                ))}
+                            </div>
+                            <p className="konami-piece-note" aria-live="polite">
+                                <strong>{t(`editor.${explained.key}`)}</strong> {t(`editor.about_${explained.key}`)}
+                            </p>
+                        </div>
+                        <div className="konami-palettes" role="group" aria-label={t('editor.pieces')} onMouseLeave={() => setPointedAt(null)}>
+                            {TILE_GROUPS.map((group) => (
                                 <div key={group.key} className="konami-palette-group" role="group" aria-label={t(`editor.${group.key}`)}>
                                     <span className="konami-palette-label" aria-hidden="true">{t(`editor.${group.key}`)}</span>
                                     <div className="konami-palette">
-                                        {[...(i === 0 ? [SELECT_TOOL, PAN_TOOL] : []), ...group.tiles.map((id) => TOOL_BY_ID[id])].map((tool) => (
+                                        {group.tiles.map((id) => TOOL_BY_ID[id]).map((tool) => (
                                             <button
                                                 key={tool.id}
                                                 type="button"
                                                 className={`konami-tool-btn ${activeTool === tool.id ? 'active' : ''}`}
                                                 aria-pressed={activeTool === tool.id}
                                                 onClick={() => chooseTool(tool.id)}
-                                                title={tool.titleKey ? t(`editor.${tool.titleKey}`) : undefined}
+                                                onMouseEnter={() => setPointedAt(tool.id)}
+                                                onFocus={() => setPointedAt(tool.id)}
+                                                onBlur={() => setPointedAt(null)}
                                             >
                                                 {t(`editor.${tool.key}`)}
                                             </button>
@@ -605,7 +641,7 @@ const KonamiAdmin = () => {
                                     <button type="button" className="konami-bulk-btn konami-bulk-btn-danger" title={t('editor.clearSelectionTitle')} onClick={eraseSelection}>{t('editor.clearGroup')}</button>
                                     <button type="button" className="konami-bulk-btn" title={shortcutHint('konami.deselect')} onClick={() => setSelection(null)}>{t('editor.deselect')}</button>
                                 </div>
-                            ) : <span className="konami-stage-note">{t(activeTool === 'SELECT' ? 'editor.selectHint' : activeTool === 'PAN' ? 'editor.panHint' : 'editor.drawHint')}</span>}
+                            ) : <span className="konami-stage-note">{t(`editor.${mode.hintKey}`)}</span>}
                         </div>
                         <LevelCanvas
                             key={currentLevel.id}

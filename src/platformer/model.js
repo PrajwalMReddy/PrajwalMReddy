@@ -1,8 +1,8 @@
-import { generateProceduralChunk, INFINITE_ROWS } from './procedural.js';
+import { generateStage, INFINITE_ROWS, pickGoal } from './procedural.js';
 import { konami } from '../locales/konami.js';
 import { getActiveLanguage } from '../locales';
-import { ABILITY_KINDS, CHASES, ENEMY_KINDS, POWER_KINDS, SCENERIES } from './tiles.js';
-import { findBuilt, findCaves, readLevel, splitLayers } from './world.js';
+import { ABILITY_KINDS, CHASES, ENEMY_KINDS, LEVERS, MAX_BOMBS, PLATES, POWER_KINDS, SCENERIES, START_BOMBS } from './tiles.js';
+import { findBuilt, findCaves, findGates, readLevel, splitLayers } from './world.js';
 
 // Rows of a world as high as they come at the least; one may be deeper: gameState.rows
 export const VIEW_ROWS = 16;
@@ -49,6 +49,7 @@ export const player = {
 
 export const gameState = {
     state: 'LOADING', // 'LOADING' | 'EMPTY' | 'PLAYING' | 'WIN' | 'GAME_OVER'
+    controls: 'arrows', // what the player holds: 'arrows' | 'letters' | 'touch'
     levels: [],
     currentLevelIdx: 0,
     currentLevel: null,
@@ -70,7 +71,7 @@ export const gameState = {
     platforms: [],
     springs: [],
     spikes: [],
-    items: [], // gems, checkpoints and power-ups
+    items: [], // checkpoints and power-ups
     falling: [], // blocks that lost their footing
     fuses: [], // lit barrels
     thrown: [], // bombs, spears and kicked barrels
@@ -81,7 +82,6 @@ export const gameState = {
     combo: 0,
     comboTimer: 0,
     runCoins: 0,
-    gems: 0,
     kills: 0,
     power: { shield: false, magnet: 0, rush: 0 },
     best: { levels: 0, infinite: 0, distance: 0 },
@@ -232,19 +232,21 @@ export function finishRun() {
 
 export function resetRun() {
     Object.assign(gameState, {
-        score: 0, combo: 0, comboTimer: 0, runCoins: 0, gems: 0, kills: 0, newBest: false,
-        power: { shield: false, magnet: 0, rush: 0 }, ability: { kind: 'bomb', uses: 3 }
+        score: 0, combo: 0, comboTimer: 0, runCoins: 0, kills: 0, newBest: false,
+        power: { shield: false, magnet: 0, rush: 0 }, ability: { kind: 'bomb', uses: START_BOMBS }
     });
 }
 
 // Where each piece sits in its tile: x, y, width, height, in tiles
 const BOXES = {
     coin: [0.25, 0.25, 0.5, 0.5],
-    gem: [0.2, 0.2, 0.6, 0.6],
     power: [0.12, 0.12, 0.76, 0.76],
     checkpoint: [0, 0, 1, 1],
     flag: [0, 0, 1, 1],
     spring: [0.1, 0.55, 0.8, 0.45],
+    box: [0, 0, 1, 1],
+    plate: [0.1, 0.85, 0.8, 0.15],
+    lever: [0.2, 0.15, 0.6, 0.85],
     spike: [0, 0.45, 1, 0.55],
     enemy: [0.05, 0.1, 0.9, 0.9],
     fixed: [0, 0, 1, 0.3],
@@ -282,12 +284,15 @@ function addEntities(grid, startCol, endCol, stage) {
             const add = (list, box, extra) => list.push(placeEntity({ box, c, r, ...extra }));
 
             if (char === 'C') add(gameState.coinsInLevel, 'coin', { collected: false });
-            else if (char === 'G') add(gameState.items, 'gem', { kind: 'gem' });
             else if (char === 'K') add(gameState.items, 'checkpoint', { kind: 'checkpoint' });
             else if (POWER_KINDS[char]) addPower(POWER_KINDS[char], c, r);
             else if (ABILITY_KINDS[char]) addPower(ABILITY_KINDS[char], c, r);
             else if (char === 'S') add(gameState.springs, 'spring', { push: 0 });
             else if (char === '^') add(gameState.spikes, 'spike');
+            else if (char === 'Q') add(gameState.boxes, 'box', { vy: 0, dx: 0, dy: 0 });
+            else if (char === 'L') gameState.ladders.add(`${c},${r}`);
+            else if (PLATES[char]) add(gameState.plates, 'plate', { color: PLATES[char], down: false });
+            else if (LEVERS[char]) add(gameState.levers, 'lever', { color: LEVERS[char], on: false, rest: 0 });
             else if (char === '=') add(gameState.platforms, 'fixed', { dx: 0, dy: 0 });
             else if (char === 'B') add(gameState.platforms, 'crumble', { dx: 0, dy: 0, timer: 0, gone: 0 });
             else if (char === 'H') add(gameState.platforms, 'sideways', { dx: 0, dy: 0 });
@@ -321,7 +326,7 @@ export function setView(width, height, tile = fitTiles(width, height)) {
     const oldSize = TILE_SIZE;
     setTileSize(tile);
     player.width = Math.round(TILE_SIZE * 0.7);
-    player.height = Math.round(TILE_SIZE * 0.85);
+    player.height = Math.round(TILE_SIZE * 0.94); // as tall as he is drawn
     return TILE_SIZE / oldSize;
 }
 
@@ -340,15 +345,17 @@ export function resizeWorld(width, height) {
     for (const list of [gameState.falling, gameState.thrown]) {
         for (const e of list) for (const k of ['x', 'y', 'width', 'height', 'vx', 'vy']) if (e[k]) e[k] *= scale;
     }
-    const { coinsInLevel, items, springs, spikes, platforms, enemies, flags } = gameState;
-    [coinsInLevel, items, springs, spikes, platforms, enemies, flags].forEach((list) => list.forEach(placeEntity));
+    for (const box of gameState.boxes) for (const k of ['x', 'y', 'width', 'height', 'vy']) box[k] *= scale;
+    const { coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers } = gameState;
+    [coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers].forEach((list) => list.forEach(placeEntity));
 }
 
 function resetWorld() {
     Object.assign(gameState, {
+        boxes: [], plates: [], levers: [], gates: [], ladders: new Set(), circuits: { red: false, blue: false },
         coinsInLevel: [], enemies: [], platforms: [], springs: [], spikes: [], items: [], flags: [], flag: null,
         falling: [], fuses: [], thrown: [], damage: new Map(), particles: [], spawn: { x: 2, y: 14 }, maxDistance: 0, maxStage: 1, infiniteStage: 1, winTimer: 0,
-        milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, hint: null, intro: 0, wall: null,
+        milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, hint: null, intro: 0, wall: null, goal: null,
         levelFrames: 0, shake: 0, hitStop: 0, endTimer: 0, cameraX: 0, cameraY: 0, lives: 3,
         uiButtons: { playInfinite: null, replayLevels: null }
     });
@@ -357,7 +364,17 @@ function resetWorld() {
 export const INTRO_STEPS = 130;
 
 export function showHint(key) {
-    gameState.hint = { text: getPlatformerText(key), timer: 480 };
+    gameState.hint = { key, timer: 480 };
+}
+
+/** What a level most needs explained. */
+function levelHint({ things, ground }, index) {
+    const has = (chars, rows = things) => rows.some((row) => row.some((char) => chars.includes(char)));
+    if (index === 0) return 'controlsHint';
+    if (has('IJ')) return has('O', ground) ? 'blastHint' : 'leversHint';
+    if (has('TU')) return 'platesHint';
+    if (has('Q')) return 'boxesHint';
+    return has('O', ground) || has('45') ? 'movesHint' : 'thinkHint';
 }
 
 export function loadLevel(levelIndex) {
@@ -377,15 +394,17 @@ export function loadLevel(levelIndex) {
     gameState.scenery = SCENERIES.includes(level.scenery) ? level.scenery : SCENERIES[levelIndex % SCENERIES.length];
 
     addEntities(world.things, 0, gameState.levelWidth, 1);
+    gameState.gates = findGates(world.ground);
 
     const chase = CHASES.indexOf(level.chase);
-    // Every level starts with something to throw
-    gameState.ability.uses = Math.max(3, gameState.ability.uses);
-    if (chase > 0) gameState.wall = { x: -10, delay: 180, max: chase === 1 ? 2.4 : 3.6 };
+    // Every level starts with something to throw. A level can say how much, so that a puzzle holds
+    if (Number.isInteger(level.bombs)) gameState.ability = { kind: 'bomb', uses: Math.max(0, Math.min(MAX_BOMBS, level.bombs)) };
+    else gameState.ability.uses = Math.max(START_BOMBS, gameState.ability.uses);
+    if (chase > 0) gameState.wall = { x: -10, fell: new Map(), delay: 180, max: chase === 1 ? 2.4 : 3.6 };
 
     resetPlayerToSpawn();
     gameState.cameraY = cameraTarget();
-    showHint(levelIndex === 0 ? 'controlsHint' : 'movesHint');
+    showHint(levelHint(world, levelIndex));
     gameState.intro = INTRO_STEPS;
     gameState.state = 'PLAYING';
     return true;
@@ -405,17 +424,19 @@ export function initInfiniteMode(isVictoryReward = false) {
     };
     gameState.levelWidth = 0;
     gameState.rows = INFINITE_ROWS;
-    gameState.wall = { x: -14, delay: 300, max: 3 };
+    gameState.wall = { x: -14, fell: new Map(), delay: 300, max: 3 };
 
-    // Three stages are always ready ahead of the player
-    for (let i = 0; i < 3; i++) extendInfiniteWorld();
+    // Two stages are always ready ahead of the player
+    gameState.stageKind = null;
+    gameState.goal = pickGoal(1);
+    for (let i = 0; i < 2; i++) extendInfiniteWorld();
 
     resetPlayerToSpawn();
     gameState.cameraY = cameraTarget();
     showHint('stageHint1');
     gameState.intro = INTRO_STEPS;
     if (isVictoryReward) {
-        gameState.milestoneBanner = { text: getPlatformerText('victoryRewardBanner'), timer: 180 };
+        gameState.milestoneBanner = { text: getPlatformerText('victoryRewardBanner'), type: 'success', timer: 180 };
     }
     gameState.state = 'PLAYING';
     return true;
@@ -426,8 +447,10 @@ export function extendInfiniteWorld() {
 
     const startCol = gameState.levelWidth;
     const stage = gameState.flags.length + 1;
-    const chunk = generateProceduralChunk(60, stage, startCol === 0);
+    const chunk = generateStage(stage, gameState.stageKind);
+    gameState.stageKind = chunk.kind;
     const { ground, things } = splitLayers(chunk.grid);
+    const gates = findGates(ground);
     const caves = findCaves(ground, 0, chunk.length);
     const built = findBuilt(ground, 0, chunk.length);
     ground.forEach((row, r) => {
@@ -441,10 +464,14 @@ export function extendInfiniteWorld() {
     // Entities take their column from the whole world, not from the chunk
     addEntities(things.map((row) => new Array(startCol).concat(row)), startCol, gameState.levelWidth, stage);
 
+    // The gifts at the flag: one of them can be had
+    for (const item of gameState.items) if (item.c >= startCol + chunk.outpost) item.gift = stage;
+    gameState.gates.push(...gates.map((gate) => ({ ...gate, c: gate.c + startCol })));
+
     // Nothing far behind the player is needed again (flags are: they count the stages)
     const behind = gameState.cameraX - 40 * TILE_SIZE;
     if (startCol > 0 && behind > 0) {
-        for (const list of ['coinsInLevel', 'enemies', 'platforms', 'springs', 'spikes', 'items']) {
+        for (const list of ['coinsInLevel', 'enemies', 'platforms', 'springs', 'spikes', 'items', 'boxes', 'plates', 'levers']) {
             gameState[list] = gameState[list].filter((e) => e.x > behind);
         }
     }
@@ -461,8 +488,8 @@ export function cameraTarget() {
 
 export function settlePlayer() {
     Object.assign(player, {
-        vx: 0, vy: 0, onGround: false, coyoteTime: 0, jumpBuffer: 0, canDoubleJump: true, hasDoubleJumped: false,
-        dashTimer: 0, dashCooldown: 0, drillTimer: 0, canDash: true, pounding: false, poundBoost: 0, squash: 0, ride: null, wallDir: 0
+        vx: 0, vy: 0, onGround: false, coyoteTime: 0, jumpBuffer: 0, canDoubleJump: true, hasDoubleJumped: false, climbing: false,
+        dashTimer: 0, dashCooldown: 0, dashBuffer: 0, drillTimer: 0, canDash: true, pounding: false, poundBoost: 0, squash: 0, ride: null, wallDir: 0
     });
 }
 

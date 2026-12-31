@@ -4,8 +4,9 @@ import { tStatic } from '../locales';
 import {
     finishRun, gameState, initInfiniteMode, loadBest, loadLevel, player, resetRun, resizeWorld, setPlatformerLocale, setView, syncCoinsWithCode
 } from './model';
-import { JUMP_BUFFER_STEPS, keys, startDash, startPound, updatePhysics, useAbility } from './physics';
+import { BUFFER_STEPS, keys, startDash, startPound, updatePhysics, useAbility } from './physics';
 import { draw } from './view';
+import { loadFonts } from './lettering';
 
 export { setPlatformerLocale };
 
@@ -46,12 +47,28 @@ function buttonAt(event) {
     }) || null;
 }
 
+// Two ways to hold the keyboard, so that one hand moves and the other acts:
+// arrows with X and C, or A and D with J and K. Space jumps in both.
 const KEYS = {
     ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right',
-    ArrowUp: 'up', KeyW: 'up', Space: 'up',
+    ArrowUp: 'up', KeyW: 'up', KeyZ: 'up', Space: 'up',
     ArrowDown: 'down', KeyS: 'down'
 };
+const LAYOUTS = { ArrowLeft: 'arrows', ArrowRight: 'arrows', KeyA: 'letters', KeyD: 'letters' };
+
+let held = []; // the keys that are down, the latest last
+
+function readHeld() {
+    const moves = held.map((code) => KEYS[code]);
+    // With both down, the latest wins, so rolling from one to the other never stops the hero
+    const way = moves.filter((move) => move === 'left' || move === 'right').pop();
+    Object.assign(keys, {
+        left: way === 'left', right: way === 'right', up: moves.includes('up'), down: moves.includes('down'),
+        // Space only jumps, but a touch screen has one button for both
+        climb: held.some((code) => code === 'ArrowUp' || code === 'KeyW' || (code === 'Space' && gameState.controls === 'touch'))
+    });
+}
 
 function handleKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey || gameState.state === 'LOADING') return;
@@ -75,11 +92,14 @@ function handleKeyDown(e) {
         return;
     }
 
-    if (e.code === 'KeyP' && !e.repeat) {
+    // In the level editor, Escape goes back to editing
+    if ((e.code === 'KeyP' || (e.code === 'Escape' && !gameState.isTest)) && !e.repeat) {
         gameState.paused = !gameState.paused;
         return;
     }
     if (gameState.paused) {
+        // Only here, so that a slip of the finger doesn't end a run
+        if (e.code === 'KeyR' && !e.repeat) restart();
         if (!confirm) return;
         gameState.paused = false;
         e.preventDefault();
@@ -88,25 +108,31 @@ function handleKeyDown(e) {
 
     const key = KEYS[e.code];
     if (key) {
-        if (!keys[key] && key === 'up') player.jumpBuffer = JUMP_BUFFER_STEPS;
-        if (!keys[key] && key === 'down') startPound();
-        keys[key] = true;
+        // The touch buttons send keys too, but those are not from a keyboard
+        if (LAYOUTS[e.code] && e.isTrusted) gameState.controls = LAYOUTS[e.code];
+        if (!held.includes(e.code)) {
+            held.push(e.code);
+            readHeld();
+            if (key === 'up' && !e.repeat) player.jumpBuffer = BUFFER_STEPS;
+            if (key === 'down' && !e.repeat) startPound();
+        }
         e.preventDefault();
     } else if ((e.code === 'KeyX' || e.code === 'KeyJ') && !e.repeat) {
         startDash();
     } else if ((e.code === 'KeyC' || e.code === 'KeyK') && !e.repeat) {
         useAbility();
-    } else if (e.code === 'KeyR' && !e.repeat) {
-        restart();
     }
 }
 
 function handleKeyUp(e) {
-    if (KEYS[e.code]) keys[KEYS[e.code]] = false;
+    if (!KEYS[e.code]) return;
+    held = held.filter((code) => code !== e.code);
+    readHeld();
 }
 
 function releaseKeys() {
-    Object.keys(keys).forEach((key) => { keys[key] = false; });
+    held = [];
+    readHeld();
 }
 
 function handleBlur() {
@@ -114,22 +140,27 @@ function handleBlur() {
     if (gameState.state === 'PLAYING') gameState.paused = true;
 }
 
+/** What a button on the screen does, by its name in hud.js. */
+const BUTTONS = {
+    pause: () => { gameState.paused = true; },
+    resume: () => { gameState.paused = false; },
+    again: () => restart(),
+    playInfinite: () => restart({ infinite: true, reward: true }),
+    replayLevels: () => restart({ infinite: false, level: 0 })
+};
+
 function handlePointerDown(e) {
     if (e.target !== canvasRef) return;
     sound.init();
-    if (gameState.paused) {
-        gameState.paused = false;
-    } else if (gameState.state === 'WIN') {
-        const button = buttonAt(e);
-        if (button === 'playInfinite') restart({ infinite: true, reward: true });
-        else if (button === 'replayLevels') restart({ infinite: false, level: 0 });
-    } else if (gameState.state === 'GAME_OVER' && gameState.endTimer >= END_PAUSE_STEPS) {
-        restart();
-    }
+    const button = buttonAt(e);
+    const over = gameState.state === 'WIN' || gameState.state === 'GAME_OVER';
+    if (!button || (over && gameState.endTimer < END_PAUSE_STEPS)) return;
+    setHovered(null);
+    BUTTONS[button]();
 }
 
 function handlePointerMove(e) {
-    const button = gameState.state === 'WIN' ? buttonAt(e) : null;
+    const button = e.target === canvasRef && e.pointerType !== 'touch' ? buttonAt(e) : null;
     if (button !== gameState.hoveredButton) setHovered(button);
 }
 
@@ -193,6 +224,8 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
     setPlatformerLocale(language, t);
     displayTextRef = displayText;
 
+    if (window.matchMedia?.('(pointer: coarse)').matches) gameState.controls = 'touch';
+    loadFonts();
     canvasRef = canvas;
     ctxRef = canvas.getContext('2d');
     fitCanvas();

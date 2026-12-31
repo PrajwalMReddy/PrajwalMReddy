@@ -21,7 +21,7 @@ const KonamiListener = () => {
                 position.current++;
                 if (position.current === konami.length) {
                     const code = generateNewKonamiCode();
-                    navigate(`/konami/${code}`);
+                    navigate(`/konami-${code}`);
                     position.current = 0;
                 }
             } else {

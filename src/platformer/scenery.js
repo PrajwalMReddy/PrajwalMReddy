@@ -1,6 +1,5 @@
 // The sky and hills behind a level, in dots, and the collapse. One look for each name in SCENERIES (tiles.js).
-import { fireball } from './effectsArt.js';
-import { gameState, TILE_SIZE } from './model.js';
+import { gameState } from './model.js';
 import { ART, hash, sprite } from './pixels.js';
 
 const LOOKS = {
@@ -83,25 +82,28 @@ export function settleBackground() {
     fade = 1;
 }
 
-/** Everything left of the collapse is smoke, with a front of rolling fire. */
-export function drawWall(g, camX, camY, height) {
+const FALL_TIME = 70; // steps until a piece of ground is gone
+const CHUNK = 3; // rows that fall together
+
+/** The ground the collapse has reached: it comes loose in pieces, drops and disappears. draw(c, r0, r1) draws a piece. */
+export function drawFalling(g, { c0, c1, r0, r1, draw }) {
     const { wall } = gameState;
     if (!wall) return;
-    const edge = Math.round((wall.x * TILE_SIZE) / (TILE_SIZE / ART));
-    if (edge < camX - 40) return;
-    const time = gameState.levelFrames;
-    g.fillStyle = '#120c10';
-    g.fillRect(camX, camY, Math.max(0, edge - 30 - camX), height);
-    for (let layer = 0; layer < 3; layer++) {
-        const step = 9;
-        const first = Math.floor(camY / step) - 1;
-        for (let i = first; i * step < camY + height + step; i++) {
-            const roll = Math.floor(time / 5 + hash(i, layer, 2) * 40);
-            const size = 7 + Math.floor(hash(i, layer, roll >> 1) * 4);
-            const x = edge - [30, 20, 9][layer] + Math.round(Math.sin(time * 0.06 + i * 1.7 + layer) * 4);
-            const stage = layer === 0 ? 4 : layer === 1 ? 3 : 1 + (roll % 2);
-            const y = i * step + (layer % 2) * 4 - (Math.floor(time / 3) % step);
-            g.drawImage(fireball(size, stage), x - size - 2, y - size - 2);
+    for (let c = c0; c < Math.min(c1, wall.x); c++) {
+        const since = wall.fell.get(c);
+        if (since === undefined) continue;
+        const age = gameState.levelFrames - since;
+        if (age > FALL_TIME) continue;
+        for (let r = Math.floor(r0 / CHUNK) * CHUNK; r < r1; r += CHUNK) {
+            // The lowest pieces go first
+            const t = age - (hash(c, r, 9) * 8 + Math.max(0, (r1 - r) / CHUNK) * 1.5);
+            const left = 1 - Math.max(0, t) / 42;
+            if (left <= 0) continue;
+            g.save();
+            g.globalAlpha = Math.min(1, left * 1.6);
+            g.translate(0, Math.round(0.11 * Math.max(0, t) ** 2));
+            draw(c, r, r + CHUNK);
+            g.restore();
         }
     }
 }

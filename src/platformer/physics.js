@@ -10,10 +10,12 @@ import {
 } from './model.js';
 import { dust, flingBug, updateParticles } from './effects.js';
 import { ABILITY_USES, hitBlock, throwAbility, updateBlasts } from './blasts.js';
+import { pickGoal } from './procedural.js';
+import { boxAt, flipLever, ladderAt, moveBoxes, pushBox, resetBoxes, updateMechanisms } from './mechanisms.js';
 import { isSolid, SCENERIES } from './tiles.js';
 
 const COYOTE_STEPS = 8;
-export const JUMP_BUFFER_STEPS = 8;
+export const BUFFER_STEPS = 8; // a jump or dash pressed this early still counts
 export const COMBO_STEPS = 150;
 export const POWER_STEPS = { magnet: 600, rush: 330 };
 const DASH_STEPS = 10;
@@ -29,9 +31,10 @@ const FALL = 0.2;
 const DASH = 0.3;
 const DRILL = 0.12;
 const POUND = 0.36;
+const CLIMB = 0.075;
 const SPRING = 0.43;       // about six and a half tiles high
 
-export const keys = { left: false, right: false, up: false, down: false };
+export const keys = { left: false, right: false, up: false, down: false, climb: false };
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const shake = (amount) => { if (!reducedMotion()) gameState.shake = Math.max(gameState.shake, amount); };
@@ -42,7 +45,8 @@ const midX = (e) => e.x + e.width / 2;
 const midY = (e) => e.y + e.height / 2;
 
 function charAt(x, y) {
-    const row = gameState.currentLevel?.ground[Math.floor(y / TILE_SIZE)];
+    // A wall that reaches the top of the level goes on above it
+    const row = gameState.currentLevel?.ground[Math.max(0, Math.floor(y / TILE_SIZE))];
     return row && row[Math.floor(x / TILE_SIZE)];
 }
 const solidAt = (x, y) => isSolid(charAt(x, y));
@@ -56,24 +60,39 @@ function score(points, x, y, label) {
     gameState.score += total;
     if (x !== undefined) {
         const text = `+${formatNumber(total, gameState.lang)}`;
-        addTextParticle(x, y, label ? `${text} ${label}` : text, '#fde68a', 15);
+        addTextParticle(x, y, label ? `${text} ${label}` : text, '#F2C96B');
     }
+}
+
+/** Counts something towards the goal of the stage. */
+function towards(kind, amount) {
+    const { goal } = gameState;
+    if (!goal || goal.kind !== kind || goal.now >= goal.count) return;
+    goal.now = kind === 'combo' ? Math.max(goal.now, amount) : goal.now + amount;
+    if (goal.now < goal.count) return;
+    sound.playMilestone();
+    gameState.ability.uses = Math.min(9, gameState.ability.uses + 2);
+    if (gameState.lives < MAX_LIVES) gameState.lives++;
+    score(400 * gameState.infiniteStage);
+    gameState.milestoneBanner = { text: getPlatformerText('goalDone'), subText: getPlatformerText('goalReward'), type: 'success', timer: 150 };
 }
 
 function addCombo(amount) {
     gameState.combo += amount;
     gameState.comboTimer = COMBO_STEPS;
+    towards('combo', gameState.combo);
 }
 
 function addCoins(amount) {
     const before = Math.floor(gameState.runCoins / COINS_PER_LIFE);
     gameState.runCoins += amount;
+    towards('coins', amount);
     gameState.totalCoins += amount;
     saveTotalCoins();
     if (Math.floor(gameState.runCoins / COINS_PER_LIFE) > before && gameState.lives < MAX_LIVES) {
         gameState.lives++;
         sound.playPower();
-        addTextParticle(midX(player), player.y - TILE_SIZE * 0.5, getPlatformerText('extraLife'), '#fb7185', 17);
+        addTextParticle(midX(player), player.y - TILE_SIZE * 0.5, getPlatformerText('extraLife'), '#F2C96B');
     }
 }
 
@@ -90,7 +109,7 @@ function hurt(reason, alert) {
     if (gameState.power.shield) {
         gameState.power.shield = false;
         burst(midX(player), midY(player), '#67e8f9', 14, 5);
-        addTextParticle(midX(player), player.y - 10, getPlatformerText('shieldBroke'), '#67e8f9', 16);
+        addTextParticle(midX(player), player.y - 10, getPlatformerText('shieldBroke'), '#F5A08F');
         return true;
     }
     gameState.lives--;
@@ -111,6 +130,7 @@ function defeat(enemy) {
     enemy.dead = true;
     addCombo(3);
     gameState.kills++;
+    towards('bugs', 1);
     addCoins(2);
     score(100, midX(enemy), enemy.y - 8, getPlatformerText('bugStomp'));
     sound.playKill(gameState.combo);
@@ -148,6 +168,7 @@ const effects = {
         for (const enemy of gameState.enemies) {
             if (!enemy.dead && Math.hypot(midX(enemy) - x, midY(enemy) - y) < reach + TILE_SIZE * 0.3) defeat(enemy);
         }
+        for (const lever of gameState.levers) if (Math.hypot(midX(lever) - x, midY(lever) - y) < reach) flipLever(lever);
         const dx = midX(player) - x;
         const dy = midY(player) - y;
         const far = Math.hypot(dx, dy);
@@ -170,14 +191,21 @@ const effects = {
     strike(thrown) {
         const struck = gameState.enemies.filter((e) => !e.dead && overlaps(e, thrown));
         if (thrown.kind === 'spear') struck.forEach(defeat);
-        return struck.length > 0;
+        return struck.length > 0 || boxAt(midX(thrown), midY(thrown));
     }
 };
 
 // ----- Moves -----
 
 export function startDash() {
-    if (gameState.state !== 'PLAYING' || gameState.paused || !player.canDash || player.dashCooldown > 0) return;
+    if (gameState.state !== 'PLAYING' || gameState.paused) return;
+    player.dashBuffer = BUFFER_STEPS;
+    dash();
+}
+
+function dash() {
+    if (!player.canDash || player.dashCooldown > 0) return;
+    player.dashBuffer = 0;
     if (keys.left !== keys.right) player.facing = keys.left ? -1 : 1;
     player.dashTimer = DASH_STEPS;
     player.dashCooldown = 32;
@@ -203,7 +231,8 @@ export function useAbility() {
 }
 
 export function startPound() {
-    if (gameState.state !== 'PLAYING' || gameState.paused || player.onGround || player.coyoteTime > 0 || player.pounding) return;
+    if (gameState.state !== 'PLAYING' || gameState.paused || player.onGround || player.coyoteTime > 0 || player.pounding || player.climbing) return;
+    if (ladderAt(midX(player), midY(player))) return; // down the ladder instead
     player.pounding = true;
     player.dashTimer = 0;
     player.vx = 0;
@@ -214,6 +243,7 @@ export function startPound() {
 function jump(power) {
     player.vy = -power * TILE_SIZE;
     player.onGround = false;
+    player.climbing = false;
     player.ride = null;
     player.coyoteTime = 0;
     player.jumpBuffer = 0;
@@ -261,6 +291,73 @@ function movePlatforms() {
     }
 }
 
+/** On a ladder. Returns whether that is all there is to this step. */
+function climb(push) {
+    const ts = TILE_SIZE;
+    const x = midX(player);
+    const feet = player.y + player.height;
+    const on = ladderAt(x, feet - 2) || ladderAt(x, midY(player));
+    if (!player.climbing) {
+        const up = keys.climb && on && player.vy > -0.1 * ts;
+        const down = keys.down && player.onGround && ladderAt(x, feet + 4);
+        if ((!up && !down) || player.dashTimer > 0 || player.drillTimer > 0) return false;
+        Object.assign(player, { climbing: true, pounding: false, jumpBuffer: 0, ride: null, canDoubleJump: true, hasDoubleJumped: false, canDash: true });
+    } else if (player.jumpBuffer > 0 && !keys.climb) {
+        jump(JUMP * 0.9);
+        sound.playJump();
+        return false;
+    } else if ((!on && !ladderAt(x, feet + 4)) || player.dashTimer > 0) {
+        player.climbing = false;
+        return false;
+    }
+
+    player.jumpBuffer = 0;
+    player.onGround = false;
+    player.vx = push * RUN * 0.55 * ts;
+    // Drawn to the middle of the ladder while going up or down
+    const way = (keys.down ? 1 : 0) - (keys.climb ? 1 : 0);
+    if (way && !push) player.vx = Math.max(-0.05 * ts, Math.min(0.05 * ts, (Math.floor(x / ts) + 0.5) * ts - x));
+    player.vy = way * CLIMB * ts;
+
+    const front = player.vx > 0 ? player.x + player.width + player.vx : player.x + player.vx;
+    if (![player.y + 2, midY(player), feet - 2].some((y) => solidAt(front, y) || boxAt(front, y))) player.x = Math.max(0, player.x + player.vx);
+    const edge = way < 0 ? player.y + player.vy : feet + player.vy;
+    if (way && [player.x + 3, player.x + player.width - 3].some((side) => solidAt(side, edge))) {
+        player.y = way < 0 ? (Math.floor(edge / ts) + 1) * ts : Math.floor(edge / ts) * ts - player.height;
+        if (way > 0) {
+            player.climbing = false;
+            land(0);
+        }
+    } else {
+        player.y += player.vy;
+    }
+    // Off the top: standing on it
+    if (way < 0 && !ladderAt(midX(player), player.y + player.height - 2)) {
+        player.y = Math.floor((player.y + player.height) / ts + 0.5) * ts - player.height;
+        player.vy = 0;
+        player.climbing = false;
+        land(0);
+    }
+    return true;
+}
+
+/** Stops the player at iron boxes, or pushes them. Returns where that leaves the player. */
+function meetBoxes(nextX) {
+    const top = player.y + 3;
+    const feet = player.y + player.height - 3;
+    for (const box of gameState.boxes) {
+        const dir = Math.sign(player.vx);
+        if (feet <= box.y || top >= box.y + box.height || nextX + player.width <= box.x || nextX >= box.x + box.width) continue;
+        if (dir * (midX(box) - midX(player)) <= 0) continue; // on the way out of it
+        const walking = player.coyoteTime > 0 && player.dashTimer === 0;
+        const moved = walking ? pushBox(box, player.vx) : 0;
+        if (!moved) player.vx = 0;
+        player.dashTimer = 0;
+        nextX = dir > 0 ? box.x - player.width - 0.01 : box.x + box.width + 0.01;
+    }
+    return nextX;
+}
+
 function movePlayer() {
     const ts = TILE_SIZE;
     const rush = gameState.power.rush > 0;
@@ -275,6 +372,10 @@ function movePlayer() {
     }
 
     if (player.dashCooldown > 0) player.dashCooldown--;
+    if (player.dashBuffer > 0) {
+        player.dashBuffer--;
+        dash();
+    }
     if (player.drillTimer > 0) player.drillTimer--;
     const drilling = player.drillTimer > 0;
     if (player.poundBoost > 0) player.poundBoost--;
@@ -288,12 +389,16 @@ function movePlayer() {
         // Speed from a dash or a wall kick is kept in the air
         player.vx *= player.onGround ? 0.9 : 0.985;
     } else if (push) {
-        player.vx = Math.max(-maxSpeed * 1.6, Math.min(maxSpeed * 1.6, player.vx + push * maxSpeed * 0.18));
+        // Quick off the mark on the ground, and quicker still when turning round
+        const grip = !player.onGround ? 0.18 : push * player.vx < 0 ? 0.42 : 0.26;
+        player.vx = Math.max(-maxSpeed * 1.6, Math.min(maxSpeed * 1.6, player.vx + push * maxSpeed * grip));
         if (Math.abs(player.vx) > maxSpeed && push === Math.sign(player.vx)) player.vx = push * maxSpeed;
     } else {
-        player.vx *= 0.82;
+        player.vx *= player.onGround ? 0.7 : 0.82;
         if (Math.abs(player.vx) < 0.05) player.vx = 0;
     }
+
+    if (climb(push)) return;
 
     if (player.onGround) player.coyoteTime = COYOTE_STEPS;
     else if (player.coyoteTime > 0) player.coyoteTime--;
@@ -365,7 +470,7 @@ function movePlayer() {
             player.vx = 0;
             player.dashTimer = 0;
         } else {
-            player.x = nextX;
+            player.x = meetBoxes(nextX);
         }
     }
     if (player.x < 0) player.x = 0;
@@ -379,8 +484,15 @@ function movePlayer() {
     const left = player.x + 3;
     const right = player.x + player.width - 3;
 
-    if (player.vy >= 0) {
-        const nextFeet = nextY + player.height;
+    const nextFeet = nextY + player.height;
+    // Planks, lifts and boxes catch whoever comes down on them, or is still rising when a lift catches up
+    const platform = [...gameState.platforms, ...gameState.boxes].find((p) =>
+        !p.gone && player.vy >= Math.min(0, p.dy) && right > p.x && left < p.x + p.width && feet <= p.y + Math.abs(p.dy) + 2 && nextFeet >= p.y);
+    // The top of a ladder is a place to stand
+    const rung = player.vy >= 0 && !keys.down && ladderAt(midX(player), nextFeet) && !ladderAt(midX(player), Math.floor(nextFeet / ts) * ts - 2) &&
+        feet <= Math.floor(nextFeet / ts) * ts + 2;
+
+    if (player.vy >= 0 || platform) {
         if (drilling && keys.down) [left, right].forEach((x) => smash(x, nextFeet, 'dig', 0));
         if (player.pounding && [left, right].map((x) => smash(x, nextFeet, 'move', 0)).includes('O')) {
             // Off a barrel before it goes
@@ -389,9 +501,8 @@ function movePlayer() {
             player.sprung = true;
             return;
         }
-        const platform = gameState.platforms.find((p) =>
-            !p.gone && right > p.x && left < p.x + p.width && feet <= p.y + Math.abs(p.dy) + 2 && nextFeet >= p.y);
-        if (solidAt(left, nextFeet) || solidAt(right, nextFeet)) {
+        const solid = solidAt(left, nextFeet) || solidAt(right, nextFeet);
+        if ((solid && !(platform && platform.y < Math.floor(nextFeet / ts) * ts)) || (rung && !platform)) {
             player.y = Math.floor(nextFeet / ts) * ts - player.height;
             player.vy = 0;
             land(fallSpeed);
@@ -418,7 +529,9 @@ function movePlayer() {
             player.y = (Math.floor(nextY / ts) + 1) * ts;
             player.vy = 0;
         } else {
-            player.y = nextY;
+            const lid = gameState.boxes.find((b) => right > b.x && left < b.x + b.width && player.y >= b.y + b.height - 2 && nextY < b.y + b.height);
+            player.y = lid ? lid.y + lid.height : nextY;
+            if (lid) player.vy = 0;
         }
     }
 
@@ -474,7 +587,7 @@ function touchPieces() {
         const dy = midY(player) - midY(coin);
         const dist = Math.hypot(dx, dy);
         // Buried coins have to be dug out
-const buried = solidAt((coin.c + 0.5) * ts, (coin.r + 0.5) * ts);
+        const buried = solidAt((coin.c + 0.5) * ts, (coin.r + 0.5) * ts);
         coin.isMagnetized = dist < reach && dist > 0 && !buried;
         if (coin.isMagnetized) {
             const pull = Math.min(dist, ts * (gameState.power.magnet > 0 ? 0.28 : 0.13));
@@ -494,31 +607,26 @@ const buried = solidAt((coin.c + 0.5) * ts, (coin.r + 0.5) * ts);
 
     for (const item of gameState.items) {
         item.age = (item.age || 0) + 1;
-        if (item.taken || !overlaps(player, item) || (item.kind !== 'gem' && item.kind !== 'checkpoint' && item.age < 15)) continue;
+        if (item.taken || !overlaps(player, item) || (item.kind !== 'checkpoint' && item.age < 15)) continue;
         if (item.kind === 'checkpoint') {
             if (item.reached) continue;
             item.reached = true;
             gameState.spawn = { x: item.c, y: item.r };
             sound.playMilestone();
-            addTextParticle(midX(item), item.y - 14, getPlatformerText('checkpoint'), '#86efac', 16);
+            addTextParticle(midX(item), item.y - 14, getPlatformerText('checkpoint'), '#ffffff');
             continue;
         }
         item.taken = true;
+        if (item.gift) for (const other of gameState.items) if (other.gift === item.gift) other.taken = true;
         burst(midX(item), midY(item), '#e9d5ff', 14, 4);
         sound.playPower();
-        if (item.kind === 'gem') {
-            gameState.gems++;
-            addCombo(3);
-            score(500, midX(item), item.y, getPlatformerText('gem'));
-            continue;
-        }
         if (ABILITY_USES[item.kind]) {
             const held = gameState.ability.kind === item.kind ? gameState.ability.uses : 0;
             gameState.ability = { kind: item.kind, uses: Math.min(9, held + ABILITY_USES[item.kind]) };
         } else if (item.kind === 'shield') gameState.power.shield = true;
         else gameState.power[item.kind] = POWER_STEPS[item.kind];
         score(50);
-        addTextParticle(midX(player), player.y - ts * 0.6, getPlatformerText(item.kind), '#c4b5fd', 18);
+        addTextParticle(midX(player), player.y - ts * 0.6, getPlatformerText(item.kind), '#ffffff');
     }
     gameState.items = gameState.items.filter((item) => !item.taken);
 }
@@ -563,7 +671,7 @@ function moveEnemy(enemy) {
     const step = enemy.dir * speed * ts;
     const front = enemy.dir > 0 ? enemy.x + enemy.width + step + 1 : enemy.x + step - 1;
     const edge = enemy.onGround && !solidAt(front, enemy.y + enemy.height + 4);
-    if (solidAt(front, midY(enemy)) || edge) {
+    if (solidAt(front, midY(enemy)) || boxAt(front, midY(enemy)) || edge) {
         if (enemy.charge > 0 && enemy.charge <= 60) enemy.charge = -70;
         enemy.dir = -enemy.dir;
     } else {
@@ -610,22 +718,23 @@ function updateEnemies() {
     gameState.enemies = gameState.enemies.filter((e) => !e.dead);
 }
 
-/** The collapse that eats the world behind the player. */
+/** The ground falls away behind the player. */
 function updateWall() {
     const { wall } = gameState;
     if (!wall) return;
+    for (let c = Math.floor(wall.x) - 1; c >= Math.floor(wall.x) - 40 && !wall.fell.has(c); c--) wall.fell.set(c, gameState.levelFrames);
     if (wall.delay > 0) {
+        player.x = Math.max(player.x, wall.x * TILE_SIZE); // there is no ground behind it
         wall.delay--;
         return;
     }
     const at = player.x / TILE_SIZE;
-    const max = gameState.isInfinite ? Math.min(4.9, wall.max + 0.25 * (gameState.infiniteStage - 1)) : wall.max;
+    const max = gameState.isInfinite ? Math.min(4.9, wall.max + 0.35 * (gameState.infiniteStage - 1)) : wall.max;
     // Never so far back that it stops mattering, never past the player
     wall.x = Math.min(at + 0.3, Math.max(wall.x + max / 60, at - 20));
     if (wall.x >= at && !untouchable()) {
         if (!hurt('WALL', ALERT_ACTIONS.WALL_HIT)) return;
-        wall.x = at - 13;
-        wall.delay = 60;
+        wall.delay = 60 + Math.round((13 * 60) / max); // a head start: what has fallen stays gone
         // Caught in a dead end under the ground: carry on from the surface
         if (gameState.isInfinite && player.y > VIEW_ROWS * TILE_SIZE) backToSurface();
         player.vx = RUN * 1.5 * TILE_SIZE;
@@ -645,13 +754,14 @@ function touchFlags() {
             sound.playMilestone();
             addCoins(5);
             score(250 * flag.stage, midX(flag), flag.y - TILE_SIZE);
-            const restoredHeart = gameState.lives < 3;
+            const restoredHeart = gameState.lives < 2; // the goal of a stage is the way to more
             if (restoredHeart) gameState.lives++;
             gameState.infiniteStage = flag.stage + 1;
+            gameState.goal = pickGoal(gameState.infiniteStage, gameState.goal?.kind);
             gameState.maxStage = Math.max(gameState.maxStage, gameState.infiniteStage);
             gameState.scenery = SCENERIES[flag.stage % SCENERIES.length];
             triggerAlert(ALERT_ACTIONS.STAGE_CLEARED, { x: flag.x, y: flag.y - 20, stage: flag.stage, restoredHeart });
-            if (flag.stage < 4) showHint(`stageHint${flag.stage + 1}`);
+            showHint(flag.stage === 1 ? 'giftHint' : flag.stage < 5 ? `stageHint${flag.stage}` : 'giftHint');
             continue;
         }
 
@@ -681,9 +791,8 @@ function touchFlags() {
 /** To the nearest ground behind the player: out of a pit, or up from under the ground. */
 function backToSurface() {
     const { ground } = gameState.currentLevel;
-    let col = Math.max(1, Math.floor(player.x / TILE_SIZE));
-    while (col > 1 && !isSolid(ground[VIEW_ROWS - 1][col])) col--;
-    col = Math.max(1, col - 1);
+    let col = Math.max(1, Math.ceil(gameState.wall ? Math.max(gameState.wall.x, player.x / TILE_SIZE) : player.x / TILE_SIZE) + 1);
+    while (col < gameState.levelWidth - 1 && !isSolid(ground[VIEW_ROWS - 1][col])) col++;
     const row = Math.max(1, ground.findIndex((line) => isSolid(line[col])));
     settlePlayer();
     player.x = col * TILE_SIZE + 2;
@@ -693,6 +802,7 @@ function backToSurface() {
 function checkFall() {
     if (player.y <= gameState.rows * TILE_SIZE + 16) return;
     if (!hurt('PIT', ALERT_ACTIONS.FALL_CHASM)) return;
+    resetBoxes();
     if (!gameState.isInfinite) {
         resetPlayerToSpawn();
     } else {
@@ -701,6 +811,7 @@ function checkFall() {
     player.invulnerableTimer = 90;
     if (gameState.wall) {
         gameState.wall.x = Math.min(gameState.wall.x, player.x / TILE_SIZE - 12);
+        for (const c of [...gameState.wall.fell.keys()]) if (c + 1 > gameState.wall.x) gameState.wall.fell.delete(c);
         gameState.wall.delay = 60;
     }
 }
@@ -716,23 +827,10 @@ function updateTimers() {
     else if (gameState.hint && --gameState.hint.timer <= 0) gameState.hint = null;
 }
 
-function celebrate() {
-    if (Math.random() < 0.35) {
-        const { viewWidth, viewHeight } = gameState;
-        const speed = viewHeight / 640;
-        const colors = ['#ffd23c', '#5fc43c', '#4fd0ee', '#e0281e', '#b45cf0', '#f28c1c'];
-        gameState.particles.push({
-            type: 'confetti', x: Math.random() * viewWidth, y: -10, vx: (Math.random() - 0.5) * 3 * speed, vy: (2 + Math.random() * 3.5) * speed,
-            color: colors[Math.floor(Math.random() * colors.length)], size: 2 + Math.floor(Math.random() * 3), alpha: 1, decay: 0.007
-        });
-    }
-    updateParticles();
-}
-
 export function updatePhysics() {
     gameState.shake *= 0.86;
     if (gameState.state === 'WIN' || gameState.state === 'GAME_OVER') gameState.endTimer++;
-    if (gameState.state === 'WIN') celebrate();
+    if (gameState.state === 'WIN') updateParticles();
     if (gameState.state === 'GAME_OVER') updateParticles();
     if (gameState.state !== 'PLAYING' || gameState.paused) return;
 
@@ -746,7 +844,9 @@ export function updatePhysics() {
     if (player.onGround && Math.abs(player.vx) > RUN * TILE_SIZE * 0.8 && gameState.levelFrames % 9 === 0) dust(midX(player), player.y + player.height, 1);
     updateParticles();
     movePlatforms();
+    moveBoxes(effects.crush);
     movePlayer();
+    updateMechanisms();
     const level = gameState.currentLevel;
     for (const step of [touchPieces, () => updateBlasts(effects), updateEnemies, updateWall, checkFall, touchFlags]) {
         step();

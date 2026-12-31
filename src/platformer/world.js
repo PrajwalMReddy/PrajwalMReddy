@@ -3,9 +3,9 @@
 //   things: what is in it (everything else in tiles.js), '.' for nothing
 // Rewards may share a cell with ground: they are buried, and have to be dug out.
 // Saved, a layer is an array of strings, one a row, top to bottom:
-//   { id, name, width, height, scenery?, chase?, ground: [...], things: [...] }
+//   { id, name, width, height, scenery?, chase?, bombs?, ground: [...], things: [...] }
 // In memory a layer is an array of arrays of characters.
-import { BURIABLE, isSolid } from './tiles.js';
+import { BURIABLE, GATES, isSolid } from './tiles.js';
 
 export const MIN_HEIGHT = 16;
 export const MAX_HEIGHT = 48;
@@ -41,7 +41,9 @@ export function readLevel(level) {
     const width = Math.max(1, Math.min(MAX_WIDTH, level.width || layers.ground[0]?.length || 40));
     const height = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, layers.ground.length));
     const fit = (rows) => layer(width, height).map((row, r) => row.map((_, c) => rows[r]?.[c] || '.'));
-    return { ...rest, width, height, ground: fit(layers.ground), things: fit(layers.things) };
+    // There used to be gems (G)
+    const things = fit(layers.things).map((row) => row.map((char) => (char === 'G' ? '.' : char)));
+    return { ...rest, width, height, ground: fit(layers.ground), things };
 }
 
 export const saveLevel = (level) => ({
@@ -53,6 +55,25 @@ export const saveLevel = (level) => ({
 /** Which open cells are inside the ground, so that a dark wall is drawn behind them. */
 export function findCaves(ground, startCol, endCol) {
     const REACH = 14;
+    const LOW = 4; // rows from floor to ceiling
+    // Under a ceiling with a floor below: a room, however wide and with its doors open
+    const inRoom = (c, r) => {
+        // A hatch or a ladder in it doesn't make it less of a ceiling
+        const covered = (x, y) => {
+            if (!ground[y]) return false;
+            const side = (step) => [1, 2, 3].some((k) => isSolid(ground[y][x + k * step]));
+            return isSolid(ground[y][x]) || (side(-1) && side(1));
+        };
+        const near = (step) => {
+            for (let k = 1; k <= LOW; k++) if (covered(c, r + k * step)) return k;
+            return Infinity;
+        };
+        const up = near(-1);
+        if (up + near(1) > LOW + 1) return false;
+        let wide = 1;
+        for (const step of [-1, 1]) for (let k = 1; k <= 6 && covered(c + k * step, r - up); k++) wide++;
+        return wide >= 6;
+    };
     return ground.map((row, r) => {
         const cells = [];
         for (let c = startCol; c < endCol; c++) {
@@ -68,7 +89,7 @@ export function findCaves(ground, startCol, endCol) {
                 for (let k = r - 1; k >= 0; k--) if (isSolid(ground[k][c])) return true;
                 return false;
             };
-            cells.push(wall(-1) && wall(1) && roof());
+            cells.push(inRoom(c, r) || (wall(-1) && wall(1) && roof()));
         }
         return cells;
     });
@@ -122,4 +143,16 @@ export function findLoose(ground, c, r, held, checked) {
         return null;
     }
     return [...seen].map((key) => key.split(',').map(Number));
+}
+
+/** The gates of a level that is about to be played. Opens the reverse ones. */
+export function findGates(ground) {
+    const gates = [];
+    ground.forEach((row, r) => row.forEach((char, c) => {
+        if (!GATES[char]) return;
+        const { color, reverse } = GATES[char];
+        gates.push({ c, r, char, color, reverse, open: reverse });
+        if (reverse) row[c] = '.';
+    }));
+    return gates;
 }

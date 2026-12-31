@@ -12,12 +12,12 @@ import { SpeedInsights } from '@vercel/speed-insights/react';
 import { tStatic } from './locales';
 import { hasAdminPages } from './utils/siteUrls';
 
-// Wrapper to validate Konami code
+// The hidden game lives at /konami- and a code that only the site hands out
 const KonamiValidator = ({Konami, NotFound}) => {
-    const {code} = useParams();
+    const code = useParams().page?.match(/^konami-([0-9a-f]+)$/)?.[1];
     const {validKonamiCode} = useKonami();
     
-    if (code === validKonamiCode && validKonamiCode !== null) {
+    if (code && code === validKonamiCode) {
         return <Konami />;
     }
     return <NotFound />;
@@ -90,7 +90,7 @@ function App({pages, adminRoutes = null}) {
                         <Route path="/collections/archive" element={<Now key="archive" archive/>}/>
                         <Route path="/experience" element={<Experience/>}/>
 
-                        <Route path="/konami/:code" element={<KonamiValidator Konami={Konami} NotFound={NotFound}/>}/>
+                        <Route path="/:page" element={<KonamiValidator Konami={Konami} NotFound={NotFound}/>}/>
 
                         {/* Only on admin.prajwalmreddy.com (see siteUrls.js); a 404 on the public site */}
                         {hasAdminPages() && adminRoutes}

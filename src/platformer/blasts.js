@@ -14,7 +14,7 @@ export const ABILITY_USES = { bomb: 3, spear: 5, drill: 3 };
 const cellAt = (c, r) => gameState.currentLevel.ground[r]?.[c];
 const solidAt = (x, y) => isSolid(cellAt(Math.floor(x / TILE_SIZE), Math.floor(y / TILE_SIZE)));
 
-const isFixed = (c, r) => cellAt(c, r) === 'M' || r >= gameState.rows - 1 ||
+const isFixed = (c, r) => MATERIALS[cellAt(c, r)]?.strength === Infinity || r >= gameState.rows - 1 ||
     (r >= gameState.rows - 7 && gameState.flags.some((f) => Math.abs(f.c - c) <= 1));
 const canDig = (c, r) => MATERIALS[cellAt(c, r)].strength !== Infinity && !isFixed(c, r);
 
@@ -31,12 +31,15 @@ function empty(c, r) {
     gameState.damage.delete(`${c},${r}`);
 }
 
+/** Crates, earth and barrels that stood on a cell come down. */
+function dropLoose(c, r) {
+    for (let above = r - 1; MATERIALS[cellAt(c, above)]?.loose; above--) drop(c, above);
+}
+
 /** Empties cells, then lets go of everything they held up. */
 function clearCells(cells) {
     for (const [c, r] of cells) empty(c, r);
-    for (const [c, r] of cells) {
-        for (let above = r - 1; MATERIALS[cellAt(c, above)]?.loose; above--) drop(c, above);
-    }
+    for (const [c, r] of cells) dropLoose(c, r);
     const checked = new Set();
     for (const [c, r] of cells) {
         for (const [x, y] of [[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]]) {
@@ -44,6 +47,12 @@ function clearCells(cells) {
             findLoose(gameState.currentLevel.ground, x, y, isFixed, checked)?.forEach((cell) => drop(...cell));
         }
     }
+}
+
+/** Opens a gate. What stood on it falls, but the wall round it stays: a door is no pillar. */
+export function openCell(c, r) {
+    empty(c, r);
+    dropLoose(c, r);
 }
 
 function light(c, r, steps) {

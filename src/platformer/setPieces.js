@@ -3,7 +3,7 @@
 export const SET_PIECES = {
     // Spring up to a high road
     SPRING_RISE: [
-        '......G......',
+        '......C......',
         '.............',
         '.....CCCC....',
         '....======...',
@@ -18,7 +18,7 @@ export const SET_PIECES = {
         '....CC......',
         '............',
         '...#XX#.....',
-        '..##GC##....',
+        '..##CC##....',
         '############'
     ],
     CRATE_STACK: [
@@ -28,9 +28,9 @@ export const SET_PIECES = {
         '...XX.....',
         '##########'
     ],
-    // Ride across; the gem needs a double jump from the platform
+    // Ride across; the top coin needs a double jump from the platform
     MOVING_BRIDGE: [
-        '......G......',
+        '......C......',
         '.............',
         '.............',
         '....C.C.C....',
@@ -39,7 +39,7 @@ export const SET_PIECES = {
         '###.......###'
     ],
     LIFT: [
-        '........CGC..',
+        '........CCC..',
         '.............',
         '.......=====.',
         '.............',
@@ -51,7 +51,7 @@ export const SET_PIECES = {
     ],
     // Keep moving: every step falls away
     CRUMBLE_RUN: [
-        '.......G......',
+        '.......C......',
         '..............',
         '....C.C.C.C...',
         '..............',
@@ -62,11 +62,11 @@ export const SET_PIECES = {
     MOUND: [
         '....C.C....',
         '....%%%....',
-        '...%%G%%...',
+        '...%%C%%...',
         '..%%C%C%%..',
         '###########'
     ],
-    // Barrels among bugs. ? is a surprise: see fillSurprises in procedural.js
+    // Barrels among bugs. ? is a surprise: see setPiece in procedural.js
     BARREL_CAMP: [
         '...C....C...',
         '............',
@@ -106,7 +106,7 @@ export const SET_PIECES = {
     ],
     // Spring over a bed of spikes
     SPIKE_ALLEY: [
-        '......G.......',
+        '......C.......',
         '..............',
         '.....===......',
         '..............',

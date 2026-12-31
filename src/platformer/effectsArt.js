@@ -25,7 +25,7 @@ function drawFire(g, p, x, y) {
     g.drawImage(fireball(size, stage), x - size - 2, y - size - 2);
 }
 
-export { drawFire, fireball };
+export { drawFire };
 
 const DRAW = {
     chip(g, p, x, y, scenery) {
@@ -62,7 +62,7 @@ const DRAW = {
 
 /** Smoke and fire go under chips and sparks. Text is written later, over everything (hud.js). */
 export function drawParticles(g, particles, at, scenery) {
-    const seen = particles.filter((p) => !(p.age < 0) && p.type !== 'text' && p.type !== 'confetti');
+    const seen = particles.filter((p) => !(p.age < 0) && p.type !== 'text');
     for (const p of seen) {
         if (p.type !== 'ghost') continue;
         g.globalAlpha = p.alpha > 0.3 ? 0.55 : 0.25;

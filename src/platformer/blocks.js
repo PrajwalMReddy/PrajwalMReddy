@@ -1,7 +1,7 @@
 // What the world is made of, drawn: dark ground with rough edges and hanging grass, brickwork,
 // loose earth, crates, barrels, girders, and the wall behind that shows where ground was dug away.
 import { ART, hash, shape, sprite } from './pixels.js';
-import { isSolid } from './tiles.js';
+import { GATES, isSolid } from './tiles.js';
 
 const MARGIN = 6; // grass and rough edges reach out of the block
 const INK = '#0d0c12';
@@ -245,7 +245,7 @@ export function drawGround(g, { ground, caves, built, scenery, damage, isLit, c0
     for (let r = r0; r < Math.min(r1, ends); r++) {
         for (let c = c0; c < c1; c++) {
             const char = at(c, r);
-            if (!isSolid(char)) continue;
+            if (!isSolid(char) || GATES[char]) continue;
             const inside = r < rows && c >= 0 && c < width;
             const seed = Math.floor(hash(c, r, 5) * 8);
             const x = c * ART;
@@ -278,15 +278,11 @@ export function chipColors(char, scenery) {
     return [colors.light, colors.mid, colors.brick[0]];
 }
 
-/** A pit with no bottom: it only gets darker, with a glow far down. */
+/** A pit with no bottom: it only gets darker. */
 export function drawPit(g, x, y, height) {
     for (let i = 0; i < height; i += 4) {
         const t = i / Math.max(1, height);
         px(g, `rgba(8, 5, 10, ${Math.min(0.9, 0.35 + t * 0.6).toFixed(2)})`, x, y + i, ART, 4);
-    }
-    for (let i = 0; i < 4; i++) {
-        const up = Math.floor(hash(x + i, 1, 3) * 6);
-        px(g, i % 2 ? '#7a1d10' : '#4b120d', x + i * 4, y + height - up, 4, up);
     }
 }
 

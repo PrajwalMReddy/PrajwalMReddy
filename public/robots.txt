@@ -2,6 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /api/
-Disallow: /konami/
+Disallow: /konami-
 
 Sitemap: https://www.prajwalmreddy.com/sitemap.xml

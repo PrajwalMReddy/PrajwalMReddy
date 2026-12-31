@@ -25,8 +25,7 @@ const SIGNS = {
     rush: ['....kkkk', '...kyyk.', '..kyyk..', '.kyyyykk', '.kkkyyyk', '...kyyk.', '..kyyk..', '..kyk...', '..kk....'],
     heart: ['.kk.kk..', 'krrkrRk.', 'krwrrrRk', 'krrrrrRk', '.krrrRk.', '..krRk..', '...kk...'].map((r) => r.padEnd(9, '.')),
     noHeart: ['.kk.kk..', 'kddkddk.', 'kddddddk', 'kddddddk', '.kddddk.', '..kddk..', '...kk...'].map((r) => r.replace(/d/g, 'x').padEnd(9, '.')),
-    coin: ['..kkkk..', '.kyyyok.', 'kywyyook', 'kywyyook', 'kyyyyook', 'kyyyoook', '.kyyook.', '..kkkk..'],
-    gem: ['.kkkkk.', 'klpppPk', 'kpllpPk', '.kppPk.', '..kpk..', '...k...']
+    coin: ['..kkkk..', '.kyyyok.', 'kywyyook', 'kywyyook', 'kyyyyook', 'kyyyoook', '.kyyook.', '..kkkk..']
 };
 export const sign = (kind) => spriteOf(`sign|${kind}`, SIGNS[kind], { ...C, x: '#3a3038' });
 
@@ -45,89 +44,119 @@ function bubble(key, width, height, draw) {
 
 // ----- The hero -----
 
-const SKIN = '#c98a5a', SKIN_DIM = '#96592f', HAIR = '#2a1a16', VEST = '#3f6f8f', VEST_DIM = '#284a63', VEST_LIT = '#6da3c2';
-const PANTS = '#6d6a45', PANTS_DIM = '#4a4830', BOOT = '#2b211c', BAND = '#e0281e', BAND_DIM = '#96150f';
+const SKIN = '#c98a5a', SKIN_DIM = '#96592f', HAIR = '#2a1a16', HAIR_LIT = '#54352a', TUNIC = '#efe4c8', TUNIC_DIM = '#c2b28c';
+const SASH = '#a8402c', SASH_DIM = '#74261a', PANTS = '#5c7488', PANTS_DIM = '#3f5263', SANDAL = '#7a4a24', BRASS = '#e8c14a';
 
 const LEGS = {
     // [x, y, w, h, colour]: the feet stand on y = 0
-    idle: [[-4, -6, 3, 4, PANTS_DIM], [1, -6, 3, 4, PANTS], [-4, -2, 4, 2, BOOT], [1, -2, 4, 2, BOOT]],
-    run0: [[-5, -6, 4, 3, PANTS_DIM], [1, -6, 4, 3, PANTS], [-8, -4, 4, 2, BOOT], [4, -3, 4, 2, BOOT]],
-    run1: [[-3, -6, 3, 4, PANTS_DIM], [0, -6, 3, 4, PANTS], [-5, -3, 3, 2, BOOT], [0, -2, 4, 2, BOOT]],
-    run2: [[-1, -6, 4, 3, PANTS_DIM], [-3, -6, 3, 4, PANTS], [3, -4, 3, 2, BOOT], [-4, -2, 4, 2, BOOT]],
-    run3: [[-1, -6, 3, 4, PANTS_DIM], [-3, -6, 4, 3, PANTS], [0, -2, 4, 2, BOOT], [-6, -4, 3, 2, BOOT]],
-    jump: [[-4, -6, 3, 4, PANTS_DIM], [1, -7, 5, 3, PANTS], [-6, -2, 4, 2, BOOT], [3, -4, 4, 2, BOOT]],
-    fall: [[-4, -6, 3, 3, PANTS_DIM], [1, -6, 3, 3, PANTS], [-6, -4, 3, 2, BOOT], [3, -4, 4, 2, BOOT]],
-    dash: [[-8, -7, 6, 3, PANTS_DIM], [-5, -5, 6, 3, PANTS], [-11, -7, 4, 2, BOOT], [-9, -4, 4, 2, BOOT]],
-    pound: [[-3, -6, 3, 4, PANTS_DIM], [0, -6, 3, 4, PANTS], [-3, -2, 3, 2, BOOT], [0, -2, 4, 2, BOOT]]
+    idle: [[-3, -5, 2, 4, PANTS_DIM], [1, -5, 2, 4, PANTS], [-3, -1, 3, 1, SANDAL], [1, -1, 3, 1, SANDAL]],
+    run0: [[-4, -5, 3, 2, PANTS_DIM], [1, -5, 3, 2, PANTS], [-6, -4, 2, 2, SANDAL], [4, -3, 2, 2, SANDAL]],
+    run1: [[-2, -5, 2, 3, PANTS_DIM], [0, -5, 2, 4, PANTS], [-4, -3, 2, 2, SANDAL], [0, -1, 3, 1, SANDAL]],
+    run2: [[-1, -5, 3, 2, PANTS_DIM], [-2, -5, 2, 4, PANTS], [2, -4, 2, 2, SANDAL], [-3, -1, 3, 1, SANDAL]],
+    run3: [[-1, -5, 2, 4, PANTS_DIM], [-2, -5, 3, 2, PANTS], [0, -1, 3, 1, SANDAL], [-4, -4, 2, 2, SANDAL]],
+    jump: [[-3, -5, 2, 4, PANTS_DIM], [1, -6, 4, 2, PANTS], [-5, -2, 3, 1, SANDAL], [4, -4, 2, 2, SANDAL]],
+    fall: [[-3, -5, 2, 3, PANTS_DIM], [1, -5, 2, 3, PANTS], [-5, -3, 2, 1, SANDAL], [2, -3, 3, 1, SANDAL]],
+    dash: [[-6, -6, 4, 2, PANTS_DIM], [-4, -4, 5, 2, PANTS], [-8, -6, 2, 2, SANDAL], [-6, -3, 2, 1, SANDAL]],
+    pound: [[-2, -5, 2, 4, PANTS_DIM], [0, -5, 2, 4, PANTS], [-2, -1, 2, 1, SANDAL], [0, -1, 3, 1, SANDAL]],
+    climb0: [[-3, -5, 2, 3, PANTS_DIM], [1, -5, 2, 4, PANTS], [-3, -2, 2, 1, SANDAL], [1, -1, 2, 1, SANDAL]],
+    climb1: [[-3, -5, 2, 4, PANTS_DIM], [1, -5, 2, 3, PANTS], [-3, -1, 2, 1, SANDAL], [1, -2, 2, 1, SANDAL]]
 };
 
-/** The hero facing right, standing at (16, 27) of a 38 by 32 picture. */
+/** The hero facing right, standing at (16, 27) of a 38 by 32 picture. No taller than a block. */
 function heroSprite(pose, tail, held, blink) {
     return sprite(`hero|${pose}|${tail}|${held}|${blink}`, 38, 32, (g, canvas) => {
         g.translate(16, 27);
-        const lean = pose === 'dash' ? 3 : pose.startsWith('run') ? 1 : 0;
+        const climbing = pose.startsWith('climb');
+        const lean = pose === 'dash' ? 2 : pose.startsWith('run') ? 1 : 0;
         const bob = pose === 'run1' || pose === 'run3' ? -1 : 0;
         // The far arm
-        if (pose === 'fall' || pose === 'jump') px(g, SKIN_DIM, -7 + lean, -12, 2, 4);
-        else px(g, SKIN_DIM, -6 + lean, -11 + bob, 2, 4);
+        if (!climbing) {
+            if (pose === 'fall' || pose === 'jump') px(g, SKIN_DIM, -5 + lean, -11, 2, 3);
+            else px(g, SKIN_DIM, -5 + lean, -9 + bob, 2, 3);
+        }
         for (const [x, y, w, h, color] of LEGS[pose]) px(g, color, x, y, w, h);
 
         g.translate(lean, bob);
-        px(g, VEST, -4, -12, 8, 6);
-        px(g, VEST_DIM, -4, -12, 2, 6);
-        px(g, VEST_LIT, 1, -12, 2, 1);
-        px(g, SKIN, 0, -12, 2, 2);
-        px(g, '#1c1a20', -4, -7, 8, 1);
-        px(g, '#e8c14a', 1, -7, 2, 1);
-
-        // Head, hair and headband
-        px(g, SKIN, -3, -18, 7, 6);
-        px(g, SKIN_DIM, -3, -15, 2, 3);
-        px(g, SKIN_DIM, -1, -13, 4, 1);
-        px(g, SKIN, 4, -15);
-        px(g, HAIR, -4, -20, 8, 2);
-        px(g, HAIR, -4, -18, 2, 3);
-        px(g, HAIR, -2, -21, 5, 1);
-        px(g, BAND, -4, -18, 8, 1);
-        px(g, BAND_DIM, -4, -17, 2, 1);
-        if (blink) px(g, SKIN_DIM, 1, -16, 3, 1);
-        else {
-            px(g, HAIR, 1, -17, 3, 1);
-            px(g, '#ffffff', 1, -16, 3, 1);
-            px(g, INK, 2, -16);
-            px(g, INK, 3, -16);
-        }
-        // The ends of the headband fly behind
+        px(g, TUNIC, -3, -10, 6, 5);
+        px(g, TUNIC_DIM, -3, -10, 2, 5);
+        px(g, SASH, -3, -7, 6, 1);
+        px(g, SASH_DIM, -3, -6, 3, 1);
+        // The ends of the sash fly behind
         const drift = [[0, 1], [-1, 0], [0, 0], [1, 1]][tail];
-        px(g, BAND, -7, -18 + drift[0], 3, 1);
-        px(g, BAND, -9, -17 + drift[1], 3, 1);
-        px(g, BAND_DIM, -7, -16 + drift[1], 2, 1);
+        px(g, SASH, -6, -7 + drift[0], 3, 1);
+        px(g, SASH, -8, -6 + drift[1], 3, 1);
 
-        // The near arm, and what it holds
-        if (held === 'drill!') {
-            px(g, SKIN, -2, -11, 6, 2);
-            g.drawImage(sign('drill'), 4, -14);
-        } else if (pose === 'pound') {
-            px(g, SKIN, -5, -12, 2, 5);
-            px(g, SKIN, 3, -12, 2, 5);
-            px(g, BAND_DIM, 3, -8, 2, 1);
-        } else if (pose === 'jump' && !held) {
-            px(g, SKIN, 2, -13, 2, 2);
-            px(g, SKIN, 4, -15, 2, 3);
+        // Head, with the hair in a knot behind it
+        px(g, SKIN, -2, -15, 6, 5);
+        px(g, SKIN_DIM, -2, -12, 2, 2);
+        px(g, HAIR, -3, -16, 6, 2);
+        px(g, HAIR, -3, -14, 2, 2);
+        px(g, HAIR, -6, -15, 3, 3);
+        px(g, HAIR_LIT, -1, -16, 3, 1);
+        px(g, HAIR_LIT, -5, -15, 1, 1);
+        if (climbing) {
+            px(g, HAIR, -2, -15, 5, 4);
+            px(g, HAIR_LIT, -1, -15, 2, 1);
+            const up = pose === 'climb0' ? 0 : 2;
+            px(g, SKIN, -5, -13 + up, 2, 4);
+            px(g, SKIN, 3, -11 - up, 2, 4);
         } else {
-            px(g, SKIN, -2, -11, 2, 3);
-            px(g, SKIN, -1, -9, 5, 2);
-            px(g, BAND_DIM, 2, -9, 1, 2);
-            if (held === 'spear') g.drawImage(sign('spear'), -3, -11);
-            else if (held === 'bomb') g.drawImage(sign('bomb'), 3, -13);
-            else if (held === 'drill') g.drawImage(sign('drill'), 3, -12);
+            px(g, BRASS, -1, -12);
+            if (blink) px(g, SKIN_DIM, 2, -13, 2, 1);
+            else px(g, INK, 2, -13, 1, 2);
+            px(g, SKIN, 4, -12);
+            // The near arm, and what it holds
+            if (held === 'drill!') {
+                px(g, SKIN, -1, -9, 5, 2);
+                g.drawImage(sign('drill'), 4, -12);
+            } else if (pose === 'pound') {
+                px(g, SKIN, -5, -10, 2, 4);
+                px(g, SKIN, 3, -10, 2, 4);
+            } else if (pose === 'jump' && !held) {
+                px(g, SKIN, 2, -10, 2, 2);
+                px(g, SKIN, 4, -12, 2, 3);
+            } else {
+                px(g, SKIN, -1, -9, 2, 2);
+                px(g, SKIN, 0, -8, 4, 2);
+                if (held === 'spear') g.drawImage(sign('spear'), -3, -10);
+                else if (held === 'bomb') g.drawImage(sign('bomb'), 3, -12);
+                else if (held === 'drill') g.drawImage(sign('drill'), 3, -11);
+            }
         }
         g.setTransform(1, 0, 0, 1, 0, 0);
         outline(g, canvas, INK);
     });
 }
 
+/** The hero up close, for the status bar. */
+export const portrait = () => sprite('portrait', 22, 22, (g, canvas) => {
+    px(g, TUNIC, 3, 17, 15, 5);
+    px(g, TUNIC_DIM, 3, 17, 4, 5);
+    px(g, SASH, 13, 17, 3, 5);
+    px(g, SKIN_DIM, 8, 14, 5, 4);
+    px(g, SKIN, 6, 5, 11, 10);
+    px(g, SKIN, 7, 15, 8, 1);
+    px(g, SKIN_DIM, 6, 11, 2, 4);
+    px(g, SKIN_DIM, 8, 15, 5, 1);
+    px(g, HAIR, 5, 2, 11, 4);
+    px(g, HAIR, 5, 6, 3, 4);
+    px(g, HAIR, 14, 6, 2, 1);
+    px(g, HAIR, 1, 3, 4, 5);
+    px(g, HAIR_LIT, 8, 2, 5, 1);
+    px(g, HAIR_LIT, 2, 4, 2, 1);
+    px(g, SKIN, 6, 10, 2, 2);
+    px(g, BRASS, 6, 12);
+    px(g, HAIR, 10, 7, 2, 1);
+    px(g, HAIR, 14, 7, 2, 1);
+    px(g, INK, 11, 9, 1, 2);
+    px(g, INK, 15, 9, 1, 2);
+    px(g, SKIN_DIM, 13, 11, 1, 1);
+    px(g, SASH_DIM, 11, 13, 4, 1);
+    outline(g, canvas, INK);
+});
+
 export function heroPose() {
+    if (player.climbing) return `climb${Math.floor(player.y / (TILE_SIZE * 0.4)) % 2}`;
     if (player.pounding) return 'pound';
     if (player.dashTimer > 0) return 'dash';
     if (!player.onGround && player.coyoteTime < 5) return player.vy < 0 ? 'jump' : 'fall';
@@ -323,6 +352,92 @@ function drawPlatform(g, p, at) {
     g.drawImage(sprite(`platform|${p.box}`, width, 9, (c) => PLATFORMS[p.box](c, width)), x + wobble, y);
 }
 
+const TINTS = { red: ['#e0483a', '#8f1f18'], blue: ['#4a9be0', '#1f4f8f'] };
+
+/** A gate: bars in the colour of what works it. The open ones leave a faint frame. */
+export const gateSprite = (color, open) => sprite(`gate|${color}|${open}`, ART, ART, (g) => {
+    const [lit, dim] = TINTS[color];
+    if (open) {
+        g.globalAlpha = 0.55;
+        for (const [x, y, w, h] of [[0, 0, 4, 1], [12, 0, 4, 1], [0, 15, 4, 1], [12, 15, 4, 1], [0, 0, 1, 4], [15, 0, 1, 4], [0, 12, 1, 4], [15, 12, 1, 4]]) px(g, lit, x, y, w, h);
+        return;
+    }
+    px(g, INK, 0, 0, ART, ART);
+    for (const x of [1, 6, 11]) {
+        px(g, dim, x, 0, 4, ART);
+        px(g, lit, x, 0, 2, ART);
+    }
+    for (const y of [2, 12]) {
+        px(g, INK, 0, y - 1, ART, 4);
+        px(g, lit, 0, y, ART, 1);
+        px(g, dim, 0, y + 1, ART, 1);
+    }
+});
+
+const ironBox = () => sprite('ironBox', ART, ART, (g) => {
+    px(g, INK, 0, 0, 16, 16);
+    px(g, '#5f6873', 1, 1, 14, 14);
+    px(g, '#9aa5b1', 1, 1, 14, 1);
+    px(g, '#9aa5b1', 1, 1, 1, 14);
+    px(g, '#3a424c', 14, 2, 1, 13);
+    px(g, '#3a424c', 2, 14, 13, 1);
+    px(g, '#4a525c', 4, 4, 8, 8);
+    px(g, INK, 4, 4, 8, 1);
+    for (const x of [2, 13]) for (const y of [2, 13]) px(g, '#cfd8e0', x, y);
+    // Which way it goes
+    for (let i = 0; i < 2; i++) {
+        px(g, '#e8c14a', 6 - i, 8 - i, 1, 1 + i * 2);
+        px(g, '#e8c14a', 9 + i, 8 - i, 1, 1 + i * 2);
+    }
+});
+
+const leverSprite = (color, on) => sprite(`lever|${color}|${on}`, ART, ART, (g, canvas) => {
+    const [lit, dim] = TINTS[color];
+    px(g, '#5f6873', 4, 12, 8, 3);
+    px(g, '#9aa5b1', 4, 12, 8, 1);
+    for (let i = 0; i < 7; i++) px(g, '#cfd8e0', on ? 8 + Math.round(i * 0.6) : 7 - Math.round(i * 0.6), 11 - i, 2, 1);
+    ball(g, lit, on ? 12.5 : 3.5, 4, 2.6);
+    px(g, dim, on ? 12 : 3, 5, 2, 1);
+    outline(g, canvas, INK);
+});
+
+const plateSprite = (color, down) => sprite(`plate|${color}|${down}`, ART, 6, (g) => {
+    const [lit, dim] = TINTS[color];
+    px(g, INK, 0, 4, 16, 2);
+    const y = down ? 3 : 1;
+    px(g, INK, 1, y - 1, 14, 5 - y);
+    px(g, dim, 2, y, 12, 4 - y);
+    px(g, lit, 2, y, 12, 1);
+});
+
+const rungs = () => sprite('ladder', ART, ART, (g) => {
+    for (const x of [2, 12]) {
+        px(g, INK, x - 1, 0, 4, ART);
+        px(g, '#a8743f', x, 0, 2, ART);
+        px(g, '#d3a063', x, 0, 1, ART);
+    }
+    for (const y of [2, 7, 12]) {
+        px(g, INK, 4, y - 1, 7, 4);
+        px(g, '#d3a063', 3, y, 10, 1);
+        px(g, '#a8743f', 3, y + 1, 10, 1);
+    }
+});
+
+/** What stands behind everything that moves: ladders, plates, levers and open gates. */
+export function drawMechanisms(g, onScreen, at, isHere) {
+    for (const cell of gameState.ladders) {
+        const [c, r] = cell.split(',').map(Number);
+        if (isHere(c)) g.drawImage(rungs(), c * ART, r * ART);
+    }
+    for (const gate of gameState.gates) if (isHere(gate.c)) g.drawImage(gateSprite(gate.color, gate.open), gate.c * ART, gate.r * ART);
+    for (const plate of gameState.plates) if (onScreen(plate)) g.drawImage(plateSprite(plate.color, plate.down), plate.c * ART, (plate.r + 1) * ART - 5);
+    for (const lever of gameState.levers) if (onScreen(lever)) g.drawImage(leverSprite(lever.color, lever.on), lever.c * ART, lever.r * ART);
+}
+
+export function drawBoxes(g, onScreen, at) {
+    for (const box of gameState.boxes) if (onScreen(box)) g.drawImage(ironBox(), at(box.x), at(box.y));
+}
+
 const spikes = () => sprite('spikes', ART, 12, (g, canvas) => {
     for (let i = 0; i < 3; i++) {
         const x = 1 + i * 5;
@@ -372,22 +487,6 @@ function drawItem(g, item, at) {
         return;
     }
     const bob = Math.round(Math.sin(gameState.levelFrames / 14 + item.c) * 1.4);
-    if (item.kind === 'gem') {
-        const gem = sprite('gem', 15, 15, (c, canvas) => {
-            shape(c, '#b45cf0', [[4, 2], [11, 2], [14, 6], [7.5, 14], [1, 6]]);
-            shape(c, '#6a2a9c', [[9, 6], [14, 6], [7.5, 14]]);
-            shape(c, '#ecc9ff', [[4, 2], [8, 2], [6, 6], [1, 6]]);
-            px(c, '#ffffff', 4, 3, 2, 1);
-            outline(c, canvas, INK);
-        });
-        g.drawImage(gem, x - 7, y - 7 + bob);
-        const glint = tick(5, 12);
-        if (glint < 3) {
-            px(g, '#ffffff', x - 4, y - 7 + bob - (glint === 1 ? 1 : 0), 1, glint === 1 ? 3 : 1);
-            if (glint === 1) px(g, '#ffffff', x - 5, y - 6 + bob, 3, 1);
-        }
-        return;
-    }
     const picture = sign(item.kind);
     const box = bubble(item.kind, picture.width + 4, 13, (b) =>
         b.drawImage(picture, 3, Math.round((14 - picture.height) / 2) + 1));

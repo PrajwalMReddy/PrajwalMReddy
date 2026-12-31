@@ -24,7 +24,7 @@ export const ALERT_ACTIONS = {
 
 /** The banner and floating text for losing a life. */
 const lostLife = (key) => ({
-    particle: () => ({ text: getPlatformerText('lostLife'), color: '#fda4af', size: 18 }),
+    particle: () => ({ text: getPlatformerText('lostLife'), color: '#F5A08F' }),
     banner: ({ lives }) => ({
         text: getPlatformerText(key, {
             lives, heartUnit: getPlatformerText(lives === 1 ? 'heartSingle' : 'heartsPlural')
@@ -48,8 +48,7 @@ export const GAME_ALERTS = {
     [ALERT_ACTIONS.STAGE_CLEARED]: {
         particle: (ctx) => ({
             text: getPlatformerText(ctx.restoredHeart ? 'stageRewardLife' : 'stageReward'),
-            color: '#34d399',
-            size: 16
+            color: '#F2C96B'
         }),
         banner: (ctx) => ({
             text: getPlatformerText('stageClearedBanner', { stage: ctx.stage || 1 }),
@@ -75,8 +74,7 @@ export const GAME_ALERTS = {
     [ALERT_ACTIONS.GAME_WIN]: {
         particle: () => ({
             text: getPlatformerText('victoryParticle'),
-            color: '#fbbf24',
-            size: 16
+            color: '#F2C96B'
         })
     }
 };
@@ -98,6 +96,6 @@ export function triggerAlert(action, context = {}) {
     // Trigger floating text particle if coordinates and particle template are defined
     if (config.particle && typeof context.x === 'number' && typeof context.y === 'number') {
         const p = config.particle(context);
-        addTextParticle(context.x, context.y, p.text, p.color, p.size);
+        addTextParticle(context.x, context.y, p.text, p.color);
     }
 }
