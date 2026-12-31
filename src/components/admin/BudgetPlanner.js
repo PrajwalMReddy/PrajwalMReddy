@@ -698,11 +698,6 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                             </option>
 
                             {availableAyanaNumbers.map((ayanaNumber) => {
-                                const hasPlan = plans.some(
-                                    (plan) =>
-                                        plan.ayanaNumber === ayanaNumber
-                                );
-
                                 return (
                                     <option
                                         key={ayanaNumber}
@@ -714,10 +709,6 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                 : ayanaNumber < currentAyanaNumber
                                                     ? ` · ${t('admin.budgetSection.planner.past')}`
                                                     : ` · ${t('admin.budgetSection.planner.future')}`
-                                        }${
-                                            hasPlan
-                                                ? ` · ${t('admin.budgetSection.planner.saved')}`
-                                                : ''
                                         }`}
                                     </option>
                                 );

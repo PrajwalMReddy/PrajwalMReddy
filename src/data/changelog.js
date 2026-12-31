@@ -25,6 +25,8 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2026-12-31
+    { date: '2026-12-31', area: 'budget', en: 'The list of Ayanas in the budget planner no longer says “Saved” beside each one.', kn: 'ಮುಂಗಡಪತ್ರದ ಯೋಜನೆಯಲ್ಲಿ ಅಯನಗಳ ಪಟ್ಟಿಯಲ್ಲಿ ಪ್ರತಿಯೊಂದರ ಪಕ್ಕದಲ್ಲಿದ್ದ “ಉಳಿಸಲಾಗಿದೆ” ಎಂಬುದು ಈಗ ಇಲ್ಲ.' },
+    { date: '2026-12-31', area: 'site', en: 'On wide screens, the text about you at the top of the home page has more room than the greeting beside it.', kn: 'ಅಗಲವಾದ ಪರದೆಗಳಲ್ಲಿ, ಮನೆಪುಟದ ಮೇಲ್ಬಾಗದಲ್ಲಿ ನಿಮ್ಮ ಬಗ್ಗೆ ಇರುವ ಬರಹಕ್ಕೆ ಈಗ ಪಕ್ಕದ ನಮಸ್ಕಾರಕ್ಕಿಂತ ಹೆಚ್ಚು ಜಾಗ ಇದೆ.' },
     { date: '2026-12-31', area: 'konami', en: 'The Konami game has a new look: a new hero, and a status bar, titles and buttons in the style of the website, in light and dark. There is a pause button, and gems are gone.', kn: 'ಕೊನಮಿ ಆಟಕ್ಕೆ ಹೊಸ ನೋಟ: ಹೊಸ ನಾಯಕ, ಜಾಲತಾಣದಂತೆಯೇ ಕಾಣುವ ಮೇಲ್ಪಟ್ಟಿ, ತಲೆಬರಹ ಮತ್ತು ಗುಂಡಿಗಳು, ಬೆಳಕಿನಲ್ಲೂ ಕತ್ತಲಲ್ಲೂ. ಆಟ ನಿಲ್ಲಿಸುವ ಗುಂಡಿ ಇದೆ, ಹರಳುಗಳು ಇಲ್ಲ.' },
     { date: '2026-12-31', area: 'konami', en: 'Six new Konami levels are puzzles, with ladders, iron boxes to push, plates, levers and coloured gates. The level editor has all of these, and says what each piece does.', kn: 'ಕೊನಮಿಯ ಆರು ಹೊಸ ಹಂತಗಳು ಒಗಟುಗಳು: ಏಣಿಗಳು, ಸರಿಸುವ ಕಬ್ಬಿಣದ ಪೆಟ್ಟಿಗೆಗಳು, ಒತ್ತುಹಲಗೆಗಳು, ಸನ್ನೆಕೋಲುಗಳು ಮತ್ತು ಬಣ್ಣದ ಬಾಗಿಲುಗಳು. ಹಂತ ಸಂಪಾದಕದಲ್ಲಿ ಇವೆಲ್ಲ ಇವೆ, ಪ್ರತಿಯೊಂದೂ ಏನು ಮಾಡುತ್ತದೆ ಎಂದೂ ತಿಳಿಸುತ್ತದೆ.' },
     { date: '2026-12-31', area: 'konami', en: 'The endless Konami run goes through towns, islands, mines, switch works and heights. Each stage has a goal, and one gift to choose at its flag.', kn: 'ಕೊನಮಿಯ ಕೊನೆಯಿಲ್ಲದ ಓಟ ಈಗ ಊರು, ನಡುಗಡ್ಡೆ, ಗಣಿ, ಸನ್ನೆಮನೆ ಮತ್ತು ಎತ್ತರದ ಜಾಗಗಳ ಮೂಲಕ ಸಾಗುತ್ತದೆ. ಪ್ರತಿ ಹಂತಕ್ಕೆ ಒಂದು ಗುರಿ, ಕೊನೆಯ ಬಾವುಟದ ಬಳಿ ಆರಿಸಿಕೊಳ್ಳಲು ಒಂದು ಉಡುಗೊರೆ.' },

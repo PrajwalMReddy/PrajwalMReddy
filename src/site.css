@@ -1145,7 +1145,7 @@ body.dark-mode #app-root .footer-logo {
     /* Home: name and tagline on the left, the description beside them */
     #app-root #home {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
         column-gap: 2.5rem;
         align-items: end;
     }
