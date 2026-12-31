@@ -94,9 +94,11 @@
     background: transparent;
     border: 1px dashed var(--card-border, var(--ui-border-input));
     color: var(--ui-text-muted);
-    padding: 6px 12px;
-    border-radius: var(--ui-radius-sm);
-    font-size: 13px;
+    padding: 0 14px;
+    height: var(--ui-control-h);
+    border-radius: var(--ui-radius);
+    font-size: 0.825rem;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.15s;
 }
@@ -116,10 +118,11 @@
     background: var(--ui-surface-muted);
     color: var(--ui-danger);
     border: 1px solid var(--ui-danger-border);
-    padding: 8px 18px;
-    border-radius: var(--ui-radius-sm);
+    padding: 0 18px;
+    height: var(--ui-control-h);
+    border-radius: var(--ui-radius);
     font-weight: 600;
-    font-size: 14px;
+    font-size: 0.825rem;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -153,10 +156,11 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     background: var(--ui-success-fill);
     color: #ffffff;
     border: none;
-    padding: 8px 18px;
-    border-radius: var(--ui-radius-sm);
+    padding: 0 18px;
+    height: var(--ui-control-h);
+    border-radius: var(--ui-radius);
     font-weight: 600;
-    font-size: 14px;
+    font-size: 0.825rem;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -348,6 +352,13 @@ html.konami-playing {
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
+}
+
+.konami-topbar-actions .konami-bulk-btn {
+    height: var(--ui-control-h);
+    border-radius: var(--ui-radius);
+    font-size: 0.825rem;
+    font-weight: 600;
 }
 
 .konami-bulk-btn svg {

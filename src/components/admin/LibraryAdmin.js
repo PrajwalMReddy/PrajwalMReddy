@@ -546,28 +546,43 @@ const LibraryAdmin = () => {
                 <form className="admin-form admin-todo-form library-add" onSubmit={handleAdd}>
                     <h3>{t('admin.library.addTitle')}</h3>
                     <div className="admin-todo-form-row">
-                        <input
-                            ref={linkRef}
-                            type="text"
-                            inputMode="url"
-                            autoCapitalize="none"
-                            autoComplete="off"
-                            spellCheck="false"
-                            data-shortcut="new"
-                            value={linkText}
-                            placeholder={t('admin.library.addPlaceholder')}
-                            aria-label={t('admin.library.addPlaceholder')}
-                            onChange={(e) => setLinkText(e.target.value)}
-                        />
-                        <input
-                            type="text"
-                            className="library-add-tags"
-                            autoComplete="off"
-                            value={tagText}
-                            placeholder={t('admin.library.tagsPlaceholder')}
-                            aria-label={t('admin.library.tagsPlaceholder')}
-                            onChange={(e) => setTagText(e.target.value)}
-                        />
+                        <label className="library-add-links">
+                            <span>{t('admin.library.links')}</span>
+                            <input
+                                ref={linkRef}
+                                type="text"
+                                inputMode="url"
+                                autoCapitalize="none"
+                                autoComplete="off"
+                                spellCheck="false"
+                                data-shortcut="new"
+                                value={linkText}
+                                placeholder={t('admin.library.addPlaceholder')}
+                                onChange={(e) => setLinkText(e.target.value)}
+                            />
+                        </label>
+                        <label className="library-add-tags">
+                            <span>{t('admin.todoSection.tags')}</span>
+                            <input
+                                type="text"
+                                autoComplete="off"
+                                value={tagText}
+                                placeholder={t('admin.library.tagsPlaceholder')}
+                                onChange={(e) => setTagText(e.target.value)}
+                            />
+                        </label>
+                        {folders.length > 0 && (
+                            <label className="library-add-folder">
+                                <span>{t('admin.library.folders.folder')}</span>
+                                <select
+                                    value={addFolder}
+                                    onChange={(e) => setAddFolder(e.target.value)}
+                                >
+                                    <option value="">{t('admin.library.folders.none')}</option>
+                                    {folders.map((name) => <option key={name} value={name}>{name}</option>)}
+                                </select>
+                            </label>
+                        )}
                         <input
                             ref={inputRef}
                             type="file"
@@ -593,12 +608,6 @@ const LibraryAdmin = () => {
                             {t('admin.library.add')}
                         </button>
                     </div>
-                    {addFolder && (
-                        <p className="library-add-folder">
-                            {t('admin.library.folders.addingTo', { folder: addFolder })}
-                            <button type="button" className="library-icon-btn" onClick={() => setAddFolder('')} title={t('admin.library.folders.stopAdding')} aria-label={t('admin.library.folders.stopAdding')}><CloseIcon /></button>
-                        </p>
-                    )}
                     {busy && (
                         <div className="library-upload" role="status">
                             <span className="library-meta">{busy.label}</span>
@@ -666,7 +675,7 @@ const LibraryAdmin = () => {
                             </div>
                             <TagFilter filter={tagFilter} />
                             {items?.length > 0 && (
-                                <button type="button" className="admin-notes-new-folder-btn library-new-folder" aria-expanded={namingFolder} onClick={() => setNamingFolder(true)}>
+                                <button type="button" className="admin-todo-tag-filter-btn library-new-folder" aria-expanded={namingFolder} onClick={() => setNamingFolder(true)}>
                                     {t('admin.notesSection.newFolderBtn')}
                                 </button>
                             )}

@@ -349,8 +349,8 @@ body .admin-page .admin-budget-history :is(th, td:nth-child(1), td:nth-child(2),
         min-width: 0;
     }
 
-    /* On To-Do the planner button is there too */
-    .admin-todo-controls-group:not(.screen-time-controls):has(.admin-todo-planner-toggle-btn) .admin-todo-search-wrap {
+    /* Where two buttons follow the search box, they get a line of their own */
+    .admin-todo-controls-group:not(.screen-time-controls):has(.admin-todo-planner-toggle-btn, .admin-notes-new, .library-new-folder) .admin-todo-search-wrap {
         flex-basis: 100%;
     }
 

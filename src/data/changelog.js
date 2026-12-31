@@ -25,6 +25,9 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2026-12-31
+    { date: '2026-12-31', area: 'site', en: 'The line under each page’s title and the section headings look the same on every page.', kn: 'ಪುಟದ ತಲೆಬರಹದ ಕೆಳಗಿನ ಸಾಲು ಮತ್ತು ಬಾಗಗಳ ತಲೆಬರಹಗಳು ಈಗ ಎಲ್ಲ ಪುಟಗಳಲ್ಲೂ ಒಂದೇ ರೀತಿ ಕಾಣುತ್ತವೆ.' },
+    { date: '2026-12-31', area: 'admin', en: 'Forms, fields and buttons at the top of the admin pages have the same labels, sizes and spacing.', kn: 'ಆಡಳಿತದ ಪುಟಗಳ ಮೇಲ್ಬಾಗದಲ್ಲಿರುವ ಜಾಗಗಳು ಮತ್ತು ಗುಂಡಿಗಳ ಹೆಸರು, ಅಳತೆ ಮತ್ತು ಅಂತರ ಈಗ ಒಂದೇ ರೀತಿ ಇವೆ.' },
+    { date: '2026-12-31', area: 'notes', en: 'Notes has the same top row as the Library: Active and Archived on the left, and search and the buttons on the right. In the Library, the folder that new things go into is chosen beside the tags.', kn: 'ಪುಸ್ತಕಾಲಯದಲ್ಲಿರುವ ಮೇಲಿನ ಸಾಲೇ ಈಗ ಟಿಪ್ಪಣಿಗಳಲ್ಲೂ ಇದೆ. ಹುಡುಕುವ ಜಾಗ ಮತ್ತು ಗುಂಡಿಗಳು ಬಲಗಡೆ ಇವೆ. ಪುಸ್ತಕಾಲಯಕ್ಕೆ ಹೊಸದನ್ನು ಸೇರಿಸುವಾಗ ಅದರ ಕೋಶವನ್ನು ಹಣೆಪಟ್ಟಿಗಳ ಪಕ್ಕದಲ್ಲೇ ಆರಿಸಬಹುದು.' },
     { date: '2026-12-31', area: 'cms', en: 'Saves are reported in the notice at the bottom of the screen, as everywhere else in the admin.', kn: 'ಉಳಿಸಿದ್ದನ್ನು ಉಳಿದ ಪುಟಗಳಂತೆ ಈಗ ಕೆಳಗಿನ ಸೂಚನೆಯಲ್ಲಿ ತಿಳಿಸಲಾಗುತ್ತದೆ.' },
     { date: '2026-12-31', area: 'library', en: 'The Library has folders, as Notes does. Drag something onto a folder or choose one in its Edit window, and press + on a folder to add things straight into it.', kn: 'ಟಿಪ್ಪಣಿಗಳಲ್ಲಿರುವಂತೆ ಪುಸ್ತಕಾಲಯದಲ್ಲೂ ಈಗ ಕೋಶಗಳಿವೆ. ಯಾವುದನ್ನಾದರೂ ಕೋಶದ ಮೇಲೆ ಎಳೆದುಬಿಡಿ, ಇಲ್ಲವೇ ಅದನ್ನು ಮಾರ್ಪಾಡಿಸುವಾಗ ಕೋಶವನ್ನು ಆರಿಸಿ. ನೇರವಾಗಿ ಕೋಶಕ್ಕೆ ಸೇರಿಸಲು ಅದರ + ಒತ್ತಿ.' },
     { date: '2026-12-31', area: 'cms', en: 'Skills, contact links, updates and collections share one tidy look. Skills and links open with a click and are dragged into order.', kn: 'ಕಲಿಕೆಗಳು, ಕೊಂಡಿಗಳು, ಸುದ್ದಿಗಳು ಮತ್ತು ಸಂಗ್ರಹಗಳು ಈಗ ಒಂದೇ ರೀತಿ ಅಚ್ಚುಕಟ್ಟಾಗಿ ಕಾಣುತ್ತವೆ. ಕಲಿಕೆಗಳನ್ನು ಮತ್ತು ಕೊಂಡಿಗಳನ್ನು ಒತ್ತಿ ಮಾರ್ಪಾಡಿಸಿ, ಎಳೆದು ಸರದಿ ಬದಲಿಸಿ.' },

@@ -198,7 +198,6 @@ body .admin-page .admin-page-title {
 
 body .admin-page .admin-todo-top-dashboard .admin-todo-form,
 body .admin-page .admin-form,
-body .admin-page .admin-notes-toolbar,
 body .admin-page .admin-networking-form-card,
 body .admin-page .admin-budget-form-card,
 body .admin-page .admin-budget-table-card,
@@ -213,7 +212,7 @@ body .admin-page .konami-admin-topbar {
 
 /* Top-of-page form and toolbar cards share the same padding */
 body .admin-page .admin-todo-top-dashboard .admin-todo-form,
-body .admin-page .admin-notes-toolbar,
+body .admin-page .library-add,
 body .admin-page .admin-networking-form-card,
 body .admin-page .admin-budget-form-card,
 body .admin-page .admin-planner-overview,
@@ -229,7 +228,6 @@ body .admin-page .admin-budget-form-title,
 body .admin-page .admin-planner-header h3,
 body .admin-page .admin-stats-section > h2,
 body .admin-page .admin-stats-section > h3,
-body .admin-page .admin-notes-list-title,
 body .admin-page .cms-form-heading,
 body .admin-page .bs-card-head h2 {
     color: var(--ui-text-strong);
@@ -255,7 +253,6 @@ body .admin-page .admin-todo-title-field,
 body .admin-page .admin-todo-date-field,
 body .admin-page .admin-todo-priority-field,
 body .admin-page .admin-form label,
-body .admin-page .admin-notes-search,
 body .admin-page .admin-networking-form-field > span,
 body .admin-page .admin-field-label,
 body .admin-page .cms-form-label {
@@ -271,7 +268,6 @@ body .admin-page .admin-todo-form input,
 body .admin-page .admin-todo-form select,
 body .admin-page .admin-form input,
 body .admin-page .admin-form select,
-body .admin-page .admin-notes-search input,
 body .admin-page .admin-todo-search-input,
 body .admin-page .admin-table-search-input,
 body .admin-page .admin-networking-form-field input,
@@ -293,7 +289,6 @@ body .admin-page .admin-todo-form input:hover,
 body .admin-page .admin-todo-form select:hover,
 body .admin-page .admin-form input:hover,
 body .admin-page .admin-form select:hover,
-body .admin-page .admin-notes-search input:hover,
 body .admin-page .admin-todo-search-input:hover,
 body .admin-page .admin-table-search-input:hover,
 body .admin-page .admin-networking-form-field input:hover,
@@ -310,7 +305,6 @@ body .admin-page .admin-todo-form input:focus,
 body .admin-page .admin-todo-form select:focus,
 body .admin-page .admin-form input:focus,
 body .admin-page .admin-form select:focus,
-body .admin-page .admin-notes-search input:focus,
 body .admin-page .admin-todo-search-input:focus,
 body .admin-page .admin-table-search-input:focus,
 body .admin-page .admin-networking-form-field input:focus,
@@ -327,7 +321,6 @@ body .admin-page .cms-textarea:focus {
 
 body .admin-page .admin-todo-form input::placeholder,
 body .admin-page .admin-form input::placeholder,
-body .admin-page .admin-notes-search input::placeholder,
 body .admin-page .admin-todo-search-input::placeholder,
 body .admin-page .admin-table-search-input::placeholder,
 body .admin-page .admin-networking-form-field input::placeholder,
@@ -341,6 +334,8 @@ body .admin-page .cms-textarea::placeholder {
 /* One control height for single-line fields in top-of-page forms */
 body .admin-page .admin-budget-form-grid input,
 body .admin-page .admin-budget-form-grid select,
+body .admin-page .admin-networking-form-field input,
+body .admin-page .admin-networking-btn-submit,
 body .admin-page .admin-budget-submit-btn {
     height: var(--ui-control-h);
     min-height: var(--ui-control-h);

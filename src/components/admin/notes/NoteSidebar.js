@@ -22,8 +22,6 @@ const PinIcon = ({ size = 13, className = '' }) => (
 
 const NoteSidebar = ({
     noteView,
-    setNoteView,
-    notes,
     allFolders,
     folderNotesMap,
     visibleNotes,
@@ -51,32 +49,6 @@ const NoteSidebar = ({
     const { t, formatNumber, language } = useContent();
     return (
         <aside className="admin-notes-list" aria-label={t('admin.ui.noteSidebar.notesFileExplorer')}>
-            <div className="admin-notes-list-heading">
-                <div className="admin-notes-list-header-top">
-                    <h2 className="admin-notes-list-title">{t('admin.nav.notes')}</h2>
-                </div>
-                <div className="admin-note-view-toggle" role="tablist" aria-label={t('admin.ui.noteSidebar.noteStatus')}>
-                    <button
-                        type="button"
-                        className={noteView === 'active' ? 'active' : ''}
-                        onClick={() => setNoteView('active')}
-                        role="tab"
-                        aria-selected={noteView === 'active'}
-                    >
-                        {t('admin.notesSection.active')} <span>{formatNumber(notes.filter((note) => !note.archived).length)}</span>
-                    </button>
-                    <button
-                        type="button"
-                        className={noteView === 'archived' ? 'active' : ''}
-                        onClick={() => setNoteView('archived')}
-                        role="tab"
-                        aria-selected={noteView === 'archived'}
-                    >
-                        {t('admin.notesSection.archived')} <span>{formatNumber(notes.filter((note) => note.archived).length)}</span>
-                    </button>
-                </div>
-            </div>
-
             <div className="admin-notes-tree">
                 {noteView === 'archived' ? (
                     <>

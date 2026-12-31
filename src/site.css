@@ -407,7 +407,7 @@ body.dark-mode:has(#app-root) {
     margin-bottom: 1.5rem;
 }
 
-#app-root :is(.project-type-heading, .experience-type-heading, .featured-section-heading, .section-heading, #skill-heading, .contact-subheading, #experience-heading) {
+#app-root :is(.project-type-heading, .experience-type-heading, .featured-section-heading, .section-heading, #skill-heading, .contact-subheading, #experience-heading, .now-section-title, .dictionary-section-heading) {
     font-size: clamp(1.3rem, 2.1vw, 1.6rem) !important;
     line-height: 1.2;
     font-weight: 600;
@@ -775,21 +775,18 @@ body:not(.dark-mode) #app-root .home-text + .home-text {
     color: var(--g-ink);
 }
 
-#app-root .not-found-element {
+/* The line under a page's title looks the same on every page */
+#app-root :is(.now-intro, .about-place, .not-found-element, #blog-subtitle) {
+    max-width: 44rem;
+    margin: 0.75rem 0 0;
+    padding: 0 !important;
     font-size: 1.1rem;
+    line-height: 1.6;
     color: var(--g-mute);
-    padding-top: 1rem !important;
+    text-align: left;
 }
 
 /* ---------- Blog ---------- */
-
-#app-root #blog-subtitle {
-    font-size: 1.1rem;
-    color: var(--g-mute);
-    margin-top: 0.75rem;
-    margin-bottom: 1.5rem;
-    max-width: 44rem;
-}
 
 #app-root #blog-notice-div {
     padding-top: 0 !important;
@@ -1215,6 +1212,12 @@ body.dark-mode #app-root .footer-logo {
     justify-content: start !important;
 }
 
+/* Cards follow their section's heading as closely as on the Projects page */
+#app-root .experience-grid {
+    margin-top: 0.25rem !important;
+    column-gap: 2.5rem;
+}
+
 /* The dictionary starts at the same edge as every other page */
 #app-root :is(.dictionary-list, .dictionary-two-col, .dictionary-search-bar) {
     margin-left: 0 !important;
@@ -1233,7 +1236,7 @@ body.dark-mode #app-root .footer-logo {
 
 #app-root .dictionary-section-heading {
     border-bottom: 1px solid var(--g-line);
-    color: var(--g-laterite);
+    letter-spacing: normal;
 }
 
 #app-root .dictionary-search-input {
@@ -1285,19 +1288,14 @@ body.dark-mode #app-root .footer-logo {
 
 #app-root #now-heading {
     padding-top: clamp(2rem, 6vh, 3.75rem);
-    margin: 0 0 0.6rem;
+    margin: 0;
     color: var(--g-ink);
 }
 
-#app-root :is(.now-intro, .now-updated, .now-empty) {
+#app-root :is(.now-updated, .now-empty) {
     text-align: left;
     margin: 0;
     max-width: 640px;
-}
-
-#app-root .now-intro {
-    font-size: 1.15rem;
-    color: var(--g-ink);
 }
 
 #app-root .now-updated {
@@ -1320,12 +1318,9 @@ body.dark-mode #app-root .footer-logo {
 }
 
 #app-root .now-section-title {
-    font-size: clamp(1.2rem, 1.9vw, 1.45rem);
-    font-weight: 600;
-    color: var(--g-ink);
-    margin: 0 0 0.5rem;
+    margin: 0 0 0.25rem;
     padding-bottom: 0.45rem;
-    border-bottom: 2px solid var(--g-laterite);
+    border-bottom: 1px solid var(--g-line);
 }
 
 #app-root .now-list {
@@ -1535,7 +1530,7 @@ body.dark-mode #app-root .footer-logo {
 }
 
 /* ---------- About page: links as a quiet list ----------
-   Same pattern as Collections: a heading with the laterite rule, then rows
+   Same pattern as Collections: a heading with a line under it, then rows
    split by thin lines. Label on the left, the link on the right; no cards. */
 
 #app-root #contact-section:has(.contact-cards) .contact-subheading {
@@ -1543,7 +1538,7 @@ body.dark-mode #app-root .footer-logo {
     padding-top: 1.75rem !important;
     margin: 0 0 0.25rem !important;
     padding-bottom: 0.45rem !important;
-    border-bottom: 2px solid var(--g-laterite);
+    border-bottom: 1px solid var(--g-line);
 }
 
 #app-root main #contact-list.contact-cards {
@@ -1663,12 +1658,6 @@ body.dark-mode #app-root .footer-logo {
     white-space: pre-line;
 }
 
-#app-root .about-place {
-    margin: 0.5rem 0 0;
-    font-size: 1rem;
-    color: var(--g-mute);
-}
-
 /* Narrow screens: the label sits above its link */
 @media (max-width: 560px) {
     #app-root .about-intro {
@@ -1688,7 +1677,7 @@ body.dark-mode #app-root .footer-logo {
     #app-root .contact-card-arrow { transition: none; }
 }
 /* Section headings carry the moss green of the palette, so the page reads green, not sand */
-#app-root :is(.featured-section-heading, .section-heading, #skill-heading, .project-type-heading, .experience-type-heading) {
+#app-root :is(.featured-section-heading, .section-heading, #skill-heading, .project-type-heading, .experience-type-heading, .contact-subheading, .now-section-title, .dictionary-section-heading) {
     color: var(--g-moss);
 }
 
@@ -1696,7 +1685,7 @@ body.dark-mode #app-root .footer-logo {
    Section headings and the home bio rule in red oxide, focus rings in sky blue.
    Dark mode keeps moss headings and brass rings. */
 
-body:not(.dark-mode) #app-root :is(.featured-section-heading, .section-heading, #skill-heading, .project-type-heading, .experience-type-heading) {
+body:not(.dark-mode) #app-root :is(.featured-section-heading, .section-heading, #skill-heading, .project-type-heading, .experience-type-heading, .contact-subheading, .now-section-title, .dictionary-section-heading) {
     color: var(--g-laterite);
 }
 

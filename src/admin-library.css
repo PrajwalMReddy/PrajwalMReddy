@@ -21,13 +21,24 @@
     margin: 0 0 1.5rem;
 }
 
-.library-add input[type='text'] {
-    flex: 1 1 260px;
+.library-add label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
     min-width: 0;
 }
 
-body .admin-page .library-add input.library-add-tags {
-    flex: 0 1 260px;
+/* The size of the buttons on the other pages */
+.library-add .library-btn { font-size: 0.825rem; }
+
+.library-add .library-add-links { flex: 1 1 260px; }
+.library-add .library-add-tags { flex: 0 1 260px; }
+.library-add .library-add-folder { flex: 0 1 180px; }
+
+.library-add label > :is(input, select) {
+    width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
 }
 
 .library-page .library-nav-bar {
@@ -135,7 +146,6 @@ body .admin-page .library-add input.library-add-tags {
 /* An item held over a folder */
 .library-folder.is-over, .library-loose.is-over { background: var(--ui-accent-tint); }
 
-.library-add-folder { display: flex; align-items: center; gap: 4px; margin: 10px 0 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .library-edit-new-folder { margin-top: 8px; }
 
 /* Under the name, in line with it */
@@ -1615,14 +1625,12 @@ body .admin-page .library-add input.library-add-tags {
         flex-flow: row wrap;
     }
 
-    body .admin-page .library-add input[type='text'] {
+    .library-add label:is(.library-add-links, .library-add-tags, .library-add-folder) {
         flex: 1 0 100%;
-        height: var(--ui-control-h);
-        font-size: 16px; /* iOS zooms the page into smaller fields */
     }
 
-    body .admin-page .library-add input.library-add-tags {
-        flex: 1 0 100%;
+    body .admin-page .library-add label > :is(input, select) {
+        font-size: 16px; /* iOS zooms the page into smaller fields */
     }
 
     .library-add .library-btn {
