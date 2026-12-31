@@ -1,13 +1,18 @@
 import {useEffect, useRef} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
 import {useKonami} from '../utils/KonamiContext';
 
+// The code opens the game from any public page. On admin pages it does nothing; there the
+// level editor has its own Play level button.
 const KonamiListener = () => {
     const position = useRef(0);
     const navigate = useNavigate();
     const {generateNewKonamiCode} = useKonami();
+    const onAdmin = /^\/admin(\/|$)/.test(useLocation().pathname);
 
     useEffect(() => {
+        position.current = 0;
+        if (onAdmin) return undefined;
         const konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
         function onKeyDown(e) {
@@ -26,7 +31,7 @@ const KonamiListener = () => {
 
         document.addEventListener('keydown', onKeyDown, true);
         return () => document.removeEventListener('keydown', onKeyDown, true);
-    }, [navigate, generateNewKonamiCode]);
+    }, [navigate, generateNewKonamiCode, onAdmin]);
 
     return null;
 };

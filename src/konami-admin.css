@@ -259,36 +259,41 @@ html.konami-playing {
     cursor: pointer;
 }
 
-/* Drawing tools, one row for each kind of piece */
+/* Drawing tools: one row for each kind of piece, the names in a column on the left */
 .konami-palettes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 18px;
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 4px 16px;
+    align-items: center;
+    padding-top: 12px;
+    border-top: 1px solid var(--card-border, var(--ui-border));
 }
 
 .konami-palette-group {
-    min-width: 0;
+    display: contents;
 }
 
 .konami-palette-label {
-    display: block;
-    margin-bottom: 4px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--ui-text-muted);
 }
 
-/* A segmented control */
 .konami-palette {
     display: flex;
     flex-wrap: wrap;
-    align-self: flex-start;
     gap: 2px;
-    max-width: 100%;
-    padding: 3px;
-    background: var(--ui-chrome);
-    border: 1px solid var(--card-border, var(--ui-border));
-    border-radius: var(--ui-radius-sm);
+}
+
+@media (max-width: 768px) {
+    .konami-palettes {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+
+    .konami-palette-label {
+        padding-top: 8px;
+    }
 }
 
 .konami-tool-btn {

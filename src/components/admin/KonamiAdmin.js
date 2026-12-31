@@ -7,7 +7,6 @@ import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
 import { confirmAction, notify } from '../../utils/adminDialog';
 import { CHASES, SCENERIES, TILE_GROUPS } from '../../platformer/tiles';
-import { READY_LEVELS } from '../../platformer/setPieces';
 import Konami from '../Konami';
 
 const GRID_HEIGHT = 16;
@@ -585,19 +584,6 @@ const KonamiAdmin = () => {
         setActiveLevelIdx(levels.length);
     };
 
-    const handleAddReadyLevel = (key) => {
-        const ready = READY_LEVELS.find((level) => level.key === key);
-        if (!ready) return;
-        const { key: _, ...level } = ready;
-        setLevels(prev => [...prev, {
-            ...level,
-            id: `level-${Date.now()}`,
-            name: t(`editor.ready_${key}`),
-            grid: level.grid.map((row) => [...row])
-        }]);
-        setActiveLevelIdx(levels.length);
-    };
-
     // Delete Level (auto-persists only the selected level)
     const handleDeleteLevel = async (idx = activeLevelIdx) => {
         const levelToDelete = levels[idx] || currentLevel;
@@ -754,17 +740,6 @@ const KonamiAdmin = () => {
                         >
                             {t('editor.addLevel')}
                         </button>
-                        <select
-                            className="konami-add-level-btn"
-                            value=""
-                            onChange={(e) => handleAddReadyLevel(e.target.value)}
-                            aria-label={t('editor.addReadyLevel')}
-                        >
-                            <option value="" disabled>{t('editor.addReadyLevel')}</option>
-                            {READY_LEVELS.map(({ key }) => (
-                                <option key={key} value={key}>{t(`editor.ready_${key}`)}</option>
-                            ))}
-                        </select>
                     </div>
 
                     <div className="konami-topbar-actions">

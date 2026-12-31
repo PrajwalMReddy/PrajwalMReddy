@@ -15,8 +15,6 @@ const isPublicHost = (hostname) => hostname !== ADMIN_HOST
 const currentHost = () => (typeof window === 'undefined' ? '' : window.location.hostname);
 
 const isAdminPath = (path) => /^\/admin(?:[/?#]|$)/.test(path);
-// The game opens on whichever host the code was typed on: its code is kept in that browser tab.
-const isGamePath = (path) => /^\/konami\/[^/?#]/.test(path);
 
 const withoutAdmin = (path) => {
     const rest = path.slice('/admin'.length);
@@ -29,7 +27,6 @@ export const hasAdminPages = (hostname = currentHost()) => !isPublicHost(hostnam
 
 /** The address to show or link to for an app path: a full URL when it is on the other host. */
 export const siteHref = (path, hostname = currentHost()) => {
-    if (isGamePath(path)) return path;
     if (hostname === ADMIN_HOST) return isAdminPath(path) ? withoutAdmin(path) : `https://${PUBLIC_HOST}${path}`;
     if (isPublicHost(hostname) && isAdminPath(path)) return `https://${ADMIN_HOST}${withoutAdmin(path)}`;
     return path;
@@ -37,7 +34,7 @@ export const siteHref = (path, hostname = currentHost()) => {
 
 /** The app path of an address on the admin host. */
 export const adminHostPath = (pathname) => {
-    if (isGamePath(pathname) || isAdminPath(pathname)) return pathname;
+    if (isAdminPath(pathname)) return pathname;
     return pathname === '/' ? '/admin' : `/admin${pathname}`;
 };
 
