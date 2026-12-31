@@ -13,7 +13,6 @@ import CmsUpdates from './cms/CmsUpdates';
 import { useContent } from '../../utils/ContentContext';
 import LoadError from '../LoadError';
 import { notify } from '../../utils/adminDialog';
-import { CmsSaveStatus } from './cms/CmsSaving';
 import { saveSection, savesSettled, unsavedSections } from './cms/cmsSaves';
 import '../../cms.css';
 
@@ -142,7 +141,7 @@ const CmsAdmin = () => {
             onSaved: (type, messages) => {
                 // Notify live application context to refresh local metadata
                 window.dispatchEvent(new Event('cms-content-updated'));
-                if (messages.length) showToast(messages[messages.length - 1]);
+                showToast(messages[messages.length - 1] || tRef.current('admin.autoSave.saved'));
             },
             onFailed: (type, err) => {
                 console.error(tRef.current('logs.cmsSaveError').replace('{type}', type), err);
@@ -191,7 +190,7 @@ const CmsAdmin = () => {
     };
 
     return (
-        <AdminLayout title={t('admin.titles.cms')} actions={!loading && !loadFailed && <CmsSaveStatus />}>
+        <AdminLayout title={t('admin.titles.cms')}>
             {/* Subtabs Bar matching Budget & Todo */}
             <div className="admin-tabs" data-shortcut="tabs" ref={tabsRef}>
                 {TABS.map((tab) => {

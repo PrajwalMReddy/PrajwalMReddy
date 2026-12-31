@@ -1559,11 +1559,6 @@ body.dark-mode .cms-section-item {
     .cms-now-item .cms-now-actions { grid-column: 2; grid-row: 1; }
 }
 
-/* Saving happens on its own; this says how the last save went */
-.cms-save-status { font-size: 0.82rem; color: var(--ui-text-muted); }
-.cms-save-status.is-failed { color: var(--ui-danger); font-weight: 600; }
-.cms-modal-footer .cms-save-status { margin-right: auto; align-self: center; }
-
 /* The head of every list: its name, then its buttons */
 .cms-list-head {
     display: flex;

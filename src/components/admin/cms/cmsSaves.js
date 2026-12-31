@@ -8,7 +8,6 @@ const waiting = new Map(); // type → { data, messages }
 const running = new Map(); // type → the promise of its saving
 const failed = new Set();
 const listeners = new Set();
-let status = 'idle'; // 'idle' | 'saving' | 'saved' | 'failed'
 
 const warnBeforeLeaving = (event) => {
     event.preventDefault();
@@ -17,7 +16,6 @@ const warnBeforeLeaving = (event) => {
 
 const update = () => {
     const busy = waiting.size + running.size > 0;
-    status = failed.size ? 'failed' : busy ? 'saving' : 'saved';
     window[busy ? 'addEventListener' : 'removeEventListener']('beforeunload', warnBeforeLeaving);
     listeners.forEach((listener) => listener());
 };
@@ -43,8 +41,8 @@ async function run(type, { onSaved, onFailed }) {
         } catch (error) {
             const newer = waiting.get(type);
             waiting.set(type, newer ? { ...newer, messages: [...job.messages, ...newer.messages] } : job);
-            if (!failed.has(type)) onFailed(type, error);
             failed.add(type);
+            onFailed(type, error);
             update();
             await new Promise((resolve) => { setTimeout(resolve, RETRY_MS); });
         }
@@ -77,10 +75,3 @@ export const savesSettled = () => new Promise((resolve) => {
 
 /** What the server doesn't have yet: { type: data } */
 export const unsavedSections = () => Object.fromEntries([...waiting].map(([type, { data }]) => [type, data]));
-
-export const onSaveStatus = (listener) => {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-};
-
-export const saveStatus = () => status;

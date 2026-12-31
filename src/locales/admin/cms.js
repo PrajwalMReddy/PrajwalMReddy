@@ -154,8 +154,6 @@ export const adminCms = {
 
         // Now page CMS
         autoSave: {
-            idle: 'Changes save on their own',
-            saving: 'Saving…',
             saved: 'Saved',
             failed: 'Not saved. Trying again…',
         },
@@ -424,8 +422,6 @@ export const adminCms = {
 
         // Now page CMS
         autoSave: {
-            idle: 'ಮಾರ್ಪಾಡುಗಳು ತಾವಾಗಿಯೇ ಉಳಿಯುತ್ತವೆ',
-            saving: 'ಉಳಿಸಲಾಗುತ್ತಿದೆ…',
             saved: 'ಉಳಿಸಲಾಗಿದೆ',
             failed: 'ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ…',
         },
