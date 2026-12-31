@@ -96,6 +96,10 @@ export const gameState = {
     story: false, // the card that tells the story of the level is open, over a paused game
     told: new Set(), // levels whose story has been seen in this run
     reading: 0, // steps left of the words on an inscription
+    leaves: [], // palm leaves, lamps and the copper plates: what the level asks for (objectives.js)
+    lamps: [],
+    lampsDone: false,
+    load: null,
     info: false, // the info panel (KonamiInfo.js) is open, over a paused game
     shake: 0,
     hitStop: 0,
@@ -249,6 +253,8 @@ export function resetRun() {
 // Where each piece sits in its tile: x, y, width, height, in tiles
 const BOXES = {
     coin: [0.25, 0.25, 0.5, 0.5],
+    load: [0.15, 0.4, 0.7, 0.6],
+    lamp: [0.2, 0, 0.6, 1],
     power: [0.12, 0.12, 0.76, 0.76],
     checkpoint: [0, 0, 1, 1],
     flag: [0, 0, 1, 1],
@@ -295,7 +301,12 @@ function addEntities(grid, startCol, endCol, stage) {
             if (char === 'C') add(gameState.coinsInLevel, 'coin', { collected: false });
             else if (char === 'K') add(gameState.items, 'checkpoint', { kind: 'checkpoint' });
             else if (char === 'A') add(gameState.items, 'checkpoint', { kind: 'stone' });
-            else if (POWER_KINDS[char]) addPower(POWER_KINDS[char], c, r);
+            else if (char === '&') add(gameState.leaves, 'power', { taken: false });
+            else if (char === '*') add(gameState.lamps, 'lamp', { lit: 0 });
+            else if (char === 'Y') {
+                const place = () => placeEntity({ box: 'load', c, r });
+                gameState.load = { ...place(), held: false, vy: 0, home: () => { const { x, y } = place(); return { x, y }; } };
+            } else if (POWER_KINDS[char]) addPower(POWER_KINDS[char], c, r);
             else if (ABILITY_KINDS[char]) addPower(ABILITY_KINDS[char], c, r);
             else if (char === 'S') add(gameState.springs, 'spring', { push: 0 });
             else if (char === '^') add(gameState.spikes, 'spike');
@@ -356,8 +367,9 @@ export function resizeWorld(width, height) {
         for (const e of list) for (const k of ['x', 'y', 'width', 'height', 'vx', 'vy']) if (e[k]) e[k] *= scale;
     }
     for (const box of gameState.boxes) for (const k of ['x', 'y', 'width', 'height', 'vy']) box[k] *= scale;
-    const { coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers } = gameState;
-    [coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers].forEach((list) => list.forEach(placeEntity));
+    if (gameState.load) for (const k of ['x', 'y', 'width', 'height', 'vy', 'safeX', 'safeY']) gameState.load[k] *= scale;
+    const { coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers, leaves, lamps } = gameState;
+    [leaves, lamps, coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers].forEach((list) => list.forEach(placeEntity));
 }
 
 function resetWorld() {
@@ -366,6 +378,7 @@ function resetWorld() {
         coinsInLevel: [], enemies: [], platforms: [], springs: [], spikes: [], items: [], flags: [], flag: null,
         falling: [], fuses: [], thrown: [], damage: new Map(), particles: [], spawn: { x: 2, y: 14 }, maxDistance: 0, maxStage: 1, infiniteStage: 1, winTimer: 0,
         milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, info: false, story: false, reading: 0, hint: null, intro: 0, wall: null, goal: null,
+        leaves: [], lamps: [], lampsDone: false, load: null,
         levelFrames: 0, shake: 0, hitStop: 0, endTimer: 0, cameraX: 0, cameraY: 0, lives: 3,
         uiButtons: { playInfinite: null, replayLevels: null }
     });
@@ -382,6 +395,9 @@ export function showHint(key) {
 function levelHint({ things, ground }, index) {
     const has = (chars, rows = things) => rows.some((row) => row.some((char) => chars.includes(char)));
     if (index === 0) return 'controlsHint';
+    if (has('Y')) return 'loadHint';
+    if (has('*')) return 'lampsHint';
+    if (has('&')) return 'leavesHint';
     if (has('IJ')) return has('O', ground) ? 'blastHint' : 'leversHint';
     if (has('TU')) return 'platesHint';
     if (has('Q')) return 'boxesHint';

@@ -1,6 +1,7 @@
 // The hero, the bugs and the pieces of a level, as pixel art. Coordinates are dots, 16 to a block;
 // `at` turns a place in the world into them (view.js).
 import { gameState, player, TILE_SIZE } from './model.js';
+import { LAMP_STEPS, missing } from './objectives.js';
 import { ART, ball, flat, hash, outline, shape, sprite, spriteOf } from './pixels.js';
 
 const INK = '#0d0c12';
@@ -14,7 +15,8 @@ const tick = (every, frames) => Math.floor(gameState.levelFrames / every) % fram
 
 const C = {
     k: INK, w: '#ffffff', s: '#c9d2dc', d: '#77828e', r: '#e0281e', R: '#8f1512', y: '#ffd23c', o: '#f28c1c',
-    g: '#4f5a3a', G: '#7f9152', b: '#7a4a24', B: '#b98148', c: '#4fd0ee', C: '#1f7fa8', p: '#b45cf0', P: '#6a2a9c', l: '#ecc9ff'
+    g: '#4f5a3a', G: '#7f9152', b: '#7a4a24', B: '#b98148', c: '#4fd0ee', C: '#1f7fa8', p: '#b45cf0', P: '#6a2a9c', l: '#ecc9ff',
+    E: '#ecd291', u: '#d98a52', U: '#8a4520'
 };
 const SIGNS = {
     bomb: ['....kyy.', '...kskyk', '..kddk..', '.kGGggk.', 'kGwGgggk', 'kGGggggk', 'kGgggggk', '.kggggk.', '..kkkk..'],
@@ -23,6 +25,9 @@ const SIGNS = {
     shield: ['kkkkkkkkk', 'kcccwCCCk', 'kccwcCCCk', 'kccccCCCk', 'kccccCCCk', '.kcccCCk.', '..kccCk..', '...kkk...'],
     magnet: ['kkkk.kkkk', 'kwwk.kwwk', 'krrk.krrk', 'krrk.krrk', 'krrkkkrRk', 'krrrrrrRk', '.krrrrRk.', '..kkkkk..'],
     rush: ['....kkkk', '...kyyk.', '..kyyk..', '.kyyyykk', '.kkkyyyk', '...kyyk.', '..kyyk..', '..kyk...', '..kk....'],
+    leaves: ['kkkkkkkkkkkk', 'kEEEEEEEEEEk', 'kEbbEbEbbbEk', 'kEbEbbbEbbEk', 'kEEEEEEEEEEk', 'kkkkkkkkkkkk'],
+    lamps: ['....k.....', '...kyk....', '...kyok...', '....kk.kk.', 'kkkkkkkBbk', 'kBBBBBBBbk', '.kbbbbbbk.', '..kkkkkk..'],
+    load: ['...kkkk...', '..kyk.yk..', '.kkkkkkkk.', 'kuuuuuuuuk', 'kuUUuUUuuk', 'kkkkkkkkkk', 'kuuuuuuuuk', 'kuUuUUUuuk', 'kkkkkkkkkk'],
     heart: ['.kk.kk..', 'krrkrRk.', 'krwrrrRk', 'krrrrrRk', '.krrrRk.', '..krRk..', '...kk...'].map((r) => r.padEnd(9, '.')),
     noHeart: ['.kk.kk..', 'kddkddk.', 'kddddddk', 'kddddddk', '.kddddk.', '..kddk..', '...kk...'].map((r) => r.replace(/d/g, 'x').padEnd(9, '.')),
     coin: ['..kkkk..', '.kyyyok.', 'kywyyook', 'kywyyook', 'kyyyyook', 'kyyyoook', '.kyyook.', '..kkkk..']
@@ -188,6 +193,8 @@ export function drawPlayer(g, at) {
     const wall = player.isWallSliding ? player.wallDir : 0;
     drawHeroSprite(g, picture, x + wall, feet, wall ? -wall : player.facing, player.dashTimer > 0 ? 0 : player.squash);
 
+    // The plates go on the back
+    if (gameState.load?.held) g.drawImage(sign('load'), x - 5 - player.facing * 7, feet - 17);
     if (drilling) {
         for (let i = 0; i < 3; i++) {
             const d = hash(gameState.levelFrames, i, 4);
@@ -545,9 +552,47 @@ export function drawCoin(g, coin, at) {
     g.drawImage(picture, at(coin.x + coin.width / 2) - 5, at(coin.y + coin.height / 2) - 5);
 }
 
-export const drawFlag = (g, flag, at) =>
-    g.drawImage(pennant(flag.triggered ? ['#ffd23c', '#e08a1c'] : ['#f4f1e8', '#1c1a20'], tick(8, 4), !flag.triggered),
-        at(flag.x) + 1, at(flag.y + flag.height) - 31);
+/** Grey and limp until the level has what it asks for. */
+export function drawFlag(g, flag, at) {
+    const shut = !gameState.isInfinite && !flag.triggered && Boolean(missing());
+    const colors = shut ? ['#8b95a0', '#5d6670'] : flag.triggered ? ['#ffd23c', '#e08a1c'] : ['#f4f1e8', '#1c1a20'];
+    g.drawImage(pennant(colors, shut ? 0 : tick(8, 4), !flag.triggered), at(flag.x) + 1, at(flag.y + flag.height) - 31);
+}
+
+/** An oil lamp on a stand. flame: 0 out, 1 to 3 burning. */
+const oilLamp = (flame) => sprite(`oilLamp|${flame}`, 14, 22, (g, canvas) => {
+    px(g, '#c8963c', 6, 12, 2, 7);
+    px(g, '#8a5f1e', 7, 12, 1, 7);
+    px(g, '#c8963c', 3, 19, 8, 2);
+    px(g, '#8a5f1e', 3, 20, 8, 1);
+    px(g, '#e8bd62', 2, 9, 10, 1);
+    px(g, '#c8963c', 3, 10, 8, 2);
+    if (flame) {
+        px(g, '#f28c1c', 5, 4 - (flame % 2), 4, 5 + (flame % 2));
+        px(g, '#ffd23c', 6, 3 + (flame % 3 ? 0 : 1), 2, 5);
+        px(g, '#fffbe0', 6, 6, 2, 2);
+    } else px(g, '#3a3038', 7, 7, 1, 2);
+    outline(g, canvas, INK);
+});
+
+function drawObjectives(g, onScreen, at) {
+    for (const lamp of gameState.lamps) {
+        if (!onScreen(lamp)) continue;
+        const x = at(lamp.x + lamp.width / 2);
+        const feet = at(lamp.y + lamp.height);
+        // It flickers when it is about to go out
+        const low = !gameState.lampsDone && lamp.lit < LAMP_STEPS * 0.3;
+        const lit = (gameState.lampsDone || lamp.lit > 0) && !(low && tick(5, 3) === 0);
+        if (lit) {
+            ball(g, 'rgba(255, 200, 90, 0.08)', x, feet - 15, 26 + tick(7, 2));
+            ball(g, 'rgba(255, 200, 90, 0.12)', x, feet - 15, 14);
+        }
+        g.drawImage(oilLamp(lit ? 1 + tick(6, 3) : 0), x - 7, feet - 21);
+    }
+    for (const leaf of gameState.leaves) if (!leaf.taken && onScreen(leaf)) drawItem(g, { ...leaf, kind: 'leaves' }, at);
+    const { load } = gameState;
+    if (load && !load.held && onScreen(load)) g.drawImage(sign('load'), at(load.x + load.width / 2) - 5, at(load.y + load.height) - 9);
+}
 
 /** Platforms, spikes, springs, what was thrown, and what can be picked up. */
 export function drawPieces(g, onScreen, at) {
@@ -555,6 +600,7 @@ export function drawPieces(g, onScreen, at) {
     for (const s of gameState.spikes) if (onScreen(s)) g.drawImage(spikes(), at(s.x), at(s.y + s.height) - 12);
     for (const s of gameState.springs) if (onScreen(s)) g.drawImage(spring(s.push > 0), at(s.x + s.width / 2) - 7, at(s.y + s.height) - 16);
     for (const item of gameState.items) if (onScreen(item)) drawItem(g, item, at);
+    drawObjectives(g, onScreen, at);
 }
 
 export function drawThrown(g, t, at, drawBarrel) {

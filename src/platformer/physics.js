@@ -11,6 +11,7 @@ import {
 import { dust, flingBug, updateParticles } from './effects.js';
 import { ABILITY_USES, hitBlock, throwAbility, updateBlasts } from './blasts.js';
 import { pickGoal } from './procedural.js';
+import { dropLoad, explainMissing, isLoaded, missing, setDown, updateObjectives } from './objectives.js';
 import { boxAt, knockLever, ladderAt, moveBoxes, pushBox, resetBoxes, updateMechanisms } from './mechanisms.js';
 import { isSolid, SCENERIES } from './tiles.js';
 
@@ -101,6 +102,7 @@ function addCoins(amount) {
 /** Takes a life, or the shield. Returns false when that ended the run. */
 function hurt(reason, alert) {
     player.invulnerableTimer = 80;
+    dropLoad();
     player.dashTimer = 0;
     player.pounding = false;
     gameState.combo = 0;
@@ -204,7 +206,7 @@ export function startDash() {
 }
 
 function dash() {
-    if (!player.canDash || player.dashCooldown > 0) return;
+    if (!player.canDash || player.dashCooldown > 0 || isLoaded()) return; // the hands are full
     player.dashBuffer = 0;
     if (keys.left !== keys.right) player.facing = keys.left ? -1 : 1;
     player.dashTimer = DASH_STEPS;
@@ -218,7 +220,7 @@ function dash() {
 /** Uses the ability in hand. */
 export function useAbility() {
     const { ability } = gameState;
-    if (gameState.state !== 'PLAYING' || gameState.paused || ability.uses <= 0 || player.drillTimer > 0) return;
+    if (gameState.state !== 'PLAYING' || gameState.paused || ability.uses <= 0 || player.drillTimer > 0 || isLoaded()) return;
     ability.uses--;
     if (ability.kind === 'drill') {
         player.drillTimer = DRILL_STEPS;
@@ -231,7 +233,7 @@ export function useAbility() {
 }
 
 export function startPound() {
-    if (gameState.state !== 'PLAYING' || gameState.paused || player.onGround || player.coyoteTime > 0 || player.pounding || player.climbing) return;
+    if (gameState.state !== 'PLAYING' || gameState.paused || setDown() || player.onGround || player.coyoteTime > 0 || player.pounding || player.climbing) return;
     if (ladderAt(midX(player), midY(player))) return; // down the ladder instead
     player.pounding = true;
     player.dashTimer = 0;
@@ -361,7 +363,7 @@ function meetBoxes(nextX) {
 function movePlayer() {
     const ts = TILE_SIZE;
     const rush = gameState.power.rush > 0;
-    const maxSpeed = RUN * ts * (rush ? 1.35 : 1);
+    const maxSpeed = RUN * ts * (rush ? 1.35 : 1) * (isLoaded() ? 0.85 : 1);
 
     // Carried by the platform underfoot
     if (player.ride) {
@@ -414,6 +416,8 @@ function movePlayer() {
             }
             jump(boosted ? JUMP * 1.35 : JUMP);
             sound.playJump();
+        } else if (isLoaded()) {
+            // Too heavy to jump again in the air, or off a wall
         } else if (player.wallDir) {
             player.vx = -player.wallDir * maxSpeed * 1.35;
             jump(JUMP * 0.95);
@@ -758,6 +762,10 @@ function touchFlags() {
         const reached = player.x + player.width > flag.x + 4 && player.x < flag.x + flag.width &&
             player.y + player.height > flag.y - TILE_SIZE && player.y < flag.y + flag.height;
         if (flag.triggered || !reached) continue;
+        if (!gameState.isInfinite && missing()) {
+            explainMissing();
+            continue;
+        }
         flag.triggered = true;
         burst(midX(flag), flag.y, '#86efac', 20, 6);
 
@@ -861,7 +869,7 @@ export function updatePhysics() {
     movePlayer();
     updateMechanisms();
     const level = gameState.currentLevel;
-    for (const step of [touchPieces, () => updateBlasts(effects), updateEnemies, updateWall, checkFall, touchFlags]) {
+    for (const step of [touchPieces, updateObjectives, () => updateBlasts(effects), updateEnemies, updateWall, checkFall, touchFlags]) {
         step();
         // The run ended, or the next level has been loaded
         if (gameState.state !== 'PLAYING' || gameState.currentLevel !== level) return;

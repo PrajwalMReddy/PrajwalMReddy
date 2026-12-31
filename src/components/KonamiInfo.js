@@ -66,7 +66,10 @@ const KonamiInfo = ({ t, language, touchIcons, onClose }) => {
         ['infoPuzzles', [
             [<Picture of={leverSprite('red', -1)}/>, 'infoLever'],
             [<Picture of={plateSprite('blue', false)}/>, 'infoPlate'],
-            [<Picture of={ironBox()}/>, 'infoBox']
+            [<Picture of={ironBox()}/>, 'infoBox'],
+            [<Picture of={sign('leaves')}/>, 'infoLeaves'],
+            [<Picture of={sign('lamps')}/>, 'infoLamps'],
+            [<Picture of={sign('load')}/>, 'infoLoad']
         ]]
     ];
 

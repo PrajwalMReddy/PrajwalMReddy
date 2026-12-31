@@ -3,6 +3,7 @@
 // update_cms_content tool in lib/mcp/catalog.js describes it: keep the three in step.
 export const TILE_GROUPS = [
     { key: 'groupBasics', tiles: ['P', 'F', 'K', 'A'] },
+    { key: 'groupObjectives', tiles: ['&', '*', 'Y'] },
     { key: 'groupBlocks', tiles: ['#', '%', 'X', 'O', 'M'] },
     { key: 'groupTerrain', tiles: ['=', 'H', 'V', 'B', 'L', 'S', '^'] },
     { key: 'groupPuzzles', tiles: ['Q', 'T', 'I', 'D', 'd', 'U', 'J', 'N', 'n'] },

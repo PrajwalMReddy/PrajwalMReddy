@@ -1,5 +1,6 @@
 // The status bar, messages and cards over the world, in the colours and shapes of the rest of the site.
 import { formatNumber, getPlatformerText, gameState, inLanguage, INTRO_STEPS, levelNameOf } from './model.js';
+import { objectives } from './objectives.js';
 import { COMBO_STEPS, multiplier, POWER_STEPS } from './physics.js';
 import { shorten, widthOf, wrap, write } from './lettering.js';
 import { portrait, sign } from './sprites.js';
@@ -220,6 +221,7 @@ function drawStatus(ctx, W, unit) {
         power.shield && { sign: 'shield', text: getPlatformerText('shield') },
         power.magnet > 0 && { sign: 'magnet', text: getPlatformerText('magnet'), part: power.magnet / POWER_STEPS.magnet },
         power.rush > 0 && { sign: 'rush', text: getPlatformerText('rush'), part: power.rush / POWER_STEPS.rush },
+        ...objectives().map((o) => ({ sign: o.kind === 'loadHeld' ? 'load' : o.kind, text: getPlatformerText(`goal_${o.kind}`, o), part: o.part, color: o.kind === 'lamps' ? colors.brass : colors.moss })),
         gameState.goal && { text: goalText(gameState.goal), part: gameState.goal.now / gameState.goal.count, color: colors.moss },
         multiplier() > 1 && { text: getPlatformerText('comboLabel', { times: multiplier() }), part: gameState.comboTimer / COMBO_STEPS }
     ].filter(Boolean);
