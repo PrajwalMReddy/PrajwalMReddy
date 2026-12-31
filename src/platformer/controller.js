@@ -28,6 +28,14 @@ function setHovered(name) {
     if (canvasRef) canvasRef.style.cursor = name ? 'pointer' : 'default';
 }
 
+// So that a jump at the end of a level doesn't turn the page
+const STORY_PAUSE = 500;
+
+function resume() {
+    if (gameState.story && Date.now() - gameState.storyAt < STORY_PAUSE) return;
+    Object.assign(gameState, { paused: false, story: false });
+}
+
 /** A new run: the score starts again. */
 function restart({ infinite = gameState.isInfinite, level = gameState.currentLevelIdx, reward = false } = {}) {
     finishRun();
@@ -86,24 +94,33 @@ function handleKeyDown(e) {
         if (e.repeat || gameState.endTimer < END_PAUSE_STEPS) return;
         if (gameState.state === 'WIN') {
             if (confirm) restart({ infinite: true, reward: true });
-            else if (e.code === 'KeyR') restart({ level: 0 });
+            else if (e.code === 'KeyR') replayLevels();
         } else if (confirm || e.code === 'KeyR') {
             restart();
         }
         return;
     }
 
+    if (e.code === 'KeyI') {
+        if (!e.repeat) BUTTONS.info();
+        return;
+    }
+
     // In the level editor, Escape goes back to editing
     if ((e.code === 'KeyP' || (e.code === 'Escape' && !gameState.isTest)) && !e.repeat) {
-        gameState.paused = !gameState.paused;
+        if (gameState.paused) resume();
+        else gameState.paused = true;
         return;
     }
     if (gameState.paused) {
         // Only here, so that a slip of the finger doesn't end a run
-        if (e.code === 'KeyR' && !e.repeat) restart();
-        if (!confirm) return;
-        gameState.paused = false;
+        if (e.code === 'KeyR' && !e.repeat && !gameState.story) restart();
+        if (!confirm) {
+            if (gameState.story && KEYS[e.code]) e.preventDefault();
+            return;
+        }
         e.preventDefault();
+        if (!e.repeat) resume();
         return;
     }
 
@@ -141,6 +158,11 @@ function handleBlur() {
     if (gameState.state === 'PLAYING') gameState.paused = true;
 }
 
+function replayLevels() {
+    gameState.told.clear();
+    restart({ infinite: false, level: 0 });
+}
+
 /** What a button on the screen does, by its name in hud.js. */
 const BUTTONS = {
     pause: () => { gameState.paused = true; },
@@ -150,10 +172,10 @@ const BUTTONS = {
         gameState.info = true;
         onInfoRef?.();
     },
-    resume: () => { gameState.paused = false; },
+    resume,
     again: () => restart(),
     playInfinite: () => restart({ infinite: true, reward: true }),
-    replayLevels: () => restart({ infinite: false, level: 0 })
+    replayLevels
 };
 
 function handlePointerDown(e) {
@@ -184,10 +206,10 @@ function gameLoop(now) {
     animFrameId = requestAnimationFrame(gameLoop);
 }
 
-/** The info panel was closed: the game goes on. */
+/** The info panel was closed: the game goes on, or back to its story. */
 export function closeInfo() {
     gameState.info = false;
-    gameState.paused = false;
+    gameState.paused = gameState.story;
 }
 
 /** One canvas pixel for each pixel of the screen, so that every dot is sharp. */
@@ -263,6 +285,7 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
     if (canvasRef !== canvas) return; // left the page while the levels were loading
 
     gameState.levels = levels;
+    gameState.told.clear();
     loadLevel(0);
     lastTime = performance.now();
     owed = 0;

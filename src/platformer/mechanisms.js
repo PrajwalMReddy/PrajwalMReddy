@@ -1,7 +1,7 @@
 // The puzzle pieces: iron boxes to push, plates and levers, the gates they work, and ladders.
 //
 // Each colour is one circuit. Its plates count while every one of them has something on it; each lever
-// flips it. While a circuit is on, its gates stand open and its reverse gates are shut.
+// that leans to the right flips it. While a circuit is on, its gates stand open and its reverse gates are shut.
 import { sound } from './audio.js';
 import { openCell } from './blasts.js';
 import { gameState, placeEntity, player, TILE_SIZE } from './model.js';
@@ -23,22 +23,64 @@ const taken = ({ c, r }) => {
     return isSolid(cellAt(c, r)) || [player, ...gameState.boxes, ...gameState.enemies, ...gameState.falling].some((e) => !e.dead && overlaps(e, cell));
 };
 
-export function flipLever(lever) {
-    if (lever.rest > 0) return;
-    lever.on = !lever.on;
-    lever.rest = 20;
-    sound.playLand();
+// A lever is a handle with a heavy head, on a hinge. tilt: from -1 (leaning left, off) to 1 (leaning
+// right, on). It has to be pushed from the side it leans to: short of the middle it falls back, and past
+// it, it drops over by its own weight.
+export const LEVER_REACH = 0.34; // tiles from the hinge to the head, sideways, when it is down
+const LEVER_WEIGHT = 0.02;
+const LEVER_SPEED = 0.22; // no push swings it faster than this in a step
+
+/** A knock to one side (dir: -1 or 1), as from a blast. */
+export function knockLever(lever, dir) {
+    lever.spin = dir * LEVER_SPEED;
+}
+
+/** Whatever moves sideways into the head takes it along. Returns whether it did. */
+function pushLever(lever, body, vx) {
+    if (!vx || !overlaps(body, lever)) return false;
+    const dir = Math.sign(vx);
+    const hinge = lever.x + lever.width / 2;
+    const reach = LEVER_REACH * TILE_SIZE;
+    const front = dir > 0 ? body.x + body.width : body.x;
+    const past = (front - (hinge + lever.tilt * reach)) * dir;
+    // Only the front half pushes: one who comes down beyond the head has nothing to push against
+    if (past <= 0 || past > body.width / 2 || lever.tilt * dir >= 1) return false;
+    const before = lever.tilt;
+    const aim = Math.max(-1, Math.min(1, (front - hinge) / reach));
+    lever.tilt += dir * Math.min(LEVER_SPEED, Math.max(0, (aim - lever.tilt) * dir));
+    lever.spin = lever.tilt - before;
+    return true;
+}
+
+function updateLever(lever) {
+    let held = false;
+    if (pushLever(lever, player, player.vx)) {
+        held = true;
+        if (player.dashTimer === 0) lever.spin *= 0.4; // let go halfway, it doesn't fly on
+        // It is heavy; a dash goes straight through
+        if (player.dashTimer === 0) player.vx *= 0.72;
+    }
+    for (const t of gameState.thrown) held = pushLever(lever, t, t.vx) || held;
+    for (const box of gameState.boxes) held = pushLever(lever, box, box.x - (box.was ?? box.x)) || held;
+    if (!held && (lever.spin || Math.abs(lever.tilt) < 1)) {
+        lever.spin += LEVER_WEIGHT * (0.4 + Math.abs(lever.tilt)) * (Math.sign(lever.tilt) || (lever.on ? 1 : -1));
+        lever.tilt += lever.spin;
+    }
+    if (Math.abs(lever.tilt) >= 1) {
+        const side = Math.sign(lever.tilt);
+        lever.tilt = side;
+        // It bounces a little when it lands
+        lever.spin = Math.abs(lever.spin) > 0.06 && !held ? -lever.spin * 0.25 : 0;
+        if (lever.on !== side > 0) {
+            lever.on = side > 0;
+            sound.playLand();
+        }
+    }
 }
 
 function updateSwitches() {
-    for (const lever of gameState.levers) {
-        if (lever.rest > 0) lever.rest--;
-        // Once each time it is reached, not over and over while standing by it
-        const touched = overlaps(player, lever);
-        if (touched && !lever.touched) flipLever(lever);
-        lever.touched = touched;
-        if (gameState.thrown.some((t) => overlaps(t, lever))) flipLever(lever);
-    }
+    gameState.levers.forEach(updateLever);
+    for (const box of gameState.boxes) box.was = box.x;
     for (const plate of gameState.plates) {
         const down = isSolid(cellAt(plate.c, plate.r)) || [player, ...gameState.boxes, ...gameState.enemies].some((e) => !e.dead && overlaps(e, plate));
         if (down !== plate.down) sound.playLand();

@@ -2,7 +2,7 @@
 // The game (model.js) and the level editor (KonamiAdmin.js) both read this list, and the
 // update_cms_content tool in lib/mcp/catalog.js describes it: keep the three in step.
 export const TILE_GROUPS = [
-    { key: 'groupBasics', tiles: ['P', 'F', 'K'] },
+    { key: 'groupBasics', tiles: ['P', 'F', 'K', 'A'] },
     { key: 'groupBlocks', tiles: ['#', '%', 'X', 'O', 'M'] },
     { key: 'groupTerrain', tiles: ['=', 'H', 'V', 'B', 'L', 'S', '^'] },
     { key: 'groupPuzzles', tiles: ['Q', 'T', 'I', 'D', 'd', 'U', 'J', 'N', 'n'] },

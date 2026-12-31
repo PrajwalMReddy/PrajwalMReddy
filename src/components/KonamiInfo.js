@@ -25,7 +25,7 @@ const KonamiInfo = ({ t, language, touchIcons, onClose }) => {
         // The game (and the level editor behind it) must not hear keys meant for the panel
         const onKey = (e) => {
             e.stopImmediatePropagation();
-            if (e.code === 'Escape') {
+            if (e.code === 'Escape' || (e.code === 'KeyI' && !e.repeat)) {
                 e.preventDefault();
                 onClose();
             } else if (e.key === 'Tab') {
@@ -51,22 +51,20 @@ const KonamiInfo = ({ t, language, touchIcons, onClose }) => {
             [keys('dash'), 'infoDash'],
             [keys('pound'), 'infoPound'],
             [keys('ability'), 'infoAbility'],
-            ...(gameState.controls === 'touch' ? [] : [[<kbd>P</kbd>, 'infoPause'], [<kbd>M</kbd>, 'infoSound']])
+            ...(gameState.controls === 'touch' ? [] : [[<kbd>P</kbd>, 'infoPause'], [<kbd>M</kbd>, 'infoSound'], [<kbd>I</kbd>, 'infoTitle']])
         ]],
-        ['infoTop', [
+        ['infoItems', [
             [<Picture of={sign('heart')}/>, 'infoLives'],
             [<Picture of={sign('coin')}/>, 'infoCoins'],
             [<Picture of={sign('bomb')}/>, 'infoBomb'],
             [<Picture of={sign('spear')}/>, 'infoSpear'],
-            [<Picture of={sign('drill')}/>, 'infoDrill']
-        ]],
-        ['infoGifts', [
+            [<Picture of={sign('drill')}/>, 'infoDrill'],
             [<Picture of={sign('shield')}/>, 'infoShield'],
             [<Picture of={sign('magnet')}/>, 'infoMagnet'],
             [<Picture of={sign('rush')}/>, 'infoRush']
         ]],
         ['infoPuzzles', [
-            [<Picture of={leverSprite('red', false)}/>, 'infoLever'],
+            [<Picture of={leverSprite('red', -1)}/>, 'infoLever'],
             [<Picture of={plateSprite('blue', false)}/>, 'infoPlate'],
             [<Picture of={ironBox()}/>, 'infoBox']
         ]]
@@ -78,7 +76,7 @@ const KonamiInfo = ({ t, language, touchIcons, onClose }) => {
                 <h2 id="konami-info-title">{text('infoTitle')}</h2>
                 <div className="konami-info-body" ref={boxRef}>
                     {groups.map(([title, rows]) => (
-                        <section key={title}>
+                        <section key={title} className={title}>
                             <h3>{text(title)}</h3>
                             <ul>
                                 {rows.map(([mark, key]) => (

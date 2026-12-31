@@ -5,13 +5,13 @@ import { sound } from './audio.js';
 import { ALERT_ACTIONS, triggerAlert } from './alerts.js';
 import {
     addPower, addTextParticle, burst, cameraTarget, extendInfiniteWorld, finishRun, formatNumber, gameState,
-    getPlatformerText, loadLevel, placeEntity, player, resetPlayerToSpawn, saveTotalCoins, settlePlayer,
+    getPlatformerText, levelNameOf, loadLevel, READ_STEPS, placeEntity, player, resetPlayerToSpawn, saveTotalCoins, settlePlayer,
     showHint, TILE_SIZE, VIEW_ROWS
 } from './model.js';
 import { dust, flingBug, updateParticles } from './effects.js';
 import { ABILITY_USES, hitBlock, throwAbility, updateBlasts } from './blasts.js';
 import { pickGoal } from './procedural.js';
-import { boxAt, flipLever, ladderAt, moveBoxes, pushBox, resetBoxes, updateMechanisms } from './mechanisms.js';
+import { boxAt, knockLever, ladderAt, moveBoxes, pushBox, resetBoxes, updateMechanisms } from './mechanisms.js';
 import { isSolid, SCENERIES } from './tiles.js';
 
 const COYOTE_STEPS = 8;
@@ -168,7 +168,7 @@ const effects = {
         for (const enemy of gameState.enemies) {
             if (!enemy.dead && Math.hypot(midX(enemy) - x, midY(enemy) - y) < reach + TILE_SIZE * 0.3) defeat(enemy);
         }
-        for (const lever of gameState.levers) if (Math.hypot(midX(lever) - x, midY(lever) - y) < reach) flipLever(lever);
+        for (const lever of gameState.levers) if (Math.hypot(midX(lever) - x, midY(lever) - y) < reach) knockLever(lever, midX(lever) < x ? -1 : 1);
         const dx = midX(player) - x;
         const dy = midY(player) - y;
         const far = Math.hypot(dx, dy);
@@ -609,7 +609,13 @@ function touchPieces() {
 
     for (const item of gameState.items) {
         item.age = (item.age || 0) + 1;
-        if (item.taken || !overlaps(player, item) || (item.kind !== 'checkpoint' && item.age < 15)) continue;
+        if (item.taken || !overlaps(player, item) || (item.kind !== 'checkpoint' && item.kind !== 'stone' && item.age < 15)) continue;
+        if (item.kind === 'stone') {
+            if (!item.reached) sound.playMilestone();
+            item.reached = true;
+            gameState.reading = READ_STEPS;
+            continue;
+        }
         if (item.kind === 'checkpoint') {
             if (item.reached) continue;
             item.reached = true;
@@ -778,9 +784,10 @@ function touchFlags() {
         if (next) {
             sound.playMilestone();
             loadLevel(nextIdx);
-            triggerAlert(ALERT_ACTIONS.LEVEL_CLEARED, {
+            // The story says what comes next
+            if (!gameState.story) triggerAlert(ALERT_ACTIONS.LEVEL_CLEARED, {
                 levelNum: nextIdx,
-                nextLevelName: next.name || getPlatformerText('levelNumber', { n: nextIdx + 1 })
+                nextLevelName: levelNameOf(next) || getPlatformerText('levelNumber', { n: nextIdx + 1 })
             });
         } else {
             gameState.state = 'WIN';
@@ -828,6 +835,7 @@ function updateTimers() {
     if (gameState.power.rush > 0) gameState.power.rush--;
     if (gameState.comboTimer > 0 && --gameState.comboTimer === 0) gameState.combo = 0;
     if (gameState.milestoneBanner && --gameState.milestoneBanner.timer <= 0) gameState.milestoneBanner = null;
+    if (gameState.reading > 0) gameState.reading--;
     if (gameState.intro > 0) gameState.intro--;
     else if (gameState.hint && --gameState.hint.timer <= 0) gameState.hint = null;
 }

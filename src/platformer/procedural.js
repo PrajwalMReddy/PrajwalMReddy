@@ -271,7 +271,7 @@ function gatehouse(d) {
     d.fill(from + 6, from + 14, FLOOR - 4, FLOOR - 4, 'M');
     d.fill(from + 6, from + 6, FLOOR - 3, FLOOR - 1, gate);
     d.fill(from + 14, from + 14, FLOOR - 3, FLOOR - 1, gate);
-    d.fill(from + 2, from + 3, FLOOR - 3, FLOOR - 3, '=');
+    d.fill(from + 1, from + 3, FLOOR - 3, FLOOR - 3, '='); // room to stand left of it, and push
     d.put(from + 2, FLOOR - 4, plate);
     d.put(from + 4, FLOOR - 1, chance(0.5) ? 'S' : '.');
     for (let c = from + 8; c < from + 13; c++) d.put(c, FLOOR - 2, 'C');

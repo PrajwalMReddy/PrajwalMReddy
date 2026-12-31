@@ -28,6 +28,7 @@ const TOOL_DEFS = [
     { id: 'E', key: 'enemy' },
     { id: 'F', key: 'finishFlag' },
     { id: 'K', key: 'checkpoint' },
+    { id: 'A', key: 'inscription' },
     { id: '=', key: 'thinPlatform' },
     { id: 'H', key: 'movingPlatform' },
     { id: 'V', key: 'liftPlatform' },
@@ -92,6 +93,37 @@ const SizeInput = ({ value, min, max, onChange, ...rest }) => {
         <input type="number" min={min} max={max} value={text} {...rest}
             onChange={(e) => setText(e.target.value)} onBlur={commit}
             onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
+    );
+};
+
+/** The texts of a level, in both languages: story, stone and ending as { en, kn }. */
+const StoryFields = ({ level, isLast, onChange, t }) => {
+    const fields = [['story', 'storyLabel'], ['stone', 'stoneLabel'], ...(isLast ? [['ending', 'endingLabel']] : [])];
+    const write = (field, lang, value) => {
+        const text = { ...level[field], [lang]: value };
+        onChange(field, text.en || text.kn ? text : '');
+    };
+    return (
+        <details className="konami-story">
+            <summary>{t('editor.storyTitle')}</summary>
+            <div className="konami-story-fields">
+                <label className="konami-story-name">
+                    <span>{t('editor.nameKnLabel')}</span>
+                    <input type="text" lang="kn" value={level.nameKn || ''} onChange={(e) => onChange('nameKn', e.target.value)} />
+                </label>
+                {fields.map(([field, label]) => (
+                    <div key={field} className="konami-story-row" role="group" aria-label={t(`editor.${label}`)}>
+                        <span className="konami-story-label">{t(`editor.${label}`)}</span>
+                        {[['en', 'inEnglish'], ['kn', 'inKannada']].map(([lang, name]) => (
+                            <label key={lang}>
+                                <span>{t(`editor.${name}`)}</span>
+                                <textarea rows={4} lang={lang} value={level[field]?.[lang] || ''} onChange={(e) => write(field, lang, e.target.value)} />
+                            </label>
+                        ))}
+                    </div>
+                ))}
+            </div>
+        </details>
     );
 };
 
@@ -248,7 +280,7 @@ const KonamiAdmin = () => {
         fetchLevels();
     }, [fetchLevels]);
 
-    // Settings of the level: name, scenery, chase
+    // Settings of the level: name, scenery, chase, story
     const handleSettingChange = (field, value) => {
         const level = { ...currentLevel, [field]: value };
         if (!value && value !== 0 && field !== 'name') delete level[field];
@@ -578,6 +610,8 @@ const KonamiAdmin = () => {
                                 </button>
                             </div>
                         </div>
+
+                        <StoryFields level={currentLevel} isLast={activeLevelIdx === levels.length - 1} onChange={handleSettingChange} t={t} />
 
                         {/* What dragging does, then the pieces to draw with */}
                         <div className="konami-toolbox" role="group" aria-label={t('editor.tools')}>

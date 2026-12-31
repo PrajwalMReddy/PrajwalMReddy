@@ -391,13 +391,17 @@ export const ironBox = () => sprite('ironBox', ART, ART, (g) => {
     }
 });
 
-export const leverSprite = (color, on) => sprite(`lever|${color}|${on}`, ART, ART, (g, canvas) => {
+/** tilt: from -1, leaning left, to 1. */
+export const leverSprite = (color, tilt) => sprite(`lever|${color}|${Math.round(tilt * 6)}`, ART, ART, (g, canvas) => {
     const [lit, dim] = TINTS[color];
     px(g, '#5f6873', 4, 12, 8, 3);
     px(g, '#9aa5b1', 4, 12, 8, 1);
-    for (let i = 0; i < 7; i++) px(g, '#cfd8e0', on ? 8 + Math.round(i * 0.6) : 7 - Math.round(i * 0.6), 11 - i, 2, 1);
-    ball(g, lit, on ? 12.5 : 3.5, 4, 2.6);
-    px(g, dim, on ? 12 : 3, 5, 2, 1);
+    const angle = (Math.round(tilt * 6) / 6) * 0.62;
+    const at = (far) => [8 + Math.sin(angle) * far, 12 - Math.cos(angle) * far];
+    for (let i = 0; i < 8; i++) px(g, '#cfd8e0', Math.round(at(i)[0] - 1), Math.round(at(i)[1]) - 1, 2, 1);
+    const [x, y] = at(8.6);
+    ball(g, lit, x, y, 2.6);
+    px(g, dim, Math.round(x) - 1, Math.round(y) + 1, 2, 1);
     outline(g, canvas, INK);
 });
 
@@ -431,7 +435,7 @@ export function drawMechanisms(g, onScreen, at, isHere) {
     }
     for (const gate of gameState.gates) if (isHere(gate.c)) g.drawImage(gateSprite(gate.color, gate.open), gate.c * ART, gate.r * ART);
     for (const plate of gameState.plates) if (onScreen(plate)) g.drawImage(plateSprite(plate.color, plate.down), plate.c * ART, (plate.r + 1) * ART - 5);
-    for (const lever of gameState.levers) if (onScreen(lever)) g.drawImage(leverSprite(lever.color, lever.on), lever.c * ART, lever.r * ART);
+    for (const lever of gameState.levers) if (onScreen(lever)) g.drawImage(leverSprite(lever.color, lever.tilt), lever.c * ART, lever.r * ART);
 }
 
 export function drawBoxes(g, onScreen, at) {
@@ -478,9 +482,37 @@ const pennant = (colors, frame, check) => sprite(`flag|${colors[0]}|${frame}|${c
     outline(g, canvas, INK);
 });
 
+/** A slab with writing on it. Its letters light up once it has been read. */
+const inscription = (read) => sprite(`inscription|${read}`, 16, 24, (g, canvas) => {
+    px(g, '#8b8478', 3, 3, 10, 18);
+    px(g, '#8b8478', 5, 1, 6, 2);
+    px(g, '#b9b1a1', 3, 3, 1, 18);
+    px(g, '#b9b1a1', 5, 1, 6, 1);
+    px(g, '#5f594f', 12, 3, 1, 18);
+    px(g, '#6f685c', 1, 20, 14, 3);
+    px(g, '#a39b8b', 1, 20, 14, 1);
+    const ink = read ? '#ffd23c' : '#3c372f';
+    // A round mark at the top, and lines of letters
+    px(g, ink, 7, 3, 2, 1);
+    px(g, ink, 6, 4, 1, 2);
+    px(g, ink, 9, 4, 1, 2);
+    px(g, ink, 7, 6, 2, 1);
+    [[5, 2, 8, 3], [5, 3, 9, 2], [5, 1, 7, 4], [5, 3, 9, 1]].forEach(([a, wide, b, wider], i) => {
+        px(g, ink, a, 9 + i * 3, wide, 1);
+        px(g, ink, b, 9 + i * 3, wider, 1);
+        px(g, ink, a, 10 + i * 3, 1, 1);
+        px(g, ink, b + wider - 1, 10 + i * 3, 1, 1);
+    });
+    outline(g, canvas, INK);
+});
+
 function drawItem(g, item, at) {
     const x = at(item.x + item.width / 2);
     const y = at(item.y + item.height / 2);
+    if (item.kind === 'stone') {
+        g.drawImage(inscription(Boolean(item.reached)), x - 8, at(item.y + item.height) - 23);
+        return;
+    }
     if (item.kind === 'checkpoint') {
         const colors = item.reached ? ['#5fc43c', '#357f20'] : ['#aab4bf', '#77828e'];
         g.drawImage(pennant(colors, item.reached ? tick(8, 4) : 0, false), x - 8, at(item.y + item.height) - 31);
@@ -488,9 +520,12 @@ function drawItem(g, item, at) {
     }
     const bob = Math.round(Math.sin(gameState.levelFrames / 14 + item.c) * 1.4);
     const picture = sign(item.kind);
-    const box = bubble(item.kind, picture.width + 4, 13, (b) =>
-        b.drawImage(picture, 3, Math.round((14 - picture.height) / 2) + 1));
-    g.drawImage(box, x - Math.round(box.width / 2), y - 9 + bob);
+    // A glow behind it, and its shadow below, so that it is seen against any wall
+    const glow = tick(10, 4) % 2;
+    ball(g, 'rgba(255, 236, 170, 0.06)', x, y + bob, 10 + glow);
+    ball(g, 'rgba(255, 236, 170, 0.12)', x, y + bob, 8);
+    px(g, 'rgba(0, 0, 0, 0.3)', x - 4 + glow, y + 8, 8 - glow * 2, 1);
+    g.drawImage(picture, x - Math.round(picture.width / 2), y - Math.round(picture.height / 2) + bob);
 }
 
 const COIN_WIDTHS = [8, 6, 2, 6];

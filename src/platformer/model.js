@@ -93,6 +93,9 @@ export const gameState = {
     hint: null,
     intro: 0, // steps left of the name of the level
     paused: false,
+    story: false, // the card that tells the story of the level is open, over a paused game
+    told: new Set(), // levels whose story has been seen in this run
+    reading: 0, // steps left of the words on an inscription
     info: false, // the info panel (KonamiInfo.js) is open, over a paused game
     shake: 0,
     hitStop: 0,
@@ -152,6 +155,10 @@ export function getPlatformerText(key, params = {}) {
         return match;
     });
 }
+
+/** A text of a level that is kept in both languages. */
+export const inLanguage = (text) => text?.[gameState.lang === 'kn' ? 'kn' : 'en']?.trim() || '';
+export const levelNameOf = (level) => (gameState.lang === 'kn' && level?.nameKn?.trim()) || level?.name || '';
 
 export function saveTotalCoins() {
     if (gameState.isTest) return;
@@ -287,6 +294,7 @@ function addEntities(grid, startCol, endCol, stage) {
 
             if (char === 'C') add(gameState.coinsInLevel, 'coin', { collected: false });
             else if (char === 'K') add(gameState.items, 'checkpoint', { kind: 'checkpoint' });
+            else if (char === 'A') add(gameState.items, 'checkpoint', { kind: 'stone' });
             else if (POWER_KINDS[char]) addPower(POWER_KINDS[char], c, r);
             else if (ABILITY_KINDS[char]) addPower(ABILITY_KINDS[char], c, r);
             else if (char === 'S') add(gameState.springs, 'spring', { push: 0 });
@@ -294,7 +302,7 @@ function addEntities(grid, startCol, endCol, stage) {
             else if (char === 'Q') add(gameState.boxes, 'box', { vy: 0, dx: 0, dy: 0 });
             else if (char === 'L') gameState.ladders.add(`${c},${r}`);
             else if (PLATES[char]) add(gameState.plates, 'plate', { color: PLATES[char], down: false });
-            else if (LEVERS[char]) add(gameState.levers, 'lever', { color: LEVERS[char], on: false, rest: 0 });
+            else if (LEVERS[char]) add(gameState.levers, 'lever', { color: LEVERS[char], on: false, tilt: -1, spin: 0 });
             else if (char === '=') add(gameState.platforms, 'fixed', { dx: 0, dy: 0 });
             else if (char === 'B') add(gameState.platforms, 'crumble', { dx: 0, dy: 0, timer: 0, gone: 0 });
             else if (char === 'H') add(gameState.platforms, 'sideways', { dx: 0, dy: 0 });
@@ -357,13 +365,14 @@ function resetWorld() {
         boxes: [], plates: [], levers: [], gates: [], ladders: new Set(), circuits: { red: false, blue: false },
         coinsInLevel: [], enemies: [], platforms: [], springs: [], spikes: [], items: [], flags: [], flag: null,
         falling: [], fuses: [], thrown: [], damage: new Map(), particles: [], spawn: { x: 2, y: 14 }, maxDistance: 0, maxStage: 1, infiniteStage: 1, winTimer: 0,
-        milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, info: false, hint: null, intro: 0, wall: null, goal: null,
+        milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, info: false, story: false, reading: 0, hint: null, intro: 0, wall: null, goal: null,
         levelFrames: 0, shake: 0, hitStop: 0, endTimer: 0, cameraX: 0, cameraY: 0, lives: 3,
         uiButtons: { playInfinite: null, replayLevels: null }
     });
 }
 
 export const INTRO_STEPS = 130;
+export const READ_STEPS = 150; // how long an inscription stays in view after one walks on
 
 export function showHint(key) {
     gameState.hint = { key, timer: 480 };
@@ -410,6 +419,14 @@ export function loadLevel(levelIndex) {
     gameState.cameraY = cameraTarget();
     showHint(levelHint(world, levelIndex));
     gameState.intro = INTRO_STEPS;
+    // Its story comes first, once
+    if (inLanguage(level.story) && !gameState.told.has(level.id)) {
+        gameState.told.add(level.id);
+        gameState.story = true;
+        gameState.storyAt = Date.now();
+        gameState.paused = true;
+        gameState.intro = 0;
+    }
     gameState.state = 'PLAYING';
     return true;
 }

@@ -1,5 +1,5 @@
 // The status bar, messages and cards over the world, in the colours and shapes of the rest of the site.
-import { formatNumber, getPlatformerText, gameState, INTRO_STEPS } from './model.js';
+import { formatNumber, getPlatformerText, gameState, inLanguage, INTRO_STEPS, levelNameOf } from './model.js';
 import { COMBO_STEPS, multiplier, POWER_STEPS } from './physics.js';
 import { shorten, widthOf, wrap, write } from './lettering.js';
 import { portrait, sign } from './sprites.js';
@@ -114,7 +114,7 @@ function button(ctx, name, text, x, y, w, unit, main) {
     gameState.uiButtons[name] = { x: x * unit, y: y * unit, width: w * unit, height: h * unit };
 }
 
-const levelName = () => gameState.currentLevel?.name || getPlatformerText('untitledLevel');
+const levelName = () => levelNameOf(gameState.currentLevel) || getPlatformerText('untitledLevel');
 const bestScore = () => gameState.best[gameState.isInfinite ? 'infinite' : 'levels'];
 
 // ----- While playing -----
@@ -221,7 +221,7 @@ function drawStatus(ctx, W, unit) {
         power.magnet > 0 && { sign: 'magnet', text: getPlatformerText('magnet'), part: power.magnet / POWER_STEPS.magnet },
         power.rush > 0 && { sign: 'rush', text: getPlatformerText('rush'), part: power.rush / POWER_STEPS.rush },
         gameState.goal && { text: goalText(gameState.goal), part: gameState.goal.now / gameState.goal.count, color: colors.moss },
-        gameState.combo >= 2 && { text: getPlatformerText('comboLabel', { combo: gameState.combo, times: multiplier() }), part: gameState.comboTimer / COMBO_STEPS }
+        multiplier() > 1 && { text: getPlatformerText('comboLabel', { times: multiplier() }), part: gameState.comboTimer / COMBO_STEPS }
     ].filter(Boolean);
     x = L;
     let y = T + high + 6;
@@ -290,21 +290,25 @@ export const KEY_NAMES = {
 
 // ----- Cards -----
 
-/** A card over the dimmed world: a heading, lines, and buttons one under the other. */
-function card(ctx, W, H, unit, { heading, lines = [], buttons }) {
+/** A card over the dimmed world: a heading, lines, and buttons one under the other (side by side if wide). story: lines to read, from the left. */
+function card(ctx, W, H, unit, { heading, lines = [], buttons, wide = false, story = false }) {
     ctx.fillStyle = 'rgba(10, 20, 22, 0.55)';
     ctx.fillRect(0, 0, W, H);
-    const w = Math.min(380, W - 24);
-    const rows = lines.filter(Boolean).flatMap((line) => wrap(ctx, line, w - 48, { size: 15 }));
-    const h = 84 + rows.length * 24 + (rows.length ? 12 : 0) + buttons.length * 50 + 14;
+    const w = Math.min(wide ? 560 : 380, W - 24);
+    const size = story && H >= 480 ? 17 : 15;
+    const step = Math.round(size * 1.6);
+    const rows = lines.filter(Boolean).flatMap((line) => wrap(ctx, line, w - 48, { size }));
+    const beside = wide && w >= 480;
+    const h = 84 + rows.length * step + (rows.length ? 12 : 0) + (beside ? 1 : buttons.length) * 50 + 14;
     const x = (W - w) / 2;
     const y = Math.max(8, (H - h) / 2);
     panel(ctx, x, y, w, h, { r: 10 });
     write(ctx, heading, W / 2, y + 36, { size: 24, weight: 600, align: 'center', color: colors.ink, room: w - 40 });
     rule(ctx, W / 2, y + 60);
-    rows.forEach((row, i) => write(ctx, row, W / 2, y + 94 + i * 24, { align: 'center', color: i ? colors.mute : colors.ink }));
-    const from = y + 84 + rows.length * 24 + (rows.length ? 12 : 0);
-    buttons.forEach(([name, key], i) => button(ctx, name, getPlatformerText(key), x + 24, from + i * 50, w - 48, unit, i === 0));
+    rows.forEach((row, i) => write(ctx, row, story ? x + 24 : W / 2, y + 94 + i * step, { size, align: story ? 'left' : 'center', color: i && !wide ? colors.mute : colors.ink }));
+    const from = y + 84 + rows.length * step + (rows.length ? 12 : 0);
+    const each = beside ? (w - 48 - (buttons.length - 1) * 8) / buttons.length : w - 48;
+    buttons.forEach(([name, key], i) => button(ctx, name, getPlatformerText(key), x + 24 + (beside ? i * (each + 8) : 0), from + (beside ? 0 : i * 50), each, unit, i === 0));
 }
 
 const REASONS = { PIT: 'gameOverPitReason', ENEMY: 'gameOverEnemyReason', SPIKES: 'gameOverSpikesReason', BLAST: 'gameOverBlastReason', WALL: 'gameOverWallReason' };
@@ -323,10 +327,12 @@ export function drawInterface(ctx, width, height) {
             ctx.globalAlpha = 1;
         }
 
+        const ending = inLanguage(gameState.currentLevel?.ending);
         if (gameState.state === 'WIN') {
             card(ctx, W, H, unit, {
                 heading: getPlatformerText('youWinTitle'),
-                lines: [resultLine(), getPlatformerText('allLevelsCompleted')],
+                lines: ending ? [ending, resultLine()] : [resultLine(), getPlatformerText('allLevelsCompleted')],
+                wide: Boolean(ending),
                 buttons: [['playInfinite', 'playUnlimitedBtn'], ['replayLevels', 'replayLevelsBtn']]
             });
         } else if (gameState.state === 'GAME_OVER') {
@@ -340,6 +346,8 @@ export function drawInterface(ctx, width, height) {
                 ],
                 buttons: [['again', 'playAgainBtn']]
             });
+        } else if (gameState.story) {
+            card(ctx, W, H, unit, { heading: levelName(), lines: [inLanguage(gameState.currentLevel?.story)], buttons: [['resume', 'resumeBtn']], wide: true, story: true });
         } else if (gameState.paused && !gameState.info) {
             card(ctx, W, H, unit, { heading: getPlatformerText('pausedTitle'), buttons: [['resume', 'resumeBtn'], ['again', 'startAgainBtn']] });
         } else {
@@ -348,7 +356,9 @@ export function drawInterface(ctx, width, height) {
             if (gameState.intro > 0) drawIntro(ctx, W, H);
             else {
                 if (banner) y = message(ctx, W, y, banner.text, { sub: banner.subText, edge: banner.type === 'danger' ? colors.danger : colors.moss }) + 8;
-                if (hint) message(ctx, W, y, getPlatformerText(hint.key, KEY_NAMES[gameState.controls]), { opacity: Math.min(1, hint.timer / 40) });
+                const words = gameState.reading > 0 && inLanguage(gameState.currentLevel?.stone);
+                if (words) message(ctx, W, y, words, { edge: colors.brass, opacity: Math.min(1, gameState.reading / 30) });
+                else if (hint) message(ctx, W, y, getPlatformerText(hint.key, KEY_NAMES[gameState.controls]), { opacity: Math.min(1, hint.timer / 40) });
             }
         }
     });
