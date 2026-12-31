@@ -60,6 +60,12 @@ export function drawBackground(ctx, width, height) {
     fade = Math.min(1, fade + 0.02);
 }
 
+/** Shows the level's scenery at once, with no fade: for the level editor. */
+export function settleBackground() {
+    shown = currentLook();
+    fade = 1;
+}
+
 /** In world coordinates: everything left of the wall is falling to pieces. */
 export function drawWall(ctx, height) {
     const { wall } = gameState;

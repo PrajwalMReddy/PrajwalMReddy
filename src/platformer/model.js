@@ -1,10 +1,11 @@
-import { generateProceduralChunk } from './procedural.js';
+import { generateProceduralChunk, INFINITE_ROWS } from './procedural.js';
 import { konami } from '../locales/konami.js';
 import { getActiveLanguage } from '../locales';
-import { CHASES, ENEMY_KINDS, POWER_KINDS, SCENERIES } from './tiles.js';
+import { ABILITY_KINDS, CHASES, ENEMY_KINDS, POWER_KINDS, SCENERIES } from './tiles.js';
+import { findCaves, readLevel, splitLayers } from './world.js';
 
-// Custom levels platformer model
-export const GRID_ROWS = 16;
+// Rows that fill the height of the window. A world may be deeper: gameState.rows
+export const VIEW_ROWS = 16;
 export let TILE_SIZE = 40;
 
 export const KANNADA_DIGITS = ['೦', '೧', '೨', '೩', '೪', '೫', '೬', '೭', '೮', '೯'];
@@ -37,6 +38,7 @@ export const player = {
     hasDoubleJumped: false,
     facing: 1,
     dashTimer: 0,
+    drillTimer: 0,
     dashCooldown: 0,
     canDash: true,
     pounding: false,
@@ -51,7 +53,10 @@ export const gameState = {
     currentLevelIdx: 0,
     currentLevel: null,
     levelWidth: 40,
+    rows: VIEW_ROWS,
+    damage: new Map(), // cracked blocks: 'column,row' to the damage taken
     cameraX: 0,
+    cameraY: 0,
     lives: 3,
     totalCoins: 0,
     coinsInLevel: [],
@@ -63,6 +68,10 @@ export const gameState = {
     springs: [],
     spikes: [],
     items: [], // gems, checkpoints and power-ups
+    falling: [], // blocks that lost their footing
+    fuses: [], // lit barrels
+    thrown: [], // bombs, spears and kicked barrels
+    ability: { kind: 'bomb', uses: 3 },
     particles: [],
     viewportHeight: 640,
     // The run: kept from level to level, cleared by resetRun()
@@ -221,7 +230,7 @@ export function finishRun() {
 export function resetRun() {
     Object.assign(gameState, {
         score: 0, combo: 0, comboTimer: 0, runCoins: 0, gems: 0, kills: 0, newBest: false,
-        power: { shield: false, magnet: 0, rush: 0 }
+        power: { shield: false, magnet: 0, rush: 0 }, ability: { kind: 'bomb', uses: 3 }
     });
 }
 
@@ -237,6 +246,7 @@ const BOXES = {
     enemy: [0.05, 0.1, 0.9, 0.9],
     fixed: [0, 0, 1, 0.3],
     crumble: [0, 0, 1, 0.3],
+    spear: [0, 0.4, 1, 0.16],
     sideways: [-1, 0, 3, 0.35],
     lift: [-1, 0, 3, 0.35]
 };
@@ -261,9 +271,9 @@ export function addPower(kind, c, r) {
     gameState.items.push(placeEntity({ box: 'power', kind, c, r, age: 0 }));
 }
 
-/** Turns the pieces drawn in a stretch of the grid into live entities. */
+/** Turns a stretch of the things layer into live entities. */
 function addEntities(grid, startCol, endCol, stage) {
-    for (let r = 0; r < GRID_ROWS; r++) {
+    for (let r = 0; r < grid.length; r++) {
         for (let c = startCol; c < endCol; c++) {
             const char = grid[r][c];
             const add = (list, box, extra) => list.push(placeEntity({ box, c, r, ...extra }));
@@ -272,6 +282,7 @@ function addEntities(grid, startCol, endCol, stage) {
             else if (char === 'G') add(gameState.items, 'gem', { kind: 'gem' });
             else if (char === 'K') add(gameState.items, 'checkpoint', { kind: 'checkpoint' });
             else if (POWER_KINDS[char]) addPower(POWER_KINDS[char], c, r);
+            else if (ABILITY_KINDS[char]) addPower(ABILITY_KINDS[char], c, r);
             else if (char === 'S') add(gameState.springs, 'spring', { push: 0 });
             else if (char === '^') add(gameState.spikes, 'spike');
             else if (char === '=') add(gameState.platforms, 'fixed', { dx: 0, dy: 0 });
@@ -301,7 +312,7 @@ export function applyTileSize(viewportHeight) {
     gameState.viewportHeight = viewportHeight;
     const oldSize = TILE_SIZE;
     // 16 rows fill the height of the window
-    setTileSize(Math.max(16, Math.floor(viewportHeight / GRID_ROWS)));
+    setTileSize(Math.max(16, Math.floor(viewportHeight / VIEW_ROWS)));
     player.width = Math.round(TILE_SIZE * 0.7);
     player.height = Math.round(TILE_SIZE * 0.85);
     return TILE_SIZE / oldSize;
@@ -316,7 +327,12 @@ export function resizeWorld(viewportHeight) {
     player.vx *= scale;
     player.vy *= scale;
     player.ride = null;
+    gameState.cameraX *= scale;
+    gameState.cameraY *= scale;
     gameState.particles = [];
+    for (const list of [gameState.falling, gameState.thrown]) {
+        for (const e of list) for (const k of ['x', 'y', 'width', 'height', 'vx', 'vy']) if (e[k]) e[k] *= scale;
+    }
     const { coinsInLevel, items, springs, spikes, platforms, enemies, flags } = gameState;
     [coinsInLevel, items, springs, spikes, platforms, enemies, flags].forEach((list) => list.forEach(placeEntity));
 }
@@ -325,9 +341,9 @@ function resetWorld(viewportHeight) {
     applyTileSize(viewportHeight);
     Object.assign(gameState, {
         coinsInLevel: [], enemies: [], platforms: [], springs: [], spikes: [], items: [], flags: [], flag: null,
-        particles: [], spawn: { x: 2, y: 14 }, maxDistance: 0, maxStage: 1, infiniteStage: 1, winTimer: 0,
+        falling: [], fuses: [], thrown: [], damage: new Map(), particles: [], spawn: { x: 2, y: 14 }, maxDistance: 0, maxStage: 1, infiniteStage: 1, winTimer: 0,
         milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, hint: null, wall: null,
-        levelFrames: 0, shake: 0, hitStop: 0, endTimer: 0, cameraX: 0, lives: 3,
+        levelFrames: 0, shake: 0, hitStop: 0, endTimer: 0, cameraX: 0, cameraY: 0, lives: 3,
         uiButtons: { playInfinite: null, replayLevels: null }
     });
 }
@@ -344,23 +360,23 @@ export function loadLevel(levelIndex, viewportHeight = gameState.viewportHeight)
     resetWorld(viewportHeight);
     gameState.isInfinite = false;
     gameState.currentLevelIdx = levelIndex;
-    gameState.levelWidth = level.width || 40;
 
-    // A copy, because crates break as the level is played
-    const source = level.grid || level.map || [];
-    const grid = Array.from({ length: GRID_ROWS }, (_, r) =>
-        Array.from({ length: gameState.levelWidth }, (_, c) => (source[r] && source[r][c]) || '.'));
-    // The floor has no holes unless the level asks for them
-    if (!level.pits) grid[GRID_ROWS - 1].fill('#');
-    gameState.currentLevel = { ...level, grid };
+    // A copy, because the ground breaks as the level is played
+    const world = readLevel(level);
+    gameState.levelWidth = world.width;
+    gameState.rows = world.height;
+    gameState.currentLevel = { ...world, caves: findCaves(world.ground, 0, world.width) };
     gameState.scenery = SCENERIES.includes(level.scenery) ? level.scenery : SCENERIES[levelIndex % SCENERIES.length];
 
-    addEntities(grid, 0, gameState.levelWidth, 1);
+    addEntities(world.things, 0, gameState.levelWidth, 1);
 
     const chase = CHASES.indexOf(level.chase);
+    // Every level starts with something to throw
+    gameState.ability.uses = Math.max(3, gameState.ability.uses);
     if (chase > 0) gameState.wall = { x: -10, delay: 180, max: chase === 1 ? 2.4 : 3.6 };
 
     resetPlayerToSpawn();
+    gameState.cameraY = cameraTarget();
     showHint(levelIndex === 0 ? 'controlsHint' : 'movesHint');
     gameState.state = 'PLAYING';
     return true;
@@ -374,15 +390,18 @@ export function initInfiniteMode(viewportHeight = gameState.viewportHeight, isVi
         id: 'infinite-mode',
         name: getPlatformerText('infiniteRunName'),
         width: 0,
-        grid: Array.from({ length: GRID_ROWS }, () => [])
+        ground: Array.from({ length: INFINITE_ROWS }, () => []),
+        caves: Array.from({ length: INFINITE_ROWS }, () => [])
     };
     gameState.levelWidth = 0;
+    gameState.rows = INFINITE_ROWS;
     gameState.wall = { x: -14, delay: 300, max: 3 };
 
     // Three stages are always ready ahead of the player
     for (let i = 0; i < 3; i++) extendInfiniteWorld();
 
     resetPlayerToSpawn();
+    gameState.cameraY = cameraTarget();
     showHint('stageHint1');
     if (isVictoryReward) {
         gameState.milestoneBanner = { text: getPlatformerText('victoryRewardBanner'), timer: 180 };
@@ -397,12 +416,17 @@ export function extendInfiniteWorld() {
     const startCol = gameState.levelWidth;
     const stage = gameState.flags.length + 1;
     const chunk = generateProceduralChunk(60, stage, startCol === 0);
-    const { grid } = gameState.currentLevel;
-    for (let r = 0; r < GRID_ROWS; r++) grid[r].push(...chunk.grid[r]);
+    const { ground, things } = splitLayers(chunk.grid);
+    const caves = findCaves(ground, 0, chunk.length);
+    ground.forEach((row, r) => {
+        gameState.currentLevel.ground[r].push(...row);
+        gameState.currentLevel.caves[r].push(...caves[r]);
+    });
 
     gameState.levelWidth += chunk.length;
     gameState.currentLevel.width = gameState.levelWidth;
-    addEntities(grid, startCol, gameState.levelWidth, stage);
+    // Entities take their column from the whole world, not from the chunk
+    addEntities(things.map((row) => new Array(startCol).concat(row)), startCol, gameState.levelWidth, stage);
 
     // Nothing far behind the player is needed again (flags are: they count the stages)
     const behind = gameState.cameraX - 40 * TILE_SIZE;
@@ -413,10 +437,19 @@ export function extendInfiniteWorld() {
     }
 }
 
+/** Where the camera wants to be, up and down: it moves only when the player nears an edge. */
+export function cameraTarget() {
+    const view = gameState.viewportHeight;
+    const lowest = gameState.rows * TILE_SIZE - view;
+    const near = Math.max(player.y - view * 0.66, Math.min(player.y - view * 0.35, gameState.cameraY));
+    // A world shorter than the window sits on its bottom edge
+    return lowest < 0 ? lowest : Math.max(0, Math.min(lowest, near));
+}
+
 export function settlePlayer() {
     Object.assign(player, {
         vx: 0, vy: 0, onGround: false, coyoteTime: 0, jumpBuffer: 0, canDoubleJump: true, hasDoubleJumped: false,
-        dashTimer: 0, dashCooldown: 0, canDash: true, pounding: false, poundBoost: 0, squash: 0, ride: null, wallDir: 0
+        dashTimer: 0, dashCooldown: 0, drillTimer: 0, canDash: true, pounding: false, poundBoost: 0, squash: 0, ride: null, wallDir: 0
     });
 }
 

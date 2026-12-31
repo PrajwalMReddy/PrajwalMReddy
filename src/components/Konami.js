@@ -11,6 +11,7 @@ const TOUCH_KEYS = [
     { code: 'ArrowRight', label: 'touchRight', path: 'M9 4l8 8-8 8' },
     { code: 'KeyS', label: 'touchPound', path: 'M12 3v13M6 11l6 6 6-6M4 21h16' },
     { code: 'KeyX', label: 'touchDash', path: 'M4 5l7 7-7 7M12 5l7 7-7 7' },
+    { code: 'KeyC', label: 'touchAbility', path: 'M11 21a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15 8l4-4M19 4h2' },
     { code: 'Space', label: 'touchJump', path: 'M12 21V5M5 11l7-7 7 7' }
 ];
 

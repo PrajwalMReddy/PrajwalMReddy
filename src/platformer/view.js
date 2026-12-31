@@ -1,7 +1,8 @@
 // Custom levels platformer renderer
-import { formatNumber, getPlatformerText, gameState, GRID_ROWS, player, TILE_SIZE } from './model.js';
+import { formatNumber, getPlatformerText, gameState, player, TILE_SIZE } from './model.js';
 import { COMBO_STEPS, multiplier, POWER_STEPS } from './physics.js';
 import { drawEnemy, drawPieces, drawPlayer } from './sprites.js';
+import { isSolid } from './tiles.js';
 import { currentLook, drawBackground, drawWall } from './scenery.js';
 
 export function getCanvasFont(size, weight = 'normal', isMonospace = true) {
@@ -34,10 +35,14 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
     }
 
 
-    // 3. Camera translation for custom level world
-    // Always anchor the ground (Row 15) firmly to the bottom edge of the canvas so it ALWAYS shows
-    const worldHeight = GRID_ROWS * TILE_SIZE;
-    const cameraY = -(height - worldHeight);
+    drawWorld(ctx, width, height);
+    drawInterface(ctx, width, height);
+}
+
+/** The level and everything in it, from the camera's place. The level editor draws with this too. */
+export function drawWorld(ctx, width, height) {
+    const worldHeight = gameState.rows * TILE_SIZE;
+    const { cameraY } = gameState;
     const look = currentLook();
 
     drawBackground(ctx, width, height);
@@ -49,7 +54,7 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
     ctx.translate(-Math.floor(gameState.cameraX), -Math.floor(cameraY));
 
     const level = gameState.currentLevel;
-    const grid = level ? (level.grid || level.map) : null;
+    const grid = level ? level.ground : null;
     if (grid) {
         const totalLevelWidth = Math.max(gameState.levelWidth || 0, level.width || 0);
         const visibleStartCol = Math.max(0, Math.floor((gameState.cameraX - TILE_SIZE) / TILE_SIZE));
@@ -57,19 +62,29 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         const gridEndCol = Math.min(totalLevelWidth, visibleEndCol);
 
         // Draw Ground Blocks (High-contrast, vibrant retro platformer aesthetic)
-        for (let r = 0; r < GRID_ROWS; r++) {
+        const lastRow = gameState.rows - 1;
+        const firstRow = Math.max(0, Math.floor(cameraY / TILE_SIZE) - 1);
+        const endRow = Math.min(gameState.rows, Math.ceil((cameraY + height) / TILE_SIZE) + 1);
+        for (let r = firstRow; r < endRow; r++) {
             const row = grid[r] || [];
             for (let c = visibleStartCol; c < gridEndCol; c++) {
+                // Where there is or was ground, a dark wall stands behind
+                if (row[c] !== '#' && level.caves[r]?.[c]) {
+                    ctx.fillStyle = 'rgba(8, 12, 24, 0.72)';
+                    ctx.fillRect(c * TILE_SIZE, r * TILE_SIZE, TILE_SIZE + 0.5, TILE_SIZE + 0.5);
+                    ctx.fillStyle = 'rgba(148, 163, 184, 0.07)';
+                    ctx.fillRect((c + 0.15) * TILE_SIZE, (r + (c % 2 ? 0.2 : 0.6)) * TILE_SIZE, TILE_SIZE * 0.55, TILE_SIZE * 0.18);
+                }
                 if (row[c] === '#') {
                     const bx = c * TILE_SIZE;
                     const by = r * TILE_SIZE;
-                    const isGroundBase = r === GRID_ROWS - 1;
+                    const isGroundBase = r === lastRow;
                     const blockHeight = isGroundBase
                         ? Math.max(TILE_SIZE, height - (by - cameraY) + 2)
                         : TILE_SIZE;
 
-                    const isTopSurface = (r === 0) || (grid[r - 1] && grid[r - 1][c] !== '#');
-                    const isCeiling = (r < GRID_ROWS - 1) && (grid[r + 1] && grid[r + 1][c] !== '#');
+                    const isTopSurface = (r === 0) || (grid[r - 1] && !isSolid(grid[r - 1][c]) && !(level.caves[r - 1]?.[c]));
+                    const isCeiling = (r < lastRow) && (grid[r + 1] && grid[r + 1][c] !== '#');
                     const isAlpinePeak = isTopSurface && r <= 7;
 
                     // Solid Block Base (Dark Slate Bedrock)
@@ -95,7 +110,7 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
                         ctx.fillRect(bx + 4, by + 5, 3, 3);
                         ctx.fillRect(bx + Math.floor(TILE_SIZE / 2) - 1, by + 5, 4, 4);
                         ctx.fillRect(bx + TILE_SIZE - 7, by + 5, 3, 2);
-                    } else if (isCeiling && r <= 8) {
+                    } else if (isCeiling && level.caves[r + 1]?.[c]) {
                         // --- Subterranean Cavern Ceiling / Stalactite Rock ---
                         ctx.fillStyle = '#0f172a';
                         ctx.fillRect(bx, by + TILE_SIZE - 4, TILE_SIZE, 4);
@@ -131,9 +146,9 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
 
         // Chasm Abyss & World Edge Rendering
         for (let c = visibleStartCol; c < visibleEndCol; c++) {
-            const hasGround = (c < gridEndCol) && grid[GRID_ROWS - 1] && (grid[GRID_ROWS - 1][c] === '#');
+            const hasGround = (c < gridEndCol) && grid[lastRow] && (grid[lastRow][c] === '#');
             const bx = c * TILE_SIZE;
-            const by = (GRID_ROWS - 1) * TILE_SIZE;
+            const by = (lastRow) * TILE_SIZE;
             const blockHeight = Math.max(TILE_SIZE, height - (by - cameraY) + 2);
 
             if (!hasGround) {
@@ -151,11 +166,11 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
                     ctx.fillRect(bx, by, TILE_SIZE, blockHeight);
 
                     // 3D Cliff Edge Shadows on adjacent solid ground columns
-                    if (c > 0 && grid[GRID_ROWS - 1] && grid[GRID_ROWS - 1][c - 1] === '#') {
+                    if (c > 0 && grid[lastRow] && grid[lastRow][c - 1] === '#') {
                         ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
                         ctx.fillRect(bx, by, 3, blockHeight);
                     }
-                    if (c < gridEndCol - 1 && grid[GRID_ROWS - 1] && grid[GRID_ROWS - 1][c + 1] === '#') {
+                    if (c < gridEndCol - 1 && grid[lastRow] && grid[lastRow][c + 1] === '#') {
                         ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
                         ctx.fillRect(bx + TILE_SIZE - 3, by, 3, blockHeight);
                     }
@@ -172,7 +187,7 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         }
     }
 
-    const onScreen = (e) => e.x + e.width > gameState.cameraX - TILE_SIZE && e.x < gameState.cameraX + width + TILE_SIZE;
+    const onScreen = (e) => e.y + e.height > cameraY - TILE_SIZE && e.y < cameraY + height + TILE_SIZE && e.x + e.width > gameState.cameraX - TILE_SIZE && e.x < gameState.cameraX + width + TILE_SIZE;
     drawPieces(ctx, onScreen);
 
     // Draw Coins with Shimmer & Magnetism Aura
@@ -256,6 +271,12 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
             } else if (p.type === 'ghost') {
                 ctx.fillStyle = p.color;
                 ctx.fillRect(p.x, p.y, p.w, p.h);
+            } else if (p.type === 'ring') {
+                ctx.strokeStyle = '#fef3c7';
+                ctx.lineWidth = 6 * alpha;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size * (1.15 - alpha * 0.7), 0, Math.PI * 2);
+                ctx.stroke();
             } else if (p.type !== 'confetti') {
                 ctx.fillStyle = p.color;
                 ctx.beginPath();
@@ -269,7 +290,10 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
     drawWall(ctx, worldHeight);
 
     ctx.restore(); // Restore camera translation
+}
 
+/** The numbers, banners and cards over the world. */
+function drawInterface(ctx, width, height) {
     const hudBottom = drawHud(ctx, width, height);
 
     // 5. Milestone & Alert Notification Banner (Positioned cleanly BELOW the HUD with 12px margin)
@@ -551,6 +575,8 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
             reasonText = getPlatformerText('gameOverEnemyReason');
         } else if (gameState.gameOverReason === 'SPIKES') {
             reasonText = getPlatformerText('gameOverSpikesReason');
+        } else if (gameState.gameOverReason === 'BLAST') {
+            reasonText = getPlatformerText('gameOverBlastReason');
         } else if (gameState.gameOverReason === 'WALL') {
             reasonText = getPlatformerText('gameOverWallReason');
         }
@@ -701,8 +727,9 @@ function drawHud(ctx, width, height) {
     }
 
     // Powers in use
-    const { power } = gameState;
+    const { ability, power } = gameState;
     const active = [
+        [ability.kind, 0, ability.uses > 0 ? '#fdba74' : '#94a3b8', `  ×${n(ability.uses)}  [C]`],
         power.shield && ['shield', 1, '#67e8f9'],
         power.magnet > 0 && ['magnet', power.magnet / POWER_STEPS.magnet, '#f9a8d4'],
         power.rush > 0 && ['rush', power.rush / POWER_STEPS.rush, '#fde047']
@@ -710,8 +737,8 @@ function drawHud(ctx, width, height) {
     let px = gap;
     ctx.textAlign = 'left';
     ctx.font = getCanvasFont(12, 'bold');
-    for (const [key, left, color] of active) {
-        const label = getPlatformerText(key);
+    for (const [key, left, color, extra = ''] of active) {
+        const label = getPlatformerText(key) + extra;
         const w = ctx.measureText(label).width + 24;
         panel(ctx, px, gap + h + 8, w, 30);
         ctx.fillStyle = color;

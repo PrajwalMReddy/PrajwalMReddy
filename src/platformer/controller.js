@@ -4,7 +4,7 @@ import { tStatic } from '../locales';
 import {
     finishRun, gameState, initInfiniteMode, loadBest, loadLevel, player, resetRun, resizeWorld, setPlatformerLocale, syncCoinsWithCode
 } from './model';
-import { JUMP_BUFFER_STEPS, keys, startDash, startPound, updatePhysics } from './physics';
+import { JUMP_BUFFER_STEPS, keys, startDash, startPound, updatePhysics, useAbility } from './physics';
 import { draw } from './view';
 
 export { setPlatformerLocale };
@@ -96,6 +96,8 @@ function handleKeyDown(e) {
         e.preventDefault();
     } else if ((e.code === 'KeyX' || e.code === 'KeyJ') && !e.repeat) {
         startDash();
+    } else if ((e.code === 'KeyC' || e.code === 'KeyK') && !e.repeat) {
+        useAbility();
     } else if (e.code === 'KeyR' && !e.repeat) {
         restart();
     }

@@ -100,6 +100,11 @@ export const SHORTCUTS = {
     ],
     konami: [
         { id: 'konami.save', keys: 'mod+s', target: 'save', inInput: true },
+        { id: 'konami.undo', keys: 'mod+z' },
+        { id: 'konami.redo', keys: ['mod+shift+z', 'mod+y'] },
+        { id: 'konami.copy', keys: 'mod+c' },
+        { id: 'konami.paste', keys: 'mod+v' },
+        { id: 'konami.duplicate', keys: 'mod+d' },
         { id: 'konami.delete', keys: ['delete', 'backspace'] },
         { id: 'konami.nudge', keys: ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'], display: '↑ ↓ ← →' },
         { id: 'konami.deselect', keys: 'escape' },

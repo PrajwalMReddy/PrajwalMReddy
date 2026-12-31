@@ -86,6 +86,12 @@ class RetroAudio {
         this.blip('square', 320, 70, 0.08, 0.08);
     }
 
+    playBlast() {
+        this.blip('sawtooth', 130, 28, 0.4, 0.3);
+        this.blip('square', 75, 30, 0.3, 0.22);
+        this.blip('triangle', 420, 50, 0.16, 0.16);
+    }
+
     playPower() {
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.blip('square', f, f, 0.09, 0.07, i * 0.06));
     }

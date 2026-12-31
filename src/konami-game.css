@@ -11,13 +11,13 @@
         bottom: calc(12px + env(safe-area-inset-bottom));
         z-index: 1;
         display: flex;
-        gap: 10px;
+        gap: 8px;
         pointer-events: none;
     }
 
     .konami-touch-keys button {
-        width: 58px;
-        height: 58px;
+        width: min(58px, 14vw);
+        height: min(58px, 14vw);
         flex-shrink: 1;
         display: grid;
         place-items: center;

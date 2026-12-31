@@ -4,10 +4,11 @@
 import { sound } from './audio.js';
 import { ALERT_ACTIONS, triggerAlert } from './alerts.js';
 import {
-    addDoubleJumpParticles, addPower, addTextParticle, burst, extendInfiniteWorld, finishRun, formatNumber, gameState,
-    getPlatformerText, GRID_ROWS, loadLevel, placeEntity, player, resetPlayerToSpawn, saveTotalCoins, settlePlayer,
-    showHint, TILE_SIZE
+    addDoubleJumpParticles, addPower, addTextParticle, burst, cameraTarget, extendInfiniteWorld, finishRun, formatNumber, gameState,
+    getPlatformerText, loadLevel, placeEntity, player, resetPlayerToSpawn, saveTotalCoins, settlePlayer,
+    showHint, TILE_SIZE, VIEW_ROWS
 } from './model.js';
+import { ABILITY_USES, hitBlock, throwAbility, updateBlasts } from './blasts.js';
 import { isSolid, SCENERIES } from './tiles.js';
 
 const COYOTE_STEPS = 8;
@@ -15,6 +16,7 @@ export const JUMP_BUFFER_STEPS = 8;
 export const COMBO_STEPS = 150;
 export const POWER_STEPS = { magnet: 600, rush: 330 };
 const DASH_STEPS = 10;
+const DRILL_STEPS = 55;
 const MAX_LIVES = 5;
 const COINS_PER_LIFE = 50;
 
@@ -24,6 +26,7 @@ const DOUBLE_JUMP = 0.2;
 const GRAVITY = JUMP / 16;
 const FALL = 0.2;
 const DASH = 0.3;
+const DRILL = 0.12;
 const POUND = 0.36;
 const SPRING = 0.43;       // about six and a half tiles high
 
@@ -38,7 +41,7 @@ const midX = (e) => e.x + e.width / 2;
 const midY = (e) => e.y + e.height / 2;
 
 function charAt(x, y) {
-    const row = gameState.currentLevel?.grid[Math.floor(y / TILE_SIZE)];
+    const row = gameState.currentLevel?.ground[Math.floor(y / TILE_SIZE)];
     return row && row[Math.floor(x / TILE_SIZE)];
 }
 const solidAt = (x, y) => isSolid(charAt(x, y));
@@ -91,7 +94,7 @@ function hurt(reason, alert) {
     }
     gameState.lives--;
     gameState.gameOverReason = reason;
-    triggerAlert(alert, { x: midX(player), y: Math.min(player.y, (GRID_ROWS - 1) * TILE_SIZE) - 12, lives: gameState.lives });
+    triggerAlert(alert, { x: midX(player), y: Math.min(player.y, (gameState.rows - 1) * TILE_SIZE) - 12, lives: gameState.lives });
     if (gameState.lives > 0) {
         gameState.hitStop = 5;
         return true;
@@ -101,7 +104,7 @@ function hurt(reason, alert) {
     return false;
 }
 
-const untouchable = () => player.invulnerableTimer > 0 || player.dashTimer > 0 || gameState.power.rush > 0;
+const untouchable = () => player.invulnerableTimer > 0 || player.dashTimer > 0 || player.drillTimer > 0 || gameState.power.rush > 0;
 
 function defeat(enemy) {
     enemy.dead = true;
@@ -119,24 +122,56 @@ function defeat(enemy) {
     player.canDoubleJump = true;
     player.hasDoubleJumped = false;
     if (gameState.kills % 5 === 0) {
-        const kinds = ['shield', 'magnet', 'rush'];
-        addPower(kinds[Math.floor(Math.random() * 3)], enemy.x / TILE_SIZE, enemy.y / TILE_SIZE - 1);
+        const kinds = ['shield', 'magnet', 'rush', 'bomb', 'spear', 'drill'];
+        addPower(kinds[Math.floor(Math.random() * kinds.length)], enemy.x / TILE_SIZE, enemy.y / TILE_SIZE - 1);
     }
 }
 
-function breakCrate(x, y) {
-    const c = Math.floor(x / TILE_SIZE);
-    const r = Math.floor(y / TILE_SIZE);
-    if (gameState.currentLevel.grid[r]?.[c] !== 'X') return false;
-    gameState.currentLevel.grid[r][c] = '.';
-    addCombo(1);
-    addCoins(1);
-    score(50, (c + 0.5) * TILE_SIZE, r * TILE_SIZE);
-    burst((c + 0.5) * TILE_SIZE, (r + 0.5) * TILE_SIZE, '#d6a15c', 12, 4);
-    sound.playBreak();
+/** Breaks what a move runs into, and scores it. dir: the way a barrel is kicked. */
+function smash(x, y, force, dir) {
+    const broke = hitBlock(x, y, force, dir);
+    if (!broke) return null;
     shake(3);
-    return true;
+    if (broke === 'X') {
+        addCoins(1);
+        score(50, x, y - TILE_SIZE * 0.5);
+    }
+    if (broke !== '#') addCombo(1);
+    return broke;
 }
+
+// What blasts, falling blocks and thrown things do to bugs and the player
+const effects = {
+    blast(x, y, reach) {
+        shake(12);
+        for (const enemy of gameState.enemies) {
+            if (!enemy.dead && Math.hypot(midX(enemy) - x, midY(enemy) - y) < reach + TILE_SIZE * 0.3) defeat(enemy);
+        }
+        const dx = midX(player) - x;
+        const dy = midY(player) - y;
+        const far = Math.hypot(dx, dy);
+        if (far < TILE_SIZE * 1.1 && !untouchable()) {
+            if (!hurt('BLAST', ALERT_ACTIONS.BLAST_HIT)) return;
+        }
+        // Further out, the blast throws the player: a way up for the brave
+        if (far < reach + TILE_SIZE * 0.6 && player.drillTimer === 0) {
+            jump(0.3);
+            player.sprung = true;
+            player.vx = (Math.sign(dx) || 1) * RUN * 1.6 * TILE_SIZE;
+            player.canDoubleJump = true;
+            player.hasDoubleJumped = false;
+            player.canDash = true;
+        }
+    },
+    crush(block) {
+        for (const enemy of gameState.enemies) if (!enemy.dead && overlaps(enemy, block, 2)) defeat(enemy);
+    },
+    strike(thrown) {
+        const struck = gameState.enemies.filter((e) => !e.dead && overlaps(e, thrown));
+        if (thrown.kind === 'spear') struck.forEach(defeat);
+        return struck.length > 0;
+    }
+};
 
 // ----- Moves -----
 
@@ -148,6 +183,21 @@ export function startDash() {
     player.canDash = false;
     player.pounding = false;
     player.ride = null;
+    sound.playDash();
+}
+
+/** Uses the ability in hand. */
+export function useAbility() {
+    const { ability } = gameState;
+    if (gameState.state !== 'PLAYING' || gameState.paused || ability.uses <= 0 || player.drillTimer > 0) return;
+    ability.uses--;
+    if (ability.kind === 'drill') {
+        player.drillTimer = DRILL_STEPS;
+        player.dashTimer = 0;
+        player.pounding = false;
+    } else {
+        throwAbility(ability.kind);
+    }
     sound.playDash();
 }
 
@@ -222,6 +272,8 @@ function movePlayer() {
     }
 
     if (player.dashCooldown > 0) player.dashCooldown--;
+    if (player.drillTimer > 0) player.drillTimer--;
+    const drilling = player.drillTimer > 0;
     if (player.poundBoost > 0) player.poundBoost--;
     player.squash *= 0.85;
 
@@ -281,6 +333,8 @@ function movePlayer() {
         player.vy = 0;
         if (player.dashTimer === 0) player.vx = player.facing * maxSpeed * 1.25;
     } else {
+        // The drill pulls forward; holding down turns it into the ground
+        if (drilling) player.vx = keys.down ? 0 : player.facing * DRILL * ts;
         // Letting go early makes a shorter hop, except off a spring
         if (!keys.up && player.vy < -0.025 * ts && !player.sprung) player.vy += GRAVITY * ts * 1.2;
         player.vy += GRAVITY * ts;
@@ -300,7 +354,8 @@ function movePlayer() {
         const nextX = player.x + player.vx;
         const front = player.vx > 0 ? nextX + player.width : nextX;
         const probes = [player.y + 2, midY(player), player.y + player.height - 2];
-        if (player.dashTimer > 0 || rush) probes.forEach((y) => breakCrate(front, y));
+        if (drilling) probes.forEach((y) => smash(front, y, 'dig', player.facing));
+        else if (player.dashTimer > 0 || rush) probes.forEach((y) => smash(front, y, 'move', player.facing));
         if (probes.some((y) => solidAt(front, y))) {
             const col = Math.floor(front / ts);
             player.x = player.vx > 0 ? col * ts - player.width - 0.01 : (col + 1) * ts + 0.01;
@@ -323,7 +378,14 @@ function movePlayer() {
 
     if (player.vy >= 0) {
         const nextFeet = nextY + player.height;
-        if (player.pounding) [left, right].forEach((x) => breakCrate(x, nextFeet));
+        if (drilling && keys.down) [left, right].forEach((x) => smash(x, nextFeet, 'dig', 0));
+        if (player.pounding && [left, right].map((x) => smash(x, nextFeet, 'move', 0)).includes('O')) {
+            // Off a barrel before it goes
+            player.pounding = false;
+            jump(0.3);
+            player.sprung = true;
+            return;
+        }
         const platform = gameState.platforms.find((p) =>
             !p.gone && right > p.x && left < p.x + p.width && feet <= p.y + Math.abs(p.dy) + 2 && nextFeet >= p.y);
         if (solidAt(left, nextFeet) || solidAt(right, nextFeet)) {
@@ -413,7 +475,9 @@ function touchPieces() {
         const dx = midX(player) - midX(coin);
         const dy = midY(player) - midY(coin);
         const dist = Math.hypot(dx, dy);
-        coin.isMagnetized = dist < reach && dist > 0;
+        // Buried coins have to be dug out
+const buried = solidAt((coin.c + 0.5) * ts, (coin.r + 0.5) * ts);
+        coin.isMagnetized = dist < reach && dist > 0 && !buried;
         if (coin.isMagnetized) {
             const pull = Math.min(dist, ts * (gameState.power.magnet > 0 ? 0.28 : 0.13));
             coin.x += (dx / dist) * pull;
@@ -450,7 +514,10 @@ function touchPieces() {
             score(500, midX(item), item.y, getPlatformerText('gem'));
             continue;
         }
-        if (item.kind === 'shield') gameState.power.shield = true;
+        if (ABILITY_USES[item.kind]) {
+            const held = gameState.ability.kind === item.kind ? gameState.ability.uses : 0;
+            gameState.ability = { kind: item.kind, uses: Math.min(9, held + ABILITY_USES[item.kind]) };
+        } else if (item.kind === 'shield') gameState.power.shield = true;
         else gameState.power[item.kind] = POWER_STEPS[item.kind];
         score(50);
         addTextParticle(midX(player), player.y - ts * 0.6, getPlatformerText(item.kind), '#c4b5fd', 18);
@@ -523,9 +590,10 @@ function updateEnemies() {
         // Bugs far away wait for the player
         if (enemy.dead || Math.abs(enemy.x - player.x) > 40 * ts) continue;
         moveEnemy(enemy);
+        if (enemy.y > (gameState.rows + 2) * ts) enemy.dead = true; // down a hole
         if (!overlaps(player, enemy, ts * 0.08)) continue;
 
-        if (player.dashTimer > 0 || gameState.power.rush > 0) {
+        if (player.dashTimer > 0 || player.drillTimer > 0 || gameState.power.rush > 0) {
             defeat(enemy);
             continue;
         }
@@ -560,6 +628,8 @@ function updateWall() {
         if (!hurt('WALL', ALERT_ACTIONS.WALL_HIT)) return;
         wall.x = at - 13;
         wall.delay = 60;
+        // Caught in a dead end under the ground: carry on from the surface
+        if (gameState.isInfinite && player.y > VIEW_ROWS * TILE_SIZE) backToSurface();
         player.vx = RUN * 1.5 * TILE_SIZE;
         player.vy = -JUMP * TILE_SIZE;
     }
@@ -610,21 +680,25 @@ function touchFlags() {
     }
 }
 
+/** To the nearest ground behind the player: out of a pit, or up from under the ground. */
+function backToSurface() {
+    const { ground } = gameState.currentLevel;
+    let col = Math.max(1, Math.floor(player.x / TILE_SIZE));
+    while (col > 1 && !isSolid(ground[VIEW_ROWS - 1][col])) col--;
+    col = Math.max(1, col - 1);
+    const row = Math.max(1, ground.findIndex((line) => isSolid(line[col])));
+    settlePlayer();
+    player.x = col * TILE_SIZE + 2;
+    player.y = row * TILE_SIZE - player.height;
+}
+
 function checkFall() {
-    if (player.y <= GRID_ROWS * TILE_SIZE + 16) return;
+    if (player.y <= gameState.rows * TILE_SIZE + 16) return;
     if (!hurt('PIT', ALERT_ACTIONS.FALL_CHASM)) return;
     if (!gameState.isInfinite) {
         resetPlayerToSpawn();
     } else {
-        // Back to the nearest ground behind the pit
-        const { grid } = gameState.currentLevel;
-        let col = Math.max(1, Math.floor(player.x / TILE_SIZE));
-        while (col > 1 && grid[GRID_ROWS - 1][col] !== '#') col--;
-        col = Math.max(1, col - 1);
-        const row = Math.max(1, grid.findIndex((line) => isSolid(line[col])));
-        settlePlayer();
-        player.x = col * TILE_SIZE + 2;
-        player.y = row * TILE_SIZE - player.height;
+        backToSurface();
     }
     player.invulnerableTimer = 90;
     if (gameState.wall) {
@@ -681,7 +755,7 @@ export function updatePhysics(viewportWidth) {
     movePlatforms();
     movePlayer();
     const level = gameState.currentLevel;
-    for (const step of [touchPieces, updateEnemies, updateWall, checkFall, touchFlags]) {
+    for (const step of [touchPieces, () => updateBlasts(effects), updateEnemies, updateWall, checkFall, touchFlags]) {
         step();
         // The run ended, or the next level has been loaded
         if (gameState.state !== 'PLAYING' || gameState.currentLevel !== level) return;
@@ -691,6 +765,7 @@ export function updatePhysics(viewportWidth) {
     const maxCameraX = Math.max(0, gameState.levelWidth * TILE_SIZE - viewportWidth);
     const target = Math.max(0, Math.min(player.x - viewportWidth * 0.36, maxCameraX));
     gameState.cameraX += (target - gameState.cameraX) * 0.18;
+    gameState.cameraY += (cameraTarget() - gameState.cameraY) * 0.14;
 
     if (gameState.isInfinite) {
         const distance = Math.max(0, Math.floor(player.x / TILE_SIZE));

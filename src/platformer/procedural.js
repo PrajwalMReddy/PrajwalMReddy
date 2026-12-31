@@ -1,7 +1,11 @@
 // Procedural Infinite Level Generator for 16-Row Grid System
 // Guarantees 100% jumpable, head-bump-free, fun, and varied gameplay every time.
-import { GRID_ROWS } from './model.js';
+import { isSolid } from './tiles.js';
 import { SET_PIECES } from './setPieces.js';
+
+// The surface is built in the first 16 rows; the rest is what lies under it (digTunnels)
+const GRID_ROWS = 16;
+export const INFINITE_ROWS = 22;
 
 /**
  * Creates an empty 16-row character matrix for the given width.
@@ -909,11 +913,85 @@ function buildSetPiece(grid, startCol, name, kept) {
 const STAGE_OPENERS = { 1: 'SPRING_RISE', 2: 'MOVING_BRIDGE', 3: 'CRUMBLE_RUN', 4: 'SPIKE_ALLEY' };
 
 const SET_PIECES_BY_STAGE = {
-    1: ['SPRING_RISE', 'CRATE_CELLAR', 'CRATE_STACK'],
-    2: ['SPRING_RISE', 'CRATE_CELLAR', 'MOVING_BRIDGE', 'SPIKE_HOP', 'LIFT'],
-    3: ['CRATE_CELLAR', 'MOVING_BRIDGE', 'SPIKE_HOP', 'LIFT', 'CRUMBLE_RUN'],
-    4: ['SPRING_RISE', 'CRATE_CELLAR', 'MOVING_BRIDGE', 'LIFT', 'CRUMBLE_RUN', 'SPIKE_ALLEY', 'SPIKE_HOP']
+    1: ['SPRING_RISE', 'CRATE_CELLAR', 'MOUND', 'BARREL_CAMP', 'POWDER_STACK'],
+    2: ['SPRING_RISE', 'CRATE_CELLAR', 'MOVING_BRIDGE', 'SPIKE_HOP', 'LIFT', 'BUNKER', 'BARREL_CAMP', 'MOUND'],
+    3: ['CRATE_CELLAR', 'MOVING_BRIDGE', 'SPIKE_HOP', 'LIFT', 'CRUMBLE_RUN', 'COLLAPSE', 'BUNKER', 'POWDER_STACK'],
+    4: ['SPRING_RISE', 'CRATE_CELLAR', 'MOVING_BRIDGE', 'LIFT', 'CRUMBLE_RUN', 'SPIKE_ALLEY', 'SPIKE_HOP', 'COLLAPSE', 'BUNKER', 'BARREL_CAMP', 'POWDER_STACK', 'MOUND']
 };
+
+const pickOne = (options) => options[Math.floor(Math.random() * options.length)];
+
+/**
+ * Puts solid ground under the surface and digs rooms in it. Each has a way in (open, or plugged
+ * with earth to pound through) and a spring that throws the player out again at the far end.
+ */
+function digTunnels(grid, length, stage, kept) {
+    for (let r = GRID_ROWS; r < INFINITE_ROWS; r++) grid.push(grid[GRID_ROWS - 1].map((char) => (char === '#' ? '#' : '.')));
+    const TOP = 17;
+    const FLOOR = 20;
+    // Two flat columns of open surface, where a shaft can go down
+    const shaft = (c) => [-1, 0, 1, 2].every((d) => grid[15][c + d] === '#' && !isSolid(grid[14][c + d]) &&
+        !kept.has(c + d) && !isSolid(grid[13][c + d]) && !isSolid(grid[12][c + d]));
+
+    let from = 6;
+    for (let i = 0; i < (stage > 1 ? 2 : 1); i++) {
+        const spots = [];
+        for (let a = from; a < length - 30; a++) {
+            if (!shaft(a)) continue;
+            for (let b = a + 11; b < Math.min(a + 25, length - 14); b++) if (shaft(b)) spots.push([a, b]);
+        }
+        if (spots.length === 0) return;
+        const [a, b] = pickOne(spots);
+        for (let r = TOP - 1; r < INFINITE_ROWS; r++) {
+            for (let c = a - 1; c <= b + 2; c++) {
+                const inside = c >= a && c <= b + 1 && r >= TOP && r < FLOOR;
+                const roofless = r === TOP - 1 && grid[15][c] !== '#'; // a pit above opens into the room
+                grid[r][c] = inside || roofless ? '.' : '#';
+            }
+        }
+        const plug = Math.random() < 0.6 ? '%' : '.';
+        for (const [c, char] of [[a, plug], [a + 1, plug], [b, '.'], [b + 1, '.']]) {
+            grid[15][c] = char;
+            grid[16][c] = char;
+            grid[14][c] = '.';
+        }
+        // Steel beams keep the roof up when the way in is opened
+        for (const c of [a + 3, b - 2]) if (grid[16][c] === '#') grid[16][c] = 'M';
+        grid[FLOOR - 1][b] = 'S';
+        grid[FLOOR - 1][b + 1] = 'S';
+
+        for (let c = a + 3; c < b - 1; c += 2) grid[FLOOR - 2][c] = 'C';
+        const middle = Math.floor((a + b) / 2);
+        grid[FLOOR - 1][middle] = pickOne(['G', '4', '5', '6', 'G']);
+        grid[FLOOR - 1][a + 4] = pickOne(['E', 'O', 'X']);
+        if (b - a > 15) {
+            // A wall of earth to dash through
+            for (let r = TOP; r < FLOOR; r++) grid[r][middle + 2] = '%';
+            grid[FLOOR - 1][middle + 4] = 'E';
+        }
+        from = b + 5;
+    }
+}
+
+/** The ? of the set pieces, and what lies buried in thick ground: no two worlds hide the same things. */
+function fillSurprises(grid, length, kept) {
+    for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < length; c++) if (grid[r][c] === '?') grid[r][c] = pickOne(['4', '5', '6', 'C', 'G', 'O', 'E']);
+    }
+    const deep = [];
+    for (let c = 6; c < length - 10; c++) {
+        if (kept.has(c) || kept.has(c - 1) || kept.has(c + 1)) continue;
+        const top = grid.findIndex((row) => row[c] === '#');
+        for (let r = top + 1; top > 0 && r < grid.length - 1; r++) {
+            if ([[r, c], [r, c - 1], [r, c + 1], [r - 1, c], [r + 1, c]].every(([y, x]) => grid[y][x] === '#')) deep.push([r, c]);
+        }
+    }
+    for (let i = 0; i < 6 && deep.length > 0; i++) {
+        const [[r, c]] = deep.splice(Math.floor(Math.random() * deep.length), 1);
+        grid[r][c] = pickOne(['C', 'C', 'C', 'G', 'O', '4', '6']);
+        for (let k = deep.length - 1; k >= 0; k--) if (Math.abs(deep[k][1] - c) < 2) deep.splice(k, 1);
+    }
+}
 
 /** Swaps some walking bugs for the kinds this stage has reached. */
 function pickEnemy(stage) {
@@ -1272,17 +1350,20 @@ export function generateProceduralChunk(chunkLength = 60, stageNumber = 1, isIni
         for (let k = flat.length - 1; k >= 0; k--) if (Math.abs(flat[k][1] - c) < 4) flat.splice(k, 1);
     }
 
+    digTunnels(grid, chunkLength, stageNumber, kept);
+    fillSurprises(grid, chunkLength, kept);
+
     // Bugs for this stage, and two power-ups where coins were
     const coins = [];
-    for (let r = 0; r < GRID_ROWS; r++) {
+    for (let r = 0; r < grid.length; r++) {
         for (let c = 0; c < chunkLength; c++) {
             if (grid[r][c] === 'E') grid[r][c] = pickEnemy(stageNumber);
-            else if (grid[r][c] === 'C' && c > 12 && c < chunkLength - 10) coins.push([r, c]);
+            else if (grid[r][c] === 'C' && grid[r - 1][c] !== '#' && c > 12 && c < chunkLength - 10) coins.push([r, c]);
         }
     }
     for (let i = 0; i < 2 && coins.length > 0; i++) {
         const [[r, c]] = coins.splice(Math.floor(Math.random() * coins.length), 1);
-        grid[r][c] = String(1 + Math.floor(Math.random() * 3));
+        grid[r][c] = String(1 + Math.floor(Math.random() * 6));
     }
 
     return { grid, length: chunkLength };

@@ -58,6 +58,45 @@ export const SET_PIECES = {
         '...BBBBBBBB...',
         '###........###'
     ],
+    // Loose earth with something in it: dash or dig through, or walk over
+    MOUND: [
+        '....C.C....',
+        '....%%%....',
+        '...%%G%%...',
+        '..%%C%C%%..',
+        '###########'
+    ],
+    // Barrels among bugs. ? is a surprise: see fillSurprises in procedural.js
+    BARREL_CAMP: [
+        '...C....C...',
+        '............',
+        '...E.O.E..?.',
+        '############'
+    ],
+    POWDER_STACK: [
+        '.....?....',
+        '..........',
+        '.....X....',
+        '....XOX...',
+        '##########'
+    ],
+    // A room under the hill: blast or drill the roof open
+    BUNKER: [
+        '.....C..C.....',
+        '..............',
+        '....######....',
+        '..##C?E.O##...',
+        '.###########..',
+        '##############'
+    ],
+    // An earth bridge with a barrel hanging under it
+    COLLAPSE: [
+        '....C.C.C....',
+        '.............',
+        '...%%%%%%%...',
+        '..%%..O..%%..',
+        '####.....####'
+    ],
     SPIKE_HOP: [
         '....CC....',
         '...C..C...',
