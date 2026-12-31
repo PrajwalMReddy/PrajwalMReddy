@@ -1,12 +1,28 @@
 const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyPlugin = require('copy-webpack-plugin');
+const smallProjectImage = require('./scripts/small-project-image');
+
+// Stylesheets of single pages. site.js loads them with the page, after the others, but they must
+// still come before them, as they do in bundle.js.
+const PAGE_CSS = /(BengaluruTeluguDictionary|KannadaDisco|konami-game|load-error|katex\.min)\.css$/;
+
+// Runs in the browser, so it can't use anything from this file
+function insertBeforeBase(element) {
+    var base = document.querySelector('style[data-base]');
+    if (base) base.parentNode.insertBefore(element, base);
+    else document.head.appendChild(element);
+}
 
 module.exports = {
-    entry: './src/index.js',
+    entry: {
+        bundle: './src/index.js', // everything; the desktop app keeps a copy, so its name must not change
+        site: './src/site.js', // the public pages only
+    },
     output: {
         path: path.resolve(__dirname, 'dist'),
-        filename: 'bundle.js',
+        filename: '[name].js',
+        chunkFilename: '[name].bundle.js',
         publicPath: '/', // important for routing
     },
     resolve: {
@@ -33,13 +49,19 @@ module.exports = {
             },
             {
                 test: /\.css$/i,
-                use: ['style-loader', 'css-loader'],
+                oneOf: [
+                    { resourceQuery: /public/, use: ['style-loader', 'css-loader', path.resolve(__dirname, 'scripts/public-css-loader.js')] },
+                    { test: PAGE_CSS, use: [{ loader: 'style-loader', options: { insert: insertBeforeBase } }, 'css-loader'] },
+                    { test: /[\\/]src[\\/]styles\.css$/, use: [{ loader: 'style-loader', options: { attributes: { 'data-base': '' } } }, 'css-loader'] },
+                    { use: ['style-loader', 'css-loader'] },
+                ],
             },
         ],
     },
     plugins: [
         new HtmlWebpackPlugin({
             template: './public/index.html',
+            inject: false, // the page itself picks bundle.js or site.js
         }),
         new CopyPlugin({
             patterns: [
@@ -75,6 +97,7 @@ module.exports = {
                 {
                     from: path.resolve(__dirname, 'public/hurricane.png'),
                     to: 'hurricane.png',
+                    transform: smallProjectImage,
                     noErrorOnMissing: true,
                 },
                 {
@@ -86,6 +109,8 @@ module.exports = {
                 {
                     from: path.resolve(__dirname, 'public/projects'),
                     to: 'projects',
+                    // The pictures in the folders inside are shown large
+                    transform: (content, file) => (path.basename(path.dirname(file)) === 'projects' ? smallProjectImage(content, file) : content),
                     noErrorOnMissing: true,
                 },
                 {

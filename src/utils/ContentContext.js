@@ -193,6 +193,8 @@ export const ContentProvider = ({ children }) => {
         experiences: { sections: [], experiences: [] },
         photos: [],
         quotes: [],
+        now: null,
+        updates: null,
     });
 
     const [loading, setLoading] = useState(true);
@@ -201,7 +203,10 @@ export const ContentProvider = ({ children }) => {
         try {
             const fetchType = async (type) => {
                 try {
-                    const apiRes = await fetch(`/api/cms/content?type=${type}&_t=${Date.now()}`);
+                    // The page itself has already asked for the first load (public/index.html)
+                    const asked = window.__firstContent?.[type];
+                    if (asked) delete window.__firstContent[type];
+                    const apiRes = await (asked || fetch(`/api/cms/content?type=${type}&_t=${Date.now()}`));
                     if (apiRes.ok) {
                         return await apiRes.json();
                     }
@@ -211,18 +216,22 @@ export const ContentProvider = ({ children }) => {
                 return null;
             };
 
-            const [projData, expData, photoData, quotesData, homeData, aboutData] = await Promise.all([
+            const [projData, expData, photoData, quotesData, homeData, aboutData, nowData, updatesData] = await Promise.all([
                 fetchType('projects'),
                 fetchType('experiences'),
                 fetchType('photography'),
                 fetchType('quotes'),
                 fetchType('home'),
                 fetchType('about'),
+                fetchType('now'),
+                fetchType('updates'),
             ]);
 
             const newContent = {
                 home: homeData,
                 about: aboutData,
+                now: nowData,
+                updates: updatesData,
                 projects: { sections: [], projects: [] },
                 experiences: { sections: [], experiences: [] },
                 photos: [],

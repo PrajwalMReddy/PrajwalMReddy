@@ -1,5 +1,4 @@
 import React, {createContext, useContext, useState} from 'react';
-import {resetTotalCoins} from '../platformer/model';
 
 const KonamiContext = createContext();
 
@@ -20,7 +19,7 @@ export const KonamiProvider = ({children}) => {
         } catch (e) {
             // ignore
         }
-        resetTotalCoins(code);
+        // The game starts its coins again when it sees a new code (syncCoinsWithCode)
         return code;
     };
 

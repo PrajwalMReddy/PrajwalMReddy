@@ -45,6 +45,7 @@ const STRING_ID_COLLECTIONS = new Set([
     'cms_projects',
     'cms_quotes',
     'cms_research',
+    'cms_updates',
     'file_chunks',
     'file_words',
     'file_audio',

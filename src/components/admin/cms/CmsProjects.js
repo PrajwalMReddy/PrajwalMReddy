@@ -4,6 +4,9 @@ import CmsSectionsModal from './CmsSectionsModal';
 import { getImage } from '../../../utils/componentUtils';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
+import useAutoSave from './useAutoSave';
+import FeatureButton, { FeaturedFilter } from './FeatureButton';
+import { CmsModalFooter } from './CmsSaving';
 
 const DEFAULT_PROJECT = {
     id: '',
@@ -15,7 +18,7 @@ const DEFAULT_PROJECT = {
     section: 'programming',
 };
 
-const CmsProjects = ({ data, onSave, saving }) => {
+const CmsProjects = ({ data, onSave }) => {
     const { t, language, formatNumber } = useContent();
     const sections = data?.sections || [];
     const projects = data?.projects || [];
@@ -127,11 +130,10 @@ const CmsProjects = ({ data, onSave, saving }) => {
         setIsEditModalOpen(true);
     };
 
-    const handleSaveProjectModal = async (e) => {
-        e.preventDefault();
+    /** The projects with the one being edited in its place, or null while it has no title. */
+    const withProject = () => {
         if (!editingProject.title?.en?.trim() && !editingProject.title?.kn?.trim()) {
-            showAlert(t('admin.cmsToast.projectTitleRequired'));
-            return;
+            return null;
         }
 
         const cleanProject = {
@@ -147,16 +149,27 @@ const CmsProjects = ({ data, onSave, saving }) => {
         };
         delete cleanProject._index;
 
-        let updated;
-        if (editingProject._index !== undefined) {
-            updated = projects.map((p, idx) => (idx === editingProject._index ? cleanProject : p));
-        } else {
-            updated = [cleanProject, ...projects];
-        }
+        return editingProject._index !== undefined
+            ? projects.map((item, idx) => (idx === editingProject._index ? cleanProject : item))
+            : [cleanProject, ...projects];
+    };
 
+    const isEditing = isEditModalOpen && editingProject?._index !== undefined;
+    useAutoSave(
+        isEditing ? editingProject._index : 'closed',
+        isEditing ? withProject() : null,
+        (updated) => onSave({ sections, projects: updated })
+    );
+
+    const handleSubmitProject = (e) => {
+        e.preventDefault();
+        const updated = withProject();
+        if (!updated) {
+            showAlert(t('admin.cmsToast.projectTitleRequired'));
+            return;
+        }
+        if (!isEditing) onSave({ sections, projects: updated }, t('admin.cmsToast.saved'));
         setIsEditModalOpen(false);
-        setEditingProject(null);
-        await onSave({ sections, projects: updated }, t('admin.cmsToast.saved'));
     };
 
     const handleSaveSections = async (updatedSections, message) => {
@@ -197,14 +210,11 @@ const CmsProjects = ({ data, onSave, saving }) => {
                         ))}
                     </select>
 
-                    <button
-                        type="button"
-                        className={`cms-filter-pill ${filterFeatured === 'featured' ? 'active' : ''}`}
-                        onClick={() => setFilterFeatured((prev) => (prev === 'featured' ? 'all' : 'featured'))}
-                        title={t('admin.ui.cmsProjects.filterProjectsFeaturedOnHomePage')}
-                    >
-                        ★ {t('admin.filters.featured')} ({formatNumber(featuredCount)})
-                    </button>
+                    <FeaturedFilter
+                        active={filterFeatured === 'featured'}
+                        count={featuredCount}
+                        onToggle={() => setFilterFeatured((prev) => (prev === 'featured' ? 'all' : 'featured'))}
+                    />
 
                     <span className="cms-meta-summary">
                         {formatNumber(filteredProjects.length)} {t('admin.messages.of')} {formatNumber(projects.length)}
@@ -294,14 +304,10 @@ const CmsProjects = ({ data, onSave, saving }) => {
                                 </div>
 
                                 <div className="cms-item-actions">
-                                    <button
-                                        type="button"
-                                        className={`cms-star-btn ${project.featured ? 'active' : ''}`}
-                                        onClick={(e) => handleToggleFeatured(originalIndex, e)}
-                                        title={project.featured ? t('admin.cmsToast.unfeatureHint') : t('admin.cmsToast.featureHint')}
-                                    >
-                                        ★ {project.featured ? t('admin.actions.featured') : t('admin.actions.feature')}
-                                    </button>
+                                    <FeatureButton
+                                        featured={project.featured}
+                                        onToggle={(e) => handleToggleFeatured(originalIndex, e)}
+                                    />
 
                                     <button
                                         type="button"
@@ -362,7 +368,7 @@ const CmsProjects = ({ data, onSave, saving }) => {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveProjectModal}>
+                        <form onSubmit={handleSubmitProject}>
                             <div className="cms-modal-body">
                                 <div className="cms-lang-pills">
                                     <button
@@ -526,26 +532,11 @@ const CmsProjects = ({ data, onSave, saving }) => {
                                 </div>
                             </div>
 
-                            <div className="cms-modal-footer">
-                                <button
-                                    type="button"
-                                    className="cms-btn cms-btn-secondary"
-                                    onClick={() => setIsEditModalOpen(false)}
-                                >
-                                    {t('admin.actions.cancel')}
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="cms-btn cms-btn-primary"
-                                    disabled={saving}
-                                >
-                                    {saving
-                                        ? t('admin.actions.saving')
-                                        : (editingProject._index !== undefined
-                                            ? t('admin.actions.save')
-                                            : t('admin.actions.addProject'))}
-                                </button>
-                            </div>
+                            <CmsModalFooter
+                                isNew={editingProject._index === undefined}
+                                addLabel={t('admin.actions.addProject')}
+                                onClose={() => setIsEditModalOpen(false)}
+                            />
                         </form>
                     </div>
                 </div>
@@ -556,11 +547,9 @@ const CmsProjects = ({ data, onSave, saving }) => {
                 isOpen={isSectionsModalOpen}
                 onClose={() => setIsSectionsModalOpen(false)}
                 title={t('admin.ui.cmsProjects.manageProjectSections')}
-                itemLabel="projects"
                 sections={sections}
                 items={projects}
                 onSaveSections={handleSaveSections}
-                saving={saving}
             />
         </div>
     );

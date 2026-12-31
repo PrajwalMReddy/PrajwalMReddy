@@ -42,6 +42,7 @@ export const adminUi = {
             syncedWithNetworking: 'Synced with Networking',
         },
         ui: {
+            featuredFilterHint: 'Show only what is on the home page',
             adminDashboard: {
                 dashboard: 'Dashboard',
             },
@@ -52,12 +53,9 @@ export const adminUi = {
                 monthlyTrendFilter: 'Monthly trend filter',
             },
             cmsAbout: {
-                aboutOnly: 'About Only',
                 clickableLink: 'Clickable Link',
                 examplePlaceholder1: 'e.g. GitHub: ',
                 examplePlaceholder2: 'e.g. ಗಿಟ್‌ಹಬ್: ',
-                filterItemsDisplayedOnHomePage: 'Filter items displayed on Home Page',
-                filterItemsShownOnAboutPage: 'Filter items shown on About page only',
                 internalRoute: 'Internal Route',
                 internalRouterLinkBlog: 'Internal Router Link (/blog)',
                 linkTextPlaceholderEn: 'e.g. github.com/PrajwalMReddy',
@@ -93,7 +91,6 @@ export const adminUi = {
                 cornellUniversityGoogle: 'Cornell University / Google',
                 examplePlaceholder1: 'e.g. May 2025 – Aug 2025',
                 examplePlaceholder2: 'e.g. Award / GPA',
-                filterExperiencesFeaturedOnHomePage: 'Filter experiences featured on Home Page',
                 manageExperienceSections: 'Manage Experience Sections',
                 responsibilitiesAndKeyContributions: '• Responsibilities and key contributions...',
                 softwareEngineeringIntern: 'Software Engineering Intern',
@@ -150,7 +147,6 @@ export const adminUi = {
                 briefDescriptionOfYourProject: 'Brief description of your project...',
                 examplePlaceholder1: 'e.g. Personal Website',
                 examplePlaceholder2: 'e.g. ವೈಯಕ್ತಿಕ ಜಾಲತಾಣ',
-                filterProjectsFeaturedOnHomePage: 'Filter projects featured on Home Page',
                 manageProjectSections: 'Manage Project Sections',
             },
             cmsQuotes: {
@@ -205,6 +201,7 @@ export const adminUi = {
                     cms_photography: 'Photography',
                     cms_konami: 'Konami',
                     cms_now: 'Collections',
+                    cms_updates: 'Updates',
                 },
                 activeMongoCollections: 'Active Mongo collections',
                 ascending: 'Ascending',
@@ -445,6 +442,7 @@ export const adminUi = {
             syncedWithNetworking: 'ನಂಟುಗಳೊಂದಿಗೆ ಹೊಂದಿಕೊಂಡಿದೆ',
         },
         ui: {
+            featuredFilterHint: 'ಮನೆಪುಟದಲ್ಲಿರುವುದನ್ನು ಮಾತ್ರ ತೋರಿಸಿ',
             adminDashboard: {
                 dashboard: 'ಹಲಗೆ',
             },
@@ -455,12 +453,9 @@ export const adminUi = {
                 monthlyTrendFilter: 'ತಿಂಗಳ ಪ್ರವೃತ್ತಿ ಸೋಸುಕ',
             },
             cmsAbout: {
-                aboutOnly: 'ನನ್ನ ಬಗ್ಗೆ ಪುಟ ಮಾತ್ರ',
                 clickableLink: 'ಒತ್ತಬಹುದಾದ ಕೊಂಡಿ',
                 examplePlaceholder1: 'ಉದಾ: GitHub: ',
                 examplePlaceholder2: 'ಉದಾ: ಗಿಟ್‌ಹಬ್: ',
-                filterItemsDisplayedOnHomePage: 'ಮನೆಪುಟದಲ್ಲಿ ತೋರಿಸುವ ಅಂಶಗಳನ್ನು ಸೋಸಿ',
-                filterItemsShownOnAboutPage: 'ನನ್ನ ಬಗ್ಗೆ ಪುಟದಲ್ಲಿ ಮಾತ್ರ ತೋರಿಸುವ ಅಂಶಗಳನ್ನು ಸೋಸಿ',
                 internalRoute: 'ಒಳಗಿನ ದಾರಿ',
                 internalRouterLinkBlog: 'ಒಳಗಿನ ದಾರಿ (/blog)',
                 linkTextPlaceholderEn: 'ಉದಾ: github.com/PrajwalMReddy',
@@ -496,7 +491,6 @@ export const adminUi = {
                 cornellUniversityGoogle: 'ಕೊರ್ನೆಲ ಮೇಲ್ಕಲಿಮನೆ / ಗೂಗಲ್',
                 examplePlaceholder1: 'ಉದಾ: ಮೇ ೨೦೨೫ – ಆಗ ೨೦೨೫',
                 examplePlaceholder2: 'ಉದಾ: ಬಹುಮಾನ / GPA',
-                filterExperiencesFeaturedOnHomePage: 'ಬೆಳಗಿಸಿದ ಅನುಬವಗಳನ್ನು ಸೋಸಿ',
                 manageExperienceSections: 'ಅನುಬವ ಬಾಗಗಳನ್ನು ನೋಡಿಕೊಳ್ಳಿ',
                 responsibilitiesAndKeyContributions: '• ಜವಾಬ್ದಾರಿಗಳು ಮತ್ತು ಮುಕ್ಯ ಕೊಡುಗೆಗಳು...',
                 softwareEngineeringIntern: 'ತಂತ್ರಾಂಶ ತರಬೇತಿ',
@@ -553,7 +547,6 @@ export const adminUi = {
                 briefDescriptionOfYourProject: 'ನಿಮ್ಮ ಯೋಜನೆಯ ಕಿರು ವಿವರ...',
                 examplePlaceholder1: 'ಉದಾ: Personal Website',
                 examplePlaceholder2: 'ಉದಾ: ನನ್ನ ಸ್ವಂತ ಜಾಲತಾಣ',
-                filterProjectsFeaturedOnHomePage: 'ಬೆಳಗಿಸಿದ ಯೋಜನೆಗಳನ್ನು ಸೋಸಿ',
                 manageProjectSections: 'ಯೋಜನೆ ಬಾಗಗಳನ್ನು ನೋಡಿಕೊಳ್ಳಿ',
             },
             cmsQuotes: {
@@ -608,6 +601,7 @@ export const adminUi = {
                     cms_photography: 'ಚಿತ್ರಶಾಲೆ',
                     cms_konami: 'ಕೊನಮಿ',
                     cms_now: 'ಸಂಗ್ರಹಗಳು',
+                    cms_updates: 'ಹೊಸ ಸುದ್ದಿ',
                 },
                 activeMongoCollections: 'ಬಳಕೆಯಲ್ಲಿರುವ Mongo ಸಂಗ್ರಹಗಳು',
                 ascending: 'ಏರಿಕೆ',

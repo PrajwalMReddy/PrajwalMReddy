@@ -37,9 +37,11 @@ function parseBlogDate(dateStr) {
 }
 
 const Blog = () => {
-    const {t, language, quotes, formatNumber} = useContent();
+    const {t, language, quotes, formatNumber, loading: contentLoading} = useContent();
     const [blogPosts, setBlogPosts] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [postsLoading, setLoading] = useState(true);
+    // The quote and the posts are shown together, so that neither pushes the other down
+    const loading = postsLoading || contentLoading;
     const [error, setError] = useState(null);
     const [blogNotice, setBlogNotice] = useState('');
 
@@ -106,16 +108,16 @@ const Blog = () => {
 
     return (<div id="app-root">
         <SideNav/>
-        <main>
+        <main className={loading ? 'is-loading' : ''}>
             <h1 id="blog-heading">{t('blogHeading')}</h1>
-            {blogPosts.length === 0
+            {!loading && blogPosts.length === 0
                 ? (<p id="blog-subtitle">{t('blogEmpty')}</p>)
                 : (<p id="blog-subtitle">{t('blogSubtitle')}</p>)}
             <p id="blog-feed">
                 <a href="/rss.xml" type="application/rss+xml">{t('blogFeed')}</a>
             </p>
 
-            {(<>
+            {!loading && (<>
 
                 {blogNotice && (<div id="blog-notice-div">
                     <div className="blog-notice">

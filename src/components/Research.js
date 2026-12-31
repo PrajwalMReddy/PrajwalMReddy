@@ -31,7 +31,7 @@ const Research = () => {
     return (
         <div id="app-root">
             <SideNav/>
-            <main className="research-page">
+            <main className={`research-page${loading ? ' is-loading' : ''}`}>
                 <h1 id="project-heading">{t('researchTitle')}</h1>
                 {loading ? (
                     <div className="blog-loading">{t('loading')}</div>

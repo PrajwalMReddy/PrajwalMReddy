@@ -27,7 +27,7 @@ export const RetryButton = ({ onRetry, className = 'retry-button' }) => {
                 <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
                 <path d="M21 3v5h-5" />
             </svg>
-            {t('admin.actions.retry')}
+            {t('retry')}
         </button>
     );
 };
@@ -37,7 +37,7 @@ const LoadError = ({ message, onRetry, centered }) => {
     const { t } = useContent();
     return (
         <div className={`load-error${centered ? ' is-centered' : ''}`} role="alert">
-            <p>{message || t('admin.errors.notLoaded')}</p>
+            <p>{message || t('notLoaded')}</p>
             <RetryButton onRetry={onRetry} />
         </div>
     );

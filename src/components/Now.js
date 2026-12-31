@@ -1,7 +1,8 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo} from 'react';
 import {Link} from 'react-router-dom';
 import SideNav from './SideNav';
 import Footer from './Footer';
+import Timeline, {pick, DATE_RE, byDateDesc, ItemText, ItemNote} from './Timeline';
 import {useContent} from '../utils/ContentContext';
 
 // The Collections pages, edited in Admin → CMS → Collections (stored as "now").
@@ -9,48 +10,16 @@ import {useContent} from '../utils/ContentContext';
 // Each section shows only its CURRENT_LIMIT newest items; adding one more moves the oldest to
 // /collections/archive (archive prop), which lists past items by month. The archive is not in the menu
 // or the sitemap; a quiet line at the bottom of the snapshot links to it.
-const pick = (field, language) => {
-    if (!field) return '';
-    if (typeof field === 'string') return field;
-    return field[language] || field.en || field.kn || '';
-};
-
-const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
-
-// Newest first; items without a date keep their place after the dated ones.
-const byDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '');
 
 // How many picks a section keeps on the current page. Keep in step with CmsNow.js.
 const CURRENT_LIMIT = 10;
 
 const Now = ({archive = false}) => {
-    const {t, language, formatDate} = useContent();
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(true);
+    const {t, language, formatDate, loading, rawContent: {now: data}} = useContent();
 
     useEffect(() => {
         document.title = archive ? t('pageTitles.nowArchive') : t('pageTitles.now');
     }, [t, archive]);
-
-    useEffect(() => {
-        let cancelled = false;
-        const load = async () => {
-            try {
-                const res = await fetch(`/api/cms/content?type=now&_t=${Date.now()}`);
-                if (res.ok && !cancelled) setData(await res.json());
-            } catch {
-                /* the page still shows its title and the empty message */
-            } finally {
-                if (!cancelled) setLoading(false);
-            }
-        };
-        load();
-        window.addEventListener('cms-content-updated', load);
-        return () => {
-            cancelled = true;
-            window.removeEventListener('cms-content-updated', load);
-        };
-    }, []);
 
     // Items saved before dates existed take the page's last-updated date.
     // Each page keeps only its own items: current picks here, past ones in the archive.
@@ -69,38 +38,13 @@ const Now = ({archive = false}) => {
         return {sections: kept, hasPast: anyPast};
     }, [data, archive]);
 
-    const months = useMemo(() => {
-        if (!archive) return [];
-        const all = sections.flatMap((s) => s.items.map((item) => ({...item, kindTitle: s.title, kindId: s.id})));
-        all.sort(byDateDesc);
-        const groups = [];
-        for (const item of all) {
-            const key = item.date ? item.date.slice(0, 7) : '';
-            const last = groups[groups.length - 1];
-            if (last && last.key === key) last.items.push(item);
-            else groups.push({key, items: [item]});
-        }
-        return groups;
-    }, [archive, sections]);
-
-    const itemText = (item) => (
-        item.url ? (
-            <a href={item.url} target="_blank" rel="noopener noreferrer">{pick(item.text, language)}</a>
-        ) : pick(item.text, language)
-    );
-
-    const itemNote = (item) => {
-        const note = pick(item.note, language);
-        return note ? <p className="now-item-note">{note}</p> : null;
-    };
-
     const heading = archive ? t('nowArchiveTitle') : (pick(data?.heading, language) || t('nowTitle'));
     const intro = archive ? t('nowArchiveIntro') : (pick(data?.intro, language) || t('nowIntro'));
 
     return (
         <div id="app-root">
             <SideNav/>
-            <main className={`now-page${archive ? ' now-page-archive' : ''}`}>
+            <main className={`now-page${archive ? ' now-page-archive' : ''}${loading ? ' is-loading' : ''}`}>
                 <h1 id="now-heading">{heading}</h1>
                 <p className="now-intro">{intro}</p>
                 {!archive && data?.updatedAt && (
@@ -112,35 +56,9 @@ const Now = ({archive = false}) => {
                 ) : sections.length === 0 ? (
                     <p className="now-empty">{archive ? t('nowArchiveEmpty') : t('nowEmpty')}</p>
                 ) : archive ? (
-                    <ol className="now-timeline">
-                        {months.map((group) => (
-                            <li key={group.key || 'undated'} className="now-month">
-                                {group.key && (
-                                    <h2 className="now-month-title">
-                                        <time dateTime={group.key}>
-                                            {formatDate(group.key, {month: 'long', day: false})}
-                                        </time>
-                                    </h2>
-                                )}
-                                <ul className="now-month-list">
-                                    {group.items.map((item) => (
-                                        <li key={`${item.kindId}-${item.id}`} className="now-entry">
-                                            <div className="now-entry-meta">
-                                                {item.date && (
-                                                    <time dateTime={item.date}>
-                                                        {formatDate(item.date, {year: false})}
-                                                    </time>
-                                                )}
-                                                <span className="now-entry-kind">{pick(item.kindTitle, language)}</span>
-                                            </div>
-                                            <div className="now-entry-text">{itemText(item)}</div>
-                                            {itemNote(item)}
-                                        </li>
-                                    ))}
-                                </ul>
-                            </li>
-                        ))}
-                    </ol>
+                    <Timeline
+                        items={sections.flatMap((s) => s.items.map((item) => ({...item, id: `${s.id}-${item.id}`, kind: s.title})))}
+                    />
                 ) : (
                     <div className="now-sections">
                         {sections.map((section) => (
@@ -149,8 +67,8 @@ const Now = ({archive = false}) => {
                                 <ul className="now-list">
                                     {section.items.map((item) => (
                                         <li key={item.id} className="now-item">
-                                            <span className="now-item-text">{itemText(item)}</span>
-                                            {itemNote(item)}
+                                            <span className="now-item-text"><ItemText item={item}/></span>
+                                            <ItemNote item={item}/>
                                             {item.date && (
                                                 <time className="now-item-date" dateTime={item.date}>
                                                     {formatDate(item.date)}

@@ -4,6 +4,9 @@ Kannada strings follow the style of the public pages (`home.js`, `about.js`, `si
 English and Kannada are co-official: every string exists in both languages, and code never falls back to
 hardcoded text in either language (a missing key shows the key, never English).
 
+The KannadaDisco pages (`kannadadisco.js`) are the exception: they use standard Kannada, with the usual
+spelling (ಭಾಷೆ, ಸುಲಭ, ವರ್ಷ) and everyday words such as ಆ್ಯಪ್ and ಇಮೇಲ್. The rules below don't apply there.
+
 ## Rules
 
 1. **No English loanwords.** Proper names and formats stay as they are: MongoDB, JSON, RSS, GPS, ಗಿಟ್‌ಹಬ್, ರಿಯಾಕ್ಟ್, ಮಾರ್ಕ್‌ಡೌನ್.

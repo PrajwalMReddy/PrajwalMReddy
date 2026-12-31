@@ -1,5 +1,7 @@
-import {renderMarkdownWithFootnotes} from './markdownUtils';
 import { tStatic } from '../locales';
+
+// Loaded only for a post that needs it: the formulas and code colours are most of the public site's code
+const renderMarkdown = async (content) => (await import(/* webpackChunkName: "markdown" */ './markdownUtils')).renderMarkdownWithFootnotes(content);
 
 // Fetch all research post metadata
 export const getAllResearchPosts = async () => {
@@ -126,11 +128,6 @@ export const getTranslatedResearch = (metadata, language) => {
     }));
 };
 
-// Parse markdown content with footnotes support
-export const parseResearchContent = (content) => {
-    return renderMarkdownWithFootnotes(content);
-};
-
 export const getResearchPostBySlug = async (slug) => {
     try {
         const metadata = await getAllResearchPosts();
@@ -141,7 +138,7 @@ export const getResearchPostBySlug = async (slug) => {
         const isCustom = article.type === 'custom' || Boolean(article.component);
         // Get the content: prefer embedded content from database, fallback to fetchResearchContent
         const content = article.content || (!isCustom ? await fetchResearchContent(`${slug}.md`).catch(() => '') : '');
-        const htmlContent = isCustom ? '' : parseResearchContent(content || '');
+        const htmlContent = isCustom ? '' : await renderMarkdown(content || '');
 
         const title = article.en?.title || article.title?.en || article.title || article.kn?.title || '';
         const description = article.en?.description || article.description?.en || article.description || article.kn?.description || '';

@@ -9,12 +9,15 @@ import CmsBlog from './cms/CmsBlog';
 import CmsResearch from './cms/CmsResearch';
 import CmsPhotography from './cms/CmsPhotography';
 import CmsNow from './cms/CmsNow';
+import CmsUpdates from './cms/CmsUpdates';
 import { useContent } from '../../utils/ContentContext';
 import LoadError from '../LoadError';
 import { notify } from '../../utils/adminDialog';
+import { CmsSaveStatus } from './cms/CmsSaving';
+import { saveSection, savesSettled, unsavedSections } from './cms/cmsSaves';
 import '../../cms.css';
 
-// Same order as the site's menu: Home, Projects (with Experiences and Research), Blog, Photography, Now, About.
+// Same order as the site's menu: Home, Projects (with Experiences and Research), Blog, Photography, Updates, Collections, About.
 const TABS = [
     { id: 'home', labelKey: 'admin.tabs.home' },
     { id: 'projects', labelKey: 'admin.tabs.projects' },
@@ -22,6 +25,7 @@ const TABS = [
     { id: 'research', labelKey: 'admin.tabs.research' },
     { id: 'blog', labelKey: 'admin.tabs.blog' },
     { id: 'photography', labelKey: 'admin.tabs.photography' },
+    { id: 'updates', labelKey: 'admin.tabs.updates' },
     { id: 'collections', labelKey: 'admin.tabs.now' },
     { id: 'about', labelKey: 'admin.tabs.about' },
 ];
@@ -49,10 +53,9 @@ const CmsAdmin = () => {
         research: null,
         photography: null,
         now: null,
+        updates: null,
     });
     const [loading, setLoading] = useState(true);
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
     const [loadFailed, setLoadFailed] = useState(false);
     const tabsRef = useRef(null);
 
@@ -67,9 +70,9 @@ const CmsAdmin = () => {
 
     const loadAllContent = useCallback(async () => {
         setLoading(true);
-        setError('');
         try {
-            const [homeRes, aboutRes, projRes, expRes, blogRes, quotesRes, resRes, photoRes, nowRes] = await Promise.all([
+            await savesSettled();
+            const [homeRes, aboutRes, projRes, expRes, blogRes, quotesRes, resRes, photoRes, nowRes, updatesRes] = await Promise.all([
                 fetch('/api/cms/content?type=home', { credentials: 'include' }),
                 fetch('/api/cms/content?type=about', { credentials: 'include' }),
                 fetch('/api/cms/content?type=projects', { credentials: 'include' }),
@@ -79,12 +82,13 @@ const CmsAdmin = () => {
                 fetch('/api/cms/content?type=research', { credentials: 'include' }),
                 fetch('/api/cms/content?type=photography', { credentials: 'include' }),
                 fetch('/api/cms/content?type=now', { credentials: 'include' }),
+                fetch('/api/cms/content?type=updates', { credentials: 'include' }),
             ]);
 
-            const responses = [homeRes, aboutRes, projRes, expRes, blogRes, quotesRes, resRes, photoRes, nowRes];
+            const responses = [homeRes, aboutRes, projRes, expRes, blogRes, quotesRes, resRes, photoRes, nowRes, updatesRes];
             if (responses.some((res) => !res.ok)) throw new Error('load failed'); // an empty form could be saved over what is there
 
-            const [home, about, projects, experiences, blog, quotes, research, photography, now] = await Promise.all(responses.map((res) => res.json()));
+            const [home, about, projects, experiences, blog, quotes, research, photography, now, updates] = await Promise.all(responses.map((res) => res.json()));
 
             setContentData({
                 home,
@@ -96,6 +100,8 @@ const CmsAdmin = () => {
                 research,
                 photography,
                 now,
+                updates,
+                ...unsavedSections(),
             });
             setLoadFailed(false);
         } catch (err) {
@@ -124,48 +130,25 @@ const CmsAdmin = () => {
 
     const handleTabClick = (tabId) => {
         setActiveTab(tabId);
-        setError('');
         navigate(`/admin/cms/${tabId}`);
     };
 
     const showToast = (message, type = 'success') => notify(message, { type });
 
-    const handleSaveTabContent = async (updatedData, successMessage, targetType = activeTab) => {
-        setSaving(true);
-        setError('');
-        try {
-            const res = await fetch('/api/cms/content', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({
-                    type: targetType,
-                    data: updatedData,
-                }),
-            });
-
-            const result = await res.json();
-            if (!res.ok) {
-                throw new Error(t('admin.messages.saveFailed'));
-            }
-
-            setContentData((prev) => ({
-                ...prev,
-                [targetType]: updatedData,
-            }));
-
-            // Notify live application context to refresh local metadata
-            window.dispatchEvent(new Event('cms-content-updated'));
-
-            showToast(successMessage || t('admin.messages.saveSuccess'), 'success');
-        } catch (err) {
-            console.error(t('logs.cmsSaveError').replace('{type}', targetType), err);
-            setError(t('admin.messages.saveFailed'));
-            showToast(t('admin.ui.cmsAdmin.saveFailed', { p0: err.message }), 'error');
-            throw err;
-        } finally {
-            setSaving(false);
-        }
+    // The list on the page changes at once; the saving itself goes on behind it (cms/cmsSaves.js).
+    const handleSaveTabContent = (updatedData, successMessage, targetType) => {
+        setContentData((prev) => ({ ...prev, [targetType]: updatedData }));
+        saveSection(targetType, updatedData, successMessage, {
+            onSaved: (type, messages) => {
+                // Notify live application context to refresh local metadata
+                window.dispatchEvent(new Event('cms-content-updated'));
+                if (messages.length) showToast(messages[messages.length - 1]);
+            },
+            onFailed: (type, err) => {
+                console.error(tRef.current('logs.cmsSaveError').replace('{type}', type), err);
+                showToast(tRef.current('admin.autoSave.failed'), 'error');
+            },
+        });
     };
 
     const getTabBadge = (tabId) => {
@@ -196,6 +179,9 @@ const CmsAdmin = () => {
         if (tabId === 'collections') {
             return (contentData.now?.sections || []).reduce((sum, s) => sum + (s.items?.length || 0), 0);
         }
+        if (tabId === 'updates') {
+            return contentData.updates.items?.length || 0;
+        }
         if (tabId === 'photography') {
             return Array.isArray(contentData.photography)
                 ? contentData.photography.length
@@ -205,7 +191,7 @@ const CmsAdmin = () => {
     };
 
     return (
-        <AdminLayout title={t('admin.titles.cms')}>
+        <AdminLayout title={t('admin.titles.cms')} actions={!loading && !loadFailed && <CmsSaveStatus />}>
             {/* Subtabs Bar matching Budget & Todo */}
             <div className="admin-tabs" data-shortcut="tabs" ref={tabsRef}>
                 {TABS.map((tab) => {
@@ -229,7 +215,6 @@ const CmsAdmin = () => {
             </div>
 
             {loading && <p className="admin-loading-text">{t('admin.messages.loading')}</p>}
-            {error && <p className="admin-error">{error}</p>}
             {!loading && loadFailed && (
                 <LoadError centered message={t('admin.ui.cmsAdmin.couldNotLoadCmsContent')} onRetry={loadAllContent} />
             )}
@@ -240,28 +225,24 @@ const CmsAdmin = () => {
                         <CmsHome
                             data={contentData.home}
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'home')}
-                            saving={saving}
                         />
                     )}
                     {activeTab === 'about' && (
                         <CmsAbout
                             data={contentData.about}
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'about')}
-                            saving={saving}
                         />
                     )}
                     {activeTab === 'projects' && (
                         <CmsProjects
                             data={contentData.projects}
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'projects')}
-                            saving={saving}
                         />
                     )}
                     {activeTab === 'experiences' && (
                         <CmsExperiences
                             data={contentData.experiences}
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'experiences')}
-                            saving={saving}
                         />
                     )}
                     {activeTab === 'blog' && (
@@ -270,28 +251,30 @@ const CmsAdmin = () => {
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'blog')}
                             quotesData={contentData.quotes}
                             onSaveQuotes={(data, msg) => handleSaveTabContent(data, msg, 'quotes')}
-                            saving={saving}
                         />
                     )}
                     {activeTab === 'research' && (
                         <CmsResearch
                             data={contentData.research}
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'research')}
-                            saving={saving}
                         />
                     )}
                     {activeTab === 'collections' && (
                         <CmsNow
                             data={contentData.now}
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'now')}
-                            saving={saving}
+                        />
+                    )}
+                    {activeTab === 'updates' && (
+                        <CmsUpdates
+                            data={contentData.updates}
+                            onSave={(data, msg) => handleSaveTabContent(data, msg, 'updates')}
                         />
                     )}
                     {activeTab === 'photography' && (
                         <CmsPhotography
                             data={contentData.photography}
                             onSave={(data, msg) => handleSaveTabContent(data, msg, 'photography')}
-                            saving={saving}
                         />
                     )}
                 </>

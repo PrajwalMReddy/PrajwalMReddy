@@ -12,7 +12,7 @@ import {kannadadisco} from './kannadadisco.js';
 import {settings} from './settings.js';
 import {experience} from './experience.js';
 import {konami} from './konami.js';
-import {admin} from './admin.js';
+import {shared} from './shared.js';
 import {logs} from './logs.js';
 
 export const DEFAULT_LANGUAGE = 'en';
@@ -50,7 +50,7 @@ const modules = [
     kannadadisco,
     experience,
     konami,
-    admin,
+    shared,
     logs,
 ];
 
@@ -63,6 +63,11 @@ export const translations = modules.reduce((acc, mod) => {
     }
     return acc;
 }, {});
+
+/** Adds a module's strings to the ones above. The admin's are added by withAdmin.js, in the full app only. */
+export const addTranslations = (mod) => Object.keys(mod).forEach((lang) => {
+    translations[lang] = deepMerge(translations[lang] || {}, mod[lang] || {});
+});
 
 export const SUPPORTED_LANGUAGES = Object.keys(translations);
 

@@ -12,7 +12,7 @@ const ResearchCard = ({type, component, title, image, description, link}) => {
 
     // For custom components (like BengaluruTeluguDictionary)
     if (type === 'custom' && component) {
-        const CustomComponent = lazy(() => import(`./${component}`));
+        const CustomComponent = lazy(() => import(/* webpackExclude: /[\\/]admin[\\/]|\.css$/ */ `./${component}`));
         return (
             <div className="project-info research-card">
                 <Link className="project-link research-card-link" to={link}>

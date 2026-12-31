@@ -11,6 +11,7 @@ export const adminCms = {
             research: 'Research',
             photography: 'Photography',
             now: 'Collections',
+            updates: 'Updates',
         },
 
         // Common Actions & Buttons
@@ -38,7 +39,6 @@ export const adminCms = {
             moveDown: 'Move Down',
             feature: 'Feature',
             featured: 'Featured',
-            retry: 'Retry',
         },
 
         // Filter Options
@@ -69,7 +69,6 @@ export const adminCms = {
             searchSkills: 'Search skills...',
             searchLinks: 'Search contact links...',
             skillName: 'e.g. Python',
-            sectionId: 'Section ID (e.g. mobile-apps)',
             sectionTitleEn: 'Title e.g. Mobile Apps',
             sectionTitleKn: 'Title e.g. ಮೊಬೈಲ್ ಆ್ಯಪ್‌ಗಳು',
             writeArticleMarkdown: 'Write your article in markdown format...',
@@ -132,7 +131,6 @@ export const adminCms = {
             contentMarkdown: 'Post Content (Markdown)',
             existingSections: 'Existing Sections',
             addNewSection: 'Add New Section',
-            sectionId: 'Section ID',
             latitude: 'Latitude',
             longitude: 'Longitude',
             english: 'English',
@@ -156,6 +154,19 @@ export const adminCms = {
         },
 
         // Now page CMS
+        autoSave: {
+            idle: 'Changes save on their own',
+            saving: 'Saving…',
+            saved: 'Saved',
+            failed: 'Not saved. Trying again…',
+        },
+        updates: {
+            pageCardTitle: 'Updates page',
+            pageCardDesc: 'What is happening in your life, shown by month at /updates, newest first.',
+            empty: 'No updates yet.',
+            itemTextPlaceholder: 'e.g. Moved to a new city',
+            addItem: '+ Add update',
+        },
         now: {
             pageTitle: 'Page title',
             introLabel: 'Line under the title',
@@ -169,7 +180,6 @@ export const adminCms = {
             itemUrl: 'Link (optional)',
             itemDate: 'Date',
             itemNote: 'Note (optional)',
-            itemNotePlaceholder: 'e.g. Why it stayed with me',
             past: 'Archived',
             pastHint: 'Older than this section’s 10 newest, so it shows on /collections/archive',
             addItem: '+ Add item',
@@ -199,8 +209,6 @@ export const adminCms = {
             noticeLabel: 'Invitation to get in touch',
             linksHeading: 'Contact & Social Links',
             linksDesc: 'Add, edit, reorder, or control which links appear on the homepage vs. dedicated about page',
-            showOnHome: 'Show on Home',
-            displayOnHomeToggle: 'Display on Homepage',
         },
 
         // Messages & Statuses
@@ -216,18 +224,16 @@ export const adminCms = {
             noSkills: 'No skills found',
             noLinks: 'No contact links found',
             adjustSearch: 'Try adjusting your search or add a new item.',
-            saveSuccess: 'Changes saved successfully',
             saveFailed: 'Failed to save changes',
             confirmDelete: 'Delete this item?',
             noSections: 'No sections defined yet.',
             of: 'of',
             items: 'items',
-            sectionIdRequired: 'Section ID is required',
-            sectionIdExists: 'A section with ID "{id}" already exists',
+            sectionTitleRequired: 'Give the section a title',
             cannotDeleteSectionWithItems: 'Cannot delete this section because {count} {itemLabel} are currently assigned to it.',
             cannotDeleteWhileItemsInSection: 'Cannot delete while {itemLabel} are in this section',
             addedSection: 'Added section "{title}"',
-            deletedSection: 'Deleted section "{id}"',
+            deletedSection: 'Deleted section "{title}"',
         },
         researchAdmin: {
             slugRequired: 'Slug is required',
@@ -271,6 +277,7 @@ export const adminCms = {
             research: 'ಸಂಶೋದನೆ',
             photography: 'ಚಿತ್ರಶಾಲೆ',
             now: 'ಸಂಗ್ರಹಗಳು',
+            updates: 'ಹೊಸ ಸುದ್ದಿ',
         },
 
         // Common Actions & Buttons
@@ -298,7 +305,6 @@ export const adminCms = {
             moveDown: 'ಕೆಳಗೆ ಸರಿಸಿ',
             feature: 'ಬೆಳಗಿಸಿ',
             featured: 'ಬೆಳಗಿಸಿದೆ',
-            retry: 'ಮತ್ತೊಮ್ಮೆ ಮಾಡಿನೋಡಿ',
         },
 
         // Filter Options
@@ -329,7 +335,6 @@ export const adminCms = {
             searchSkills: 'ಕಲಿಕೆಗಳನ್ನು ಹುಡುಕಿ...',
             searchLinks: 'ಕೊಂಡಿಗಳನ್ನು ಹುಡುಕಿ...',
             skillName: 'ಉದಾ: ಪಾಯ್ತನ್',
-            sectionId: 'ಬಾಗದ ಗುರುತು (ಉದಾ: mobile-apps)',
             sectionTitleEn: 'ತಲೆಬರಹ ಉದಾ: Mobile Apps',
             sectionTitleKn: 'ತಲೆಬರಹ ಉದಾ: ಚರವಾಣಿ ತಂತ್ರಾಂಶಗಳು',
             writeArticleMarkdown: 'ನಿಮ್ಮ ಲೇಖನವನ್ನು ಮಾರ್ಕ್‌ಡೌನ್ ರೂಪದಲ್ಲಿ ಬರೆಯಿರಿ...',
@@ -392,7 +397,6 @@ export const adminCms = {
             contentMarkdown: 'ಲೇಖನದ ಒಳವಿಶಯ (ಮಾರ್ಕ್‌ಡೌನ್)',
             existingSections: 'ಇರುವ ಬಾಗಗಳು',
             addNewSection: 'ಹೊಸ ಬಾಗವನ್ನು ಸೇರಿಸಿ',
-            sectionId: 'ಬಾಗದ ಗುರುತು',
             latitude: 'ಅಕ್ಶಾಂಶ',
             longitude: 'ರೇಕಾಂಶ',
             english: 'ಆಂಗ್ಲ',
@@ -416,6 +420,19 @@ export const adminCms = {
         },
 
         // Now page CMS
+        autoSave: {
+            idle: 'ಮಾರ್ಪಾಡುಗಳು ತಾವಾಗಿಯೇ ಉಳಿಯುತ್ತವೆ',
+            saving: 'ಉಳಿಸಲಾಗುತ್ತಿದೆ…',
+            saved: 'ಉಳಿಸಲಾಗಿದೆ',
+            failed: 'ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಲಾಗುತ್ತಿದೆ…',
+        },
+        updates: {
+            pageCardTitle: 'ಹೊಸ ಸುದ್ದಿಯ ಪುಟ',
+            pageCardDesc: 'ನಿಮ್ಮ ಬದುಕಿನಲ್ಲಿ ನಡೆಯುತ್ತಿರುವುದು. /updates ನಲ್ಲಿ ತಿಂಗಳ ಪ್ರಕಾರ, ಹೊಸದು ಮೊದಲು ಕಾಣುತ್ತದೆ.',
+            empty: 'ಇನ್ನೂ ಯಾವ ಸುದ್ದಿಯೂ ಇಲ್ಲ.',
+            itemTextPlaceholder: 'ಉದಾ: ಹೊಸ ಊರಿಗೆ ಬಂದೆ',
+            addItem: '+ ಸುದ್ದಿ ಸೇರಿಸಿ',
+        },
         now: {
             pageTitle: 'ಪುಟದ ತಲೆಬರಹ',
             introLabel: 'ತಲೆಬರಹದ ಕೆಳಗಿನ ಸಾಲು',
@@ -429,7 +446,6 @@ export const adminCms = {
             itemUrl: 'ಕೊಂಡಿ (ಬೇಕಿದ್ದರೆ)',
             itemDate: 'ದಿನಾಂಕ',
             itemNote: 'ಟಿಪ್ಪಣಿ (ಬೇಕಿದ್ದರೆ)',
-            itemNotePlaceholder: 'ಉದಾ: ಇದು ಏಕೆ ನನಗೆ ಹಿಡಿಸಿತು',
             past: 'ಹಿಂದಿನದು',
             pastHint: 'ಈ ಬಾಗದ ಹೊಸ ೧೦ ಅಂಶಗಳಿಗಿಂತ ಹಳೆಯದು, ಹಾಗಾಗಿ ಇದು /collections/archive ನಲ್ಲಿ ಕಾಣುತ್ತದೆ',
             addItem: '+ ಸೇರಿಸಿ',
@@ -459,8 +475,6 @@ export const adminCms = {
             noticeLabel: 'ಸಂಪರ್ಕಿಸಲು ಕರೆಯುವ ಮಾತು',
             linksHeading: 'ಸಂಪರ್ಕದ ಕೊಂಡಿಗಳು',
             linksDesc: 'ಮನೆಪುಟ ಮತ್ತು ನನ್ನ ಬಗ್ಗೆ ಪುಟದಲ್ಲಿ ಕಾಣಿಸುವ ಕೊಂಡಿಗಳನ್ನು ನೋಡಿಕೊಳ್ಳಿ',
-            showOnHome: 'ಮನೆಪುಟದಲ್ಲಿ ತೋರಿಸು',
-            displayOnHomeToggle: 'ಮನೆಪುಟದಲ್ಲಿ ತೋರಿಸಿ',
         },
 
         // Messages & Statuses
@@ -476,18 +490,16 @@ export const adminCms = {
             noSkills: 'ಯಾವುದೇ ಕಲಿಕೆಗಳು ಸಿಗಲಿಲ್ಲ',
             noLinks: 'ಯಾವುದೇ ಕೊಂಡಿಗಳು ಸಿಗಲಿಲ್ಲ',
             adjustSearch: 'ಹುಡುಕಾಟವನ್ನು ಮಾರ್ಪಾಡಿಸಿ ಅಥವಾ ಹೊಸದನ್ನು ಸೇರಿಸಿ.',
-            saveSuccess: 'ಮಾರ್ಪಾಡುಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ',
             saveFailed: 'ಉಳಿಸಲು ಆಗಲಿಲ್ಲ',
             confirmDelete: 'ಈ ಅಂಶವನ್ನು ಅಳಿಸಬೇಕೇ?',
             noSections: 'ಇನ್ನೂ ಯಾವುದೇ ಬಾಗಗಳನ್ನು ಮಾಡಲಾಗಿಲ್ಲ.',
             of: 'ಪೈಕಿ',
             items: 'ಅಂಶಗಳು',
-            sectionIdRequired: 'ಬಾಗದ ಗುರುತು ಬೇಕು',
-            sectionIdExists: '"{id}" ಎಂಬ ಗುರುತು ಹೊಂದಿರುವ ಬಾಗ ಈಗಾಗಲೇ ಇದೆ',
+            sectionTitleRequired: 'ಬಾಗಕ್ಕೆ ತಲೆಬರಹ ಬೇಕು',
             cannotDeleteSectionWithItems: 'ಈ ಬಾಗದಲ್ಲಿ {count} {itemLabel} ಇರುವುದರಿಂದ ಇದನ್ನು ಅಳಿಸಲು ಆಗುವುದಿಲ್ಲ.',
             cannotDeleteWhileItemsInSection: 'ಈ ಬಾಗದಲ್ಲಿ {itemLabel} ಇರುವಾಗ ಅಳಿಸಲು ಆಗುವುದಿಲ್ಲ',
             addedSection: 'ಬಾಗ "{title}" ಸೇರಿಸಲಾಗಿದೆ',
-            deletedSection: 'ಬಾಗ "{id}" ಅಳಿಸಲಾಗಿದೆ',
+            deletedSection: 'ಬಾಗ "{title}" ಅಳಿಸಲಾಗಿದೆ',
         },
         researchAdmin: {
             slugRequired: 'ಕೊಂಡಿಯ ಹೆಸರು ಬೇಕು',

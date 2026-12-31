@@ -2,19 +2,28 @@ import React, { useEffect, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
 
+const EMPTY_TITLE = { en: '', kn: '' };
+
+/** An ID for a new section, from its English title. Items refer to their section by it, so it never changes. */
+const makeSectionId = (title, sections) => {
+    const base = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'section';
+    let id = base;
+    for (let n = 2; sections.some((s) => s.id === id); n++) id = `${base}-${n}`;
+    return id;
+};
+
 const CmsSectionsModal = ({
     isOpen,
     onClose,
     title,
-    itemLabel = 'items',
     sections = [],
     items = [],
     onSaveSections,
-    saving = false,
 }) => {
     const { t, language, formatNumber } = useContent();
+    const itemLabel = t('admin.messages.items');
     const [activeLangTab, setActiveLangTab] = useState(language || 'kn');
-    const [newSection, setNewSection] = useState({ id: '', title: { en: '', kn: '' } });
+    const [newTitle, setNewTitle] = useState(EMPTY_TITLE);
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -39,51 +48,34 @@ const CmsSectionsModal = ({
 
     if (!isOpen) return null;
 
-    const handleAddSection = async (e) => {
+    const handleAddSection = (e) => {
         e.preventDefault();
         setError('');
 
-        const id = newSection.id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '-');
-        if (!id) {
-            setError(t('admin.messages.sectionIdRequired'));
+        const en = newTitle.en.trim() || newTitle.kn.trim();
+        const kn = newTitle.kn.trim() || en;
+        if (!en) {
+            setError(t('admin.messages.sectionTitleRequired'));
             return;
         }
 
-        if (sections.some((s) => s.id === id)) {
-            setError(t('admin.messages.sectionIdExists').replace('{id}', id));
-            return;
-        }
-
-        const titleEn = (newSection.title.en || newSection.title.kn || id).trim();
-        const titleKn = (newSection.title.kn || newSection.title.en || id).trim();
-
-        const updated = [
-            ...sections,
-            {
-                id,
-                title: {
-                    en: titleEn,
-                    kn: titleKn,
-                },
-            },
-        ];
-
-        const sectionDisplayName = getLocalized(newSection.title, id);
-        await onSaveSections(updated, t('admin.messages.addedSection').replace('{title}', sectionDisplayName));
-        setNewSection({ id: '', title: { en: '', kn: '' } });
+        const section = { id: makeSectionId(en, sections), title: { en, kn } };
+        onSaveSections([...sections, section], t('admin.messages.addedSection').replace('{title}', getLocalized(section.title)));
+        setNewTitle(EMPTY_TITLE);
     };
 
-    const handleDeleteSection = async (sectionId) => {
+    const handleDeleteSection = async ({ id: sectionId, title: sectionTitle }) => {
+        const name = getLocalized(sectionTitle, sectionId);
         const count = items.filter((item) => item.section === sectionId).length;
         if (count > 0) {
             showAlert(t('admin.messages.cannotDeleteSectionWithItems').replace('{count}', formatNumber(count)).replace('{itemLabel}', itemLabel));
             return;
         }
 
-        if (!(await confirmAction(t('admin.messages.confirmDelete'), { itemName: sectionId }))) return;
+        if (!(await confirmAction(t('admin.messages.confirmDelete'), { itemName: name }))) return;
 
         const updated = sections.filter((s) => s.id !== sectionId);
-        await onSaveSections(updated, t('admin.messages.deletedSection').replace('{id}', sectionId));
+        onSaveSections(updated, t('admin.messages.deletedSection').replace('{title}', name));
     };
 
     return (
@@ -120,13 +112,13 @@ const CmsSectionsModal = ({
                                                 {getLocalized(s.title, s.id)}
                                             </strong>
                                             <span style={{ color: 'var(--ui-text-muted)', fontSize: '0.8rem', marginLeft: '0.45rem' }}>
-                                                ({s.id}) &bull; {formatNumber(count)} {itemLabel}
+                                                {formatNumber(count)} {itemLabel}
                                             </span>
                                         </div>
                                         <button
                                             type="button"
                                             className="cms-btn cms-btn-sm cms-btn-danger"
-                                            onClick={() => handleDeleteSection(s.id)}
+                                            onClick={() => handleDeleteSection(s)}
                                             disabled={count > 0}
                                             title={count > 0 ? t('admin.messages.cannotDeleteWhileItemsInSection').replace('{itemLabel}', itemLabel) : t('admin.actions.delete')}
                                         >
@@ -163,42 +155,24 @@ const CmsSectionsModal = ({
                             </div>
                         </div>
 
-                        <div className="cms-form-row">
-                            <div className="cms-form-group">
-                                <label className="cms-form-label">
-                                    {t('admin.labels.sectionId')} <span className="required">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    className="cms-input"
-                                    placeholder={t('admin.placeholders.sectionId')}
-                                    value={newSection.id}
-                                    onChange={(e) => setNewSection({ ...newSection, id: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="cms-form-group">
-                                <label className="cms-form-label">
-                                    {t('admin.labels.title')} ({activeLangTab === 'kn' ? t('admin.labels.kannada') : t('admin.labels.english')}) <span className="required">*</span>
-                                </label>
-                                <input
-                                    type="text"
-                                    className="cms-input"
-                                    placeholder={activeLangTab === 'kn' ? t('admin.placeholders.sectionTitleKn') : t('admin.placeholders.sectionTitleEn')}
-                                    value={newSection.title[activeLangTab] || ''}
-                                    onChange={(e) =>
-                                        setNewSection({
-                                            ...newSection,
-                                            title: { ...newSection.title, [activeLangTab]: e.target.value },
-                                        })
-                                    }
-                                />
-                            </div>
+                        <div className="cms-form-group">
+                            <label className="cms-form-label">
+                                {t('admin.labels.title')} ({activeLangTab === 'kn' ? t('admin.labels.kannada') : t('admin.labels.english')}) <span className="required">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                className="cms-input"
+                                placeholder={activeLangTab === 'kn' ? t('admin.placeholders.sectionTitleKn') : t('admin.placeholders.sectionTitleEn')}
+                                value={newTitle[activeLangTab]}
+                                onChange={(e) =>
+                                    setNewTitle({ ...newTitle, [activeLangTab]: e.target.value })
+                                }
+                            />
                         </div>
 
                         <div className="cms-section-form-actions">
-                            <button type="submit" className="cms-btn cms-btn-primary" disabled={saving}>
-                                {saving ? t('admin.actions.saving') : t('admin.actions.addSection')}
+                            <button type="submit" className="cms-btn cms-btn-primary">
+                                {t('admin.actions.addSection')}
                             </button>
                         </div>
                     </form>

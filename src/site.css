@@ -319,9 +319,14 @@ body.dark-mode:has(#app-root) {
     }
 }
 
+/* What the page shows is still on its way: the footer waits below the screen instead of jumping there */
+#app-root main.is-loading {
+    min-height: 100vh;
+}
+
 /* Every top-level block lines up with the name in the menu */
 #app-root main :is(
-    #home, #projects, #experience, #skill-div, #featured-projects,
+    #home, #projects, #experience, #skill-div, #featured-projects, #featured-collections, #latest-updates,
     #project-heading, .project-type-heading, .experience-type-heading,
     .project-grid, .project-line, .experience-grid, .experience-line,
     #contact-heading, #contact-list, .contact-notice, .contact-subheading, .contact-intro, .section-heading,
@@ -1488,6 +1493,46 @@ body.dark-mode #app-root .footer-logo {
 }
 
 #app-root .now-entry a:hover { text-decoration-color: currentColor; }
+
+/* The Updates page is one unbroken line: months are its large dots, updates the small ones */
+#app-root .updates-page .now-timeline {
+    margin-left: 0.4rem;
+    border-left: 2px solid var(--g-line);
+}
+
+#app-root .updates-page .now-month-list {
+    margin-left: 0;
+    border-left: 0;
+}
+
+#app-root .updates-page .now-month-title {
+    position: relative;
+    padding-left: 1.4rem;
+}
+
+#app-root .updates-page .now-month-title::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: var(--g-laterite);
+}
+
+/* On the home page: featured picks from every section together, then the latest updates */
+#app-root :is(#featured-collections, #latest-updates) { padding-top: 2.25rem; }
+
+#app-root .home-picks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    column-gap: 2.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
 
 /* ---------- About page: links as a quiet list ----------
    Same pattern as Collections: a heading with the laterite rule, then rows

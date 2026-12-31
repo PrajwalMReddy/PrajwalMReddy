@@ -3,6 +3,8 @@ import { useContent } from '../../../utils/ContentContext';
 import CmsMarkdownEditor from './CmsMarkdownEditor';
 import CmsQuotes from './CmsQuotes';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
+import useAutoSave from './useAutoSave';
+import { CmsModalFooter } from './CmsSaving';
 
 const DEFAULT_POST = {
     slug: '',
@@ -23,7 +25,6 @@ const CmsBlog = ({
     onSave,
     quotesData = [],
     onSaveQuotes,
-    saving,
     initialSection = 'posts',
 }) => {
     const { t, language, formatNumber } = useContent();
@@ -153,42 +154,36 @@ const CmsBlog = ({
         }
     };
 
-    const handleSavePost = async (e) => {
-        e.preventDefault();
+    /** The posts with the one being edited in its place, or what is still wrong with it. */
+    const withPost = () => {
         const isCustom = editingPost.source === 'custom' || editingPost.type === 'custom';
         const isExternal = !isCustom && (editingPost.source === 'external' || editingPost.type === 'external');
 
         if (!editingPost.title.trim()) {
-            showAlert(t('admin.ui.cmsBlog.titleIsRequired'));
-            return;
+            return { problem: t('admin.ui.cmsBlog.titleIsRequired') };
         }
 
         let safeSlug = '';
         if (!isExternal) {
             safeSlug = (editingPost.slug || '').trim();
             if (!safeSlug) {
-                showAlert(t('admin.ui.cmsBlog.slugIsRequired'));
-                return;
+                return { problem: t('admin.ui.cmsBlog.slugIsRequired') };
             }
 
             const isNew = editingPost._index === undefined;
             if (
-                isNew &&
-                posts.some((p) => p.slug && p.slug.toLowerCase() === safeSlug.toLowerCase())
+                posts.some((p, idx) => (isNew || idx !== editingPost._index) && p.slug && p.slug.toLowerCase() === safeSlug.toLowerCase())
             ) {
-                showAlert(t('admin.ui.cmsBlog.aPostWithThisSlugAlready'));
-                return;
+                return { problem: t('admin.ui.cmsBlog.aPostWithThisSlugAlready') };
             }
         }
 
         if (isExternal && !(editingPost.externalUrl || '').trim()) {
-            showAlert(t('admin.ui.cmsBlog.externalUrlIsRequiredForExternal'));
-            return;
+            return { problem: t('admin.ui.cmsBlog.externalUrlIsRequiredForExternal') };
         }
 
         if (isCustom && !(editingPost.component || '').trim()) {
-            showAlert(t('admin.ui.cmsBlog.componentNameIsRequiredForCustom'));
-            return;
+            return { problem: t('admin.ui.cmsBlog.componentNameIsRequiredForCustom') };
         }
 
         const isNew = editingPost._index === undefined;
@@ -217,29 +212,38 @@ const CmsBlog = ({
                 try {
                     postMetadata.customData = JSON.parse(editingPost.customDataString.trim());
                 } catch (jsonErr) {
-                    showAlert(t('admin.ui.cmsBlog.customDataMustBeValidJson', { p0: jsonErr.message }));
-                    return;
+                    return { problem: t('admin.ui.cmsBlog.customDataMustBeValidJson', { p0: jsonErr.message }) };
                 }
             } else {
                 postMetadata.customData = null;
             }
         }
 
-        let updatedPosts;
-        if (!isNew) {
-            updatedPosts = posts.map((p, idx) => {
-                if (idx === editingPost._index) {
-                    return postMetadata;
-                }
-                return p;
-            });
-        } else {
-            updatedPosts = [postMetadata, ...posts];
-        }
+        return {
+            title: postMetadata.title,
+            posts: isNew
+                ? [postMetadata, ...posts]
+                : posts.map((p, idx) => (idx === editingPost._index ? postMetadata : p)),
+        };
+    };
 
+    // Not before its text has loaded, or an empty text would be saved over it
+    const isEditing = isEditorOpen && editingPost?._index !== undefined && !loadingMarkdown;
+    useAutoSave(
+        isEditing ? editingPost._index : 'closed',
+        isEditing ? withPost().posts : null,
+        (updated) => onSave(updated)
+    );
+
+    const handleSubmitPost = (e) => {
+        e.preventDefault();
+        const { problem, title, posts: updated } = withPost();
+        if (problem) {
+            showAlert(problem);
+            return;
+        }
+        if (editingPost._index === undefined) onSave(updated, t('admin.cmsToast.postSaved', { title }));
         setIsEditorOpen(false);
-        setEditingPost(null);
-        await onSave(updatedPosts, t('admin.cmsToast.postSaved', { title: postMetadata.title }));
     };
 
     const handleDelete = async (index) => {
@@ -308,7 +312,6 @@ const CmsBlog = ({
                 <CmsQuotes
                     data={quotes}
                     onSave={onSaveQuotes}
-                    saving={saving}
                 />
             ) : (
                 <>
@@ -438,7 +441,6 @@ const CmsBlog = ({
                                                 type="button"
                                                 className={`cms-tag ${post.visibility === 'public' ? 'cms-tag-public' : 'cms-tag-unlisted'} cms-tag-interactive`}
                                                 title={t('admin.actions.toggleVisibility')}
-                                                disabled={saving}
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     handleToggleVisibility(originalIndex);
@@ -488,7 +490,7 @@ const CmsBlog = ({
                                         type="button"
                                         className="cms-btn-icon"
                                         title={t('admin.actions.moveUp')}
-                                        disabled={originalIndex === 0 || saving}
+                                        disabled={originalIndex === 0}
                                         onClick={() => handleMoveOrder(originalIndex, -1)}
                                     >
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -499,7 +501,7 @@ const CmsBlog = ({
                                         type="button"
                                         className="cms-btn-icon"
                                         title={t('admin.actions.moveDown')}
-                                        disabled={originalIndex === posts.length - 1 || saving}
+                                        disabled={originalIndex === posts.length - 1}
                                         onClick={() => handleMoveOrder(originalIndex, 1)}
                                     >
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -561,7 +563,7 @@ const CmsBlog = ({
                             </button>
                         </div>
 
-                        <form onSubmit={handleSavePost}>
+                        <form onSubmit={handleSubmitPost}>
                             <div className="cms-modal-body">
                                 <div className="cms-form-row">
                                     <div className="cms-form-group">
@@ -779,22 +781,11 @@ const CmsBlog = ({
                                 )}
                             </div>
 
-                            <div className="cms-modal-footer">
-                                <button
-                                    type="button"
-                                    className="cms-btn cms-btn-secondary"
-                                    onClick={() => setIsEditorOpen(false)}
-                                >
-                                    {t('admin.actions.cancel')}
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="cms-btn cms-btn-primary"
-                                    disabled={saving}
-                                >
-                                    {saving ? t('admin.actions.saving') : t('admin.actions.save')}
-                                </button>
-                            </div>
+                            <CmsModalFooter
+                                isNew={editingPost._index === undefined}
+                                addLabel={t('admin.actions.newPost')}
+                                onClose={() => setIsEditorOpen(false)}
+                            />
                         </form>
                     </div>
                 </div>

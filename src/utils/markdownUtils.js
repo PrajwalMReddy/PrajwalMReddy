@@ -59,7 +59,7 @@ export const formatStatusBadgeHtml = (statusText) => {
 };
 
 export const formatSpoilerHtml = (spoilerText) => {
-    return `<span class="admin-markdown-spoiler" tabindex="0" role="button" aria-label="${tStatic('admin.notesSection.spoilerHint')}" onclick="this.classList.toggle('is-revealed')">${spoilerText}</span>`;
+    return `<span class="admin-markdown-spoiler" tabindex="0" role="button" aria-label="${tStatic('spoilerHint')}" onclick="this.classList.toggle('is-revealed')">${spoilerText}</span>`;
 };
 
 const processMarkdownStatusAndTasks = (html) => {

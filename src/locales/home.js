@@ -27,6 +27,11 @@ export const home = {
         featuredProjectsSubTitle: "See All Projects >",
         featuredExperienceTitle: "Featured Experiences",
         featuredExperienceSubTitle: "See All Experiences >",
+
+        featuredCollectionsTitle: "Featured Collections",
+        featuredCollectionsSubTitle: "See All Collections >",
+        latestUpdatesTitle: "Latest Updates",
+        latestUpdatesSubTitle: "See All Updates >",
     }, kn: {
         // Home Page
         plane: "------\n" + "| | # \\                                      |\n" + "| ____ \\_________|----^\"|\"\"\"\"\"|\"\\___________ |\n" + " \\___\\   ಪ್ರರೆ - ೧೭ >>   `\"\"\"\"\"\"\"\"     =====  \"|D\n" + "       ^^-------____--\"\"\"\"\"\"\"\"\"\"+\"\"--_  __--\"|\n" + "                   `\"\"|\"-->####)+---|`\"\"     |\n" + "                                 \\  \\\n" + "                                <- O -)\n" + "                                  `\"' \n",
@@ -55,5 +60,10 @@ export const home = {
         featuredProjectsSubTitle: "ಯೋಜನೆಗಳೆಲ್ಲ ನೋಡಲು >",
         featuredExperienceTitle: "ಬೆಳಗಿಸಿದ ಅನುಬವಗಳು",
         featuredExperienceSubTitle: "ಅನುಬವಗಳೆಲ್ಲ ನೋಡಲು >",
+
+        featuredCollectionsTitle: "ಬೆಳಗಿಸಿದ ಸಂಗ್ರಹಗಳು",
+        featuredCollectionsSubTitle: "ಸಂಗ್ರಹಗಳೆಲ್ಲ ನೋಡಲು >",
+        latestUpdatesTitle: "ಹೊಸ ಸುದ್ದಿ",
+        latestUpdatesSubTitle: "ಸುದ್ದಿಯೆಲ್ಲ ನೋಡಲು >",
     }
 };

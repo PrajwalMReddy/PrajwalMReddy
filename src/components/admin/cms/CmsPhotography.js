@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import CmsImageUploader from './CmsImageUploader';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
+import useAutoSave from './useAutoSave';
+import { CmsModalFooter } from './CmsSaving';
 
 const DEFAULT_PHOTO = {
     filename: '',
@@ -29,7 +31,7 @@ export const getPhotoSrc = (filename) => {
     return `/${trimmed}`;
 };
 
-const CmsPhotography = ({ data, onSave, saving }) => {
+const CmsPhotography = ({ data, onSave }) => {
     const { t, language, formatNumber } = useContent();
 
     const getLocalized = (obj, fallback = '') => {
@@ -161,17 +163,14 @@ const CmsPhotography = ({ data, onSave, saving }) => {
         setIsEditModalOpen(true);
     };
 
-    const handleSavePhotoModal = async (e) => {
-        e.preventDefault();
-        if (!editingPhoto.filename.trim()) {
-            showAlert(t('admin.ui.cmsPhotography.pleaseSelectAVercelHostedPicture'));
-            return;
-        }
-        if (!editingPhoto.title.en.trim() && !editingPhoto.title.kn.trim()) {
-            showAlert(t('admin.ui.cmsPhotography.aPhotoTitleInEnglishOr'));
-            return;
-        }
+    /** What is still missing from the photo being edited, if anything. */
+    const photoProblem = () => {
+        if (!editingPhoto.filename.trim()) return t('admin.ui.cmsPhotography.pleaseSelectAVercelHostedPicture');
+        if (!editingPhoto.title.en.trim() && !editingPhoto.title.kn.trim()) return t('admin.ui.cmsPhotography.aPhotoTitleInEnglishOr');
+        return null;
+    };
 
+    const withPhoto = () => {
         const photoItem = {
             id: editingPhoto.id || editingPhoto.filename.trim().replace(/\.[^/.]+$/, ''),
             filename: editingPhoto.filename.trim(),
@@ -194,17 +193,27 @@ const CmsPhotography = ({ data, onSave, saving }) => {
         };
 
         const cleanPhotos = photos.map(({ _originalIndex, ...clean }) => clean);
-        let updatedPhotos;
+        return editingPhoto._index !== undefined
+            ? cleanPhotos.map((photo, idx) => (idx === editingPhoto._index ? photoItem : photo))
+            : [photoItem, ...cleanPhotos];
+    };
 
-        if (editingPhoto._index !== undefined) {
-            updatedPhotos = cleanPhotos.map((item, idx) => (idx === editingPhoto._index ? photoItem : item));
-        } else {
-            updatedPhotos = [photoItem, ...cleanPhotos];
+    const isEditing = isEditModalOpen && editingPhoto?._index !== undefined;
+    useAutoSave(
+        isEditing ? editingPhoto._index : 'closed',
+        isEditing && !photoProblem() ? withPhoto() : null,
+        (updated) => onSave(updated)
+    );
+
+    const handleSubmitPhoto = (e) => {
+        e.preventDefault();
+        const problem = photoProblem();
+        if (problem) {
+            showAlert(problem);
+            return;
         }
-
+        if (!isEditing) onSave(withPhoto(), t('admin.cmsToast.photoSaved', { title: getLocalized(editingPhoto.title, editingPhoto.filename) }));
         setIsEditModalOpen(false);
-        setEditingPhoto(null);
-        await onSave(updatedPhotos, t('admin.cmsToast.photoSaved', { title: getLocalized(photoItem.title, photoItem.filename) }));
     };
 
     return (
@@ -359,7 +368,7 @@ const CmsPhotography = ({ data, onSave, saving }) => {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSavePhotoModal}>
+                        <form onSubmit={handleSubmitPhoto}>
                             <div className="cms-modal-body">
                                 <div className="cms-form-group">
                                     <CmsImageUploader
@@ -548,26 +557,11 @@ const CmsPhotography = ({ data, onSave, saving }) => {
                                 </div>
                             </div>
 
-                            <div className="cms-modal-footer">
-                                <button
-                                    type="button"
-                                    className="cms-btn cms-btn-secondary"
-                                    onClick={() => setIsEditModalOpen(false)}
-                                >
-                                    {t('admin.actions.cancel')}
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="cms-btn cms-btn-primary"
-                                    disabled={saving}
-                                >
-                                    {saving
-                                        ? t('admin.actions.saving')
-                                        : (editingPhoto._index !== undefined
-                                            ? t('admin.actions.save')
-                                            : t('admin.actions.uploadPhoto'))}
-                                </button>
-                            </div>
+                            <CmsModalFooter
+                                isNew={editingPhoto._index === undefined}
+                                addLabel={t('admin.actions.uploadPhoto')}
+                                onClose={() => setIsEditModalOpen(false)}
+                            />
                         </form>
                     </div>
                 </div>

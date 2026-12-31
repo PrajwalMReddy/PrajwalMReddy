@@ -73,7 +73,7 @@ const BlogPost = () => {
     const CustomComponent = useMemo(() => {
         if ((blogData?.type === 'custom' || blogData?.source === 'custom') && blogData?.component) {
             try {
-                return lazy(() => import(`./${blogData.component}`));
+                return lazy(() => import(/* webpackExclude: /[\\/]admin[\\/]|\.css$/ */ `./${blogData.component}`));
             } catch (e) {
                 console.error(t('logs.blogImportError'), e);
                 return null;
@@ -86,7 +86,7 @@ const BlogPost = () => {
         return (
             <div id="app-root">
                 <SideNav/>
-                <main>
+                <main className="is-loading">
                     <div className="blog-post-loading">{t('loading')}</div>
                 </main>
                 <Footer/>

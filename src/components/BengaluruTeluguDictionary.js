@@ -64,7 +64,7 @@ const BengaluruTeluguDictionary = (props) => {
 
     return (<div id="app-root">
         <SideNav/>
-        <main className="research-page">
+        <main className={`research-page${loading ? ' is-loading' : ''}`}>
             <h1 id="project-heading">{t('researchDictionaryTitle')}</h1>
             <div className="dictionary-search-bar">
                 <h2 className="dictionary-section-heading">{t('researchDictionarySearchTitle')}</h2>

@@ -16,7 +16,7 @@ const ProjectCard = ({title, image, description, link, linkText}) => {
         <>
             <h1 className="project-title">{title}</h1>
             {image && image !== failedImage
-                ? <img className="project-image" src={image} alt={title} onError={() => setFailedImage(image)}/>
+                ? <img className="project-image" src={image} alt={title} width="64" height="64" loading="lazy" onError={() => setFailedImage(image)}/>
                 : <DefaultImage/>}
             <p className="project-text">{description}</p>
         </>

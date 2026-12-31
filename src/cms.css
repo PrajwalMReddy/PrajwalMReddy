@@ -1295,7 +1295,7 @@ body.dark-mode .cms-star-btn:hover {
     border-color: var(--ui-warning);
 }
 
-body.dark-mode .cms-star-btn.is-featured {
+body.dark-mode .cms-star-btn.active {
     background: color-mix(in srgb, var(--ui-warning) 20%, transparent);
     border-color: var(--ui-warning-border);
     color: var(--ui-warning);
@@ -1565,4 +1565,136 @@ body.dark-mode .cms-section-item {
     .cms-now-item > .cms-form-group:nth-child(3),
     .cms-now-item .cms-now-note { grid-column: 1 / -1; }
     .cms-now-item .cms-now-actions { grid-column: 2; grid-row: 1; }
+}
+
+/* Saving happens on its own; this says how the last save went */
+.cms-save-status { font-size: 0.82rem; color: var(--ui-text-muted); }
+.cms-save-status.is-failed { color: var(--ui-danger); font-weight: 600; }
+.cms-modal-footer .cms-save-status { margin-right: auto; align-self: center; }
+
+.cms-now-add { margin-bottom: 0.85rem; }
+
+/* Skills: small cards side by side; the name opens the skill */
+.cms-list-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+}
+
+.cms-list-head .cms-form-group { margin: 0; }
+
+.cms-skill-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cms-skill {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+}
+
+.cms-skill button {
+    flex: none;
+    width: 1.8rem;
+    min-height: 2.2rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: var(--ui-radius);
+    color: var(--ui-text-muted);
+    font: inherit;
+    font-size: 0.7rem;
+    cursor: pointer;
+}
+
+.cms-skill button:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text-strong); }
+.cms-skill button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+.cms-skill .cms-skill-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 0.65rem;
+    overflow: hidden;
+    color: var(--ui-text-strong);
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .cms-list-head { grid-template-columns: minmax(0, 1fr) auto; }
+    .cms-list-head .cms-form-group { grid-column: 1 / -1; }
+    .cms-skill button { width: 2.4rem; min-height: 2.6rem; }
+}
+
+/* The feature button is as wide on as off, so a list's buttons stay in line */
+.cms-star-btn { justify-content: center; min-width: 6.4rem; white-space: nowrap; }
+
+/* Links: one slim line each */
+.cms-links-head { grid-template-columns: minmax(0, 1fr) minmax(0, 16rem) auto auto; align-items: center; }
+.cms-links-head .cms-form-heading { margin: 0; font-size: 1.05rem; }
+
+.cms-link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cms-skill .cms-star-btn {
+    width: auto;
+    min-height: 1.8rem;
+    margin: 0 0.35rem;
+    padding: 0 0.6rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.cms-skill .cms-star-btn.active {
+    color: var(--ui-warning);
+    background: var(--ui-warning-soft);
+    border-color: var(--ui-warning);
+}
+
+.cms-link-text { font-weight: 400; color: var(--ui-text-muted); }
+
+.cms-link-url {
+    flex: 0 1 auto;
+    max-width: 38%;
+    overflow: hidden;
+    color: var(--ui-accent);
+    font-size: 0.78rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cms-now-cols.can-feature,
+.cms-now-item.can-feature { grid-template-columns: minmax(0, 1fr) 10rem minmax(0, 0.6fr) 9.2rem; }
+.cms-now-item .cms-now-actions .cms-star-btn { width: auto; height: 2.25rem; }
+
+@media (max-width: 720px) {
+    .cms-links-head { grid-template-columns: minmax(0, 1fr) auto; }
+    .cms-links-head .cms-input { grid-column: 1 / -1; grid-row: 2; }
+    .cms-links-head .cms-filter-pill { grid-column: 1; grid-row: 3; justify-self: start; }
+    .cms-links-head .cms-btn { grid-column: 2; grid-row: 3; }
+    .cms-link-url { display: none; }
+    .cms-now-item.can-feature { grid-template-columns: minmax(0, 1fr) 4.9rem; }
+    :is(.cms-skill, .cms-now-item) .cms-star-btn { min-width: 2.25rem; padding: 0; }
+    :is(.cms-skill, .cms-now-item) .cms-star-label { display: none; }
 }

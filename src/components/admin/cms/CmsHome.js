@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { tStatic } from '../../../locales';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
+import useAutoSave from './useAutoSave';
+import { CmsModalFooter } from './CmsSaving';
 
 // Empty form shape: every string comes from the CMS, none are hardcoded here.
 const DEFAULT_HOME_DATA = {
@@ -18,7 +20,7 @@ const DEFAULT_SKILL = {
     name: { en: '', kn: '' },
 };
 
-const CmsHome = ({ data, onSave, saving }) => {
+const CmsHome = ({ data, onSave }) => {
     const { t, language, formatNumber } = useContent();
 
     const [formState, setFormState] = useState(() => {
@@ -49,6 +51,7 @@ const CmsHome = ({ data, onSave, saving }) => {
     const [isSkillModalOpen, setIsSkillModalOpen] = useState(false);
     const [editingSkillIdx, setEditingSkillIdx] = useState(null);
     const [skillState, setSkillState] = useState(DEFAULT_SKILL);
+    const openedWith = useRef(null); // as it was before any edit
     const [skillModalLang, setSkillModalLang] = useState(language);
 
     useEffect(() => {
@@ -61,18 +64,7 @@ const CmsHome = ({ data, onSave, saving }) => {
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, []);
 
-    useEffect(() => {
-        if (data && (data.title || data.skills)) {
-            setFormState({
-                title: { en: data.title?.en ?? DEFAULT_HOME_DATA.title.en, kn: data.title?.kn ?? DEFAULT_HOME_DATA.title.kn },
-                intro: { en: data.intro?.en ?? DEFAULT_HOME_DATA.intro.en, kn: data.intro?.kn ?? DEFAULT_HOME_DATA.intro.kn },
-                subtitle: { en: data.subtitle?.en ?? DEFAULT_HOME_DATA.subtitle.en, kn: data.subtitle?.kn ?? DEFAULT_HOME_DATA.subtitle.kn },
-                description: { en: data.description?.en ?? DEFAULT_HOME_DATA.description.en, kn: data.description?.kn ?? DEFAULT_HOME_DATA.description.kn },
-                skillsTitle: { en: data.skillsTitle?.en ?? DEFAULT_HOME_DATA.skillsTitle.en, kn: data.skillsTitle?.kn ?? DEFAULT_HOME_DATA.skillsTitle.kn },
-                skills: Array.isArray(data.skills) ? data.skills : DEFAULT_HOME_DATA.skills,
-            });
-        }
-    }, [data]);
+    useAutoSave('home', formState, onSave);
 
     const handleTextChange = (field, lang, value) => {
         setFormState((prev) => ({
@@ -92,11 +84,6 @@ const CmsHome = ({ data, onSave, saving }) => {
         return obj[current] || obj[alt] || Object.values(obj).find((v) => typeof v === 'string' && v.trim() !== '') || fallback;
     };
 
-    const handleSaveHero = async (e) => {
-        if (e) e.preventDefault();
-        await onSave(formState, t('admin.messages.saveSuccess'));
-    };
-
     // --- Skills Handlers ---
     const filteredSkills = useMemo(() => {
         return formState.skills.filter((s) => {
@@ -106,7 +93,7 @@ const CmsHome = ({ data, onSave, saving }) => {
         });
     }, [formState.skills, searchSkills]);
 
-    const handleMoveSkill = async (idx, direction) => {
+    const handleMoveSkill = (idx, direction) => {
         const targetIdx = idx + direction;
         if (targetIdx < 0 || targetIdx >= formState.skills.length) return;
 
@@ -114,9 +101,7 @@ const CmsHome = ({ data, onSave, saving }) => {
         const [moved] = updated.splice(idx, 1);
         updated.splice(targetIdx, 0, moved);
 
-        const newHome = { ...formState, skills: updated };
-        setFormState(newHome);
-        await onSave(newHome, t('admin.cmsToast.reordered'));
+        setFormState({ ...formState, skills: updated });
     };
 
     const handleDeleteSkill = async (idx) => {
@@ -125,9 +110,7 @@ const CmsHome = ({ data, onSave, saving }) => {
         if (!(await confirmAction(t('admin.messages.confirmDelete'), { itemName: name }))) return;
 
         const updated = formState.skills.filter((_, i) => i !== idx);
-        const newHome = { ...formState, skills: updated };
-        setFormState(newHome);
-        await onSave(newHome, t('admin.cmsToast.deleted', { name }));
+        setFormState({ ...formState, skills: updated });
     };
 
     const handleOpenAddSkill = () => {
@@ -139,43 +122,48 @@ const CmsHome = ({ data, onSave, saving }) => {
 
     const handleOpenEditSkill = (skill, idx) => {
         setEditingSkillIdx(idx);
-        setSkillState({
+        openedWith.current = {
             id: skill.id || `skill-${idx}`,
             name: {
                 en: typeof skill.name === 'object' ? (skill.name.en ?? '') : (skill.name ?? ''),
                 kn: typeof skill.name === 'object' ? (skill.name.kn ?? '') : '',
             },
-        });
+        };
+        setSkillState(openedWith.current);
         setSkillModalLang(langTab || language);
         setIsSkillModalOpen(true);
     };
 
-    const handleSaveSkillModal = async (e) => {
-        e.preventDefault();
-        if (!skillState.name.en.trim() && !skillState.name.kn.trim()) {
-            showAlert(t('admin.cmsToast.skillNameRequired'));
-            return;
-        }
+    const hasSkillName = Boolean(skillState.name.en.trim() || skillState.name.kn.trim());
 
-        const cleanSkill = {
+    const withSkill = () => {
+        const skill = {
             id: skillState.id || `skill-${Date.now()}`,
             name: {
                 en: (skillState.name.en || skillState.name.kn || '').trim(),
                 kn: (skillState.name.kn || skillState.name.en || '').trim(),
             },
         };
+        return editingSkillIdx !== null
+            ? formState.skills.map((s, idx) => (idx === editingSkillIdx ? skill : s))
+            : [...formState.skills, skill];
+    };
 
-        let updated;
-        if (editingSkillIdx !== null) {
-            updated = formState.skills.map((s, idx) => (idx === editingSkillIdx ? cleanSkill : s));
-        } else {
-            updated = [...formState.skills, cleanSkill];
+    // Edits to a skill go into the form as they are typed, and are saved with it
+    useEffect(() => {
+        if (isSkillModalOpen && editingSkillIdx !== null && skillState !== openedWith.current && hasSkillName) {
+            setFormState((prev) => ({ ...prev, skills: withSkill() }));
         }
+    }, [skillState]); // eslint-disable-line react-hooks/exhaustive-deps
 
-        const newHome = { ...formState, skills: updated };
-        setFormState(newHome);
+    const handleSubmitSkill = (e) => {
+        e.preventDefault();
+        if (!hasSkillName) {
+            showAlert(t('admin.cmsToast.skillNameRequired'));
+            return;
+        }
+        if (editingSkillIdx === null) setFormState({ ...formState, skills: withSkill() });
         setIsSkillModalOpen(false);
-        await onSave(newHome, editingSkillIdx !== null ? t('admin.cmsToast.skillUpdated') : t('admin.cmsToast.skillAdded'));
     };
 
     return (
@@ -201,16 +189,6 @@ const CmsHome = ({ data, onSave, saving }) => {
                     </div>
                 </div>
 
-                <div className="cms-action-bar-right">
-                    <button
-                        type="button"
-                        className="cms-btn cms-btn-primary"
-                        onClick={handleSaveHero}
-                        disabled={saving}
-                    >
-                        {saving ? t('admin.actions.saving') : t('admin.actions.save')}
-                    </button>
-                </div>
             </div>
 
             {/* SECTION 1: HERO & INTRODUCTION */}
@@ -272,52 +250,32 @@ const CmsHome = ({ data, onSave, saving }) => {
 
             {/* SECTION 2: PROGRAMMING SKILLS */}
             <div className="cms-form-card" style={{ marginBottom: 0 }}>
-                <div className="cms-form-card-header" style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
-                    {/* Section Heading Input */}
-                    <div className="cms-form-group" style={{ margin: 0, flex: '1 1 360px', maxWidth: '520px' }}>
-                        <label className="cms-form-label">
+                <div className="cms-list-head">
+                    <div className="cms-form-group">
+                        <label className="cms-form-label" htmlFor="cms-skills-title">
                             {t('admin.home.skillsSectionHeading')} ({langTab === 'en' ? t('admin.labels.english') : t('admin.labels.kannada')})
                         </label>
                         <input
+                            id="cms-skills-title"
                             type="text"
                             className="cms-input"
                             value={formState.skillsTitle[langTab] || ''}
                             onChange={(e) => handleTextChange('skillsTitle', langTab, e.target.value)}
                             placeholder={tStatic('admin.examples.skillsTitle', langTab)}
-                        />
-                        <span style={{ fontSize: '0.75rem', color: 'var(--ui-text-muted)', marginTop: '0.25rem', display: 'block' }}>
-                            {t('admin.home.skillsSectionHeadingHelp')}
-                        </span>
-                    </div>
-
-                    <div style={{ paddingTop: '1.45rem' }}>
-                        <button
-                            type="button"
-                            className="cms-btn cms-btn-primary"
-                            onClick={handleOpenAddSkill}
-                        >
-                            {t('admin.actions.addSkill')}
-                        </button>
-                    </div>
-                </div>
-
-                {/* Search */}
-                <div style={{ marginBottom: '1rem' }}>
-                    <div className="cms-search-wrap" style={{ maxWidth: '320px' }}>
-                        <span className="cms-search-icon">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                <circle cx="11" cy="11" r="8" />
-                                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                            </svg>
-                        </span>
-                        <input
-                            type="text"
-                            placeholder={t('admin.placeholders.searchSkills')}
-                            value={searchSkills}
-                            onChange={(e) => setSearchSkills(e.target.value)}
-                            className="cms-search-input"
+                            title={t('admin.home.skillsSectionHeadingHelp')}
                         />
                     </div>
+                    <input
+                        type="search"
+                        className="cms-input"
+                        placeholder={t('admin.placeholders.searchSkills')}
+                        aria-label={t('admin.placeholders.searchSkills')}
+                        value={searchSkills}
+                        onChange={(e) => setSearchSkills(e.target.value)}
+                    />
+                    <button type="button" className="cms-btn cms-btn-primary" onClick={handleOpenAddSkill}>
+                        {t('admin.actions.addSkill')}
+                    </button>
                 </div>
 
                 {filteredSkills.length === 0 ? (
@@ -326,59 +284,28 @@ const CmsHome = ({ data, onSave, saving }) => {
                         <p className="cms-empty-text">{t('admin.messages.adjustSearch')}</p>
                     </div>
                 ) : (
-                    <div className="cms-list">
+                    <ul className="cms-skill-grid">
                         {filteredSkills.map((skill) => {
-                            const originalIdx = formState.skills.indexOf(skill);
-                            const displayName = getLocalized(skill.name, 'Untitled Skill');
-
+                            const idx = formState.skills.indexOf(skill);
+                            const name = getLocalized(skill.name);
+                            const button = (label, icon, onClick, disabled) => (
+                                <button type="button" onClick={onClick} disabled={disabled} title={label} aria-label={`${label}: ${name}`}>
+                                    {icon}
+                                </button>
+                            );
                             return (
-                                <div key={skill.id || originalIdx} className="cms-item-row">
-                                    <div className="cms-item-main">
-                                        <div className="cms-item-content">
-                                            <div className="cms-item-header">
-                                                <h4 className="cms-item-title">{displayName}</h4>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="cms-item-actions">
-                                        <button
-                                            type="button"
-                                            className="cms-btn-icon"
-                                            onClick={() => handleMoveSkill(originalIdx, -1)}
-                                            disabled={originalIdx === 0}
-                                            title={t('admin.actions.moveUp')}
-                                        >
-                                            ▲
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="cms-btn-icon"
-                                            onClick={() => handleMoveSkill(originalIdx, 1)}
-                                            disabled={originalIdx === formState.skills.length - 1}
-                                            title={t('admin.actions.moveDown')}
-                                        >
-                                            ▼
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="cms-btn cms-btn-sm cms-btn-secondary"
-                                            onClick={() => handleOpenEditSkill(skill, originalIdx)}
-                                        >
-                                            {t('admin.actions.edit')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="cms-btn cms-btn-sm cms-btn-danger"
-                                            onClick={() => handleDeleteSkill(originalIdx)}
-                                        >
-                                            {t('admin.actions.delete')}
-                                        </button>
-                                    </div>
-                                </div>
+                                <li key={skill.id || idx} className="cms-skill">
+                                    <button type="button" className="cms-skill-name" title={`${t('admin.actions.edit')}: ${name}`}
+                                        onClick={() => handleOpenEditSkill(skill, idx)}>
+                                        {name}
+                                    </button>
+                                    {button(t('admin.actions.moveUp'), '▲', () => handleMoveSkill(idx, -1), idx === 0)}
+                                    {button(t('admin.actions.moveDown'), '▼', () => handleMoveSkill(idx, 1), idx === formState.skills.length - 1)}
+                                    {button(t('admin.actions.delete'), '✕', () => handleDeleteSkill(idx))}
+                                </li>
                             );
                         })}
-                    </div>
+                    </ul>
                 )}
             </div>
 
@@ -393,7 +320,7 @@ const CmsHome = ({ data, onSave, saving }) => {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveSkillModal}>
+                        <form onSubmit={handleSubmitSkill}>
                             <div className="cms-modal-body">
                                 <div className="cms-lang-pills" style={{ marginBottom: '1.25rem' }}>
                                     <button
@@ -439,14 +366,11 @@ const CmsHome = ({ data, onSave, saving }) => {
                                 )}
                             </div>
 
-                            <div className="cms-modal-footer">
-                                <button type="button" className="cms-btn cms-btn-secondary" onClick={() => setIsSkillModalOpen(false)}>
-                                    {t('admin.actions.cancel')}
-                                </button>
-                                <button type="submit" className="cms-btn cms-btn-primary">
-                                    {editingSkillIdx !== null ? t('admin.actions.save') : t('admin.actions.addSkill')}
-                                </button>
-                            </div>
+                            <CmsModalFooter
+                                isNew={editingSkillIdx === null}
+                                addLabel={t('admin.actions.addSkill')}
+                                onClose={() => setIsSkillModalOpen(false)}
+                            />
                         </form>
                     </div>
                 </div>

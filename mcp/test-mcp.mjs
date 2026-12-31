@@ -725,6 +725,11 @@ try {
         assert.strictEqual(savedItem.id, 'r1');
         assert.strictEqual(savedItem.date, '2026-12-06');
         assert.strictEqual(savedItem.note.en, 'Good');
+        const updates = await tool('get_cms_content', { type: 'updates' });
+        assert.deepStrictEqual(updates.items, []);
+        updates.items = [{ id: 'u1', text: { en: 'Moved', kn: 'ಊರು ಬದಲಿಸಿದೆ' }, url: '', date: '2026-12-31' }];
+        await tool('update_cms_content', { type: 'updates', data: updates });
+        assert.strictEqual((await tool('get_cms_content', { type: 'updates' })).items[0].id, 'u1');
     });
 
     await test('CMS pictures: upload, show to everyone, list, back up, delete', async () => {

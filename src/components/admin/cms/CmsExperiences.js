@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import CmsSectionsModal from './CmsSectionsModal';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
+import useAutoSave from './useAutoSave';
+import FeatureButton, { FeaturedFilter } from './FeatureButton';
+import { CmsModalFooter } from './CmsSaving';
 
 const DEFAULT_EXPERIENCE = {
     id: '',
@@ -14,7 +17,7 @@ const DEFAULT_EXPERIENCE = {
     section: 'professional',
 };
 
-const CmsExperiences = ({ data, onSave, saving }) => {
+const CmsExperiences = ({ data, onSave }) => {
     const { t, language, formatNumber } = useContent();
     const sections = data?.sections || [];
     const experiences = data?.experiences || [];
@@ -131,13 +134,12 @@ const CmsExperiences = ({ data, onSave, saving }) => {
         setIsEditModalOpen(true);
     };
 
-    const handleSaveExperienceModal = async (e) => {
-        e.preventDefault();
+    /** The experiences with the one being edited in its place, or null while it has no title. */
+    const withExperience = () => {
         const hasTitle = Boolean(editingExperience.title?.en?.trim() || editingExperience.title?.kn?.trim());
         const hasCompany = Boolean(editingExperience.company?.en?.trim() || editingExperience.company?.kn?.trim());
         if (!hasTitle && !hasCompany) {
-            showAlert(t('admin.cmsToast.experienceTitleRequired'));
-            return;
+            return null;
         }
 
         const cleanExperience = {
@@ -161,16 +163,27 @@ const CmsExperiences = ({ data, onSave, saving }) => {
         };
         delete cleanExperience._index;
 
-        let updated;
-        if (editingExperience._index !== undefined) {
-            updated = experiences.map((item, idx) => (idx === editingExperience._index ? cleanExperience : item));
-        } else {
-            updated = [cleanExperience, ...experiences];
-        }
+        return editingExperience._index !== undefined
+            ? experiences.map((item, idx) => (idx === editingExperience._index ? cleanExperience : item))
+            : [cleanExperience, ...experiences];
+    };
 
+    const isEditing = isEditModalOpen && editingExperience?._index !== undefined;
+    useAutoSave(
+        isEditing ? editingExperience._index : 'closed',
+        isEditing ? withExperience() : null,
+        (updated) => onSave({ sections, experiences: updated })
+    );
+
+    const handleSubmitExperience = (e) => {
+        e.preventDefault();
+        const updated = withExperience();
+        if (!updated) {
+            showAlert(t('admin.cmsToast.experienceTitleRequired'));
+            return;
+        }
+        if (!isEditing) onSave({ sections, experiences: updated }, t('admin.cmsToast.saved'));
         setIsEditModalOpen(false);
-        setEditingExperience(null);
-        await onSave({ sections, experiences: updated }, t('admin.cmsToast.saved'));
     };
 
     const handleSaveSections = async (updatedSections, message) => {
@@ -211,14 +224,11 @@ const CmsExperiences = ({ data, onSave, saving }) => {
                         ))}
                     </select>
 
-                    <button
-                        type="button"
-                        className={`cms-filter-pill ${filterFeatured === 'featured' ? 'active' : ''}`}
-                        onClick={() => setFilterFeatured((prev) => (prev === 'featured' ? 'all' : 'featured'))}
-                        title={t('admin.ui.cmsExperiences.filterExperiencesFeaturedOnHomePage')}
-                    >
-                        ★ {t('admin.filters.featured')} ({formatNumber(featuredCount)})
-                    </button>
+                    <FeaturedFilter
+                        active={filterFeatured === 'featured'}
+                        count={featuredCount}
+                        onToggle={() => setFilterFeatured((prev) => (prev === 'featured' ? 'all' : 'featured'))}
+                    />
 
                     <span className="cms-meta-summary">
                         {formatNumber(filteredExperiences.length)} {t('admin.messages.of')} {formatNumber(experiences.length)}
@@ -302,14 +312,10 @@ const CmsExperiences = ({ data, onSave, saving }) => {
                                 </div>
 
                                 <div className="cms-item-actions">
-                                    <button
-                                        type="button"
-                                        className={`cms-star-btn ${item.featured ? 'active' : ''}`}
-                                        onClick={(e) => handleToggleFeatured(originalIndex, e)}
-                                        title={item.featured ? t('admin.cmsToast.unfeatureHint') : t('admin.cmsToast.featureHint')}
-                                    >
-                                        ★ {item.featured ? t('admin.actions.featured') : t('admin.actions.feature')}
-                                    </button>
+                                    <FeatureButton
+                                        featured={item.featured}
+                                        onToggle={(e) => handleToggleFeatured(originalIndex, e)}
+                                    />
 
                                     <button
                                         type="button"
@@ -370,7 +376,7 @@ const CmsExperiences = ({ data, onSave, saving }) => {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveExperienceModal}>
+                        <form onSubmit={handleSubmitExperience}>
                             <div className="cms-modal-body">
                                 <div className="cms-lang-pills">
                                     <button
@@ -582,26 +588,11 @@ const CmsExperiences = ({ data, onSave, saving }) => {
                                 </div>
                             </div>
 
-                            <div className="cms-modal-footer">
-                                <button
-                                    type="button"
-                                    className="cms-btn cms-btn-secondary"
-                                    onClick={() => setIsEditModalOpen(false)}
-                                >
-                                    {t('admin.actions.cancel')}
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="cms-btn cms-btn-primary"
-                                    disabled={saving}
-                                >
-                                    {saving
-                                        ? t('admin.actions.saving')
-                                        : (editingExperience._index !== undefined
-                                            ? t('admin.actions.save')
-                                            : t('admin.actions.addExperience'))}
-                                </button>
-                            </div>
+                            <CmsModalFooter
+                                isNew={editingExperience._index === undefined}
+                                addLabel={t('admin.actions.addExperience')}
+                                onClose={() => setIsEditModalOpen(false)}
+                            />
                         </form>
                     </div>
                 </div>
@@ -612,11 +603,9 @@ const CmsExperiences = ({ data, onSave, saving }) => {
                 isOpen={isSectionsModalOpen}
                 onClose={() => setIsSectionsModalOpen(false)}
                 title={t('admin.ui.cmsExperiences.manageExperienceSections')}
-                itemLabel="experiences"
                 sections={sections}
                 items={experiences}
                 onSaveSections={handleSaveSections}
-                saving={saving}
             />
         </div>
     );

@@ -6,6 +6,7 @@ import ProjectCard from './ProjectCard';
 import About from './About';
 import {Link} from 'react-router-dom';
 import {colorStopsDark, colorStopsLight, getInterpolatedColorAtPercent, isDarkMode} from '../utils/colorUtils';
+import {TimelineEntry, ItemNote, ItemText, byDateDesc, pick} from './Timeline';
 import ExperienceCard from './ExperienceCard';
 import {chunkArray, getImage} from '../utils/componentUtils';
 
@@ -23,8 +24,10 @@ const NAME_CYCLE = [
     {lang: 'en', lead: "I'm ", name: '[ˈprɐ.dʒʋəl ˈrɛ.ɖːi]'},
 ];
 
+const LATEST_UPDATES = 3;
+
 const Home = () => {
-    const {t, projects, experiences, homeContent, language} = useContent();
+    const {t, projects, experiences, homeContent, rawContent, language, loading} = useContent();
     const [isCycling, setIsCycling] = useState(false);
     const [lastColor, setLastColor] = useState('');
     const [lastPct, setLastPct] = useState(0);
@@ -79,11 +82,17 @@ const Home = () => {
 
     const skills = homeContent?.skills || [];
 
+    // Newest first, whichever section of the Collections page they are from
+    const featuredPicks = (rawContent.now?.sections || [])
+        .flatMap((s) => (s.items || []).filter((item) => item.featured).map((item) => ({...item, id: `${s.id}-${item.id}`, kind: s.title})))
+        .sort(byDateDesc);
+    const latestUpdates = [...(rawContent.updates?.items || [])].sort(byDateDesc).slice(0, LATEST_UPDATES);
+
     return (
         <div id="app-root">
             <SideNav/>
 
-            <main>
+            <main className={loading ? 'is-loading' : ''}>
                 <div id="home">
                     <h1
                         id="home-heading"
@@ -190,7 +199,46 @@ const Home = () => {
                     </div>
                 )}
 
-                <About showOnMainPage={true}/>
+                {featuredPicks.length > 0 && (
+                    <div id="featured-collections">
+                        <div className="featured-section-header">
+                            <h2 className="featured-section-heading">{t('featuredCollectionsTitle')}</h2>
+                            <h2 className="featured-section-subheading">
+                                <Link to="/collections/now" className="nav-link featured-section-link">
+                                    {t('featuredCollectionsSubTitle')}
+                                </Link>
+                            </h2>
+                        </div>
+                        <ul className="home-picks">
+                            {featuredPicks.map((item) => (
+                                <li key={item.id} className="now-item">
+                                    <span className="now-entry-kind">{pick(item.kind, language)}</span>
+                                    <span className="now-item-text"><ItemText item={item}/></span>
+                                    <ItemNote item={item}/>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
+
+                {latestUpdates.length > 0 && (
+                    <div id="latest-updates">
+                        <div className="featured-section-header">
+                            <h2 className="featured-section-heading">{t('latestUpdatesTitle')}</h2>
+                            <h2 className="featured-section-subheading">
+                                <Link to="/updates" className="nav-link featured-section-link">
+                                    {t('latestUpdatesSubTitle')}
+                                </Link>
+                            </h2>
+                        </div>
+                        <ol className="now-month-list">
+                            {latestUpdates.map((item) => <TimelineEntry key={item.id} item={item} withYear/>)}
+                        </ol>
+                    </div>
+                )}
+
+                {/* After the parts above it, so that it doesn't move when they arrive */}
+                {!loading && <About showOnMainPage={true}/>}
             </main>
             <Footer/>
         </div>

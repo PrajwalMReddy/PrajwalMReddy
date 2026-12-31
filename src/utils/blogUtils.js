@@ -1,6 +1,8 @@
-import {renderMarkdownWithFootnotes} from './markdownUtils';
 import { tStatic } from '../locales';
 import { formatDate } from './ContentContext';
+
+// Loaded only for a post that needs it: the formulas and code colours are most of the public site's code
+const renderMarkdown = async (content) => (await import(/* webpackChunkName: "markdown" */ './markdownUtils')).renderMarkdownWithFootnotes(content);
 
 export const formatDisplayDate = (dateInput, language) => {
     return formatDate(dateInput, language, { month: 'long' });
@@ -48,8 +50,6 @@ const fetchMarkdownContent = async (basePath, filename) => {
     return res.text();
 };
 
-const parseMarkdownContent = (content) => renderMarkdownWithFootnotes(content);
-
 const normalizeLocalIndexDates = (items, language, defaultSource = 'local') => items.map(item => ({
     ...item,
     type: item.type || (item.component ? 'custom' : (item.externalUrl ? 'external' : 'article')),
@@ -72,8 +72,6 @@ export const getAllBlogPosts = async (language) => {
 
 export const fetchBlogContent = async (filename) => fetchMarkdownContent('blog', filename);
 
-export const parseBlogContent = (content) => parseMarkdownContent(content);
-
 export const getBlogPostBySlug = async (slug, language) => {
     const post = await getMarkdownEntryBySlug('blog', slug);
     const isCustom = post.type === 'custom' || Boolean(post.component);
@@ -87,7 +85,7 @@ export const getBlogPostBySlug = async (slug, language) => {
         customData: payload,
         data: payload,
         date: formatDisplayDate(post.date, language),
-        content: isCustom ? '' : parseBlogContent(rawContent || ''),
+        content: isCustom ? '' : await renderMarkdown(rawContent || ''),
     };
 };
 

@@ -6,7 +6,7 @@ import ProjectCard from './ProjectCard';
 import {getImage} from '../utils/componentUtils';
 
 const Projects = () => {
-    const {t, projects, projectSections} = useContent();
+    const {t, projects, projectSections, loading} = useContent();
 
     useEffect(() => {
         document.title = t('pageTitles.projects');
@@ -19,7 +19,7 @@ const Projects = () => {
     return (
         <div id="app-root">
             <SideNav/>
-            <main>
+            <main className={loading ? 'is-loading' : ''}>
                 <div id="projects">
                     <h1 id="project-heading">{t('projectsTitle')}</h1>
                     {projectSections.map((section) => {

@@ -1,5 +1,7 @@
 export const now = {
     en: {
+        updatesTitle: "Updates",
+        updatesIntro: "What's been happening in my life.",
         nowTitle: "Collections",
         nowIntro: "Things that have stuck with me lately.",
         nowUpdated: "Last updated {date}",
@@ -11,6 +13,8 @@ export const now = {
         nowArchiveBack: "← What I'm into now",
     },
     kn: {
+        updatesTitle: "ಹೊಸ ಸುದ್ದಿ",
+        updatesIntro: "ನನ್ನ ಬದುಕಿನಲ್ಲಿ ಇತ್ತೀಚೆಗೆ ನಡೆದದ್ದು.",
         nowTitle: "ಸಂಗ್ರಹಗಳು",
         nowIntro: "ಇತ್ತೀಚೆಗೆ ನನ್ನ ಮನಸ್ಸಿನಲ್ಲಿ ಉಳಿದ ವಿಶಯಗಳು.",
         nowUpdated: "ಕೊನೆಯದಾಗಿ ಬದಲಿಸಿದ್ದು {date}",

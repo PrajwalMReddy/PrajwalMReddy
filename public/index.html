@@ -13,7 +13,8 @@
     <!-- Fonts: Anek (Latin and Kannada) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Kannada:wght@400;500;600&family=Anek+Latin:wght@400;500;600&display=swap">
+    <!-- "print" until it has loaded, so that the page doesn't wait for it -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Kannada:wght@400;500;600&family=Anek+Latin:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
     
     <!-- Web App Manifest -->
     <link rel="manifest" href="/manifest.json">
@@ -50,5 +51,28 @@
 })();
 </script>
 <div id="root"></div>
+<script>
+(function () {
+    // The public site gets its own small file. The admin address, the desktop app (which keeps a
+    // copy of bundle.js) and localhost get the full app. The hosts are those of src/utils/siteUrls.js.
+    var host = location.hostname;
+    var isPublic = host !== 'admin.prajwalmreddy.com' && /(^|\.)(prajwalmreddy\.com|vercel\.app)$/.test(host) && !window.__TAURI_INTERNALS__;
+    var s = document.createElement('script');
+    if (isPublic) {
+        // Asked for now, so that it is on its way while the code loads (loadAllContent in ContentContext.js)
+        window.__firstContent = {};
+        ['projects', 'experiences', 'photography', 'quotes', 'home', 'about', 'now', 'updates'].forEach(function (type) {
+            var asked = fetch('/api/cms/content?type=' + type + '&_t=' + Date.now());
+            asked.catch(function () {});
+            window.__firstContent[type] = asked;
+        });
+        s.src="/site.js";
+    } else {
+        // The desktop app looks for exactly this text (desktop/src/webview/linux.rs)
+        s.src="/bundle.js";
+    }
+    document.body.appendChild(s);
+})();
+</script>
 </body>
 </html>

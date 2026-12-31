@@ -38,6 +38,8 @@ const Footer = () => {
                     className="footer-logo"
                     src="/hurricane.png"
                     alt={t('hurricaneLogoAlt')}
+                    width="26"
+                    height="26"
                     onClick={handleLogoClick}
                 />
                 <p className="footer-copyright">{t('copyright')}</p>

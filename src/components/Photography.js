@@ -72,7 +72,7 @@ const GalleryPhoto = ({ src, alt, onLoad }) => {
 };
 
 const Photography = () => {
-    const { t, photos, formatNumber } = useContent();
+    const { t, photos, formatNumber, loading } = useContent();
     const [hoveredIdx, setHoveredIdx] = useState(null);
     const [fullscreenPhotoId, setFullscreenPhotoId] = useState(null);
     const [aspectRatios, setAspectRatios] = useState(getInitialAspectRatios);
@@ -324,7 +324,7 @@ const Photography = () => {
     return (
         <div id="app-root">
             <SideNav />
-            <main>
+            <main className={loading ? 'is-loading' : ''}>
                 <h1 id="blog-heading">{t("pageTitle")}</h1>
                 <div id="gallery-div">
                     {photos.length === 0 ? null : (

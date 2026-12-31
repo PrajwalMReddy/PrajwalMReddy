@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction } from '../../../utils/adminDialog';
+import useAutoSave from './useAutoSave';
+import { CmsModalFooter } from './CmsSaving';
 
 const DEFAULT_QUOTE = {
     id: '',
@@ -31,7 +33,7 @@ function normalizeQuote(q, idx) {
     };
 }
 
-const CmsQuotes = ({ data = [], onSave, saving }) => {
+const CmsQuotes = ({ data = [], onSave }) => {
     const { t, language, formatNumber } = useContent();
     const rawQuotes = Array.isArray(data) ? data : [];
 
@@ -112,32 +114,33 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
         await onSave(updated, t('admin.cmsToast.reordered'));
     };
 
-    const handleSaveModal = async (e) => {
-        e.preventDefault();
-        if (!formState.text.trim()) {
-            setFormError(t('admin.ui.cmsQuotes.pleaseProvideTheQuoteText'));
-            return;
-        }
-
-        const newQuote = {
+    const withQuote = () => {
+        const quote = {
             id: formState.id || `quote-${Date.now()}`,
             text: formState.text.trim(),
             author: formState.author.trim(),
             language: formState.language || 'en',
         };
+        return editingIndex !== null
+            ? quotes.map((item, idx) => (idx === editingIndex ? quote : item))
+            : [...quotes, quote];
+    };
 
-        let updated;
-        if (editingIndex !== null) {
-            updated = quotes.map((item, idx) => (idx === editingIndex ? newQuote : item));
-        } else {
-            updated = [...quotes, newQuote];
+    const isEditing = isModalOpen && editingIndex !== null;
+    useAutoSave(
+        isEditing ? editingIndex : 'closed',
+        isEditing && formState.text.trim() ? withQuote() : null,
+        (updated) => onSave(updated)
+    );
+
+    const handleSubmitQuote = (e) => {
+        e.preventDefault();
+        if (!formState.text.trim()) {
+            setFormError(t('admin.ui.cmsQuotes.pleaseProvideTheQuoteText'));
+            return;
         }
-
+        if (!isEditing) onSave(withQuote(), t('admin.cmsToast.quoteAdded'));
         setIsModalOpen(false);
-        await onSave(
-            updated,
-            editingIndex !== null ? t('admin.cmsToast.quoteUpdated') : t('admin.cmsToast.quoteAdded')
-        );
     };
 
     return (
@@ -240,7 +243,7 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
                                         type="button"
                                         className="cms-btn-icon"
                                         title={t('admin.actions.moveUp')}
-                                        disabled={originalIndex === 0 || saving}
+                                        disabled={originalIndex === 0}
                                         onClick={() => handleMove(originalIndex, -1)}
                                     >
                                         ▲
@@ -249,7 +252,7 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
                                         type="button"
                                         className="cms-btn-icon"
                                         title={t('admin.actions.moveDown')}
-                                        disabled={originalIndex === quotes.length - 1 || saving}
+                                        disabled={originalIndex === quotes.length - 1}
                                         onClick={() => handleMove(originalIndex, 1)}
                                     >
                                         ▼
@@ -258,7 +261,6 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
                                         type="button"
                                         className="cms-btn-sm cms-btn-secondary"
                                         onClick={() => handleOpenEdit(quote, originalIndex)}
-                                        disabled={saving}
                                     >
                                         {t('admin.actions.edit')}
                                     </button>
@@ -266,7 +268,6 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
                                         type="button"
                                         className="cms-btn-sm cms-btn-danger"
                                         onClick={() => handleDelete(originalIndex)}
-                                        disabled={saving}
                                     >
                                         {t('admin.actions.delete')}
                                     </button>
@@ -294,7 +295,7 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveModal}>
+                        <form onSubmit={handleSubmitQuote}>
                             <div className="cms-modal-body">
                                 {formError && (
                                     <p className="admin-error" style={{ marginBottom: '0.75rem' }}>
@@ -357,22 +358,11 @@ const CmsQuotes = ({ data = [], onSave, saving }) => {
                                 </div>
                             </div>
 
-                            <div className="cms-modal-footer">
-                                <button
-                                    type="button"
-                                    className="cms-btn cms-btn-secondary"
-                                    onClick={() => setIsModalOpen(false)}
-                                >
-                                    {t('admin.actions.cancel')}
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="cms-btn cms-btn-primary"
-                                    disabled={saving}
-                                >
-                                    {saving ? t('admin.actions.saving') : t('admin.actions.save')}
-                                </button>
-                            </div>
+                            <CmsModalFooter
+                                isNew={editingIndex === null}
+                                addLabel={t('admin.actions.addQuote')}
+                                onClose={() => setIsModalOpen(false)}
+                            />
                         </form>
                     </div>
                 </div>

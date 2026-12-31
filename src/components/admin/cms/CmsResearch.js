@@ -3,6 +3,8 @@ import CmsMarkdownEditor from './CmsMarkdownEditor';
 import CmsImageUploader from './CmsImageUploader';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
+import useAutoSave from './useAutoSave';
+import { CmsModalFooter } from './CmsSaving';
 
 const DEFAULT_RESEARCH = {
     type: 'article', // 'article' | 'custom' | 'external'
@@ -25,7 +27,7 @@ const DEFAULT_RESEARCH = {
     },
 };
 
-const CmsResearch = ({ data = [], onSave, saving }) => {
+const CmsResearch = ({ data = [], onSave }) => {
     const { t, language, formatNumber } = useContent();
     const items = Array.isArray(data) ? data : (data?.research || data?.items || []);
 
@@ -233,25 +235,22 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
         }
     };
 
-    const handleSaveItemModal = async (e) => {
-        e.preventDefault();
+    /** The entries with the one being edited in its place, or what is still wrong with it. */
+    const withItem = () => {
         const safeSlug = (editingItem.slug || '').trim();
         if (!safeSlug) {
-            showAlert(t('admin.researchAdmin.slugRequired'));
-            return;
+            return { problem: t('admin.researchAdmin.slugRequired') };
         }
         const titleEn = (editingItem.en?.title || '').trim();
         const titleKn = (editingItem.kn?.title || '').trim();
         if (!titleEn && !titleKn) {
-            showAlert(t('admin.researchAdmin.titleRequired'));
-            return;
+            return { problem: t('admin.researchAdmin.titleRequired') };
         }
 
         const isNew = editingItem._index === undefined;
 
         if (items.some((it, idx) => (isNew || idx !== editingItem._index) && it.slug?.toLowerCase() === safeSlug.toLowerCase())) {
-            showAlert(t('admin.researchAdmin.slugExists'));
-            return;
+            return { problem: t('admin.researchAdmin.slugExists') };
         }
 
         let secTitleEn = (editingItem.en?.sectionTitle || '').trim();
@@ -300,8 +299,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                 try {
                     itemData.customData = JSON.parse(editingItem.customDataString.trim());
                 } catch (jsonErr) {
-                    showAlert(t('admin.researchAdmin.jsonError').replace('{error}', jsonErr.message));
-                    return;
+                    return { problem: t('admin.researchAdmin.jsonError').replace('{error}', jsonErr.message) };
                 }
             } else {
                 itemData.customData = null;
@@ -310,27 +308,29 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
             itemData.url = (editingItem.url || '').trim();
         }
 
-        let updatedItems;
-        if (!isNew) {
-            updatedItems = items.map((it, idx) => {
-                if (idx === editingItem._index) {
-                    return itemData;
-                }
-                return it;
-            });
-        } else {
-            updatedItems = [...items, itemData];
-        }
+        return {
+            title: itemData[language]?.title || itemData.en.title,
+            items: isNew ? [...items, itemData] : items.map((it, idx) => (idx === editingItem._index ? itemData : it)),
+        };
+    };
 
-        try {
-            const savedTitle = (language === 'kn' ? itemData.kn?.title : itemData.en?.title) || itemData.en?.title || itemData.slug;
-            await onSave(updatedItems, t('admin.researchAdmin.savedResearchEntry').replace('{title}', savedTitle));
-            setIsEditModalOpen(false);
-            setEditingItem(null);
-        } catch (saveErr) {
-            console.error(t('logs.researchSaveError'), saveErr);
-            showAlert(`${t('admin.messages.saveFailed')}: ${saveErr.message || ''}`);
+    // Not before its text has loaded, or an empty text would be saved over it
+    const isEditing = isEditModalOpen && editingItem?._index !== undefined && !loadingMarkdown;
+    useAutoSave(
+        isEditing ? editingItem._index : 'closed',
+        isEditing ? withItem().items : null,
+        (updated) => onSave(updated)
+    );
+
+    const handleSubmitItem = (e) => {
+        e.preventDefault();
+        const { problem, title, items: updated } = withItem();
+        if (problem) {
+            showAlert(problem);
+            return;
         }
+        if (editingItem._index === undefined) onSave(updated, t('admin.researchAdmin.savedResearchEntry').replace('{title}', title));
+        setIsEditModalOpen(false);
     };
 
     const handleToggleVisibility = async (index) => {
@@ -513,7 +513,6 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                                                 type="button"
                                                 className={`cms-tag ${item.visibility === 'public' ? 'cms-tag-public' : 'cms-tag-unlisted'} cms-tag-interactive`}
                                                 title={t('admin.actions.toggleVisibility')}
-                                                disabled={saving}
                                                 onClick={(e) => {
                                                     e.stopPropagation();
                                                     handleToggleVisibility(originalIndex);
@@ -564,7 +563,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                                         type="button"
                                         className="cms-btn-icon"
                                         title={t('admin.actions.moveUp')}
-                                        disabled={originalIndex === 0 || saving}
+                                        disabled={originalIndex === 0}
                                         onClick={() => handleMoveOrder(originalIndex, -1)}
                                     >
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -575,7 +574,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                                         type="button"
                                         className="cms-btn-icon"
                                         title={t('admin.actions.moveDown')}
-                                        disabled={originalIndex === items.length - 1 || saving}
+                                        disabled={originalIndex === items.length - 1}
                                         onClick={() => handleMoveOrder(originalIndex, 1)}
                                     >
                                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -637,7 +636,7 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                             </button>
                         </div>
 
-                        <form onSubmit={handleSaveItemModal}>
+                        <form onSubmit={handleSubmitItem}>
                             <div className="cms-modal-body">
                                 {/* Always visible base configuration */}
                                 <div className="cms-form-row">
@@ -946,26 +945,11 @@ const CmsResearch = ({ data = [], onSave, saving }) => {
                                 </div>
                             </div>
 
-                            <div className="cms-modal-footer">
-                                <button
-                                    type="button"
-                                    className="cms-btn cms-btn-secondary"
-                                    onClick={() => setIsEditModalOpen(false)}
-                                >
-                                    {t('admin.actions.cancel')}
-                                </button>
-                                <button
-                                    type="submit"
-                                    className="cms-btn cms-btn-primary"
-                                    disabled={saving}
-                                >
-                                    {saving
-                                        ? t('admin.actions.saving')
-                                        : (editingItem._index !== undefined
-                                            ? t('admin.actions.save')
-                                            : t('admin.actions.newPublication'))}
-                                </button>
-                            </div>
+                            <CmsModalFooter
+                                isNew={editingItem._index === undefined}
+                                addLabel={t('admin.actions.newPublication')}
+                                onClose={() => setIsEditModalOpen(false)}
+                            />
                         </form>
                     </div>
                 </div>
