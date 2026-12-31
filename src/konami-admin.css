@@ -263,12 +263,13 @@ html.konami-playing {
     cursor: pointer;
 }
 
-/* Drawing tools: one row for each kind of piece, the names in a column on the left */
+/* Drawing tools: one row for each kind of piece, the names in a column on the left.
+   The pieces stand in equal columns, so that they line up from row to row. */
 .konami-palettes {
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr);
-    gap: 4px 16px;
-    align-items: center;
+    gap: 6px 24px;
+    align-items: baseline;
     padding-top: 12px;
     border-top: 1px solid var(--card-border, var(--ui-border));
 }
@@ -284,9 +285,9 @@ html.konami-playing {
 }
 
 .konami-palette {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 2px 4px;
 }
 
 @media (max-width: 768px) {
@@ -296,38 +297,28 @@ html.konami-playing {
     }
 
     .konami-palette-label {
-        padding-top: 8px;
+        padding-top: 14px;
+    }
+
+    /* The names start right under the heading */
+    .konami-palette {
+        margin-left: -11px;
     }
 }
 
 .konami-tool-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    justify-self: start;
+    max-width: 100%;
     background: transparent;
     border: 1px solid transparent;
     color: var(--ui-text);
-    padding: 6px 12px;
+    padding: 5px 10px;
     border-radius: var(--ui-radius-sm);
     font-size: 13px;
     font-weight: 500;
+    text-align: left;
     cursor: pointer;
     transition: background 0.15s ease, border-color 0.15s ease;
-    white-space: nowrap;
-}
-
-.konami-tool-btn svg {
-    flex-shrink: 0;
-}
-
-/* A dark patch behind the piece, as in the game, so that pale ones show in both themes */
-.konami-piece {
-    flex-shrink: 0;
-    width: 26px;
-    height: 26px;
-    border-radius: 3px;
-    background: #2f6480;
-    image-rendering: pixelated;
 }
 
 .konami-tool-btn:hover {

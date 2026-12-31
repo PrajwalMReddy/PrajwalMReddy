@@ -62,7 +62,7 @@ const LEGS = {
 };
 
 /** The hero facing right, standing at (16, 27) of a 38 by 32 picture. */
-export function heroSprite(pose, tail, held, blink) {
+function heroSprite(pose, tail, held, blink) {
     return sprite(`hero|${pose}|${tail}|${held}|${blink}`, 38, 32, (g, canvas) => {
         g.translate(16, 27);
         const lean = pose === 'dash' ? 3 : pose.startsWith('run') ? 1 : 0;
@@ -304,7 +304,7 @@ const PLATFORMS = {
     }
 };
 
-export function drawPlatform(g, p, at) {
+function drawPlatform(g, p, at) {
     if (p.gone) return;
     const x = at(p.x);
     const y = at(p.y);
@@ -323,7 +323,7 @@ export function drawPlatform(g, p, at) {
     g.drawImage(sprite(`platform|${p.box}`, width, 9, (c) => PLATFORMS[p.box](c, width)), x + wobble, y);
 }
 
-export const spikes = () => sprite('spikes', ART, 12, (g, canvas) => {
+const spikes = () => sprite('spikes', ART, 12, (g, canvas) => {
     for (let i = 0; i < 3; i++) {
         const x = 1 + i * 5;
         shape(g, '#aab4bf', [[x, 11], [x + 2, 2 - (i % 2)], [x + 4, 11]]);
@@ -335,7 +335,7 @@ export const spikes = () => sprite('spikes', ART, 12, (g, canvas) => {
     outline(g, canvas, INK);
 });
 
-export const spring = (up) => sprite(`spring|${up}`, 14, 16, (g) => {
+const spring = (up) => sprite(`spring|${up}`, 14, 16, (g) => {
     const top = up ? 1 : 7;
     px(g, INK, 1, 13, 12, 3);
     px(g, '#56616d', 2, 14, 10, 1);
@@ -363,7 +363,7 @@ const pennant = (colors, frame, check) => sprite(`flag|${colors[0]}|${frame}|${c
     outline(g, canvas, INK);
 });
 
-export function drawItem(g, item, at) {
+function drawItem(g, item, at) {
     const x = at(item.x + item.width / 2);
     const y = at(item.y + item.height / 2);
     if (item.kind === 'checkpoint') {

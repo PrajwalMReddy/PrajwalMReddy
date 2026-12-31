@@ -7,7 +7,6 @@ import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
 import { confirmAction, notify } from '../../utils/adminDialog';
 import { CHASES, SCENERIES, TILE_GROUPS } from '../../platformer/tiles';
-import { ICON_SIZE, pieceIcon } from '../../platformer/pieceIcon';
 import { MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, readLevel, saveLevel } from '../../platformer/world';
 import LevelCanvas from './konami/LevelCanvas';
 import { clearLevel, copyBox, eraseBox, fillBox, fillFloor, moveBox, newLevel, paint, pasteBox, resizeLevel } from './konami/levelEdits';
@@ -21,13 +20,6 @@ const PieceIcon = ({ children, filled }) => (
         {children}
     </svg>
 );
-
-/** The piece as it looks in the game. */
-const PiecePicture = ({ piece }) => {
-    const ref = useRef(null);
-    useEffect(() => { ref.current.getContext('2d').drawImage(pieceIcon(piece), 0, 0); }, [piece]);
-    return <canvas ref={ref} className="konami-piece" width={ICON_SIZE} height={ICON_SIZE} aria-hidden="true" />;
-};
 
 const TOOL_DEFS = [
     { id: 'P', key: 'spawnPoint' },
@@ -56,7 +48,7 @@ const TOOL_DEFS = [
     { id: '1', key: 'shieldPower' },
     { id: '2', key: 'magnetPower' },
     { id: '3', key: 'rushPower' },
-    { id: '.', key: 'eraser', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg> },
+    { id: '.', key: 'eraser' },
 ];
 
 const IconButton = ({ label, path, ...rest }) => (
@@ -66,10 +58,10 @@ const IconButton = ({ label, path, ...rest }) => (
 );
 
 // Selects and moves existing cells instead of drawing one, so it is not a cell type
-const SELECT_TOOL = { id: 'SELECT', key: 'selectGroup', titleKey: 'selectGroupTitle', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" strokeDasharray="3 3"/><path d="m14 14 5-5m-4 0h4v4"/></svg> };
+const SELECT_TOOL = { id: 'SELECT', key: 'selectGroup', titleKey: 'selectGroupTitle' };
 
 // Moves the view instead of drawing; the first choice on touch screens
-const PAN_TOOL = { id: 'PAN', key: 'panTool', titleKey: 'panToolTitle', icon: <PieceIcon><path d="M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"/></PieceIcon> };
+const PAN_TOOL = { id: 'PAN', key: 'panTool', titleKey: 'panToolTitle' };
 
 const TOOL_BY_ID = Object.fromEntries(TOOL_DEFS.map((tool) => [tool.id, tool]));
 const isDrawingTool = (id) => id in TOOL_BY_ID;
@@ -579,8 +571,7 @@ const KonamiAdmin = () => {
                                                 onClick={() => chooseTool(tool.id)}
                                                 title={tool.titleKey ? t(`editor.${tool.titleKey}`) : undefined}
                                             >
-                                                {tool.icon || <PiecePicture piece={tool.id} />}
-                                                <span>{t(`editor.${tool.key}`)}</span>
+                                                {t(`editor.${tool.key}`)}
                                             </button>
                                         ))}
                                     </div>
@@ -608,7 +599,7 @@ const KonamiAdmin = () => {
                                         })}
                                     </span>
                                     <button type="button" className="konami-bulk-btn" title={t('editor.fillSelectionTitle')} onClick={() => change((l) => fillBox(l, selection, lastBlock.current))}>
-                                        {TOOL_BY_ID[lastBlock.current].icon || <PiecePicture piece={lastBlock.current} />}<span>{t('editor.fillGroup')}</span>
+                                        {t('editor.fillGroup')}
                                     </button>
                                     <button type="button" className="konami-bulk-btn" title={shortcutHint('konami.duplicate')} onClick={duplicate}>{t('editor.duplicate')}</button>
                                     <button type="button" className="konami-bulk-btn konami-bulk-btn-danger" title={t('editor.clearSelectionTitle')} onClick={eraseSelection}>{t('editor.clearGroup')}</button>
