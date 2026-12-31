@@ -2,6 +2,7 @@ import React from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction } from '../../../utils/adminDialog';
 import FeatureButton from './FeatureButton';
+import { CmsIconButton } from './CmsOrder';
 
 // What the Collections and Updates tabs share: the page's title card and rows of dated items.
 // Every string is stored in both languages.
@@ -74,9 +75,9 @@ export const PageCard = ({ title, description, updatedAt, form, langTab, setFiel
                     {title} ({t(langTab === 'en' ? 'admin.labels.english' : 'admin.labels.kannada')})
                 </h3>
                 <p className="cms-form-card-sub">{description}</p>
-                <p className="cms-form-card-sub">
-                    {updatedAt ? t('admin.now.lastUpdated', { date: formatDate(updatedAt) }) : t('admin.now.neverUpdated')}
-                </p>
+                {updatedAt && (
+                    <p className="cms-form-card-sub">{t('admin.now.lastUpdated', { date: formatDate(updatedAt) })}</p>
+                )}
             </div>
             <div className="cms-form-row">
                 {[['heading', 'admin.now.pageTitle'], ['intro', 'admin.now.introLabel']].map(([field, label]) => (
@@ -91,8 +92,8 @@ export const PageCard = ({ title, description, updatedAt, form, langTab, setFiel
     );
 };
 
-/** onChange gets a function from the old items to the new ones. */
-const CmsDatedItems = ({ items, onChange, langTab, textPlaceholder, emptyMessage, addLabel, isPast, canFeature }) => {
+/** onChange gets a function from the old items to the new ones. The card's head shows heading, the add button and tools. */
+const CmsDatedItems = ({ heading, tools, addClass, items, onChange, langTab, textPlaceholder, emptyMessage, addLabel, isPast, canFeature }) => {
     const { t } = useContent();
     const update = (id, change) => onChange((list) => list.map((it) => (it.id === id ? { ...it, ...change(it) } : it)));
 
@@ -108,9 +109,11 @@ const CmsDatedItems = ({ items, onChange, langTab, textPlaceholder, emptyMessage
 
     return (
         <>
-            <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary cms-now-add" onClick={add}>
-                {addLabel}
-            </button>
+            <div className="cms-list-head">
+                {heading}
+                <button type="button" className={`cms-btn ${addClass}`} onClick={add}>{addLabel}</button>
+                {tools}
+            </div>
 
             {items.length === 0 ? (
                 <p className="cms-form-card-sub">{emptyMessage}</p>
@@ -145,8 +148,7 @@ const CmsDatedItems = ({ items, onChange, langTab, textPlaceholder, emptyMessage
                             {canFeature && (
                                 <FeatureButton featured={item.featured} onToggle={() => update(item.id, (it) => ({ featured: !it.featured }))} />
                             )}
-                            <button type="button" className="cms-btn cms-btn-sm cms-btn-danger" title={t('admin.now.remove')}
-                                aria-label={t('admin.now.remove')} onClick={() => remove(item)}>✕</button>
+                            <CmsIconButton label={t('admin.now.remove')} name={item.text[langTab]} onClick={() => remove(item)} />
                         </div>
                         <div className="cms-form-group cms-now-note">
                             {past && (

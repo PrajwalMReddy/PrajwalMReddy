@@ -25,6 +25,7 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2026-12-31
+    { date: '2026-12-31', area: 'cms', en: 'Skills, contact links, updates and collections share one tidy look. Skills and links open with a click and are dragged into order.', kn: 'ಕಲಿಕೆಗಳು, ಕೊಂಡಿಗಳು, ಸುದ್ದಿಗಳು ಮತ್ತು ಸಂಗ್ರಹಗಳು ಈಗ ಒಂದೇ ರೀತಿ ಅಚ್ಚುಕಟ್ಟಾಗಿ ಕಾಣುತ್ತವೆ. ಕಲಿಕೆಗಳನ್ನು ಮತ್ತು ಕೊಂಡಿಗಳನ್ನು ಒತ್ತಿ ಮಾರ್ಪಾಡಿಸಿ, ಎಳೆದು ಸರದಿ ಬದಲಿಸಿ.' },
     { date: '2026-12-31', area: 'site', en: 'The public pages open much faster: visitors no longer download the admin, pictures are as small as they are shown, and the page doesn\'t jump while it loads.', kn: 'ಸಾರ್ವಜನಿಕ ಪುಟಗಳು ಈಗ ಬಹಳ ಬೇಗ ತೆರೆಯುತ್ತವೆ: ನೋಡುಗರಿಗೆ ಆಡಳಿತದ ಸಂಕೇತ ಬರುವುದಿಲ್ಲ, ಚಿತ್ರಗಳು ಬೇಕಾದಶ್ಟೇ ಸಣ್ಣದಾಗಿವೆ, ಮತ್ತು ತುಂಬುವಾಗ ಪುಟ ಜಿಗಿಯುವುದಿಲ್ಲ.' },
     { date: '2026-12-31', area: 'site', en: 'A new Updates page tells what is happening in your life, as a timeline. The three newest updates also show on the home page.', kn: 'ನಿಮ್ಮ ಬದುಕಿನಲ್ಲಿ ನಡೆಯುತ್ತಿರುವುದನ್ನು ಕಾಲರೇಕೆಯಾಗಿ ಹೇಳುವ ಹೊಸ ಸುದ್ದಿಯ ಪುಟ ಬಂದಿದೆ. ಅದರ ಹೊಸ ಮೂರು ಸುದ್ದಿಗಳು ಮನೆಪುಟದಲ್ಲೂ ಕಾಣುತ್ತವೆ.' },
     { date: '2026-12-31', area: 'site', en: 'Collection items you feature show together on the home page, each with the section it is from.', kn: 'ನೀವು ಬೆಳಗಿಸಿದ ಸಂಗ್ರಹದ ಅಂಶಗಳು ಮನೆಪುಟದಲ್ಲಿ ಒಟ್ಟಿಗೆ ಕಾಣುತ್ತವೆ; ಪ್ರತಿಯೊಂದೂ ಯಾವ ಬಾಗದ್ದು ಎಂದು ತೋರಿಸುತ್ತದೆ.' },

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction } from '../../../utils/adminDialog';
 import useAutoSave from './useAutoSave';
+import { CmsIconButton, moveItem } from './CmsOrder';
 import CmsDatedItems, {
     LanguagePills, PageCard, byDateDesc, emptyText, fill, newId, todayIso, toFormItems, toStoredItems,
 } from './CmsDatedItems';
@@ -12,15 +13,6 @@ import CmsDatedItems, {
 // /collections/now; adding one more moves the oldest to /collections/archive on its own.
 const CURRENT_LIMIT = 10;
 const pastIds = (items) => new Set([...items].sort(byDateDesc).slice(CURRENT_LIMIT).map((it) => it.id));
-
-const move = (list, idx, dir) => {
-    const target = idx + dir;
-    if (target < 0 || target >= list.length) return list;
-    const copy = [...list];
-    const [moved] = copy.splice(idx, 1);
-    copy.splice(target, 0, moved);
-    return copy;
-};
 
 const CmsNow = ({ data, onSave }) => {
     const { t, language } = useContent();
@@ -71,23 +63,22 @@ const CmsNow = ({ data, onSave }) => {
                 const past = pastIds(section.items);
                 return (
                     <div key={section.id} className="cms-form-card">
-                        <div className="cms-now-section-head">
-                            <div className="cms-form-group" style={{ flex: 1, margin: 0 }}>
+                        <CmsDatedItems
+                            heading={(
                                 <input type="text" className="cms-input cms-now-section-title" value={section.title[langTab] || ''}
                                     placeholder={t('admin.now.sectionTitle')} aria-label={t('admin.now.sectionTitle')}
                                     onChange={(e) => updateSection(section.id, (s) => ({ title: { ...s.title, [langTab]: e.target.value } }))} />
-                            </div>
-                            <div className="cms-now-actions">
-                                <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary" title={t('admin.now.moveUp')} aria-label={t('admin.now.moveUp')}
-                                    disabled={sIdx === 0} onClick={() => setSections((list) => move(list, sIdx, -1))}>↑</button>
-                                <button type="button" className="cms-btn cms-btn-sm cms-btn-secondary" title={t('admin.now.moveDown')} aria-label={t('admin.now.moveDown')}
-                                    disabled={sIdx === form.sections.length - 1} onClick={() => setSections((list) => move(list, sIdx, 1))}>↓</button>
-                                <button type="button" className="cms-btn cms-btn-sm cms-btn-danger" onClick={() => removeSection(section)}>
-                                    {t('admin.now.removeSection')}
-                                </button>
-                            </div>
-                        </div>
-                        <CmsDatedItems
+                            )}
+                            addClass="cms-btn-secondary"
+                            tools={(
+                                <div className="cms-list-tools">
+                                    <CmsIconButton label={t('admin.now.moveUp')} icon="↑" disabled={sIdx === 0}
+                                        onClick={() => setSections((list) => moveItem(list, sIdx, sIdx - 1))} />
+                                    <CmsIconButton label={t('admin.now.moveDown')} icon="↓" disabled={sIdx === form.sections.length - 1}
+                                        onClick={() => setSections((list) => moveItem(list, sIdx, sIdx + 1))} />
+                                    <CmsIconButton label={t('admin.now.removeSection')} onClick={() => removeSection(section)} />
+                                </div>
+                            )}
                             items={section.items}
                             onChange={(change) => updateSection(section.id, (s) => ({ items: change(s.items) }))}
                             langTab={langTab}

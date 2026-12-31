@@ -1424,16 +1424,11 @@ body.dark-mode .cms-section-item {
 
 
 /* Now page editor */
-.cms-now-section-head,
 .cms-now-item {
     display: flex;
     align-items: flex-end;
     gap: 0.75rem;
     flex-wrap: wrap;
-}
-
-.cms-now-section-head {
-    margin-bottom: 0.85rem;
 }
 
 .cms-now-item {
@@ -1479,8 +1474,7 @@ body.dark-mode .cms-section-item {
 
 /* Collections editor: column names once per section, then one row per item
    (what / date / link / remove) with its note as a light dashed line beneath. */
-.cms-now-section-head { margin-bottom: 1rem; align-items: center; }
-.cms-now-section-head .cms-now-section-title { font-weight: 600; font-size: 1rem; }
+.cms-now-section-title { font-weight: 600; font-size: 1rem; }
 
 .cms-now-cols,
 .cms-now-item {
@@ -1512,8 +1506,6 @@ body.dark-mode .cms-section-item {
 .cms-now-item .cms-input { padding: 0.5rem 0.7rem; font-size: 0.92rem; }
 
 .cms-now-item .cms-now-actions { justify-content: flex-end; padding: 0; }
-
-.cms-now-item .cms-now-actions .cms-btn { width: 2.25rem; height: 2.25rem; padding: 0; justify-content: center; }
 
 .cms-now-item .cms-now-note {
     grid-column: 1 / 4;
@@ -1572,129 +1564,147 @@ body.dark-mode .cms-section-item {
 .cms-save-status.is-failed { color: var(--ui-danger); font-weight: 600; }
 .cms-modal-footer .cms-save-status { margin-right: auto; align-self: center; }
 
-.cms-now-add { margin-bottom: 0.85rem; }
-
-/* Skills: small cards side by side; the name opens the skill */
+/* The head of every list: its name, then its buttons */
 .cms-list-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 0.75rem;
-    margin-bottom: 0.85rem;
-}
-
-.cms-list-head .cms-form-group { margin: 0; }
-
-.cms-skill-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
-    gap: 0.4rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.cms-skill {
     display: flex;
     align-items: center;
-    min-width: 0;
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius);
+    gap: 0.75rem;
+    margin-bottom: 1rem;
 }
 
-.cms-skill button {
+.cms-list-head > :first-child { flex: 1 1 auto; min-width: 0; margin: 0; }
+.cms-list-head .cms-form-heading { font-size: 1.05rem; }
+.cms-list-head .cms-btn { flex: none; }
+.cms-list-tools { display: flex; }
+
+.cms-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex: none;
-    width: 1.8rem;
-    min-height: 2.2rem;
+    width: 2.25rem;
+    height: 2.25rem;
     padding: 0;
     background: none;
     border: 0;
     border-radius: var(--ui-radius);
     color: var(--ui-text-muted);
     font: inherit;
-    font-size: 0.7rem;
+    font-size: 0.85rem;
     cursor: pointer;
 }
 
-.cms-skill button:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text-strong); }
-.cms-skill button:disabled { opacity: 0.35; cursor: not-allowed; }
+.cms-icon-btn:hover:not(:disabled) { background: var(--ui-hover); color: var(--ui-text-strong); }
+.cms-icon-btn.is-danger:hover { color: var(--ui-danger); }
+.cms-icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-.cms-skill .cms-skill-name {
-    flex: 1 1 auto;
+/* Lists dragged into order: skills are chips, links are rows */
+.cms-chips, .cms-links { margin: 0; padding: 0; list-style: none; }
+.cms-chips { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+.cms-chip, .cms-link { position: relative; display: flex; align-items: center; }
+
+.cms-chip {
+    max-width: 100%;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+}
+
+.cms-chip:hover { border-color: var(--ui-border-strong); }
+
+.cms-link {
+    gap: 0.75rem;
+    padding: 0.3rem 0;
+    border-top: 1px solid var(--ui-border);
+}
+
+.cms-link:last-child { border-bottom: 1px solid var(--ui-border); }
+
+.cms-chip-name, .cms-link-main {
     min-width: 0;
-    padding: 0 0.65rem;
-    overflow: hidden;
+    min-height: 2.25rem;
+    background: none;
+    border: 0;
     color: var(--ui-text-strong);
-    font-size: 0.88rem;
-    font-weight: 600;
+    font: inherit;
+    font-size: 0.92rem;
     text-align: left;
+    cursor: pointer;
+}
+
+.cms-chip-name { padding: 0 0 0 0.85rem; }
+
+.cms-link-main {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    flex: 1 1 0;
+    padding: 0 0.25rem;
+    border-radius: var(--ui-radius);
+}
+
+.cms-link-main:hover { background: var(--ui-hover); }
+.cms-link-label { font-weight: 600; }
+.cms-link-text { color: var(--ui-text-muted); }
+
+.cms-link-url {
+    flex: 0 0 17rem;
+    color: var(--ui-text-muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.cms-link-url:hover { color: var(--ui-accent); text-decoration: underline; }
+
+.cms-chip-name, .cms-link-label, .cms-link-text, .cms-link-url {
+    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-    .cms-list-head { grid-template-columns: minmax(0, 1fr) auto; }
-    .cms-list-head .cms-form-group { grid-column: 1 / -1; }
-    .cms-skill button { width: 2.4rem; min-height: 2.6rem; }
-}
+.is-dragging, .is-dragging button { cursor: grabbing; user-select: none; }
+.is-held { opacity: 0.45; }
+
+/* Where the item in hand would land */
+.is-drop-before::before, .is-drop-after::after { content: ''; position: absolute; background: var(--ui-accent); }
+
+.cms-chip.is-drop-before::before,
+.cms-chip.is-drop-after::after { top: 0; bottom: 0; left: calc(-0.3rem - 2px); width: 2px; }
+.cms-chip.is-drop-after::after { left: auto; right: calc(-0.3rem - 2px); }
+
+.cms-link.is-drop-before::before,
+.cms-link.is-drop-after::after { left: 0; right: 0; top: -2px; height: 2px; }
+.cms-link.is-drop-after::after { top: auto; bottom: -2px; }
+
+.cms-order-hint { margin: 0.85rem 0 0; color: var(--ui-text-muted); font-size: 0.78rem; }
+.cms-move-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.85rem; }
 
 /* The feature button is as wide on as off, so a list's buttons stay in line */
 .cms-star-btn { justify-content: center; min-width: 6.4rem; white-space: nowrap; }
-
-/* Links: one slim line each */
-.cms-links-head { grid-template-columns: minmax(0, 1fr) minmax(0, 16rem) auto auto; align-items: center; }
-.cms-links-head .cms-form-heading { margin: 0; font-size: 1.05rem; }
-
-.cms-link-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.cms-skill .cms-star-btn {
-    width: auto;
-    min-height: 1.8rem;
-    margin: 0 0.35rem;
-    padding: 0 0.6rem;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-sm);
-    font-size: 0.78rem;
-    font-weight: 600;
-}
-
-.cms-skill .cms-star-btn.active {
-    color: var(--ui-warning);
-    background: var(--ui-warning-soft);
-    border-color: var(--ui-warning);
-}
-
-.cms-link-text { font-weight: 400; color: var(--ui-text-muted); }
-
-.cms-link-url {
-    flex: 0 1 auto;
-    max-width: 38%;
-    overflow: hidden;
-    color: var(--ui-accent);
-    font-size: 0.78rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
+.cms-link .cms-star-btn, .cms-now-item .cms-star-btn { flex: none; height: 2.25rem; }
 
 .cms-now-cols.can-feature,
 .cms-now-item.can-feature { grid-template-columns: minmax(0, 1fr) 10rem minmax(0, 0.6fr) 9.2rem; }
-.cms-now-item .cms-now-actions .cms-star-btn { width: auto; height: 2.25rem; }
 
 @media (max-width: 720px) {
-    .cms-links-head { grid-template-columns: minmax(0, 1fr) auto; }
-    .cms-links-head .cms-input { grid-column: 1 / -1; grid-row: 2; }
-    .cms-links-head .cms-filter-pill { grid-column: 1; grid-row: 3; justify-self: start; }
-    .cms-links-head .cms-btn { grid-column: 2; grid-row: 3; }
+    .cms-link { gap: 0.35rem; }
+    .cms-link-main { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0.35rem 0.25rem; }
     .cms-link-url { display: none; }
     .cms-now-item.can-feature { grid-template-columns: minmax(0, 1fr) 4.9rem; }
-    :is(.cms-skill, .cms-now-item) .cms-star-btn { min-width: 2.25rem; padding: 0; }
-    :is(.cms-skill, .cms-now-item) .cms-star-label { display: none; }
+    :is(.cms-link, .cms-now-item) .cms-star-btn { min-width: 2.25rem; padding: 0; }
+    :is(.cms-link, .cms-now-item) .cms-star-label { display: none; }
+}
+
+@media (max-width: 480px) {
+    /* A section's name keeps a line to itself */
+    .cms-list-head:has(> input) { flex-wrap: wrap; }
+    .cms-list-head > input:first-child { flex-basis: 100%; }
+    .cms-list-tools { margin-left: auto; }
+}
+
+@media (pointer: coarse) {
+    .cms-icon-btn, .cms-chip-name, .cms-link-main { min-height: 2.6rem; }
+    .cms-order-hint { display: none; }
 }

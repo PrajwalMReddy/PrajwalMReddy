@@ -1,11 +1,12 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { tStatic } from '../../../locales';
 import CmsImageUploader from './CmsImageUploader';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
 import useAutoSave from './useAutoSave';
-import FeatureButton, { FeaturedFilter } from './FeatureButton';
+import FeatureButton from './FeatureButton';
 import { CmsModalFooter } from './CmsSaving';
+import { CmsIconButton, CmsMoveButtons, CmsOrderHint, moveItem, useDragOrder } from './CmsOrder';
 
 // Empty form shape: every string comes from the CMS, none are hardcoded here.
 const DEFAULT_ABOUT_DATA = {
@@ -59,8 +60,6 @@ const CmsAbout = ({ data, onSave }) => {
     }, [language]);
 
     // Links state
-    const [searchLinks, setSearchLinks] = useState('');
-    const [onlyHome, setOnlyHome] = useState(false);
     const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
     const [editingLinkIdx, setEditingLinkIdx] = useState(null);
     const [linkState, setLinkState] = useState(DEFAULT_LINK);
@@ -98,32 +97,7 @@ const CmsAbout = ({ data, onSave }) => {
     };
 
     // --- Links Handlers ---
-    const filteredLinks = useMemo(() => {
-        return formState.links.filter((link) => {
-            const labelEn = typeof link.label === 'object' ? link.label.en || '' : link.label || '';
-            const labelKn = typeof link.label === 'object' ? link.label.kn || '' : '';
-            const textEn = typeof link.text === 'object' ? link.text.en || '' : link.text || '';
-            const textKn = typeof link.text === 'object' ? link.text.kn || '' : '';
-            const url = link.url || '';
-
-            const matchesSearch =
-                !searchLinks ||
-                labelEn.toLowerCase().includes(searchLinks.toLowerCase()) ||
-                labelKn.toLowerCase().includes(searchLinks.toLowerCase()) ||
-                textEn.toLowerCase().includes(searchLinks.toLowerCase()) ||
-                textKn.toLowerCase().includes(searchLinks.toLowerCase()) ||
-                url.toLowerCase().includes(searchLinks.toLowerCase());
-
-            const matchesHome = !onlyHome || link.showOnHome;
-
-            return matchesSearch && matchesHome;
-        });
-    }, [formState.links, searchLinks, onlyHome]);
-
-    const homeCount = useMemo(() => formState.links.filter((l) => l.showOnHome).length, [formState.links]);
-
-    const handleToggleShowOnHome = (idx, e) => {
-        if (e) e.stopPropagation();
+    const handleToggleShowOnHome = (idx) => {
         const updated = formState.links.map((link, i) => {
             if (i === idx) return { ...link, showOnHome: !link.showOnHome };
             return link;
@@ -132,16 +106,8 @@ const CmsAbout = ({ data, onSave }) => {
         setFormState({ ...formState, links: updated });
     };
 
-    const handleMoveLink = (idx, direction) => {
-        const targetIdx = idx + direction;
-        if (targetIdx < 0 || targetIdx >= formState.links.length) return;
-
-        const updated = [...formState.links];
-        const [moved] = updated.splice(idx, 1);
-        updated.splice(targetIdx, 0, moved);
-
-        setFormState({ ...formState, links: updated });
-    };
+    const moveLink = (from, to) => setFormState((prev) => ({ ...prev, links: moveItem(prev.links, from, to) }));
+    const order = useDragOrder({ length: formState.links.length, onMove: moveLink, vertical: true });
 
     const handleDeleteLink = async (idx) => {
         const link = formState.links[idx];
@@ -371,59 +337,45 @@ const CmsAbout = ({ data, onSave }) => {
 
             {/* The links under the invitation */}
             <div className="cms-form-card" style={{ marginBottom: 0 }}>
-                <div className="cms-list-head cms-links-head">
+                <div className="cms-list-head">
                     <h3 className="cms-form-heading" title={t('admin.about.linksDesc')}>
                         {t('admin.about.linksHeading')} ({formatNumber(formState.links.length)})
                     </h3>
-                    <input
-                        type="search"
-                        className="cms-input"
-                        placeholder={t('admin.placeholders.searchLinks')}
-                        aria-label={t('admin.placeholders.searchLinks')}
-                        value={searchLinks}
-                        onChange={(e) => setSearchLinks(e.target.value)}
-                    />
-                    <FeaturedFilter active={onlyHome} count={homeCount} onToggle={() => setOnlyHome((prev) => !prev)} />
                     <button type="button" className="cms-btn cms-btn-primary" onClick={handleOpenAddLink}>
                         {t('admin.actions.addLink')}
                     </button>
                 </div>
 
-                {filteredLinks.length === 0 ? (
-                    <div className="cms-empty-state">
-                        <p className="cms-empty-title">{t('admin.messages.noLinks')}</p>
-                        <p className="cms-empty-text">{t('admin.messages.adjustSearch')}</p>
-                    </div>
+                {formState.links.length === 0 ? (
+                    <p className="cms-form-card-sub">{t('admin.messages.noLinks')}</p>
                 ) : (
-                    <ul className="cms-link-list">
-                        {filteredLinks.map((link) => {
-                            const idx = formState.links.indexOf(link);
-                            const label = getLocalized(link.label, '').trim();
-                            const text = getLocalized(link.text, '');
-                            const button = (hint, icon, onClick, disabled) => (
-                                <button type="button" onClick={onClick} disabled={disabled} title={hint} aria-label={`${hint}: ${label}`}>
-                                    {icon}
-                                </button>
-                            );
-                            return (
-                                <li key={link.id || idx} className="cms-skill">
-                                    <button type="button" className="cms-skill-name" title={`${t('admin.actions.edit')}: ${label} ${text}`}
-                                        onClick={() => handleOpenEditLink(link, idx)}>
-                                        {label} <span className="cms-link-text">{text}</span>
-                                    </button>
-                                    {link.url && (
-                                        <a href={link.url} target="_blank" rel="noopener noreferrer" className="cms-link-url" title={link.url}>
-                                            {link.url} ↗
-                                        </a>
-                                    )}
-                                    <FeatureButton featured={link.showOnHome} onToggle={(e) => handleToggleShowOnHome(idx, e)} />
-                                    {button(t('admin.actions.moveUp'), '▲', () => handleMoveLink(idx, -1), idx === 0)}
-                                    {button(t('admin.actions.moveDown'), '▼', () => handleMoveLink(idx, 1), idx === formState.links.length - 1)}
-                                    {button(t('admin.actions.delete'), '✕', () => handleDeleteLink(idx))}
-                                </li>
-                            );
-                        })}
-                    </ul>
+                    <>
+                        <ul {...order.listProps('cms-links')}>
+                            {formState.links.map((link, idx) => {
+                                // The colon some labels end with is for the public page
+                                const label = getLocalized(link.label, '').replace(/[:\s]+$/, '');
+                                const text = getLocalized(link.text, '');
+                                return (
+                                    <li key={link.id || idx} {...order.itemProps(idx, 'cms-link')}>
+                                        <button type="button" className="cms-link-main" title={`${t('admin.actions.edit')}: ${label}`}
+                                            {...order.handleProps(idx, () => handleOpenEditLink(link, idx))}>
+                                            <span className="cms-link-label">{label}</span>
+                                            <span className="cms-link-text">{text}</span>
+                                        </button>
+                                        {link.url ? (
+                                            <a href={link.url} target="_blank" rel="noopener noreferrer" className="cms-link-url"
+                                                title={link.url} draggable={false}>
+                                                {link.url.replace(/^(https?:\/\/(www\.)?|mailto:)/, '')} ↗
+                                            </a>
+                                        ) : <span className="cms-link-url" />}
+                                        <FeatureButton featured={link.showOnHome} onToggle={() => handleToggleShowOnHome(idx)} />
+                                        <CmsIconButton label={t('admin.actions.delete')} name={label} onClick={() => handleDeleteLink(idx)} />
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                        <CmsOrderHint />
+                    </>
                 )}
             </div>
 
@@ -549,6 +501,10 @@ const CmsAbout = ({ data, onSave }) => {
                                         </label>
                                     </div>
                                 </div>
+                                {editingLinkIdx !== null && (
+                                    <CmsMoveButtons index={editingLinkIdx} length={formState.links.length}
+                                        onMove={(from, to) => { moveLink(from, to); setEditingLinkIdx(to); }} />
+                                )}
                             </div>
 
                             <CmsModalFooter
