@@ -1,167 +1,203 @@
-/* Bengaluru Telugu Dictionary - Scoped Component Styles */
+/* Bengaluru Telugu dictionary: a search box and the letters, which stay in view, then the words
+   in two columns of rows split by thin lines, as in the site's other lists. */
 
-.dictionary-list {
-    padding: 2rem 5%;
-    max-width: 800px;
-    margin: 0 5% 0 calc(var(--nav-width) + 5%);
+#app-root .dictionary-bar {
+    position: sticky;
+    top: var(--dictionary-top);
+    z-index: 5;
+    margin-top: 1.25rem;
+    padding: 1rem 0 0.5rem;
+    background: var(--g-bg);
+    border-bottom: 1px solid var(--g-line);
 }
 
-.dictionary-entry {
-    background-color: var(--gray);
-    border: 2px solid var(--accent-color);
-    border-radius: 8px;
-    padding: 1rem 2rem 1.5rem 2rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 2px 8px rgba(44, 62, 80, 0.06);
+/* Tucked under the edge of the site's menu, which stays in view too */
+#app-root {
+    --dictionary-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+    --dictionary-bar: 7rem;
 }
 
-.dictionary-word {
-    font-size: 1.3rem;
-    font-weight: 600;
-    color: var(--text);
-    margin-bottom: 0.5rem;
+#app-root .dictionary-search {
+    position: relative;
+    display: flex;
+    align-items: center;
+    max-width: 30rem;
+}
+
+#app-root .dictionary-search svg {
+    position: absolute;
+    left: 0.85rem;
+    color: var(--g-mute);
+    pointer-events: none;
+}
+
+#app-root .dictionary-search-input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 2.75rem 0 2.6rem;
+    background: var(--g-raised);
+    border: 1px solid var(--g-line);
+    border-radius: 6px;
+    color: var(--g-ink);
+    font-family: var(--g-font);
+    font-size: 1rem;
+    text-overflow: ellipsis;
+}
+
+#app-root .dictionary-search-input::placeholder { color: var(--g-mute); opacity: 1; }
+
+#app-root .dictionary-search-input:focus {
+    border-color: var(--g-laterite);
+    outline: none;
+}
+
+#app-root .dictionary-bar button {
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    color: var(--g-mute);
+    font-family: var(--g-font);
+    cursor: pointer;
+}
+
+#app-root .dictionary-bar button:hover { background: var(--g-surface); color: var(--g-ink); }
+
+#app-root .dictionary-clear {
+    position: absolute;
+    right: 0.25rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.9rem;
+}
+
+/* The letters and the number of words found take the same room, so nothing jumps */
+#app-root :is(.dictionary-letters, .dictionary-found) {
+    display: flex;
+    align-items: center;
+    min-height: 2.25rem;
+    margin: 0.5rem 0 0;
+}
+
+#app-root .dictionary-letters { justify-content: space-between; margin-inline: -0.5rem; }
+
+#app-root .dictionary-letters button {
+    flex: none;
+    min-width: 2.1rem;
+    height: 2.25rem;
+    padding: 0 0.4rem;
+    font-size: 1.05rem;
+}
+
+#app-root .dictionary-found { color: var(--g-mute); font-size: 0.95rem; }
+
+#app-root :is(.dictionary-section, .dictionary-results) {
+    /* The page already keeps 100px clear at the top (scroll-padding-top) */
+    scroll-margin-top: calc(var(--dictionary-top) + var(--dictionary-bar) - 100px);
+}
+
+#app-root .dictionary-section { padding-top: 2rem; }
+
+#app-root .dictionary-section-heading {
+    margin: 0;
+    padding-bottom: 0.45rem;
+}
+
+#app-root .dictionary-entries {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#app-root .dictionary-entry {
+    padding: 0.9rem 0 1rem;
+    border-top: 1px solid var(--g-line);
+    overflow-wrap: anywhere;
+}
+
+/* The line under the search box is already there */
+#app-root .dictionary-results > .dictionary-entries > .dictionary-entry:nth-child(-n + 2) { border-top: 0; }
+
+#app-root .dictionary-entry :is(p, ol) { margin: 0; text-align: left; }
+
+#app-root .dictionary-word {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.7em;
     align-items: baseline;
+    gap: 0 0.6rem;
 }
 
-.dictionary-telugu {
-    font-size: 1.5rem;
-    font-weight: 700;
-    color: var(--text);
+#app-root .dictionary-telugu {
+    color: var(--g-ink);
+    font-size: 1.15rem;
+    font-weight: 600;
 }
 
-.dictionary-ipa {
-    font-size: 1.1rem;
-    color: var(--accent-color);
-    font-style: italic;
-}
-
-.dictionary-pos {
-    font-size: 1.1rem;
-    color: var(--accent-color);
-    font-weight: 400;
-}
-
-.dictionary-meanings {
-    margin-left: 1.5rem;
-    margin-top: 0.3rem;
-    color: var(--text);
-    font-size: 1.1rem;
-    list-style: decimal;
-}
-
-.dictionary-two-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2.5rem;
-    padding: 2rem 5%;
-    max-width: 1200px;
-    margin: 0 5% 0 calc(var(--nav-width) + 5%);
-}
-
-.dictionary-section {
-    break-inside: avoid;
-    margin-bottom: 2.5rem;
-}
-
-.dictionary-section-heading {
-    font-size: 2rem;
-    color: var(--accent-color);
-    margin-bottom: 1rem;
-    border-bottom: 1.5px solid var(--accent-color);
-    padding-bottom: 0.2em;
-    letter-spacing: 0.05em;
-}
-
-.dictionary-section-cols {
-    display: flex;
-    gap: 2rem;
-}
-
-.dictionary-section-col {
-    flex: 1 1 0;
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-}
-
-.dictionary-search-bar {
-    width: 100%;
-    max-width: 800px;
-    margin: 0 5% 0 calc(var(--nav-width) + 5%);
-    padding: 0 5%;
-    box-sizing: border-box;
-}
-
-#project-heading + .dictionary-search-bar {
-    margin-top: 4rem;
-}
-
-.dictionary-search-input {
-    width: 100%;
-    margin-bottom: 2.5rem;
-    padding: 0.7em 1.2em;
-    font-size: 1.1rem;
-    border: 2px solid var(--accent-color);
-    border-radius: 10px;
-    outline: none;
-    transition: border 0.2s;
-    background: var(--gray);
-    color: var(--text);
-    box-sizing: border-box;
-    text-align: left;
-}
-
-.dictionary-search-input:focus {
-    border-color: var(--primary-color);
-}
-
-.dictionary-note {
-    font-size: 0.95em;
+#app-root :is(.dictionary-ipa, .dictionary-pos) {
     color: var(--g-mute);
-    font-style: italic;
-    margin-top: 1em;
+    font-size: 0.9rem;
 }
 
+#app-root .dictionary-pos { font-style: italic; }
 
-@media (max-width: 900px) {
-    .dictionary-two-col {
-        grid-template-columns: 1fr;
+#app-root .dictionary-meaning {
+    padding: 0;
+    color: var(--g-ink);
+    font-size: 1rem;
+    line-height: 1.55;
+}
+
+/* Several meanings follow one another: "1. Close  2. Close by" */
+#app-root ol.dictionary-meaning {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.1rem;
+    list-style: none;
+    counter-reset: meaning;
+}
+
+#app-root ol.dictionary-meaning li { counter-increment: meaning; }
+
+#app-root ol.dictionary-meaning li::before {
+    content: counter(meaning) '. ';
+    color: var(--g-mute);
+}
+
+#app-root:lang(kn) ol.dictionary-meaning li::before { content: counter(meaning, kannada) '. '; }
+
+#app-root .dictionary-note {
+    margin-top: 0.2rem;
+    color: var(--g-mute);
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+@media (max-width: 1080px) {
+    /* One line of letters, moved sideways, to the edges of the screen */
+    #app-root .dictionary-letters {
+        justify-content: flex-start;
+        margin-inline: calc(-1 * var(--g-gutter));
+        padding-inline: calc(var(--g-gutter) - 0.5rem);
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
     }
 
-    .dictionary-section-cols {
-        flex-direction: column;
-        gap: 0;
-    }
+    #app-root .dictionary-letters::-webkit-scrollbar { display: none; }
 }
 
 @media (max-width: 768px) {
-    .dictionary-list,
-    .dictionary-two-col,
-    .dictionary-search-bar {
-        margin-left: 0 !important;
-        margin-right: 0 !important;
-        padding: 1rem 5% !important;
-        width: 100% !important;
-        box-sizing: border-box !important;
-    }
+    #app-root { --dictionary-top: calc(68px + env(safe-area-inset-top, 0px)); }
 
-    .dictionary-entry {
-        padding: 1rem 1.2rem;
-    }
+    #app-root .dictionary-bar { padding-top: 0.75rem; }
+    #app-root .dictionary-search { max-width: none; }
 
-    .dictionary-word {
-        font-size: 1.15rem;
-    }
+    #app-root .dictionary-letters button { min-width: 2.5rem; height: 2.5rem; }
+    #app-root .dictionary-found { min-height: 2.5rem; }
 
-    .dictionary-telugu {
-        font-size: 1.3rem;
-    }
-
-    .dictionary-meanings {
-        margin-left: 1.2rem;
-        font-size: 1rem;
-    }
+    #app-root .dictionary-entries { grid-template-columns: minmax(0, 1fr); }
+    #app-root .dictionary-results > .dictionary-entries > .dictionary-entry:nth-child(2) { border-top: 1px solid var(--g-line); }
 }

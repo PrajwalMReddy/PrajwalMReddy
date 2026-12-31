@@ -776,7 +776,7 @@ body:not(.dark-mode) #app-root .home-text + .home-text {
 }
 
 /* The line under a page's title looks the same on every page */
-#app-root :is(.now-intro, .about-place, .not-found-element, #blog-subtitle) {
+#app-root :is(.page-intro, .now-intro, .about-place, .not-found-element, #blog-subtitle) {
     max-width: 44rem;
     margin: 0.75rem 0 0;
     padding: 0 !important;
@@ -1191,7 +1191,7 @@ body.dark-mode #app-root .footer-logo {
     h1, h2, h3, h4, p, li,
     .not-found-element, .blog-external-notice,
     .contact-subheading, .contact-notice, .contact-intro, .contact-element,
-    .project-title, .project-text, .skill-info, .dictionary-search-input
+    .project-title, .project-text, .skill-info
 ) {
     text-align: left !important;
 }
@@ -1216,44 +1216,6 @@ body.dark-mode #app-root .footer-logo {
 #app-root .experience-grid {
     margin-top: 0.25rem !important;
     column-gap: 2.5rem;
-}
-
-/* The dictionary starts at the same edge as every other page */
-#app-root :is(.dictionary-list, .dictionary-two-col, .dictionary-search-bar) {
-    margin-left: 0 !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-}
-
-/* ---------- Bengaluru Telugu dictionary ---------- */
-
-#app-root .dictionary-entry {
-    background-color: var(--g-raised);
-    border: 1px solid var(--g-line);
-    border-radius: 6px;
-    box-shadow: none;
-}
-
-#app-root .dictionary-section-heading {
-    border-bottom: 1px solid var(--g-line);
-    letter-spacing: normal;
-}
-
-#app-root .dictionary-search-input {
-    background: var(--g-raised);
-    border: 1px solid var(--g-line);
-    border-radius: 6px;
-    color: var(--g-ink);
-    font-family: var(--g-font);
-}
-
-#app-root .dictionary-search-input:focus {
-    border-color: var(--g-laterite);
-    outline: none;
-}
-
-#app-root :is(.dictionary-ipa, .dictionary-pos) {
-    color: var(--g-mute);
 }
 
 /* Research: leave room between the title and the first card */

@@ -25,6 +25,7 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2026-12-31
+    { date: '2026-12-31', area: 'site', en: 'The Bengaluru Telugu dictionary is easier to read and search: words are in tidy rows, the search box and letters stay in view, and the closest matches come first.', kn: 'ಬೆಂಗಳೂರು ತೆಲುಗು ಶಬ್ದಕೋಶವನ್ನು ಓದುವುದು ಮತ್ತು ಅದರಲ್ಲಿ ಹುಡುಕುವುದು ಈಗ ಸುಲಬ. ಪದಗಳು ಸಾಲುಗಳಲ್ಲಿವೆ, ಹುಡುಕುವ ಜಾಗ ಮತ್ತು ಅಕ್ಶರಗಳು ಯಾವಾಗಲೂ ಕಾಣುತ್ತವೆ, ಹೆಚ್ಚು ಹೊಂದುವ ಪದಗಳು ಮೊದಲು ಬರುತ್ತವೆ.' },
     { date: '2026-12-31', area: 'site', en: 'The line under each page’s title and the section headings look the same on every page.', kn: 'ಪುಟದ ತಲೆಬರಹದ ಕೆಳಗಿನ ಸಾಲು ಮತ್ತು ಬಾಗಗಳ ತಲೆಬರಹಗಳು ಈಗ ಎಲ್ಲ ಪುಟಗಳಲ್ಲೂ ಒಂದೇ ರೀತಿ ಕಾಣುತ್ತವೆ.' },
     { date: '2026-12-31', area: 'admin', en: 'Forms, fields and buttons at the top of the admin pages have the same labels, sizes and spacing.', kn: 'ಆಡಳಿತದ ಪುಟಗಳ ಮೇಲ್ಬಾಗದಲ್ಲಿರುವ ಜಾಗಗಳು ಮತ್ತು ಗುಂಡಿಗಳ ಹೆಸರು, ಅಳತೆ ಮತ್ತು ಅಂತರ ಈಗ ಒಂದೇ ರೀತಿ ಇವೆ.' },
     { date: '2026-12-31', area: 'notes', en: 'Notes has the same top row as the Library: Active and Archived on the left, and search and the buttons on the right. In the Library, the folder that new things go into is chosen beside the tags.', kn: 'ಪುಸ್ತಕಾಲಯದಲ್ಲಿರುವ ಮೇಲಿನ ಸಾಲೇ ಈಗ ಟಿಪ್ಪಣಿಗಳಲ್ಲೂ ಇದೆ. ಹುಡುಕುವ ಜಾಗ ಮತ್ತು ಗುಂಡಿಗಳು ಬಲಗಡೆ ಇವೆ. ಪುಸ್ತಕಾಲಯಕ್ಕೆ ಹೊಸದನ್ನು ಸೇರಿಸುವಾಗ ಅದರ ಕೋಶವನ್ನು ಹಣೆಪಟ್ಟಿಗಳ ಪಕ್ಕದಲ್ಲೇ ಆರಿಸಬಹುದು.' },

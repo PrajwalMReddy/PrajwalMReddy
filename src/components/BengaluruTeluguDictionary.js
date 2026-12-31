@@ -1,126 +1,140 @@
-import React, {useEffect, useState} from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import SideNav from './SideNav';
 import Footer from './Footer';
 import { useContent } from '../utils/ContentContext';
 import LoadError from './LoadError';
-import {useCustomData} from '../utils/useCustomData';
+import { useCustomData } from '../utils/useCustomData';
 import './BengaluruTeluguDictionary.css';
 
-// Helper function to group entries by initial letter
+// Endings are listed as "-ಲು", under the letter after the hyphen
+const initialOf = (entry) => entry.telugu.replace(/^-/, '').charAt(0);
+
 const groupByInitial = (entries) => {
-    const grouped = {};
-    (entries || []).forEach(entry => {
-        if (entry.telugu && entry.telugu.length > 0) {
-            let initial = entry.telugu.charAt(0);
-            if (initial === '-') {
-                initial = entry.telugu.charAt(1);
-            }
-
-            if (!grouped[initial]) {
-                grouped[initial] = [];
-            }
-            grouped[initial].push(entry);
-        }
+    const groups = new Map();
+    [...entries].sort((a, b) => a.telugu.localeCompare(b.telugu)).forEach((entry) => {
+        const initial = initialOf(entry);
+        groups.set(initial, [...(groups.get(initial) || []), entry]);
     });
-
-    Object.keys(grouped).forEach(initial => {
-        grouped[initial].sort((a, b) => a.telugu.localeCompare(b.telugu));
-    });
-    return grouped;
+    return [...groups].sort(([a], [b]) => a.localeCompare(b, 'kn'));
 };
 
-// Helper function to split array into two columns
-const splitIntoColumns = (arr) => {
-    const mid = Math.ceil(arr.length / 2);
-    return [arr.slice(0, mid), arr.slice(mid)];
+/** The entries with the text in them: those that are it first, then those that start with it. */
+const searchEntries = (entries, text) => {
+    const rank = (entry) => Math.min(...[entry.telugu, entry.ipa, ...(entry.meaning || [])].map((value) => {
+        const at = (value || '').toLowerCase().indexOf(text);
+        if (at < 0) return 3;
+        if (at > 0) return 2;
+        return value.length === text.length ? 0 : 1;
+    }));
+    return entries.map((entry) => ({ entry, rank: rank(entry) }))
+        .filter((found) => found.rank < 3)
+        .sort((a, b) => a.rank - b.rank || a.entry.telugu.localeCompare(b.entry.telugu))
+        .map((found) => found.entry);
 };
+
+const Entry = ({ entry: { telugu, ipa, pos, meaning = [], note } }) => (
+    <li className="dictionary-entry">
+        <p className="dictionary-word">
+            <span className="dictionary-telugu" lang="te-Knda">{telugu}</span>
+            {ipa && <span className="dictionary-ipa">[{ipa}]</span>}
+            {pos && <span className="dictionary-pos">{pos}</span>}
+        </p>
+        {meaning.length === 1 && <p className="dictionary-meaning">{meaning[0]}</p>}
+        {meaning.length > 1 && (
+            <ol className="dictionary-meaning">{meaning.map((text, n) => <li key={n}>{text}</li>)}</ol>
+        )}
+        {Array.isArray(note) && note.map((text, n) => <p className="dictionary-note" key={n}>{text}</p>)}
+    </li>
+);
+
+const EntryList = ({ entries }) => (
+    <ul className="dictionary-entries">{entries.map((entry, n) => <Entry key={n} entry={entry} />)}</ul>
+);
 
 const BengaluruTeluguDictionary = (props) => {
-    const { data: entriesData, loading, error, retry } = useCustomData(props, {
+    const { data, loading, error, retry } = useCustomData(props, {
         type: 'research',
         slug: 'bengaluru-telugu-dictionary',
         defaultData: []
     });
-    const entries = Array.isArray(entriesData) ? entriesData : [];
-    const [search, setSearch] = useState("");
-    const {t} = useContent();
+    const { t, formatNumber } = useContent();
+    const [search, setSearch] = useState('');
+    const inputRef = useRef(null);
+    const resultsRef = useRef(null);
+
+    const entries = useMemo(() => (Array.isArray(data) ? data : []).filter((entry) => entry.telugu), [data]);
+    const groups = useMemo(() => groupByInitial(entries), [entries]);
+    const text = search.trim().toLowerCase();
+    const found = useMemo(() => (text ? searchEntries(entries, text) : []), [entries, text]);
 
     useEffect(() => {
         document.title = t('pageTitles.dictionary');
     }, [t]);
 
-    // Filter entries by search
-    const filteredEntries = entries.filter(entry => {
-        const searchLower = search.toLowerCase();
-        const teluguMatch = entry.telugu && entry.telugu.toLowerCase().includes(searchLower);
-        const meaningMatch = entry.meaning && entry.meaning.some(m => m.toLowerCase().includes(searchLower));
-        const ipaMatch = entry.ipa && entry.ipa.toLowerCase().includes(searchLower);
-        return teluguMatch || meaningMatch || ipaMatch;
-    });
+    // The search box stays in view, so the page may be far down: what is found starts right under it
+    const changeSearch = (value) => {
+        setSearch(value);
+        const results = resultsRef.current;
+        if (results && results.getBoundingClientRect().top < 0) results.scrollIntoView({ behavior: 'instant' });
+    };
 
-    // Group entries by initial Kannada letter
-    const grouped = groupByInitial(filteredEntries);
-    const sortedInitials = Object.keys(grouped).sort((a, b) => a.localeCompare(b, 'kn'));
+    const count = (n) => t(n === 1 ? 'researchDictionaryCountOne' : 'researchDictionaryCount', { count: formatNumber(n) });
 
     return (<div id="app-root">
         <SideNav/>
         <main className={`research-page${loading ? ' is-loading' : ''}`}>
             <h1 id="project-heading">{t('researchDictionaryTitle')}</h1>
-            <div className="dictionary-search-bar">
-                <h2 className="dictionary-section-heading">{t('researchDictionarySearchTitle')}</h2>
-                <input
-                    type="text"
-                    placeholder={t('researchDictionarySearchPlaceholder')}
-                    value={search}
-                    onChange={e => setSearch(e.target.value)}
-                    className="dictionary-search-input"
-                />
-            </div>
             {loading ? (<div className="blog-post-loading">{t('loading')}</div>) : error ? (
-                <LoadError centered onRetry={retry} />) : (<div className="dictionary-list">
-                {sortedInitials.length === 0 && (<div className="blog-post-error">{t('researchNoResults')}</div>)}
-                {sortedInitials.map(initial => {
-                    const [col1, col2] = splitIntoColumns(grouped[initial]);
-                    return (<section key={initial} className="dictionary-section">
-                        <h2 className="dictionary-section-heading">{initial}</h2>
-                        <div className="dictionary-section-cols">
-                            <div className="dictionary-section-col">
-                                {col1.map((entry, idx) => (<div className="dictionary-entry" key={idx}>
-                                    <div className="dictionary-word">
-                                        <span className="dictionary-telugu">{entry.telugu}</span>
-                                        {entry.ipa && <span className="dictionary-ipa">[{entry.ipa}]</span>}
-                                        {entry.pos && <span className="dictionary-pos">({entry.pos})</span>}
-                                    </div>
-                                    <ol className="dictionary-meanings">
-                                        {entry.meaning && entry.meaning.map((meaning, mIdx) => (
-                                            <li key={mIdx}>{meaning}</li>))}
-                                    </ol>
-                                    {entry.note && Array.isArray(entry.note) && entry.note.length > 0 && (
-                                        <div className="dictionary-note">{entry.note.map((n, i) => (
-                                            <span key={i}>{n}<br/></span>))}</div>)}
-                                </div>))}
-                            </div>
-                            <div className="dictionary-section-col">
-                                {col2.map((entry, idx) => (<div className="dictionary-entry" key={idx}>
-                                    <div className="dictionary-word">
-                                        <span className="dictionary-telugu">{entry.telugu}</span>
-                                        {entry.ipa && <span className="dictionary-ipa">[{entry.ipa}]</span>}
-                                        {entry.pos && <span className="dictionary-pos">({entry.pos})</span>}
-                                    </div>
-                                    <ol className="dictionary-meanings">
-                                        {entry.meaning && entry.meaning.map((meaning, mIdx) => (
-                                            <li key={mIdx}>{meaning}</li>))}
-                                    </ol>
-                                    {entry.note && Array.isArray(entry.note) && entry.note.length > 0 && (
-                                        <div className="dictionary-note">
-                                            <b>{t('researchDictionaryNote')}</b><br/>{entry.note.map((n, i) => (
-                                            <span key={i}>{n}<br/></span>))}</div>)}
-                                </div>))}
-                            </div>
-                        </div>
-                    </section>);
-                })}
-            </div>)}
+                <LoadError centered onRetry={retry} />) : (<>
+                <p className="page-intro">{count(entries.length)}</p>
+                <div className="dictionary-bar">
+                    <div className="dictionary-search">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"/>
+                            <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+                        </svg>
+                        <input
+                            ref={inputRef}
+                            type="text"
+                            inputMode="search"
+                            autoComplete="off"
+                            autoCapitalize="none"
+                            spellCheck="false"
+                            className="dictionary-search-input"
+                            placeholder={t('researchDictionarySearchPlaceholder')}
+                            aria-label={t('researchDictionarySearchPlaceholder')}
+                            value={search}
+                            onChange={(e) => changeSearch(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Escape' && changeSearch('')}
+                        />
+                        {search && (
+                            <button type="button" className="dictionary-clear" aria-label={t('researchDictionaryClear')}
+                                title={t('researchDictionaryClear')}
+                                onClick={() => { changeSearch(''); inputRef.current.focus(); }}>✕</button>
+                        )}
+                    </div>
+                    {text ? (
+                        <p className="dictionary-found" role="status">{found.length ? count(found.length) : t('researchNoResults')}</p>
+                    ) : (
+                        <nav className="dictionary-letters" aria-label={t('researchDictionaryLetters')}>
+                            {groups.map(([initial]) => (
+                                <button key={initial} type="button"
+                                    onClick={() => document.getElementById(`letter-${initial}`).scrollIntoView({ behavior: 'instant' })}>
+                                    {initial}
+                                </button>
+                            ))}
+                        </nav>
+                    )}
+                </div>
+                <div className="dictionary-results" ref={resultsRef}>
+                    {text ? <EntryList entries={found} /> : groups.map(([initial, list]) => (
+                        <section key={initial} id={`letter-${initial}`} className="dictionary-section">
+                            <h2 className="dictionary-section-heading">{initial}</h2>
+                            <EntryList entries={list} />
+                        </section>
+                    ))}
+                </div>
+            </>)}
         </main>
         <Footer/>
     </div>);
