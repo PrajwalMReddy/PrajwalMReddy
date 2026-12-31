@@ -1,6 +1,7 @@
 import { generateProceduralChunk } from './procedural.js';
 import { konami } from '../locales/konami.js';
 import { getActiveLanguage } from '../locales';
+import { CHASES, ENEMY_KINDS, POWER_KINDS, SCENERIES } from './tiles.js';
 
 // Custom levels platformer model
 export const GRID_ROWS = 16;
@@ -33,7 +34,15 @@ export const player = {
     jumpBuffer: 0,
     invulnerableTimer: 0,
     canDoubleJump: true,
-    hasDoubleJumped: false
+    hasDoubleJumped: false,
+    facing: 1,
+    dashTimer: 0,
+    dashCooldown: 0,
+    canDash: true,
+    pounding: false,
+    poundBoost: 0,
+    squash: 0,
+    ride: null
 };
 
 export const gameState = {
@@ -50,12 +59,35 @@ export const gameState = {
     flag: null,
     flags: [],
     spawn: { x: 2, y: 14 },
+    platforms: [],
+    springs: [],
+    spikes: [],
+    items: [], // gems, checkpoints and power-ups
     particles: [],
+    viewportHeight: 640,
+    // The run: kept from level to level, cleared by resetRun()
+    score: 0,
+    combo: 0,
+    comboTimer: 0,
+    runCoins: 0,
+    gems: 0,
+    kills: 0,
+    power: { shield: false, magnet: 0, rush: 0 },
+    best: { levels: 0, infinite: 0, distance: 0 },
+    newBest: false,
+    isTest: false, // played from the level editor: nothing is saved
+    levelFrames: 0,
+    wall: null, // { x, delay, max } in tiles: the collapse that chases the player
+    hint: null,
+    paused: false,
+    shake: 0,
+    hitStop: 0,
+    endTimer: 0,
     isInfinite: false,
     infiniteStage: 1,
     maxDistance: 0,
     maxStage: 1,
-    lastChunkGround: 15,
+    scenery: SCENERIES[0],
     milestoneBanner: null,
     winTimer: 0,
     gameOverReason: null,
@@ -108,6 +140,7 @@ export function getPlatformerText(key, params = {}) {
 }
 
 export function saveTotalCoins() {
+    if (gameState.isTest) return;
     try {
         localStorage.setItem('konami_coins', String(gameState.totalCoins));
         const currentCode = sessionStorage.getItem('validKonamiCode');
@@ -158,147 +191,202 @@ export function syncCoinsWithCode(code) {
 syncCoinsWithCode();
 
 
-export function loadLevel(levelIndex, viewportHeight = 640) {
-    gameState.isInfinite = false;
-    gameState.maxDistance = 0;
-    gameState.maxStage = 1;
-    gameState.milestoneBanner = null;
-    gameState.gameOverReason = null;
-    gameState.uiButtons = { playInfinite: null, replayLevels: null };
-    gameState.hoveredButton = null;
+const BEST_KEY = 'konami_best';
 
-    if (!gameState.levels || gameState.levels.length === 0) {
-        return initInfiniteMode(viewportHeight);
+export function loadBest() {
+    try {
+        Object.assign(gameState.best, JSON.parse(localStorage.getItem(BEST_KEY)) || {});
+    } catch (e) {
+        // ignore
     }
+}
 
-    if (levelIndex < 0 || levelIndex >= gameState.levels.length) {
-        // User finished all custom levels -> transition to procedural infinite mode!
-        return initInfiniteMode(viewportHeight);
+/** Keeps the score if it beats the best one. Safe to call more than once for a run. */
+export function finishRun() {
+    if (gameState.isTest || gameState.score <= 0) return;
+    const { best, score } = gameState;
+    const mode = gameState.isInfinite ? 'infinite' : 'levels';
+    if (gameState.isInfinite) best.distance = Math.max(best.distance, gameState.maxDistance);
+    if (score > best[mode]) {
+        best[mode] = score;
+        gameState.newBest = true;
     }
-
-    const level = gameState.levels[levelIndex];
-    gameState.currentLevelIdx = levelIndex;
-    gameState.currentLevel = level;
-    gameState.levelWidth = level.width || 40;
-
-    // Calculate TILE_SIZE dynamically based on viewport height so 16 rows fit nicely
-    const calculatedTileSize = Math.max(16, Math.floor(viewportHeight / GRID_ROWS));
-    setTileSize(calculatedTileSize);
-
-    player.width = Math.round(TILE_SIZE * 0.7);
-    player.height = Math.round(TILE_SIZE * 0.85);
-
-    // Parse grid entities: coins, enemies, flag, spawn
-    gameState.coinsInLevel = [];
-    gameState.enemies = [];
-    gameState.flag = null;
-    gameState.flags = [];
-    gameState.spawn = { x: 2, y: 14 };
-
-    const grid = level.grid || level.map || [];
-
-    // Unlimited ground guarantee: bottom floor (Row 15) is always solid '#' across all columns
-    if (!grid[GRID_ROWS - 1]) grid[GRID_ROWS - 1] = [];
-    for (let c = 0; c < gameState.levelWidth; c++) {
-        grid[GRID_ROWS - 1][c] = '#';
+    try {
+        localStorage.setItem(BEST_KEY, JSON.stringify(best));
+    } catch (e) {
+        // ignore
     }
+}
 
+export function resetRun() {
+    Object.assign(gameState, {
+        score: 0, combo: 0, comboTimer: 0, runCoins: 0, gems: 0, kills: 0, newBest: false,
+        power: { shield: false, magnet: 0, rush: 0 }
+    });
+}
+
+// Where each piece sits in its tile: x, y, width, height, in tiles
+const BOXES = {
+    coin: [0.25, 0.25, 0.5, 0.5],
+    gem: [0.2, 0.2, 0.6, 0.6],
+    power: [0.12, 0.12, 0.76, 0.76],
+    checkpoint: [0, 0, 1, 1],
+    flag: [0, 0, 1, 1],
+    spring: [0.1, 0.55, 0.8, 0.45],
+    spike: [0, 0.45, 1, 0.55],
+    enemy: [0.05, 0.1, 0.9, 0.9],
+    fixed: [0, 0, 1, 0.3],
+    crumble: [0, 0, 1, 0.3],
+    sideways: [-1, 0, 3, 0.35],
+    lift: [-1, 0, 3, 0.35]
+};
+
+/** Sets an entity's pixel box from its tile, for the current tile size. */
+export function placeEntity(e) {
+    const [x, y, w, h] = BOXES[e.box];
+    e.x = (e.c + x) * TILE_SIZE;
+    e.y = (e.r + y) * TILE_SIZE;
+    e.width = w * TILE_SIZE;
+    e.height = h * TILE_SIZE;
+    if (e.box === 'enemy') {
+        e.vy = 0;
+        e.baseY = e.y;
+        e.minX = Math.max(0, (e.c - 2) * TILE_SIZE);
+        e.maxX = (e.c + 3) * TILE_SIZE;
+    }
+    return e;
+}
+
+export function addPower(kind, c, r) {
+    gameState.items.push(placeEntity({ box: 'power', kind, c, r, age: 0 }));
+}
+
+/** Turns the pieces drawn in a stretch of the grid into live entities. */
+function addEntities(grid, startCol, endCol, stage) {
     for (let r = 0; r < GRID_ROWS; r++) {
-        const row = grid[r] || [];
-        for (let c = 0; c < gameState.levelWidth; c++) {
-            const char = row[c];
-            if (char === 'C') {
-                gameState.coinsInLevel.push({
-                    c,
-                    r,
-                    x: c * TILE_SIZE + TILE_SIZE * 0.25,
-                    y: r * TILE_SIZE + TILE_SIZE * 0.25,
-                    width: TILE_SIZE * 0.5,
-                    height: TILE_SIZE * 0.5,
-                    collected: false
-                });
-            } else if (char === 'E') {
-                gameState.enemies.push({
-                    c,
-                    r,
-                    x: c * TILE_SIZE + 2,
-                    y: r * TILE_SIZE + 2,
-                    width: TILE_SIZE - 4,
-                    height: TILE_SIZE - 4,
-                    vx: 1.2,
-                    minX: Math.max(0, (c - 2) * TILE_SIZE),
-                    maxX: (c + 3) * TILE_SIZE
+        for (let c = startCol; c < endCol; c++) {
+            const char = grid[r][c];
+            const add = (list, box, extra) => list.push(placeEntity({ box, c, r, ...extra }));
+
+            if (char === 'C') add(gameState.coinsInLevel, 'coin', { collected: false });
+            else if (char === 'G') add(gameState.items, 'gem', { kind: 'gem' });
+            else if (char === 'K') add(gameState.items, 'checkpoint', { kind: 'checkpoint' });
+            else if (POWER_KINDS[char]) addPower(POWER_KINDS[char], c, r);
+            else if (char === 'S') add(gameState.springs, 'spring', { push: 0 });
+            else if (char === '^') add(gameState.spikes, 'spike');
+            else if (char === '=') add(gameState.platforms, 'fixed', { dx: 0, dy: 0 });
+            else if (char === 'B') add(gameState.platforms, 'crumble', { dx: 0, dy: 0, timer: 0, gone: 0 });
+            else if (char === 'H') add(gameState.platforms, 'sideways', { dx: 0, dy: 0 });
+            else if (char === 'V') add(gameState.platforms, 'lift', { dx: 0, dy: 0 });
+            else if (ENEMY_KINDS[char]) {
+                add(gameState.enemies, 'enemy', {
+                    kind: ENEMY_KINDS[char],
+                    dir: 1,
+                    speed: stage <= 1 ? 0.022 : Math.min(0.036, 0.024 + stage * 0.002),
+                    isHopper: char === 'E' && stage >= 2 && Math.random() < 0.35,
+                    timer: Math.floor(Math.random() * 60),
+                    charge: 0
                 });
             } else if (char === 'F') {
-                const fObj = {
-                    c,
-                    r,
-                    x: c * TILE_SIZE,
-                    y: r * TILE_SIZE,
-                    width: TILE_SIZE,
-                    height: TILE_SIZE
-                };
-                gameState.flag = fObj;
-                gameState.flags.push(fObj);
+                add(gameState.flags, 'flag', { stage, triggered: false });
+                gameState.flag = gameState.flags[gameState.flags.length - 1];
             } else if (char === 'P') {
                 gameState.spawn = { x: c, y: r };
             }
         }
     }
+}
 
-    // Reset player position to spawn
+export function applyTileSize(viewportHeight) {
+    gameState.viewportHeight = viewportHeight;
+    const oldSize = TILE_SIZE;
+    // 16 rows fill the height of the window
+    setTileSize(Math.max(16, Math.floor(viewportHeight / GRID_ROWS)));
+    player.width = Math.round(TILE_SIZE * 0.7);
+    player.height = Math.round(TILE_SIZE * 0.85);
+    return TILE_SIZE / oldSize;
+}
+
+/** Keeps the run going when the window changes size. */
+export function resizeWorld(viewportHeight) {
+    const scale = applyTileSize(viewportHeight);
+    if (scale === 1) return;
+    player.x *= scale;
+    player.y *= scale;
+    player.vx *= scale;
+    player.vy *= scale;
+    player.ride = null;
+    gameState.particles = [];
+    const { coinsInLevel, items, springs, spikes, platforms, enemies, flags } = gameState;
+    [coinsInLevel, items, springs, spikes, platforms, enemies, flags].forEach((list) => list.forEach(placeEntity));
+}
+
+function resetWorld(viewportHeight) {
+    applyTileSize(viewportHeight);
+    Object.assign(gameState, {
+        coinsInLevel: [], enemies: [], platforms: [], springs: [], spikes: [], items: [], flags: [], flag: null,
+        particles: [], spawn: { x: 2, y: 14 }, maxDistance: 0, maxStage: 1, infiniteStage: 1, winTimer: 0,
+        milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, hint: null, wall: null,
+        levelFrames: 0, shake: 0, hitStop: 0, endTimer: 0, cameraX: 0, lives: 3,
+        uiButtons: { playInfinite: null, replayLevels: null }
+    });
+}
+
+export function showHint(key) {
+    gameState.hint = { text: getPlatformerText(key), timer: 480 };
+}
+
+export function loadLevel(levelIndex, viewportHeight = gameState.viewportHeight) {
+    const level = gameState.levels && gameState.levels[levelIndex];
+    // No levels, or all of them finished: the infinite run
+    if (!level) return initInfiniteMode(viewportHeight);
+
+    resetWorld(viewportHeight);
+    gameState.isInfinite = false;
+    gameState.currentLevelIdx = levelIndex;
+    gameState.levelWidth = level.width || 40;
+
+    // A copy, because crates break as the level is played
+    const source = level.grid || level.map || [];
+    const grid = Array.from({ length: GRID_ROWS }, (_, r) =>
+        Array.from({ length: gameState.levelWidth }, (_, c) => (source[r] && source[r][c]) || '.'));
+    // The floor has no holes unless the level asks for them
+    if (!level.pits) grid[GRID_ROWS - 1].fill('#');
+    gameState.currentLevel = { ...level, grid };
+    gameState.scenery = SCENERIES.includes(level.scenery) ? level.scenery : SCENERIES[levelIndex % SCENERIES.length];
+
+    addEntities(grid, 0, gameState.levelWidth, 1);
+
+    const chase = CHASES.indexOf(level.chase);
+    if (chase > 0) gameState.wall = { x: -10, delay: 180, max: chase === 1 ? 2.4 : 3.6 };
+
     resetPlayerToSpawn();
-
-    gameState.lives = 3;
-    gameState.cameraX = 0;
+    showHint(levelIndex === 0 ? 'controlsHint' : 'movesHint');
     gameState.state = 'PLAYING';
     return true;
 }
 
-export function initInfiniteMode(viewportHeight = 640, isVictoryReward = false) {
+export function initInfiniteMode(viewportHeight = gameState.viewportHeight, isVictoryReward = false) {
+    resetWorld(viewportHeight);
     gameState.isInfinite = true;
-    gameState.infiniteStage = 1;
-    gameState.maxDistance = 0;
-    gameState.maxStage = 1;
-    gameState.lastChunkGround = 15;
-    gameState.winTimer = 0;
-    gameState.gameOverReason = null;
-    gameState.uiButtons = { playInfinite: null, replayLevels: null };
-    gameState.hoveredButton = null;
-    gameState.milestoneBanner = isVictoryReward
-        ? { text: 'VICTORY REWARD: PROCEDURAL INFINITE PLATFORMER!', timer: 180 }
-        : null;
-
-    const calculatedTileSize = Math.max(16, Math.floor(viewportHeight / GRID_ROWS));
-    setTileSize(calculatedTileSize);
-
-    player.width = Math.round(TILE_SIZE * 0.7);
-    player.height = Math.round(TILE_SIZE * 0.85);
-
-    // Generate initial chunk (columns 0-60) with player spawn
-    const firstChunk = generateProceduralChunk(0, 60, 1, 15, true);
-
+    gameState.scenery = SCENERIES[0];
     gameState.currentLevel = {
         id: 'infinite-mode',
         name: getPlatformerText('infiniteRunName'),
-        width: firstChunk.length,
-        grid: firstChunk.grid
+        width: 0,
+        grid: Array.from({ length: GRID_ROWS }, () => [])
     };
-    gameState.levelWidth = firstChunk.length;
-    gameState.coinsInLevel = [...firstChunk.coins];
-    gameState.enemies = [...firstChunk.enemies];
-    gameState.flags = firstChunk.flag ? [firstChunk.flag] : [];
-    gameState.flag = firstChunk.flag;
-    gameState.spawn = firstChunk.spawn || { x: 2, y: 14 };
-    gameState.lastChunkGround = firstChunk.endGroundRow;
+    gameState.levelWidth = 0;
+    gameState.wall = { x: -14, delay: 300, max: 3 };
 
-    // Pre-extend chunks so world is far ahead of player (total ~180 columns, 3 stages)
-    extendInfiniteWorld();
-    extendInfiniteWorld();
+    // Three stages are always ready ahead of the player
+    for (let i = 0; i < 3; i++) extendInfiniteWorld();
 
     resetPlayerToSpawn();
-    gameState.lives = 3;
-    gameState.cameraX = 0;
+    showHint('stageHint1');
+    if (isVictoryReward) {
+        gameState.milestoneBanner = { text: getPlatformerText('victoryRewardBanner'), timer: 180 };
+    }
     gameState.state = 'PLAYING';
     return true;
 }
@@ -307,43 +395,48 @@ export function extendInfiniteWorld() {
     if (!gameState.isInfinite || !gameState.currentLevel) return;
 
     const startCol = gameState.levelWidth;
-    const stageForChunk = (gameState.flags.length || 0) + 1;
-    const nextChunk = generateProceduralChunk(startCol, 60, stageForChunk, gameState.lastChunkGround, false);
+    const stage = gameState.flags.length + 1;
+    const chunk = generateProceduralChunk(60, stage, startCol === 0);
+    const { grid } = gameState.currentLevel;
+    for (let r = 0; r < GRID_ROWS; r++) grid[r].push(...chunk.grid[r]);
 
-    // Append columns to current grid
-    for (let r = 0; r < GRID_ROWS; r++) {
-        if (!gameState.currentLevel.grid[r]) gameState.currentLevel.grid[r] = [];
-        gameState.currentLevel.grid[r].push(...nextChunk.grid[r]);
-    }
+    gameState.levelWidth += chunk.length;
+    gameState.currentLevel.width = gameState.levelWidth;
+    addEntities(grid, startCol, gameState.levelWidth, stage);
 
-    gameState.levelWidth += nextChunk.length;
-    if (gameState.currentLevel) {
-        gameState.currentLevel.width = gameState.levelWidth;
-    }
-    gameState.lastChunkGround = nextChunk.endGroundRow;
-
-    if (nextChunk.coins && nextChunk.coins.length > 0) {
-        gameState.coinsInLevel.push(...nextChunk.coins);
-    }
-    if (nextChunk.enemies && nextChunk.enemies.length > 0) {
-        gameState.enemies.push(...nextChunk.enemies);
-    }
-    if (nextChunk.flag) {
-        gameState.flags.push(nextChunk.flag);
+    // Nothing far behind the player is needed again (flags are: they count the stages)
+    const behind = gameState.cameraX - 40 * TILE_SIZE;
+    if (startCol > 0 && behind > 0) {
+        for (const list of ['coinsInLevel', 'enemies', 'platforms', 'springs', 'spikes', 'items']) {
+            gameState[list] = gameState[list].filter((e) => e.x > behind);
+        }
     }
 }
 
+export function settlePlayer() {
+    Object.assign(player, {
+        vx: 0, vy: 0, onGround: false, coyoteTime: 0, jumpBuffer: 0, canDoubleJump: true, hasDoubleJumped: false,
+        dashTimer: 0, dashCooldown: 0, canDash: true, pounding: false, poundBoost: 0, squash: 0, ride: null, wallDir: 0
+    });
+}
+
 export function resetPlayerToSpawn() {
+    settlePlayer();
     player.x = gameState.spawn.x * TILE_SIZE + 2;
-    player.y = gameState.spawn.y * TILE_SIZE + 2;
-    player.vx = 0;
-    player.vy = 0;
-    player.onGround = false;
-    player.coyoteTime = 0;
-    player.jumpBuffer = 0;
+    player.y = (gameState.spawn.y + 1) * TILE_SIZE - player.height;
+    player.facing = 1;
     player.invulnerableTimer = 45; // 0.75s grace period
-    player.canDoubleJump = true;
-    player.hasDoubleJumped = false;
+}
+
+/** A ring of dots flying outwards. */
+export function burst(x, y, color, count = 8, speed = 3.5) {
+    for (let k = 0; k < count; k++) {
+        const angle = (k / count) * Math.PI * 2;
+        const v = speed * (0.6 + Math.random() * 0.6);
+        gameState.particles.push({
+            x, y, vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, color, size: 2 + Math.random() * 2.5, alpha: 1, decay: 0.05
+        });
+    }
 }
 
 export function addDoubleJumpParticles(cx, cy) {

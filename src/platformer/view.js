@@ -1,5 +1,8 @@
 // Custom levels platformer renderer
 import { formatNumber, getPlatformerText, gameState, GRID_ROWS, player, TILE_SIZE } from './model.js';
+import { COMBO_STEPS, multiplier, POWER_STEPS } from './physics.js';
+import { drawEnemy, drawPieces, drawPlayer } from './sprites.js';
+import { currentLook, drawBackground, drawWall } from './scenery.js';
 
 export function getCanvasFont(size, weight = 'normal', isMonospace = true) {
     if (gameState.lang === 'kn') {
@@ -35,8 +38,14 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
     // Always anchor the ground (Row 15) firmly to the bottom edge of the canvas so it ALWAYS shows
     const worldHeight = GRID_ROWS * TILE_SIZE;
     const cameraY = -(height - worldHeight);
+    const look = currentLook();
+
+    drawBackground(ctx, width, height);
 
     ctx.save();
+    if (gameState.shake > 0.3) {
+        ctx.translate((Math.random() - 0.5) * gameState.shake * 2, (Math.random() - 0.5) * gameState.shake * 2);
+    }
     ctx.translate(-Math.floor(gameState.cameraX), -Math.floor(cameraY));
 
     const level = gameState.currentLevel;
@@ -64,11 +73,11 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
                     const isAlpinePeak = isTopSurface && r <= 7;
 
                     // Solid Block Base (Dark Slate Bedrock)
-                    ctx.fillStyle = '#1e293b';
+                    ctx.fillStyle = look.edge;
                     ctx.fillRect(bx, by, TILE_SIZE, blockHeight);
 
                     // Inner Stone Tile Body
-                    ctx.fillStyle = '#334155';
+                    ctx.fillStyle = look.rock;
                     ctx.fillRect(bx + 1, by + 1, TILE_SIZE - 2, TILE_SIZE - 2);
 
                     if (isAlpinePeak) {
@@ -98,15 +107,15 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
                         ctx.fillRect(bx + TILE_SIZE - 7, by + TILE_SIZE - 3, 2, 2);
                     } else if (isTopSurface) {
                         // --- Lush Emerald Grass Turf ---
-                        ctx.fillStyle = '#10b981';
+                        ctx.fillStyle = look.top;
                         ctx.fillRect(bx, by, TILE_SIZE, 4);
 
                         // Bright Mint Highlight (#6ee7b7)
-                        ctx.fillStyle = '#6ee7b7';
+                        ctx.fillStyle = look.shine;
                         ctx.fillRect(bx, by, TILE_SIZE, 1.5);
 
                         // Stylized grass blades / ledge details
-                        ctx.fillStyle = '#059669';
+                        ctx.fillStyle = look.top;
                         ctx.fillRect(bx + 3, by + 4, 3, 2);
                         ctx.fillRect(bx + Math.floor(TILE_SIZE / 2) - 1, by + 4, 3, 2);
                         ctx.fillRect(bx + TILE_SIZE - 6, by + 4, 3, 2);
@@ -152,21 +161,24 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
                     }
                 } else {
                     // Beyond world edge: seamless horizon ground
-                    ctx.fillStyle = '#1e293b';
+                    ctx.fillStyle = look.edge;
                     ctx.fillRect(bx, by, TILE_SIZE, blockHeight);
-                    ctx.fillStyle = '#334155';
+                    ctx.fillStyle = look.rock;
                     ctx.fillRect(bx + 1, by + 1, TILE_SIZE - 2, TILE_SIZE - 2);
-                    ctx.fillStyle = '#10b981';
+                    ctx.fillStyle = look.top;
                     ctx.fillRect(bx, by, TILE_SIZE, 4);
                 }
             }
         }
     }
 
+    const onScreen = (e) => e.x + e.width > gameState.cameraX - TILE_SIZE && e.x < gameState.cameraX + width + TILE_SIZE;
+    drawPieces(ctx, onScreen);
+
     // Draw Coins with Shimmer & Magnetism Aura
     const coinBob = Math.sin(Date.now() / 200) * 3;
     for (const coin of gameState.coinsInLevel) {
-        if (coin.collected) continue;
+        if (coin.collected || !onScreen(coin)) continue;
         const cy = coin.y + (coin.isMagnetized ? 0 : coinBob);
 
         // Magnetism Attraction Aura or Ambient Glow
@@ -192,21 +204,7 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         ctx.fillRect(coin.x + coin.width / 2 - 2, cy + coin.height / 2 - 3, 2, 2);
     }
 
-    // Draw Enemies
-    for (const enemy of gameState.enemies) {
-        // Red hazard bug/body
-        ctx.fillStyle = '#e53e3e';
-        ctx.fillRect(enemy.x, enemy.y, enemy.width, enemy.height);
-
-        // Dark shell stripe
-        ctx.fillStyle = '#9b2c2c';
-        ctx.fillRect(enemy.x + 3, enemy.y + 3, enemy.width - 6, enemy.height - 6);
-
-        // Glowing eyes
-        ctx.fillStyle = '#fef08a';
-        const eyeOffset = enemy.vx >= 0 ? enemy.width - 6 : 3;
-        ctx.fillRect(enemy.x + eyeOffset, enemy.y + 4, 3, 3);
-    }
+    for (const enemy of gameState.enemies) if (onScreen(enemy)) drawEnemy(ctx, enemy);
 
     // Draw Finish / Milestone Flags
     const flagsToDraw = gameState.flags && gameState.flags.length > 0
@@ -238,20 +236,7 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         ctx.fill();
     }
 
-    // Draw Player
-    if (player.invulnerableTimer === 0 || Math.floor(player.invulnerableTimer / 4) % 2 === 0) {
-        ctx.fillStyle = '#e63946';
-        ctx.fillRect(player.x, player.y, player.width, player.height);
-
-        // Player accent
-        ctx.fillStyle = '#ff6b6b';
-        ctx.fillRect(player.x + 2, player.y + 2, player.width - 4, 4);
-
-        // Player eye
-        ctx.fillStyle = '#ffffff';
-        const eyeX = player.vx >= 0 ? player.x + player.width - 6 : player.x + 3;
-        ctx.fillRect(eyeX, player.y + 7, 3, 3);
-    }
+    drawPlayer(ctx);
 
     // Draw Particles (double jump / dust / floating text)
     if (gameState.particles && gameState.particles.length > 0) {
@@ -261,14 +246,17 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
             ctx.globalAlpha = alpha;
 
             if (p.type === 'text') {
-                ctx.font = `bold ${p.size || 14}px monospace`;
+                ctx.font = getCanvasFont(p.size || 14, 'bold');
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.shadowColor = 'rgba(0, 0, 0, 0.8)';
                 ctx.shadowBlur = 4;
                 ctx.fillStyle = p.color || '#ffffff';
                 ctx.fillText(p.text, p.x, p.y);
-            } else {
+            } else if (p.type === 'ghost') {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.w, p.h);
+            } else if (p.type !== 'confetti') {
                 ctx.fillStyle = p.color;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
@@ -278,78 +266,11 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         }
     }
 
+    drawWall(ctx, worldHeight);
+
     ctx.restore(); // Restore camera translation
 
-    // 4. In-Game HUD (Screen Space)
-    ctx.save();
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-
-    const hudX = 20;
-    const hudY = 20;
-    const hudWidth = Math.min(520, width - 40);
-    const hudHeight = 58;
-
-    // Glassmorphism HUD container
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-    if (ctx.roundRect) {
-        ctx.beginPath();
-        ctx.roundRect(hudX, hudY, hudWidth, hudHeight, 10);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-    } else {
-        ctx.fillRect(hudX, hudY, hudWidth, hudHeight);
-    }
-
-    // Title / Mode display
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = getCanvasFont(13, 'bold');
-    if (gameState.isInfinite) {
-        const currentDist = Math.max(0, Math.floor(player.x / TILE_SIZE));
-        gameState.maxDistance = Math.max(gameState.maxDistance || 0, currentDist);
-        gameState.maxStage = Math.max(gameState.maxStage || 1, gameState.infiniteStage || 1);
-        const titleText = getPlatformerText('infiniteTitle', {
-            stage: gameState.maxStage,
-            distance: gameState.maxDistance
-        });
-        ctx.fillText(titleText, hudX + 16, hudY + 19);
-    } else {
-        const lvlNum = gameState.currentLevelIdx + 1;
-        const totalLvls = gameState.levels.length;
-        const titleText = getPlatformerText('levelTitle', {
-            current: lvlNum,
-            total: totalLvls,
-            name: gameState.currentLevel?.name || getPlatformerText('untitledLevel')
-        });
-        ctx.fillText(titleText, hudX + 16, hudY + 19);
-    }
-
-    // Responsive anchors for hearts and coins inside HUD
-    const heartsX = hudX + Math.max(215, hudWidth - 250);
-    const coinsX = hudX + Math.max(340, hudWidth - 110);
-
-    // Lives
-    let hearts = '';
-    for (let i = 0; i < 3; i++) {
-        hearts += i < gameState.lives ? '♥ ' : '♡ ';
-    }
-    ctx.fillStyle = '#ef4444';
-    ctx.font = '16px monospace';
-    ctx.fillText(hearts, heartsX, hudY + 19);
-
-    // Coins
-    ctx.fillStyle = '#ffd700';
-    ctx.font = getCanvasFont(12, 'bold');
-    ctx.fillText(`COINS: ${formatNumber(gameState.totalCoins, gameState.lang)}`, coinsX, hudY + 19);
-
-    // Controls hint
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = getCanvasFont(11, 'normal');
-    ctx.fillText(getPlatformerText('controlsHint'), hudX + 16, hudY + 41);
-
-    ctx.restore();
+    const hudBottom = drawHud(ctx, width, height);
 
     // 5. Milestone & Alert Notification Banner (Positioned cleanly BELOW the HUD with 12px margin)
     if (gameState.milestoneBanner) {
@@ -362,13 +283,13 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         const bSub = b.subText || '';
         const isDanger = b.type === 'danger';
 
-        ctx.font = 'bold 14px monospace';
+        ctx.font = getCanvasFont(14, 'bold');
         const textW = ctx.measureText(bText).width;
         const subW = bSub ? ctx.measureText(bSub).width * 0.85 : 0;
-        const bWidth = Math.max(textW, subW) + 48;
+        const bWidth = Math.min(width - 24, Math.max(textW, subW) + 48);
         const bHeight = bSub ? 52 : 36;
         const bX = width / 2 - bWidth / 2;
-        const bY = hudY + hudHeight + 12; // Positioned cleanly BELOW HUD, never overlaps!
+        const bY = hudBottom + 12; // Positioned cleanly BELOW HUD, never overlaps!
 
         if (isDanger) {
             ctx.fillStyle = 'rgba(159, 18, 57, 0.95)';
@@ -393,17 +314,17 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         ctx.shadowBlur = 0;
 
         if (bSub) {
-            ctx.font = 'bold 13px monospace';
+            ctx.font = getCanvasFont(13, 'bold');
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(bText, width / 2, bY + 18);
+            ctx.fillText(bText, width / 2, bY + 18, bWidth - 24);
 
-            ctx.font = '11.5px monospace';
+            ctx.font = getCanvasFont(11.5);
             ctx.fillStyle = isDanger ? '#fecdd3' : '#bbf7d0';
-            ctx.fillText(bSub, width / 2, bY + 36);
+            ctx.fillText(bSub, width / 2, bY + 36, bWidth - 24);
         } else {
-            ctx.font = 'bold 14px monospace';
+            ctx.font = getCanvasFont(14, 'bold');
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(bText, width / 2, bY + bHeight / 2);
+            ctx.fillText(bText, width / 2, bY + bHeight / 2, bWidth - 24);
         }
 
         ctx.restore();
@@ -418,9 +339,9 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         // Falling confetti celebration particles
         if (gameState.particles && gameState.particles.length > 0) {
             for (const p of gameState.particles) {
-                if (p.type === 'text') continue;
+                if (p.type !== 'confetti') continue;
                 ctx.fillStyle = p.color;
-                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.globalAlpha = Math.max(0, p.alpha);
                 ctx.fillRect(p.x, p.y, p.size, p.size * 1.3);
             }
             ctx.globalAlpha = 1;
@@ -486,7 +407,7 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
 
         ctx.fillStyle = '#f8fafc';
         ctx.font = getCanvasFont(12, 'normal');
-        ctx.fillText(getPlatformerText('victoryCoinsAwarded', { coins: gameState.totalCoins }), width / 2, rewardBoxY + 38);
+        ctx.fillText(resultLine(), width / 2, rewardBoxY + 38, cardWidth - 64);
 
         // --- BUTTONS ---
         // 1. Primary Action Button: [ Play Unlimited Platformer ]
@@ -588,7 +509,7 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
 
         // Centered Game Over Plaque
         const cardWidth = Math.min(500, width - 36);
-        const cardHeight = 248;
+        const cardHeight = 272;
         const cardX = (width - cardWidth) / 2;
         const cardY = (height - cardHeight) / 2;
 
@@ -628,12 +549,16 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
             reasonText = getPlatformerText('gameOverPitReason');
         } else if (gameState.gameOverReason === 'ENEMY') {
             reasonText = getPlatformerText('gameOverEnemyReason');
+        } else if (gameState.gameOverReason === 'SPIKES') {
+            reasonText = getPlatformerText('gameOverSpikesReason');
+        } else if (gameState.gameOverReason === 'WALL') {
+            reasonText = getPlatformerText('gameOverWallReason');
         }
-        ctx.fillText(reasonText, width / 2, cardY + 102);
+        ctx.fillText(reasonText, width / 2, cardY + 102, cardWidth - 32);
 
         // Run Stats Box
         const statsY = cardY + 122;
-        const statsH = 54;
+        const statsH = 78;
         ctx.fillStyle = 'rgba(30, 41, 59, 0.8)';
         ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
         ctx.lineWidth = 1;
@@ -662,13 +587,149 @@ export function draw(ctx, width, height, displayText = 'Coming Soon') {
         }
         ctx.fillStyle = '#fbbf24';
         ctx.font = getCanvasFont(13, 'bold');
-        ctx.fillText(getPlatformerText('coinsSaved', { coins: gameState.totalCoins }), width / 2, statsY + 38);
+        ctx.fillText(resultLine(), width / 2, statsY + 39, cardWidth - 64);
+        ctx.fillStyle = '#d8b4fe';
+        ctx.font = getCanvasFont(13, 'normal');
+        ctx.fillText(getPlatformerText('runTotals', { coins: gameState.runCoins, gems: gameState.gems, bugs: gameState.kills }),
+            width / 2, statsY + 60, cardWidth - 64);
 
         // Action Prompt
         ctx.fillStyle = '#38bdf8';
         ctx.font = getCanvasFont(13.5, 'bold');
-        ctx.fillText(getPlatformerText('restartActionPrompt'), width / 2, cardY + 208);
+        ctx.fillText(getPlatformerText('restartActionPrompt'), width / 2, cardY + 236, cardWidth - 32);
 
         ctx.restore();
     }
+
+    if (gameState.paused && gameState.state === 'PLAYING') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 12, 24, 0.7)';
+        ctx.fillRect(0, 0, width, height);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = getCanvasFont(30, 'bold');
+        ctx.fillText(getPlatformerText('pausedTitle'), width / 2, height / 2 - 12);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = getCanvasFont(14);
+        ctx.fillText(getPlatformerText('pausedPrompt'), width / 2, height / 2 + 24, width - 32);
+        ctx.restore();
+    }
+}
+
+const bestScore = () => gameState.best[gameState.isInfinite ? 'infinite' : 'levels'];
+
+function resultLine() {
+    return getPlatformerText(gameState.newBest ? 'newBestScore' : 'scoreAndBest', { score: gameState.score, best: bestScore() });
+}
+
+function panel(ctx, x, y, w, h) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, 10);
+    else ctx.rect(x, y, w, h);
+    ctx.fill();
+    ctx.stroke();
+}
+
+function shorten(ctx, text, room) {
+    if (ctx.measureText(text).width <= room) return text;
+    let cut = [...text];
+    while (cut.length > 1 && ctx.measureText(`${cut.join('')}…`).width > room) cut = cut.slice(0, -1);
+    return `${cut.join('')}…`;
+}
+
+/** Level, lives and takings on the left; score, best and combo on the right. Returns where it ends. */
+function drawHud(ctx, width, height) {
+    const n = (value) => formatNumber(value, gameState.lang);
+    const gap = 12;
+    const h = 58;
+    const rightW = Math.min(190, (width - gap * 3) * 0.4);
+    const leftW = Math.min(360, width - gap * 3 - rightW);
+    const rightX = width - gap - rightW;
+
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    panel(ctx, gap, gap, leftW, h);
+    panel(ctx, rightX, gap, rightW, h);
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = getCanvasFont(13, 'bold');
+    const title = gameState.isInfinite
+        ? getPlatformerText('infiniteTitle', { stage: gameState.maxStage, distance: gameState.maxDistance })
+        : getPlatformerText('levelTitle', {
+            current: gameState.currentLevelIdx + 1,
+            total: gameState.levels.length,
+            name: gameState.currentLevel?.name || getPlatformerText('untitledLevel')
+        });
+    ctx.fillText(shorten(ctx, title, leftW - 28), gap + 14, gap + 19);
+
+    let x = gap + 14;
+    const write = (text, color, space = 14) => {
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, gap + 41);
+        x += ctx.measureText(text).width + space;
+    };
+    ctx.font = 'bold 15px monospace';
+    write('♥'.repeat(gameState.lives) + '♡'.repeat(Math.max(0, 3 - gameState.lives)), '#fb7185');
+    ctx.font = getCanvasFont(14, 'bold');
+    write(`● ${n(gameState.runCoins)}`, '#fde047');
+    write(`◆ ${n(gameState.gems)}`, '#d8b4fe');
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = getCanvasFont(20, 'bold');
+    ctx.fillText(n(gameState.score), rightX + rightW - 14, gap + 21, rightW - 28);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = getCanvasFont(12);
+    ctx.fillText(getPlatformerText('bestLabel', { best: Math.max(bestScore(), gameState.score) }), rightX + rightW - 14, gap + 42, rightW - 28);
+
+    let bottom = gap + h;
+    if (gameState.combo >= 2) {
+        const y = gap + h + 8;
+        panel(ctx, rightX, y, rightW, 40);
+        ctx.fillStyle = multiplier() > 1 ? '#fde047' : '#ffffff';
+        ctx.font = getCanvasFont(15, 'bold');
+        ctx.fillText(getPlatformerText('comboLabel', { combo: gameState.combo, times: multiplier() }), rightX + rightW - 14, y + 16, rightW - 28);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.fillRect(rightX + 14, y + 30, rightW - 28, 3);
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(rightX + 14, y + 30, (rightW - 28) * (gameState.comboTimer / COMBO_STEPS), 3);
+        if (width < 700) bottom = y + 40;
+    }
+
+    // Powers in use
+    const { power } = gameState;
+    const active = [
+        power.shield && ['shield', 1, '#67e8f9'],
+        power.magnet > 0 && ['magnet', power.magnet / POWER_STEPS.magnet, '#f9a8d4'],
+        power.rush > 0 && ['rush', power.rush / POWER_STEPS.rush, '#fde047']
+    ].filter(Boolean);
+    let px = gap;
+    ctx.textAlign = 'left';
+    ctx.font = getCanvasFont(12, 'bold');
+    for (const [key, left, color] of active) {
+        const label = getPlatformerText(key);
+        const w = ctx.measureText(label).width + 24;
+        panel(ctx, px, gap + h + 8, w, 30);
+        ctx.fillStyle = color;
+        ctx.fillText(label, px + 12, gap + h + 21);
+        ctx.fillRect(px + 12, gap + h + 31, (w - 24) * left, 2);
+        px += w + 8;
+        if (width < 700) bottom = Math.max(bottom, gap + h + 38);
+    }
+
+    if (gameState.hint) {
+        ctx.globalAlpha = Math.min(1, gameState.hint.timer / 40);
+        ctx.font = getCanvasFont(14, 'bold');
+        const w = Math.min(width - 24, ctx.measureText(gameState.hint.text).width + 36);
+        panel(ctx, (width - w) / 2, height * 0.3, w, 38);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(gameState.hint.text, width / 2, height * 0.3 + 19, w - 24);
+    }
+    ctx.restore();
+    return bottom;
 }

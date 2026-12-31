@@ -1,6 +1,7 @@
 // Procedural Infinite Level Generator for 16-Row Grid System
 // Guarantees 100% jumpable, head-bump-free, fun, and varied gameplay every time.
-import { GRID_ROWS, TILE_SIZE } from './model.js';
+import { GRID_ROWS } from './model.js';
+import { SET_PIECES } from './setPieces.js';
 
 /**
  * Creates an empty 16-row character matrix for the given width.
@@ -889,6 +890,41 @@ function buildMilestoneOutpost(grid, startCol, groundRow, stageNumber, maxCol) {
 }
 
 // ---------------------------------------------------------------------------
+// SET PIECES: springs, platforms, crates and spikes. Each has a way along the
+// ground or over it that needs no special move, and a gem for those who look.
+// The columns they use are kept as drawn by the safety pass below.
+// ---------------------------------------------------------------------------
+
+function buildSetPiece(grid, startCol, name, kept) {
+    const rows = SET_PIECES[name];
+    const top = GRID_ROWS - rows.length;
+    rows.forEach((row, i) => [...row].forEach((char, c) => {
+        grid[top + i][startCol + c] = char;
+        kept.add(startCol + c);
+    }));
+    return { nextCol: startCol + rows[0].length, nextGround: 15 };
+}
+
+// The new idea each stage opens with
+const STAGE_OPENERS = { 1: 'SPRING_RISE', 2: 'MOVING_BRIDGE', 3: 'CRUMBLE_RUN', 4: 'SPIKE_ALLEY' };
+
+const SET_PIECES_BY_STAGE = {
+    1: ['SPRING_RISE', 'CRATE_CELLAR', 'CRATE_STACK'],
+    2: ['SPRING_RISE', 'CRATE_CELLAR', 'MOVING_BRIDGE', 'SPIKE_HOP', 'LIFT'],
+    3: ['CRATE_CELLAR', 'MOVING_BRIDGE', 'SPIKE_HOP', 'LIFT', 'CRUMBLE_RUN'],
+    4: ['SPRING_RISE', 'CRATE_CELLAR', 'MOVING_BRIDGE', 'LIFT', 'CRUMBLE_RUN', 'SPIKE_ALLEY', 'SPIKE_HOP']
+};
+
+/** Swaps some walking bugs for the kinds this stage has reached. */
+function pickEnemy(stage) {
+    const roll = Math.random();
+    if (stage >= 2 && roll < 0.25) return 'W';
+    if (stage >= 3 && roll < 0.5) return 'R';
+    if (stage >= 4 && roll < 0.65) return 'Z';
+    return 'E';
+}
+
+// ---------------------------------------------------------------------------
 // MAIN CHUNK GENERATOR (Stage-Scaled Complexity, 100% Solvable)
 // ---------------------------------------------------------------------------
 
@@ -949,7 +985,7 @@ export function getStageModulePool(stageNumber) {
  *    while properly PRESERVING cavern ceilings, mine roofs, and mountain overhangs!
  * 4. Spawn Safety: Zero enemy hazards within 6 tiles of player spawn.
  */
-function validateAndEnsureSolvability(grid, length, isInitialChunk) {
+function validateAndEnsureSolvability(grid, length, isInitialChunk, kept) {
     // 0. Absolute Open Sky Guarantee:
     // Rows 0 through 5 are ALWAYS open sky. Zero hanging blocks, ceilings, or floating monoliths!
     for (let c = 0; c < length; c++) {
@@ -960,6 +996,7 @@ function validateAndEnsureSolvability(grid, length, isInitialChunk) {
 
     // 1. Chasm Safety & Launch/Landing Validation
     for (let c = 0; c < length; c++) {
+        if (kept.has(c)) continue;
         // Check if this column is a chasm (no solid block at row 15)
         let hasWalkableGround = false;
         for (let r = 0; r < GRID_ROWS; r++) {
@@ -1003,6 +1040,7 @@ function validateAndEnsureSolvability(grid, length, isInitialChunk) {
     // Any column with ground at Row 15 MUST be filled solidly down to Row 15.
     // Completely eliminates hollow holes, stranded mid-air islands, and floating traps!
     for (let c = 0; c < length; c++) {
+        if (kept.has(c)) continue;
         if (grid[GRID_ROWS - 1][c] === '#') {
             let topSurface = -1;
             for (let r = 0; r < GRID_ROWS; r++) {
@@ -1022,6 +1060,7 @@ function validateAndEnsureSolvability(grid, length, isInitialChunk) {
     // 3. Step Climbability Guarantee:
     // Strictly enforce <= 1 block vertical step-up between adjacent solid columns!
     for (let c = 1; c < length; c++) {
+        if (kept.has(c)) continue;
         let currentFloor = -1;
         for (let r = GRID_ROWS - 1; r >= 0; r--) {
             if (grid[r][c] === '#' && (r === 0 || grid[r - 1][c] !== '#')) {
@@ -1079,7 +1118,7 @@ function validateAndEnsureSolvability(grid, length, isInitialChunk) {
  * Generates an infinite chunk of terrain with rich, stage-scaled procedural variety.
  * Starts off simple on Stage 1, slowly increasing complexity up to towering peaks and caves.
  */
-export function generateProceduralChunk(startCol, chunkLength = 60, stageNumber = 1, initialGroundRow = 15, isInitialChunk = false) {
+export function generateProceduralChunk(chunkLength = 60, stageNumber = 1, isInitialChunk = false) {
     const grid = createEmptyChunk(chunkLength);
     let currentCol = 0;
     let currentGround = 15;
@@ -1096,15 +1135,21 @@ export function generateProceduralChunk(startCol, chunkLength = 60, stageNumber 
     }
 
     // Stage-Scaled Progressive Module Pool: Starts simple, slowly gets more complex!
-    const availableModules = getStageModulePool(stageNumber);
+    const setPieces = SET_PIECES_BY_STAGE[Math.min(4, stageNumber)];
+    const availableModules = [...getStageModulePool(stageNumber), ...setPieces, ...setPieces];
+    const kept = new Set();
+    const lengthOf = (mod) => (SET_PIECES[mod] ? SET_PIECES[mod][0].length : MODULE_LENGTHS[mod] || 10);
 
-    let lastModule = '';
+    const opener = STAGE_OPENERS[stageNumber];
+    if (opener) currentCol = buildSetPiece(grid, currentCol, opener, kept).nextCol;
+
+    let lastModule = opener || '';
 
     while (currentCol < chunkLength - 10) {
         // Only consider modules that cleanly fit before the milestone outpost runway (10 tiles)
         // Never repeat the exact same module twice in a row
         const validCandidates = availableModules.filter(mod => {
-            const modLen = MODULE_LENGTHS[mod] || 10;
+            const modLen = lengthOf(mod);
             return (currentCol + modLen <= chunkLength - 10) && (mod !== lastModule);
         });
 
@@ -1182,7 +1227,9 @@ export function generateProceduralChunk(startCol, chunkLength = 60, stageNumber 
                 result = buildCanyonWithSentry(grid, currentCol, currentGround);
                 break;
             default:
-                result = buildFlatPlains(grid, currentCol, currentGround);
+                result = SET_PIECES[candidate]
+                    ? buildSetPiece(grid, currentCol, candidate, kept)
+                    : buildFlatPlains(grid, currentCol, currentGround);
                 break;
         }
 
@@ -1209,72 +1256,34 @@ export function generateProceduralChunk(startCol, chunkLength = 60, stageNumber 
     }
 
     // Strict mathematical solvability and safety pass
-    validateAndEnsureSolvability(grid, chunkLength, isInitialChunk);
+    validateAndEnsureSolvability(grid, chunkLength, isInitialChunk, kept);
 
-    // Extract coins, enemies, flag, and spawn with global coordinates
-    const coins = [];
-    const enemies = [];
-    let flag = null;
-    let spawn = null;
-
-    const ts = TILE_SIZE || 40;
-
-    for (let r = 0; r < GRID_ROWS; r++) {
-        for (let c = 0; c < chunkLength; c++) {
-            const char = grid[r][c];
-            const globalCol = startCol + c;
-
-            if (char === 'C') {
-                coins.push({
-                    c: globalCol,
-                    r,
-                    x: globalCol * ts + ts * 0.25,
-                    y: r * ts + ts * 0.25,
-                    width: ts * 0.5,
-                    height: ts * 0.5,
-                    collected: false
-                });
-            } else if (char === 'E') {
-                const isHopper = stageNumber >= 2 && Math.random() < 0.35;
-                const baseSpeed = stageNumber <= 1 ? 0.85 : (stageNumber === 2 ? 1.05 : 1.22);
-                enemies.push({
-                    c: globalCol,
-                    r,
-                    x: globalCol * ts + 2,
-                    y: r * ts + 2,
-                    width: ts - 4,
-                    height: ts - 4,
-                    vx: baseSpeed,
-                    baseSpeed,
-                    isHopper,
-                    hopTimer: Math.floor(Math.random() * 60),
-                    minX: Math.max(0, (globalCol - 2) * ts),
-                    maxX: (globalCol + 3) * ts
-                });
-            } else if (char === 'F') {
-                flag = {
-                    c: globalCol,
-                    r,
-                    x: globalCol * ts,
-                    y: r * ts,
-                    width: ts,
-                    height: ts,
-                    stage: stageNumber,
-                    triggered: false
-                };
-            } else if (char === 'P') {
-                spawn = { x: globalCol, y: r };
-            }
-        }
+    // Later stages are busier: more bugs, on ground wide enough to see them coming
+    const flat = [];
+    for (let c = 8; c < chunkLength - 12; c++) {
+        const top = grid.findIndex((row) => row[c] === '#');
+        const level = [-2, -1, 0, 1, 2].every((d) => !kept.has(c + d) &&
+            grid[top]?.[c + d] === '#' && grid[top - 1][c + d] !== '#' && grid[top - 1][c + d] !== 'E');
+        if (level && grid[top - 1][c] === '.') flat.push([top - 1, c]);
+    }
+    for (let i = 0; i < Math.min(6, stageNumber - 1) && flat.length > 0; i++) {
+        const [[r, c]] = flat.splice(Math.floor(Math.random() * flat.length), 1);
+        grid[r][c] = 'E';
+        for (let k = flat.length - 1; k >= 0; k--) if (Math.abs(flat[k][1] - c) < 4) flat.splice(k, 1);
     }
 
-    return {
-        grid,
-        length: chunkLength,
-        endGroundRow: currentGround,
-        coins,
-        enemies,
-        flag,
-        spawn
-    };
+    // Bugs for this stage, and two power-ups where coins were
+    const coins = [];
+    for (let r = 0; r < GRID_ROWS; r++) {
+        for (let c = 0; c < chunkLength; c++) {
+            if (grid[r][c] === 'E') grid[r][c] = pickEnemy(stageNumber);
+            else if (grid[r][c] === 'C' && c > 12 && c < chunkLength - 10) coins.push([r, c]);
+        }
+    }
+    for (let i = 0; i < 2 && coins.length > 0; i++) {
+        const [[r, c]] = coins.splice(Math.floor(Math.random() * coins.length), 1);
+        grid[r][c] = String(1 + Math.floor(Math.random() * 3));
+    }
+
+    return { grid, length: chunkLength };
 }

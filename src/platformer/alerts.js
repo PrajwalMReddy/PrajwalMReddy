@@ -1,88 +1,51 @@
 // Extensible Action & Text Alert Registry for Platformer
 // Centralizes all event-driven in-game banners, floating text particles, and notifications.
-import { addTextParticle, formatNumber, getPlatformerText, gameState } from './model.js';
+import { addTextParticle, getPlatformerText, gameState } from './model.js';
 
 /**
  * Enumeration of all discrete game events/actions that can trigger text alerts.
  * To extend, simply add a new action key here and define its template in GAME_ALERTS.
  */
 export const ALERT_ACTIONS = {
-    // 1. Collectibles & Economy
-    COIN_COLLECT: 'COIN_COLLECT',
-
-    // 2. Combat & Hazard Interactions
-    ENEMY_STOMP: 'ENEMY_STOMP',
+    // 1. Hazards
     ENEMY_HIT: 'ENEMY_HIT',
+    SPIKE_HIT: 'SPIKE_HIT',
+    WALL_HIT: 'WALL_HIT',
     FALL_CHASM: 'FALL_CHASM',
 
-    // 3. Level & Progression Milestones
+    // 2. Level & Progression Milestones
     STAGE_CLEARED: 'STAGE_CLEARED',
     LEVEL_CLEARED: 'LEVEL_CLEARED',
-    VICTORY_REWARD: 'VICTORY_REWARD',
 
-    // 4. Endgame States
-    GAME_OVER: 'GAME_OVER',
+    // 3. Endgame States
     GAME_WIN: 'GAME_WIN'
 };
+
+/** The banner and floating text for losing a life. */
+const lostLife = (key) => ({
+    particle: () => ({ text: getPlatformerText('lostLife'), color: '#fda4af', size: 18 }),
+    banner: ({ lives }) => ({
+        text: getPlatformerText(key, {
+            lives, heartUnit: getPlatformerText(lives === 1 ? 'heartSingle' : 'heartsPlural')
+        }),
+        type: 'danger',
+        timer: 130
+    })
+});
 
 /**
  * Action Alert Configuration Map
  * Defines banners, floating text particles, colors, and durations for each action.
  */
 export const GAME_ALERTS = {
-    [ALERT_ACTIONS.COIN_COLLECT]: {
-        particle: (ctx) => ({
-            text: `+${formatNumber(ctx.amount || 1, gameState.lang)} COIN`,
-            color: '#fbbf24',
-            size: 14
-        })
-    },
-
-    [ALERT_ACTIONS.ENEMY_STOMP]: {
-        particle: (ctx) => ({
-            text: `+${formatNumber(ctx.bonus || 2, gameState.lang)} COINS ${getPlatformerText('bugStomp')}`,
-            color: '#34d399',
-            size: 15
-        })
-    },
-
-    [ALERT_ACTIONS.ENEMY_HIT]: {
-        particle: () => ({
-            text: '-1 LIFE',
-            color: '#ef4444',
-            size: 18
-        }),
-        banner: (ctx) => {
-            const heartUnit = ctx.lives === 1 ? getPlatformerText('heartSingle') : getPlatformerText('heartsPlural');
-            return {
-                text: getPlatformerText('hitByBugBanner', { lives: ctx.lives, heartUnit }),
-                type: 'danger',
-                timer: 130
-            };
-        }
-    },
-
-    [ALERT_ACTIONS.FALL_CHASM]: {
-        particle: () => ({
-            text: '-1 LIFE',
-            color: '#ef4444',
-            size: 18
-        }),
-        banner: (ctx) => {
-            const heartUnit = ctx.lives === 1 ? getPlatformerText('heartSingle') : getPlatformerText('heartsPlural');
-            return {
-                text: getPlatformerText('fellIntoChasmBanner', { lives: ctx.lives, heartUnit }),
-                type: 'danger',
-                timer: 130
-            };
-        }
-    },
+    [ALERT_ACTIONS.ENEMY_HIT]: lostLife('hitByBugBanner'),
+    [ALERT_ACTIONS.SPIKE_HIT]: lostLife('hitSpikesBanner'),
+    [ALERT_ACTIONS.WALL_HIT]: lostLife('caughtByWallBanner'),
+    [ALERT_ACTIONS.FALL_CHASM]: lostLife('fellIntoChasmBanner'),
 
     [ALERT_ACTIONS.STAGE_CLEARED]: {
         particle: (ctx) => ({
-            text: ctx.restoredHeart
-                ? `+${formatNumber(5, gameState.lang)} COINS & +${formatNumber(1, gameState.lang)} LIFE`
-                : `+${formatNumber(5, gameState.lang)} COINS`,
+            text: getPlatformerText(ctx.restoredHeart ? 'stageRewardLife' : 'stageReward'),
             color: '#34d399',
             size: 16
         }),
@@ -107,31 +70,12 @@ export const GAME_ALERTS = {
         })
     },
 
-    [ALERT_ACTIONS.VICTORY_REWARD]: {
-        banner: () => ({
-            text: getPlatformerText('victoryRewardBanner'),
-            type: 'reward',
-            timer: 180
-        })
-    },
-
-    [ALERT_ACTIONS.GAME_OVER]: {
-        reasons: {
-            PIT: () => getPlatformerText('gameOverPitReason'),
-            ENEMY: () => getPlatformerText('gameOverEnemyReason'),
-            DEFAULT: () => getPlatformerText('gameOverDefaultReason')
-        }
-    },
-
     [ALERT_ACTIONS.GAME_WIN]: {
         particle: () => ({
             text: getPlatformerText('victoryParticle'),
             color: '#fbbf24',
             size: 16
-        }),
-        title: () => getPlatformerText('youWinTitle'),
-        subText: () => getPlatformerText('allLevelsCompleted'),
-        reward: () => getPlatformerText('rewardUnlocked')
+        })
     }
 };
 

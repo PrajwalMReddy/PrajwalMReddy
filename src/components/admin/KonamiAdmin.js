@@ -1,13 +1,23 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import AdminLayout from './AdminLayout';
 import { useContent } from '../../utils/ContentContext';
 import LoadError from '../LoadError';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
 import { confirmAction, notify } from '../../utils/adminDialog';
+import { CHASES, SCENERIES, TILE_GROUPS } from '../../platformer/tiles';
+import { READY_LEVELS } from '../../platformer/setPieces';
+import Konami from '../Konami';
 
 const GRID_HEIGHT = 16;
 const DEFAULT_WIDTH = 40;
+
+const PieceIcon = ({ children, filled }) => (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+        {children}
+    </svg>
+);
 
 const TOOL_DEFS = [
     { id: 'P', key: 'spawnPoint', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="7" r="4"/><path d="M5.5 21v-2a7 7 0 0 1 13 0v2"/></svg>, className: 'konami-cell-spawn' },
@@ -15,11 +25,29 @@ const TOOL_DEFS = [
     { id: 'C', key: 'coin', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/></svg>, className: 'konami-cell-coin' },
     { id: 'E', key: 'enemy', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect width="18" height="14" x="3" y="6" rx="2"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/></svg>, className: 'konami-cell-enemy' },
     { id: 'F', key: 'finishFlag', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>, className: 'konami-cell-flag' },
+    // Drawn in the grid with their own icon (konami-cell-piece)
+    { id: 'K', key: 'checkpoint', tone: 'success', icon: <PieceIcon><path d="M6 22V3h13v9H6"/></PieceIcon> },
+    { id: '=', key: 'thinPlatform', tone: 'ground', icon: <PieceIcon filled><path d="M2 9h20v5H2z"/></PieceIcon> },
+    { id: 'H', key: 'movingPlatform', tone: 'info', icon: <PieceIcon><path d="M2 12h20M6 8l-4 4 4 4M18 8l4 4-4 4"/></PieceIcon> },
+    { id: 'V', key: 'liftPlatform', tone: 'info', icon: <PieceIcon><path d="M12 2v20M8 6l4-4 4 4M8 18l4 4 4-4"/></PieceIcon> },
+    { id: 'B', key: 'crumblingPlatform', tone: 'ground', icon: <PieceIcon><path d="M2 7h20v5H2zM9 7l2 5M16 7l-2 5M6 17v3M12 16v5M18 17v3"/></PieceIcon> },
+    { id: 'S', key: 'spring', tone: 'info', icon: <PieceIcon><path d="M5 3h14M7 7l10 3-10 4 10 3-10 4"/></PieceIcon> },
+    { id: 'X', key: 'crate', tone: 'ground', icon: <PieceIcon><path d="M3 3h18v18H3zM3 3l18 18M21 3L3 21"/></PieceIcon> },
+    { id: '^', key: 'spikes', tone: 'danger', icon: <PieceIcon filled><path d="M1 21L6 6l4 15zM9 21l4-15 4 15zM16 21l3-15 4 15z"/></PieceIcon> },
+    { id: 'W', key: 'flyer', tone: 'danger', icon: <PieceIcon><path d="M8 9h8v9H8zM8 11L2 6v7zM16 11l6-5v7z"/></PieceIcon> },
+    { id: 'R', key: 'charger', tone: 'danger', icon: <PieceIcon><path d="M11 6h10v12H11zM2 8h6M1 12h7M2 16h6"/></PieceIcon> },
+    { id: 'Z', key: 'spikyEnemy', tone: 'danger', icon: <PieceIcon><path d="M3 12h18v8H3zM3 12l3-8 3 8 3-8 3 8 3-8 3 8"/></PieceIcon> },
+    { id: 'G', key: 'gem', tone: 'violet', icon: <PieceIcon><path d="M6 3h12l4 6-10 13L2 9zM2 9h20"/></PieceIcon> },
+    { id: '1', key: 'shieldPower', tone: 'violet', icon: <PieceIcon><path d="M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z"/></PieceIcon> },
+    { id: '2', key: 'magnetPower', tone: 'violet', icon: <PieceIcon><path d="M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0zM4 8h5M15 8h5"/></PieceIcon> },
+    { id: '3', key: 'rushPower', tone: 'violet', icon: <PieceIcon><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></PieceIcon> },
     { id: '.', key: 'eraser', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/></svg>, className: 'konami-cell-empty' },
 ];
 
 // Selects and moves existing cells instead of drawing one, so it is not a cell type
 const SELECT_TOOL = { id: 'SELECT', key: 'selectGroup', titleKey: 'selectGroupTitle', icon: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" strokeDasharray="3 3"/><path d="m14 14 5-5m-4 0h4v4"/></svg> };
+
+const TOOL_BY_ID = Object.fromEntries(TOOL_DEFS.map((tool) => [tool.id, tool]));
 
 function createDefaultGrid(width = DEFAULT_WIDTH) {
     const grid = [];
@@ -461,6 +489,39 @@ const KonamiAdmin = () => {
         }
     };
 
+    // Settings of the level: scenery, chase, pits
+    const handleSettingChange = (field, value) => {
+        setLevels(prev => {
+            const updated = [...prev];
+            const level = { ...updated[activeLevelIdx], [field]: value };
+            if (!value) delete level[field];
+            updated[activeLevelIdx] = level;
+            return updated;
+        });
+    };
+
+    // Play the level as it is on screen, saved or not
+    const [playedLevel, setPlayedLevel] = useState(null);
+    const playRef = useRef(null);
+    useEffect(() => {
+        if (!playedLevel) return undefined;
+        const opener = document.activeElement;
+        // The game has the keyboard: page shortcuts wait, and Space must not press the button again
+        document.body.setAttribute('data-admin-dialog', '');
+        document.documentElement.classList.add('konami-playing');
+        playRef.current?.focus();
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape') setPlayedLevel(null);
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => {
+            window.removeEventListener('keydown', onKeyDown);
+            document.body.removeAttribute('data-admin-dialog');
+            document.documentElement.classList.remove('konami-playing');
+            opener?.focus?.();
+        };
+    }, [playedLevel]);
+
     // Rename level
     const handleNameChange = (name) => {
         setLevels(prev => {
@@ -517,9 +578,23 @@ const KonamiAdmin = () => {
             name: `${t('editor.nameLabel')} ${nextNum}`,
             width: DEFAULT_WIDTH,
             height: GRID_HEIGHT,
+            pits: true,
             grid: createDefaultGrid(DEFAULT_WIDTH)
         };
         setLevels(prev => [...prev, newLevel]);
+        setActiveLevelIdx(levels.length);
+    };
+
+    const handleAddReadyLevel = (key) => {
+        const ready = READY_LEVELS.find((level) => level.key === key);
+        if (!ready) return;
+        const { key: _, ...level } = ready;
+        setLevels(prev => [...prev, {
+            ...level,
+            id: `level-${Date.now()}`,
+            name: t(`editor.ready_${key}`),
+            grid: level.grid.map((row) => [...row])
+        }]);
         setActiveLevelIdx(levels.length);
     };
 
@@ -679,9 +754,30 @@ const KonamiAdmin = () => {
                         >
                             {t('editor.addLevel')}
                         </button>
+                        <select
+                            className="konami-add-level-btn"
+                            value=""
+                            onChange={(e) => handleAddReadyLevel(e.target.value)}
+                            aria-label={t('editor.addReadyLevel')}
+                        >
+                            <option value="" disabled>{t('editor.addReadyLevel')}</option>
+                            {READY_LEVELS.map(({ key }) => (
+                                <option key={key} value={key}>{t(`editor.ready_${key}`)}</option>
+                            ))}
+                        </select>
                     </div>
 
                     <div className="konami-topbar-actions">
+                        <button
+                            type="button"
+                            className="konami-bulk-btn konami-play-btn"
+                            onClick={() => setPlayedLevel(currentLevel)}
+                            disabled={!currentLevel}
+                            title={t('editor.playLevelTitle')}
+                        >
+                            <PieceIcon filled><path d="M6 3l15 9-15 9z"/></PieceIcon>
+                            <span>{t('editor.playLevel')}</span>
+                        </button>
                         <button
                             type="button"
                             className="konami-delete-btn"
@@ -738,6 +834,34 @@ const KonamiAdmin = () => {
                                         title={t('editor.widthTitle')}
                                     />
                                 </label>
+
+                                <label className="konami-input-group">
+                                    <span>{t('editor.sceneryLabel')}</span>
+                                    <select value={currentLevel.scenery || ''} onChange={(e) => handleSettingChange('scenery', e.target.value)}>
+                                        <option value="">{t('editor.sceneryAuto')}</option>
+                                        {SCENERIES.map((name) => (
+                                            <option key={name} value={name}>{t(`editor.scenery_${name}`)}</option>
+                                        ))}
+                                    </select>
+                                </label>
+
+                                <label className="konami-input-group" title={t('editor.chaseTitle')}>
+                                    <span>{t('editor.chaseLabel')}</span>
+                                    <select value={currentLevel.chase || 'off'} onChange={(e) => handleSettingChange('chase', e.target.value === 'off' ? '' : e.target.value)}>
+                                        {CHASES.map((name) => (
+                                            <option key={name} value={name}>{t(`editor.chase_${name}`)}</option>
+                                        ))}
+                                    </select>
+                                </label>
+
+                                <label className="konami-input-group" title={t('editor.pitsTitle')}>
+                                    <input
+                                        type="checkbox"
+                                        checked={Boolean(currentLevel.pits)}
+                                        onChange={(e) => handleSettingChange('pits', e.target.checked)}
+                                    />
+                                    <span>{t('editor.pitsLabel')}</span>
+                                </label>
                             </div>
 
                             <div className="konami-level-actions" role="group" aria-label={t('editor.bulkActions')}>
@@ -767,19 +891,26 @@ const KonamiAdmin = () => {
                         </div>
 
                         {/* Drawing tools: one is always active */}
-                        <div className="konami-palette" role="group" aria-label={t('editor.tools')}>
-                            {[SELECT_TOOL, ...TOOL_DEFS].map((tool) => (
-                                <button
-                                    key={tool.id}
-                                    type="button"
-                                    className={`konami-tool-btn ${activeTool === tool.id ? 'active' : ''}`}
-                                    aria-pressed={activeTool === tool.id}
-                                    onClick={() => setActiveTool(tool.id)}
-                                    title={tool.titleKey ? t(`editor.${tool.titleKey}`) : undefined}
-                                >
-                                    {tool.icon}
-                                    <span>{t(`editor.${tool.key}`)}</span>
-                                </button>
+                        <div className="konami-palettes" role="group" aria-label={t('editor.tools')}>
+                            {TILE_GROUPS.map((group, i) => (
+                                <div key={group.key} className="konami-palette-group" role="group" aria-label={t(`editor.${group.key}`)}>
+                                    <span className="konami-palette-label" aria-hidden="true">{t(`editor.${group.key}`)}</span>
+                                    <div className="konami-palette">
+                                        {[...(i === 0 ? [SELECT_TOOL] : []), ...group.tiles.map((id) => TOOL_BY_ID[id])].map((tool) => (
+                                            <button
+                                                key={tool.id}
+                                                type="button"
+                                                className={`konami-tool-btn ${activeTool === tool.id ? 'active' : ''}`}
+                                                aria-pressed={activeTool === tool.id}
+                                                onClick={() => setActiveTool(tool.id)}
+                                                title={tool.titleKey ? t(`editor.${tool.titleKey}`) : undefined}
+                                            >
+                                                {tool.icon}
+                                                <span>{t(`editor.${tool.key}`)}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
                             ))}
                         </div>
                     </div>
@@ -901,12 +1032,10 @@ const KonamiAdmin = () => {
                             {currentLevel.grid.map((row, r) => (
                                 <div key={r} className="konami-grid-row">
                                     {row.map((cellChar, c) => {
-                                        let cellClass = 'konami-cell-empty';
-                                        if (cellChar === '#') cellClass = 'konami-cell-block';
-                                        else if (cellChar === 'C') cellClass = 'konami-cell-coin';
-                                        else if (cellChar === 'E') cellClass = 'konami-cell-enemy';
-                                        else if (cellChar === 'F') cellClass = 'konami-cell-flag';
-                                        else if (cellChar === 'P') cellClass = 'konami-cell-spawn';
+                                        const toolDef = TOOL_BY_ID[cellChar];
+                                        const cellClass = toolDef?.tone
+                                            ? `konami-cell-piece konami-tone-${toolDef.tone}`
+                                            : toolDef?.className || 'konami-cell-empty';
 
                                         const activeBox = marqueeSelection || selectedGroup;
                                         const isInGroup = activeBox && r >= activeBox.rMin && r <= activeBox.rMax && c >= activeBox.cMin && c <= activeBox.cMax;
@@ -916,7 +1045,6 @@ const KonamiAdmin = () => {
                                             c >= selectedGroup.cMin + groupDragPreview.deltaC &&
                                             c <= selectedGroup.cMax + groupDragPreview.deltaC;
 
-                                        const toolDef = TOOL_DEFS.find(tDef => tDef.id === cellChar);
                                         const typeName = toolDef ? t(`editor.${toolDef.key}`) : cellChar;
 
                                         return (
@@ -926,7 +1054,9 @@ const KonamiAdmin = () => {
                                                 onMouseDown={(e) => handleCellMouseDown(r, c, e)}
                                                 onMouseEnter={(e) => handleCellMouseEnter(r, c, e)}
                                                 title={t('editor.cellTooltip').replace('{row}', formatNumber(r)).replace('{col}', formatNumber(c)).replace('{type}', typeName)}
-                                            />
+                                            >
+                                                {toolDef?.tone && toolDef.icon}
+                                            </div>
                                         );
                                     })}
                                 </div>
@@ -936,6 +1066,15 @@ const KonamiAdmin = () => {
                     </>
                 )}
 
+                {playedLevel && createPortal(
+                    <div className="konami-play-overlay" ref={playRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('editor.playLevel')}>
+                        <Konami testLevel={playedLevel} />
+                        <button type="button" className="konami-play-close" onClick={() => setPlayedLevel(null)}>
+                            {t('editor.stopPlaying')}
+                        </button>
+                    </div>,
+                    document.body
+                )}
             </div>
         </AdminLayout>
     );
