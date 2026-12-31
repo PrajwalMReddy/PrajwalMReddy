@@ -84,52 +84,84 @@ function setPiece(d, name) {
 
 // ----- Town: houses with rooms. Through them by the doors, or up the ladder and over the roofs -----
 
-function house(d) {
-    const storeys = between(1, Math.min(3, 1 + Math.ceil(d.stage / 2)));
-    const wide = between(9, 14);
+const SHAPES = ['block', 'stepped', 'hall', 'ruin', 'tower'];
+
+/** One house; its shape is never that of the one before. Returns the shape. */
+function house(d, last) {
+    const shape = pickOne(SHAPES.filter((s) => s !== last));
+    const most = Math.min(3, 1 + Math.ceil(d.stage / 2));
+    const [storeys, high, wide] = {
+        block: [between(1, most), pickOne([4, 5]), between(9, 13)],
+        stepped: [Math.max(2, most), 4, between(14, 18)],
+        hall: [1, between(6, 8), between(12, 17)],
+        ruin: [2, pickOne([4, 5]), between(10, 14)],
+        tower: [3, 4, 8]
+    }[shape];
+    const tall = Math.min(high, Math.floor(12 / storeys));
     const a = d.add(wide);
-    const b = a + wide - 1;
-    const roof = FLOOR - storeys * 4;
-    d.fill(a, b, roof, roof, '#');
+    const endOf = (s) => a + wide - 1 - (shape === 'stepped' ? s * 4 : 0); // each storey shorter than the one under it
+    const roof = FLOOR - storeys * tall;
     for (let s = 0; s < storeys; s++) {
-        const floor = FLOOR - s * 4;
-        const ceiling = floor - 4;
+        const b = endOf(s);
+        const floor = FLOOR - s * tall;
+        const ceiling = floor - tall;
         d.fill(a, b, ceiling, ceiling, '#');
         // Walls, with doors below and windows above
         for (const wall of [a, b]) {
-            d.put(wall, ceiling + 1, '#');
+            d.fill(wall, wall, ceiling + 1, floor - 4, '#');
+            if (tall === 4) d.put(wall, ceiling + 1, s > 0 ? '#' : '.');
             // The way on is never walled up
-            if (s > 0 && chance(0.5)) d.fill(wall, wall, ceiling + 2, floor - 1, wall === b ? 'X' : pickOne(['#', 'X']));
+            if (s > 0 && shape !== 'ruin' && chance(0.5)) d.fill(wall, wall, ceiling + 2, floor - 1, wall === b ? 'X' : pickOne(['#', 'X']));
         }
         const inside = [];
         for (let c = a + 4; c < b - 1; c++) inside.push(c);
         const take = () => inside.splice(Math.floor(Math.random() * inside.length), 1)[0];
         const things = [bug(d.stage), 'C', 'C', chance(0.4) ? 'O' : 'C'];
         if (s > 0) things.push(pickOne(['4', '5', '6', '1', '2', 'C']), 'C');
+        if (shape === 'hall') {
+            // Galleries of planks, with something good on the upper one
+            d.fill(a + 5, a + 7, floor - 3, floor - 3, '=');
+            d.fill(b - 4, b - 2, floor - (tall > 6 ? 5 : 4), floor - (tall > 6 ? 5 : 4), '=');
+            d.put(b - 3, floor - (tall > 6 ? 6 : 5), pickOne(['1', '2', '3', '4', '5', '6']));
+            d.put(a + 6, floor - 4, 'C');
+        }
         for (const char of things) {
             if (inside.length === 0) break;
             const c = take();
-            if (char === 'W') d.put(c, floor - 2, 'W');
-            else d.put(c, floor - 1, char);
+            d.put(c, char === 'W' ? floor - 2 : floor - 1, char);
         }
-        // Something in the way below: dash through it
-        if (s === 0 && chance(0.6)) {
-            const c = b - 1;
-            const char = pickOne(['X', '%', 'X']);
-            d.fill(c, c, floor - 3, floor - 1, char);
-        }
+        // Something in the way below: dash through it, or over it where the room is tall
+        if (s === 0 && chance(0.6)) d.fill(b - 1, b - 1, floor - (tall > 4 ? 2 : 3), floor - 1, pickOne(['X', '%', 'X']));
+        // On the terrace over it
+        if (shape === 'stepped' && s < storeys - 1) for (const c of [b - 2, b]) d.put(c, ceiling - 1, 'C');
     }
+    const b = endOf(storeys - 1);
     // The ladder goes through every floor
     for (let r = roof; r < FLOOR; r++) d.put(a + 2, r, 'L');
+    if (shape === 'ruin') {
+        // The roof has fallen in, and lies about
+        const hole = between(a + 4, b - 5);
+        d.fill(hole, hole + 2, roof, roof, '.');
+        d.fill(hole, hole + 1, FLOOR - tall - 1, FLOOR - tall - 1, '%');
+        d.fill(b - 1, b, roof, roof, '.');
+        d.fill(b, b, roof + 1, FLOOR - tall - 1, '.');
+        d.put(b - 3, roof - 1, 'C');
+        return shape;
+    }
     // On the roof
     for (let c = a + 4; c <= b - 1; c += 2) d.put(c, roof - 1, 'C');
-    if (chance(0.5)) d.put(b - 2, roof - 1, bug(d.stage));
-    if (chance(0.35)) d.put(a + 6, roof - 1, 'X');
+    if (shape === 'tower') for (const c of [a, b]) d.put(c, roof - 1, '#');
+    else {
+        if (chance(0.5)) d.put(b - 2, roof - 1, bug(d.stage));
+        if (chance(0.35)) d.put(a + 6, roof - 1, 'X');
+    }
+    return shape;
 }
 
 function town(d, length) {
+    let shape = null;
     while (d.length < length) {
-        house(d);
+        shape = house(d, shape);
         if (chance(0.6)) {
             plain(d, 2);
             pit(d);

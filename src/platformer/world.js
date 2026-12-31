@@ -54,22 +54,32 @@ export const saveLevel = (level) => ({
 
 /** Which open cells are inside the ground, so that a dark wall is drawn behind them. */
 export function findCaves(ground, startCol, endCol) {
-    const REACH = 14;
+    const REACH = 24;
     const LOW = 4; // rows from floor to ceiling
+    const HIGH = 8;
     // Under a ceiling with a floor below: a room, however wide and with its doors open
     const inRoom = (c, r) => {
         // A hatch or a ladder in it doesn't make it less of a ceiling
         const covered = (x, y) => {
             if (!ground[y]) return false;
-            const side = (step) => [1, 2, 3].some((k) => isSolid(ground[y][x + k * step]));
-            return isSolid(ground[y][x]) || (side(-1) && side(1));
+            const side = (step) => [1, 2, 3].find((k) => isSolid(ground[y][x + k * step])) ?? Infinity;
+            return isSolid(ground[y][x]) || side(-1) + side(1) <= 4;
         };
         const near = (step) => {
-            for (let k = 1; k <= LOW; k++) if (covered(c, r + k * step)) return k;
+            for (let k = 1; k <= HIGH; k++) if (covered(c, r + k * step)) return k;
             return Infinity;
         };
         const up = near(-1);
-        if (up + near(1) > LOW + 1) return false;
+        const tall = up + near(1);
+        if (tall > HIGH + 1) return false;
+        if (tall > LOW + 1) {
+            // A high hall: its walls hang from both ends of the ceiling, down to the doors
+            return [-1, 1].every((step) => {
+                let k = 0;
+                while (k < REACH && covered(c + (k + 1) * step, r - up)) k++;
+                return [0, 1, 2, 3].some((back) => isSolid(ground[r - up + 1]?.[c + (k - back) * step]));
+            });
+        }
         let wide = 1;
         for (const step of [-1, 1]) for (let k = 1; k <= 6 && covered(c + k * step, r - up); k++) wide++;
         return wide >= 6;
@@ -86,7 +96,8 @@ export function findCaves(ground, startCol, endCol) {
                 return false;
             };
             const roof = () => {
-                for (let k = r - 1; k >= 0; k--) if (isSolid(ground[k][c])) return true;
+                // One loose stone is no roof
+                for (let k = r - 1; k >= 0; k--) if (isSolid(ground[k][c]) && (isSolid(ground[k][c - 1]) || isSolid(ground[k][c + 1]))) return true;
                 return false;
             };
             cells.push(inRoom(c, r) || (wall(-1) && wall(1) && roof()));
@@ -115,7 +126,12 @@ export function findBuilt(ground, startCol, endCol) {
         const cells = [];
         for (let c = startCol; c < endCol; c++) cells.push(row[c] === '#' && (run(c, r, 0, 1) <= THIN || run(c, r, 1, 0) <= THIN));
         return cells;
-    });
+    }).map((row, r, thin) => row.map((built, i) => {
+        if (built || ground[r][startCol + i] !== '#') return built;
+        // Where a wall and a floor meet
+        const beside = [[0, -1], [0, 1], [-1, 0], [1, 0]].filter(([dx, dy]) => joined(startCol + i + dx, r + dy));
+        return beside.length > 1 && beside.every(([dx, dy]) => thin[r + dy]?.[i + dx]);
+    }));
 }
 
 /**

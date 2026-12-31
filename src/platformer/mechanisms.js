@@ -69,15 +69,14 @@ export function updateMechanisms() {
     }
 }
 
-/** Pushes a box along the ground. Returns how far it went. */
+/** Pushes a box along the ground, out from under any box on top of it. Returns how far it went. */
 export function pushBox(box, dx) {
     if (box.vy > 0 || box.sliding) return 0;
     const step = Math.sign(dx) * Math.min(Math.abs(dx), PUSH * TILE_SIZE);
     const front = step > 0 ? box.x + box.width + step : box.x + step;
     if (front < 0 || solidAt(front, box.y + 4) || solidAt(front, box.y + box.height - 4)) return 0;
     const moved = { x: box.x + step, y: box.y + 2, width: box.width, height: box.height - 4 };
-    const above = { x: box.x + 2, y: box.y - 4, width: box.width - 4, height: 4 };
-    if (gameState.boxes.some((b) => b !== box && (overlaps(b, moved) || overlaps(b, above)))) return 0;
+    if (gameState.boxes.some((b) => b !== box && overlaps(b, moved))) return 0;
     box.x += step;
     return step;
 }
@@ -114,7 +113,14 @@ export function moveBoxes(crush) {
             box.sliding = true;
             box.x += Math.sign(off) * Math.min(Math.abs(off), 0.12 * ts);
             const beneath = player.x + player.width > box.x + 2 && player.x < box.x + box.width - 2 && player.y + 2 >= bottom - 2 && player.y < next;
-            if (Math.abs(off) < 1 && !beneath) {
+            // A box half pulled out from under it still holds it up
+            const corner = gameState.boxes.find((b) => b !== box && bottom <= b.y + 2 && next >= b.y && box.x + box.width > b.x + 1 && box.x < b.x + b.width - 1);
+            if (Math.abs(off) < 1 && corner) {
+                box.y = corner.y - box.height;
+                box.vy = 0;
+                box.ride = corner;
+                box.sliding = false;
+            } else if (Math.abs(off) < 1 && !beneath) {
                 box.vy = vy;
                 box.y += vy;
                 if (vy > 0.05 * ts) crush(box);

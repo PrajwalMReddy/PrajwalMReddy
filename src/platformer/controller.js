@@ -18,6 +18,7 @@ let animFrameId = null;
 let canvasRef = null;
 let ctxRef = null;
 let displayTextRef = '';
+let onInfoRef = null;
 let listeners = [];
 let lastTime = 0;
 let owed = 0;
@@ -143,6 +144,12 @@ function handleBlur() {
 /** What a button on the screen does, by its name in hud.js. */
 const BUTTONS = {
     pause: () => { gameState.paused = true; },
+    info: () => {
+        releaseKeys();
+        gameState.paused = true;
+        gameState.info = true;
+        onInfoRef?.();
+    },
     resume: () => { gameState.paused = false; },
     again: () => restart(),
     playInfinite: () => restart({ infinite: true, reward: true }),
@@ -175,6 +182,12 @@ function gameLoop(now) {
     }
     draw(ctxRef, canvasRef.width, canvasRef.height, displayTextRef);
     animFrameId = requestAnimationFrame(gameLoop);
+}
+
+/** The info panel was closed: the game goes on. */
+export function closeInfo() {
+    gameState.info = false;
+    gameState.paused = false;
 }
 
 /** One canvas pixel for each pixel of the screen, so that every dot is sharp. */
@@ -212,10 +225,10 @@ async function fetchLevels() {
 }
 
 /**
- * options: { language, t, displayText, testLevel }. With testLevel (the level editor), only that
+ * options: { language, t, displayText, testLevel, onInfo }. onInfo: the i was pressed. With testLevel (the level editor), only that
  * level is played and no coins or scores are saved.
  */
-export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null } = {}) {
+export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null } = {}) {
     stopPlatformer();
     gameState.isTest = Boolean(testLevel);
     if (!testLevel) syncCoinsWithCode();
@@ -223,6 +236,7 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
     resetRun();
     setPlatformerLocale(language, t);
     displayTextRef = displayText;
+    onInfoRef = onInfo;
 
     if (window.matchMedia?.('(pointer: coarse)').matches) gameState.controls = 'touch';
     loadFonts();
@@ -267,4 +281,5 @@ export function stopPlatformer() {
     releaseKeys();
     canvasRef = null;
     ctxRef = null;
+    onInfoRef = null;
 }

@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useContent } from '../utils/ContentContext';
 import { useKonami } from '../utils/KonamiContext';
-import { setPlatformerLocale, startPlatformer, stopPlatformer } from '../platformer/controller';
+import KonamiInfo from './KonamiInfo';
+import { closeInfo, setPlatformerLocale, startPlatformer, stopPlatformer } from '../platformer/controller';
 import { syncCoinsWithCode } from '../platformer/model';
 import '../konami-game.css';
 
@@ -16,6 +17,16 @@ const ACTION_KEYS = [
     { code: 'KeyX', label: 'touchDash', path: 'M4 5l7 7-7 7M12 5l7 7-7 7' },
     { code: 'Space', label: 'touchJump', path: 'M12 21V5M5 11l7-7 7 7' }
 ];
+
+const Arrow = ({ path, size }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
+);
+
+const [POUND, ABILITY, DASH, JUMP] = ACTION_KEYS.map(({ path }) => <Arrow path={path} size={16}/>);
+const TOUCH_ICONS = {
+    move: MOVE_KEYS.map(({ path }) => <Arrow path={path} size={16}/>),
+    jump: [JUMP], climb: [JUMP], dash: [DASH], pound: [POUND], ability: [ABILITY]
+};
 
 const send = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code }));
 
@@ -60,7 +71,7 @@ const TouchPad = ({ buttons, t }) => {
         >
             {buttons.map(({ code, label, path }) => (
                 <button key={code} type="button" data-code={code} className={down.includes(code) ? 'down' : ''} aria-label={t(`platformer.${label}`)}>
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
+                    <Arrow path={path} size={26}/>
                 </button>
             ))}
         </div>
@@ -79,6 +90,11 @@ const Konami = ({ testLevel = null }) => {
     const { t, language } = useContent();
     const { validKonamiCode: code } = useKonami();
     const canvasRef = useRef(null);
+    const [info, setInfo] = useState(false);
+    const hideInfo = useCallback(() => {
+        closeInfo();
+        setInfo(false);
+    }, []);
 
     useEffect(() => {
         if (!testLevel) {
@@ -92,7 +108,8 @@ const Konami = ({ testLevel = null }) => {
             language,
             t,
             displayText: t('platformer.loading'),
-            testLevel
+            testLevel,
+            onInfo: () => setInfo(true)
         });
 
         return () => {
@@ -113,6 +130,7 @@ const Konami = ({ testLevel = null }) => {
                 style={{ display: 'block', width: '100vw', height: '100vh' }}
             />
             <TouchKeys t={t} />
+            {info && <KonamiInfo t={t} language={language} touchIcons={TOUCH_ICONS} onClose={hideInfo} />}
         </div>
     );
 };

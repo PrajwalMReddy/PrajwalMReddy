@@ -105,6 +105,8 @@ const KonamiAdmin = () => {
     const [saving, setSaving] = useState(false);
     const [selection, setSelection] = useState(null); // { rMin, rMax, cMin, cMax }
     const [zoom, setZoom] = useState(24);
+    const [fitZoom, setFitZoom] = useState(0); // at which the level fills the page (LevelCanvas.js)
+    const shownZoom = Math.max(zoom, fitZoom);
     const lastBlock = useRef('#');
     const clipboard = useRef(null);
     // Undo and redo, for each level by its id
@@ -623,8 +625,8 @@ const KonamiAdmin = () => {
                             <div className="konami-stage-group">
                                 <IconButton label={`${t('editor.undo')} (${shortcutHint('konami.undo')})`} onClick={undo} disabled={past.undo.length === 0} path="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
                                 <IconButton label={`${t('editor.redo')} (${shortcutHint('konami.redo')})`} onClick={redo} disabled={past.redo.length === 0} path="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />
-                                <IconButton label={t('editor.zoomOut')} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) - 1])} disabled={zoom === ZOOMS[0]} path="M5 12h14" />
-                                <IconButton label={t('editor.zoomIn')} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) + 1])} disabled={zoom === ZOOMS[ZOOMS.length - 1]} path="M5 12h14M12 5v14" />
+                                <IconButton label={t('editor.zoomOut')} onClick={() => setZoom(ZOOMS.filter((z) => z < shownZoom).pop())} disabled={shownZoom <= Math.max(fitZoom, ZOOMS[0])} path="M5 12h14" />
+                                <IconButton label={t('editor.zoomIn')} onClick={() => setZoom(ZOOMS.find((z) => z > shownZoom))} disabled={shownZoom >= ZOOMS[ZOOMS.length - 1]} path="M5 12h14M12 5v14" />
                             </div>
                             {selection ? (
                                 <div className="konami-stage-group" role="group" aria-label={t('editor.selectGroup')}>
@@ -648,6 +650,7 @@ const KonamiAdmin = () => {
                             level={currentLevel}
                             levelIndex={activeLevelIdx}
                             zoom={zoom}
+                            onFit={setFitZoom}
                             tool={activeTool}
                             selection={selection}
                             playing={Boolean(playedLevel)}

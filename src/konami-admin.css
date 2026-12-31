@@ -519,12 +519,11 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     cursor: default;
 }
 
-/* The canvas stays put while the empty space beside it scrolls */
+/* The canvas stays put while the empty space beside it scrolls sideways */
 .konami-stage-scroll {
     position: relative;
-    overflow: auto;
-    max-height: 72vh;
-    overscroll-behavior: contain;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
 }
 
 .konami-stage-scroll canvas {

@@ -51,7 +51,7 @@ export function drawWorld(ctx, width, height) {
             if (!isSolid(level.ground[rows - 1]?.[c]) || c + 1 <= edge) drawPit(g, c * ART, bottom, Math.max(ART, camY + h - bottom));
         }
         const drawCells = (from, to, top, end) => drawGround(g, {
-            ground: level.ground, caves: level.caves, built: level.built, damage: gameState.damage, scenery, rows, columns,
+            ground: level.ground, caves: level.caves, built: level.built, houses: level.houses, damage: gameState.damage, scenery, rows, columns,
             isLit: (c, r) => gameState.fuses.some((f) => f.c === c && f.r === r) && Math.floor(gameState.levelFrames / 4) % 2 === 1,
             c0: from, c1: to, r0: top, r1: end
         });
@@ -80,7 +80,7 @@ export function drawWorld(ctx, width, height) {
     drawPieces(g, onScreen, at);
     drawBoxes(g, onScreen, at);
     for (const b of gameState.falling) {
-        drawBlock(g, b.char, at(b.x), at(b.y), { scenery, seed: b.c % 6, built: b.char === '#' && Boolean(level.built[b.from]?.[b.c]) });
+        drawBlock(g, b.char, at(b.x), at(b.y), { scenery, seed: b.c % 6, built: b.char === '#' && Boolean(level.built[b.from]?.[b.c]), style: level.houses?.styles[b.c] });
     }
     for (const t of gameState.thrown) drawThrown(g, t, at, (to, x, y) => drawBlock(to, 'O', x, y, { scenery }));
     for (const coin of gameState.coinsInLevel) if (!coin.collected && onScreen(coin)) drawCoin(g, coin, at);

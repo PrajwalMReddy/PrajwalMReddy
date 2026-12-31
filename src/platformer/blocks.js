@@ -1,6 +1,7 @@
 // What the world is made of, drawn: dark ground with rough edges and hanging grass, brickwork,
 // loose earth, crates, barrels, girders, and the wall behind that shows where ground was dug away.
 import { ART, hash, shape, sprite } from './pixels.js';
+import { drawHouseBlock, drawRoofEdge, houseDecor, houseWall, styleColors } from './houses.js';
 import { GATES, isSolid } from './tiles.js';
 
 const MARGIN = 6; // grass and rough edges reach out of the block
@@ -153,22 +154,23 @@ function drawGirder(g) {
 }
 
 /** One block, with room round it for what sticks out. open: its open sides. */
-function blockSprite(char, scenery, open, seed, built, turf) {
+function blockSprite(char, scenery, open, seed, built, turf, style) {
     const colors = EARTH[scenery] || EARTH.meadow;
-    return sprite(`block|${char}|${scenery}|${open}|${seed}|${built}|${turf}`, ART + MARGIN * 2, ART + MARGIN * 2, (g) => {
+    const own = built && char === '#' && style ? styleColors(style, colors) : null; // a house of its own style
+    return sprite(`block|${char}|${scenery}|${open}|${seed}|${built}|${turf}|${own ? style : ''}`, ART + MARGIN * 2, ART + MARGIN * 2, (g) => {
         g.translate(MARGIN, MARGIN);
         if (char === 'X') drawCrate(g);
         else if (char === 'O') drawBarrel(g, built);
         else if (char === 'M') drawGirder(g);
         else if (char === '%') drawMass(g, SOIL, open, seed);
-        else if (built) drawBricks(g, colors, open, seed);
-        else drawMass(g, colors, open, seed);
-        if (turf) drawGrass(g, colors.grass, open, seed, built || char === '%');
+        else if (!built) drawMass(g, colors, open, seed);
+        else if (!own || !drawHouseBlock(g, style, own, open, seed)) drawBricks(g, colors, open, seed);
+        if (turf && !(own && drawRoofEdge(g, style, own))) drawGrass(g, colors.grass, open, seed, built || char === '%');
     });
 }
 
-export function drawBlock(g, char, x, y, { scenery, open = ALL_OPEN, seed = 0, built = false, turf = false }) {
-    g.drawImage(blockSprite(char, scenery, open, seed, built, turf), x - MARGIN, y - MARGIN);
+export function drawBlock(g, char, x, y, { scenery, open = ALL_OPEN, seed = 0, built = false, turf = false, style = null }) {
+    g.drawImage(blockSprite(char, scenery, open, seed, built, turf, style), x - MARGIN, y - MARGIN);
 }
 
 /** Dark cobbles, in a tile that repeats every four blocks. */
@@ -215,9 +217,11 @@ const cracks = (level) => sprite(`cracks|${level}`, ART, ART, (g) => {
 const joined = (char) => char === '#' || char === '%';
 
 /** The part of the ground that is on screen: columns c0 to c1, rows r0 to r1. */
-export function drawGround(g, { ground, caves, built, scenery, damage, isLit, c0, c1, r0, r1, rows, columns: width }) {
-    const wall = backWall(scenery);
-    const [gap, stone] = (EARTH[scenery] || EARTH.meadow).wall;
+export function drawGround(g, { ground, caves, built, houses, scenery, damage, isLit, c0, c1, r0, r1, rows, columns: width }) {
+    const colors = EARTH[scenery] || EARTH.meadow;
+    const cobbles = backWall(scenery);
+    const styleOf = (c) => houses?.styles[c] ?? null;
+    const wallOf = (c) => (styleOf(c) ? styleColors(styleOf(c), colors) : colors).wall;
     const at = (c, r) => {
         // Past the edges of the world, the ground goes on
         if (r >= rows) return ground[rows - 1]?.[Math.max(0, Math.min(width - 1, c))];
@@ -228,8 +232,13 @@ export function drawGround(g, { ground, caves, built, scenery, damage, isLit, c0
     for (let r = r0; r < r1; r++) {
         for (let c = c0; c < c1; c++) {
             if (!caves[r]?.[c] || at(c, r) === '#') continue;
-            g.drawImage(wall, (c % 4) * ART, (r % 4) * ART, ART, ART, c * ART, r * ART, ART, ART);
+            const style = styleOf(c);
+            const own = style ? styleColors(style, colors) : colors;
+            const [gap, stone] = own.wall;
+            g.drawImage(houseWall(style, scenery, own) || cobbles, (c % 4) * ART, (r % 4) * ART, ART, ART, c * ART, r * ART, ART, ART);
             if (isSolid(at(c, r))) continue;
+            const decor = houses?.decor.get(`${c},${r}`);
+            if (decor !== undefined) g.drawImage(houseDecor(style, decor, scenery, own), c * ART, r * ART);
             // Its edge against the sky is rough too
             const sky = (x, y) => y < rows && !caves[y]?.[x] && !isSolid(at(x, y));
             for (let i = 0; i < 4; i++) {
@@ -259,11 +268,11 @@ export function drawGround(g, { ground, caves, built, scenery, damage, isLit, c0
             // Its rough edges show the back wall of a cave, not the sky
             for (const [dx, dy] of AROUND.slice(0, 4)) {
                 if (!caves[r + dy]?.[c + dx]) continue;
-                px(g, gap, dx > 0 ? x + ART - 2 : x, dy > 0 ? y + ART - 2 : y, dx ? 2 : ART, dy ? 2 : ART);
+                px(g, wallOf(c)[0], dx > 0 ? x + ART - 2 : x, dy > 0 ? y + ART - 2 : y, dx ? 2 : ART, dy ? 2 : ART);
             }
             const above = at(c, r - 1);
             const turf = Boolean(open & N) && !isSolid(above) && !caves[r - 1]?.[c];
-            drawBlock(g, char, x, y, { scenery, open, seed, built: char === '#' && Boolean(built[r]?.[c]), turf });
+            drawBlock(g, char, x, y, { scenery, open, seed, built: char === '#' && Boolean(built[r]?.[c]), turf, style: styleOf(c) });
             if (inside && damage.has(`${c},${r}`)) g.drawImage(cracks(1), x, y);
         }
     }

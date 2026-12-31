@@ -3,6 +3,8 @@ import { gameState, loadLevel, setView } from '../../../platformer/model';
 import { settleBackground } from '../../../platformer/scenery';
 import { drawWorld } from '../../../platformer/view';
 
+const MOST = 64; // a cell is never blown up beyond this to fill the page
+
 const boxOf = (a, b) => ({
     rMin: Math.min(a.r, b.r), rMax: Math.max(a.r, b.r), cMin: Math.min(a.c, b.c), cMax: Math.max(a.c, b.c)
 });
@@ -17,10 +19,11 @@ function line(from, to) {
 }
 
 /**
- * The level as the game draws it, with a grid over it to draw on. The canvas is only as big as the
- * space it is seen through; a spacer as big as the level gives the scrollbars.
+ * The level as the game draws it, with a grid over it to draw on. It shows the whole height, and a level
+ * narrower than the page is drawn larger to fill it. A wide one scrolls sideways: the canvas is only as
+ * big as the space it is seen through, and a spacer as big as the level gives the scrollbar.
  */
-const LevelCanvas = ({ level, levelIndex, zoom, tool, selection, playing, onStrokeStart, onPaint, onSelect, onMove, label, formatNumber }) => {
+const LevelCanvas = ({ level, levelIndex, zoom: chosenZoom, onFit, tool, selection, playing, onStrokeStart, onPaint, onSelect, onMove, label, formatNumber }) => {
     const scrollRef = useRef(null);
     const canvasRef = useRef(null);
     const gesture = useRef(null); // { kind: 'draw' | 'select' | 'move', start, last, tool }
@@ -29,22 +32,25 @@ const LevelCanvas = ({ level, levelIndex, zoom, tool, selection, playing, onStro
     const [preview, setPreview] = useState(null); // where a dragged box would land: { dr, dc }
     const redraw = useRef(() => {});
 
+    const [room, setRoom] = useState(0);
+    const fit = Math.min(MOST, room / level.width); // the least that leaves no gap beside it
+    const zoom = Math.max(chosenZoom, fit);
+    useEffect(() => onFit(fit), [fit]);
+
     const wide = level.width * zoom;
     const high = level.height * zoom;
 
     useLayoutEffect(() => {
         const box = scrollRef.current;
-        const measure = () => setSize({ width: Math.min(box.clientWidth, wide), height: Math.min(box.clientHeight, high) });
+        const measure = () => {
+            setRoom(box.clientWidth);
+            setSize({ width: Math.min(box.clientWidth, wide), height: high });
+        };
         measure();
         const observer = new ResizeObserver(measure);
         observer.observe(box);
         return () => observer.disconnect();
     }, [wide, high]);
-
-    // The bottom of the level, where it starts, is seen first
-    useLayoutEffect(() => {
-        scrollRef.current.scrollTop = high;
-    }, []);
 
     // Zooming keeps the middle of the view in the middle
     const lastZoom = useRef(zoom);
@@ -54,7 +60,6 @@ const LevelCanvas = ({ level, levelIndex, zoom, tool, selection, playing, onStro
         lastZoom.current = zoom;
         if (scale === 1) return;
         box.scrollLeft = (box.scrollLeft + box.clientWidth / 2) * scale - box.clientWidth / 2;
-        box.scrollTop = (box.scrollTop + box.clientHeight / 2) * scale - box.clientHeight / 2;
     }, [zoom]);
 
     useEffect(() => {
@@ -146,7 +151,7 @@ const LevelCanvas = ({ level, levelIndex, zoom, tool, selection, playing, onStro
         const box = scrollRef.current;
         if (tool === 'PAN') {
             // A finger scrolls by itself
-            if (e.pointerType === 'mouse') gesture.current = { kind: 'pan', x: e.clientX + box.scrollLeft, y: e.clientY + box.scrollTop };
+            if (e.pointerType === 'mouse') gesture.current = { kind: 'pan', x: e.clientX + box.scrollLeft, y: e.clientY + window.scrollY };
         } else if (isIn(selection, cell) && e.button === 0) {
             gesture.current = { kind: 'move', start: cell };
         } else if (tool === 'SELECT' || e.shiftKey) {
@@ -169,7 +174,7 @@ const LevelCanvas = ({ level, levelIndex, zoom, tool, selection, playing, onStro
         if (!g) return;
         if (g.kind === 'pan') {
             scrollRef.current.scrollLeft = g.x - e.clientX;
-            scrollRef.current.scrollTop = g.y - e.clientY;
+            window.scrollTo(window.scrollX, g.y - e.clientY);
         } else if (g.kind === 'select') {
             onSelect(boxOf(g.start, cell));
         } else if (g.kind === 'move') {
@@ -194,7 +199,7 @@ const LevelCanvas = ({ level, levelIndex, zoom, tool, selection, playing, onStro
     const cursor = tool === 'PAN' ? 'grab' : hover && isIn(selection, hover) ? 'move' : 'crosshair';
     return (
         <div className="konami-stage-scroll" ref={scrollRef} onScroll={() => redraw.current()} tabIndex={0} role="group" aria-label={label}>
-            <div style={{ width: wide, height: high }}>
+            <div style={{ width: wide, height: high, margin: '0 auto' }}>
                 <canvas
                     ref={canvasRef}
                     role="img"

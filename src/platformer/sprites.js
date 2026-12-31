@@ -374,7 +374,7 @@ export const gateSprite = (color, open) => sprite(`gate|${color}|${open}`, ART, 
     }
 });
 
-const ironBox = () => sprite('ironBox', ART, ART, (g) => {
+export const ironBox = () => sprite('ironBox', ART, ART, (g) => {
     px(g, INK, 0, 0, 16, 16);
     px(g, '#5f6873', 1, 1, 14, 14);
     px(g, '#9aa5b1', 1, 1, 14, 1);
@@ -391,7 +391,7 @@ const ironBox = () => sprite('ironBox', ART, ART, (g) => {
     }
 });
 
-const leverSprite = (color, on) => sprite(`lever|${color}|${on}`, ART, ART, (g, canvas) => {
+export const leverSprite = (color, on) => sprite(`lever|${color}|${on}`, ART, ART, (g, canvas) => {
     const [lit, dim] = TINTS[color];
     px(g, '#5f6873', 4, 12, 8, 3);
     px(g, '#9aa5b1', 4, 12, 8, 1);
@@ -401,7 +401,7 @@ const leverSprite = (color, on) => sprite(`lever|${color}|${on}`, ART, ART, (g, 
     outline(g, canvas, INK);
 });
 
-const plateSprite = (color, down) => sprite(`plate|${color}|${down}`, ART, 6, (g) => {
+export const plateSprite = (color, down) => sprite(`plate|${color}|${down}`, ART, 6, (g) => {
     const [lit, dim] = TINTS[color];
     px(g, INK, 0, 4, 16, 2);
     const y = down ? 3 : 1;

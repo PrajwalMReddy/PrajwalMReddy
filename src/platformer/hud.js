@@ -121,6 +121,23 @@ const bestScore = () => gameState.best[gameState.isInfinite ? 'infinite' : 'leve
 
 const HEART = 20;
 
+/** An i in a ring, at the end of the left panel: opens KonamiInfo.js. */
+function drawInfoButton(ctx, x, y, high, unit) {
+    const middle = y + high / 2;
+    ctx.fillStyle = colors.line;
+    ctx.fillRect(x, y + 1, 1, high - 2);
+    const color = gameState.hoveredButton === 'info' ? colors.accent : colors.ink;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x + 22, middle, 10, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fillRect(x + 21, middle - 5, 2, 2);
+    ctx.fillRect(x + 21, middle - 1, 2, 6);
+    gameState.uiButtons.info = { x: x * unit, y: y * unit, width: 44 * unit, height: high * unit };
+}
+
 /** Lives, coins and ability on the left; score and pause on the right. Returns where it ends. */
 function drawStatus(ctx, W, unit) {
     const { ability, power, safe } = gameState;
@@ -136,27 +153,34 @@ function drawStatus(ctx, W, unit) {
     const cap = !touch() && (gameState.controls === 'letters' ? '[K]' : '[C]');
     const firstRow = hearts * HEART + 28 + widthOf(ctx, coins, { weight: 600 });
     const abilityWide = sign(ability.kind).width * 2 + 10 + widthOf(ctx, `×${n(ability.uses)}`, { size: 14, weight: 600 }) + (cap ? 30 : 0);
-    const w = 56 + Math.max(firstRow, abilityWide) + 12;
+    // A phone held upright has no room for the face
+    const from = W >= 480 ? 58 : 12;
+    const infoX = L + from + Math.max(firstRow, abilityWide) + 10;
+    const w = infoX - L + 44;
     panel(ctx, L, T, w, high);
-    ctx.save();
-    rounded(ctx, L + 6, T + 6, 44, 44, 6);
-    ctx.fillStyle = gameState.lives <= 1 && Math.floor(gameState.levelFrames / 16) % 2 ? colors.danger : colors.surface;
-    ctx.fill();
-    ctx.clip();
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(portrait(), L + 6, T + 6, 44, 44);
-    ctx.restore();
-    let x = L + 58;
+    if (from > 12) {
+        ctx.save();
+        rounded(ctx, L + 6, T + 6, 44, 44, 6);
+        ctx.fillStyle = gameState.lives <= 1 && Math.floor(gameState.levelFrames / 16) % 2 ? colors.danger : colors.surface;
+        ctx.fill();
+        ctx.clip();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(portrait(), L + 6, T + 6, 44, 44);
+        ctx.restore();
+    }
+    let x = L + from;
     for (let i = 0; i < hearts; i++, x += HEART) icon(ctx, i < gameState.lives ? 'heart' : 'noHeart', x, T + 18);
     x += 4;
     icon(ctx, 'coin', x, T + 18);
     write(ctx, coins, x + 21, T + 18, { weight: 600, color: colors.ink });
-    x = L + 58;
+    x = L + from;
     ctx.globalAlpha = ability.uses > 0 ? 1 : 0.4;
     x += icon(ctx, ability.kind, x, T + 40, ability.kind === 'bomb' ? 1.75 : 2) + 5;
     x += write(ctx, `×${n(ability.uses)}`, x, T + 40, { size: 14, weight: 600, color: colors.ink }) + 6;
     ctx.globalAlpha = 1;
     if (cap) rich(ctx, cap, x, T + 40, { size: 12 });
+
+    drawInfoButton(ctx, infoX, T, high, unit);
 
     // Right
     const score = n(gameState.score);
@@ -180,12 +204,12 @@ function drawStatus(ctx, W, unit) {
         const label = gameState.isInfinite
             ? getPlatformerText('infiniteTitle', { stage: gameState.infiniteStage, distance: gameState.maxDistance })
             : getPlatformerText('levelTitle', { current: gameState.currentLevelIdx + 1, total: gameState.levels.length, name: levelName() });
-        const from = L + w + 10;
-        const room = R - rw - 10 - from;
+        const after = L + w + 10;
+        const room = R - rw - 10 - after;
         const text = shorten(ctx, label, room - 24, { size: 14 });
         const tw = widthOf(ctx, text, { size: 14 }) + 24;
         if (room > 120) {
-            const middle = Math.max(from + tw / 2, Math.min(R - rw - 10 - tw / 2, W / 2));
+            const middle = Math.max(after + tw / 2, Math.min(R - rw - 10 - tw / 2, W / 2));
             panel(ctx, middle - tw / 2, T, tw, 32);
             write(ctx, text, middle, T + 16, { size: 14, align: 'center', color: colors.ink });
         }
@@ -208,8 +232,8 @@ function drawStatus(ctx, W, unit) {
             y += 36;
         }
         panel(ctx, x, y, wide, 30);
-        const from = chip.sign ? x + 10 + icon(ctx, chip.sign, x + 10, y + 14, 1.5) + 6 : x + 10;
-        write(ctx, chip.text, from, y + 14, { size: 13, color: colors.ink });
+        const textX = chip.sign ? x + 10 + icon(ctx, chip.sign, x + 10, y + 14, 1.5) + 6 : x + 10;
+        write(ctx, chip.text, textX, y + 14, { size: 13, color: colors.ink });
         if (chip.part !== undefined) bar(ctx, x + 8, y + 24, wide - 16, chip.part, chip.color || colors.brass);
         x += wide + 6;
     }
@@ -258,7 +282,7 @@ function message(ctx, W, top, text, { sub = '', edge = null, opacity = 1 } = {})
 }
 
 /** What the keys are called, for the way the player holds them. */
-const KEY_NAMES = {
+export const KEY_NAMES = {
     arrows: { move: '[← →]', climb: '[↑]', jump: '[Space]', dash: '[X]', pound: '[↓]', ability: '[C]' },
     letters: { move: '[A D]', climb: '[W]', jump: '[Space]', dash: '[J]', pound: '[S]', ability: '[K]' },
     touch: { move: '[← →]', climb: '[↑]', jump: '[↑]', dash: '[»]', pound: '[↓]', ability: '[●]' }
@@ -316,7 +340,7 @@ export function drawInterface(ctx, width, height) {
                 ],
                 buttons: [['again', 'playAgainBtn']]
             });
-        } else if (gameState.paused) {
+        } else if (gameState.paused && !gameState.info) {
             card(ctx, W, H, unit, { heading: getPlatformerText('pausedTitle'), buttons: [['resume', 'resumeBtn'], ['again', 'startAgainBtn']] });
         } else {
             let y = drawStatus(ctx, W, unit) + 10;

@@ -2,6 +2,7 @@ import { generateStage, INFINITE_ROWS, pickGoal } from './procedural.js';
 import { konami } from '../locales/konami.js';
 import { getActiveLanguage } from '../locales';
 import { ABILITY_KINDS, CHASES, ENEMY_KINDS, LEVERS, MAX_BOMBS, PLATES, POWER_KINDS, SCENERIES, START_BOMBS } from './tiles.js';
+import { findHouses } from './houses.js';
 import { findBuilt, findCaves, findGates, readLevel, splitLayers } from './world.js';
 
 // Rows of a world as high as they come at the least; one may be deeper: gameState.rows
@@ -92,6 +93,7 @@ export const gameState = {
     hint: null,
     intro: 0, // steps left of the name of the level
     paused: false,
+    info: false, // the info panel (KonamiInfo.js) is open, over a paused game
     shake: 0,
     hitStop: 0,
     endTimer: 0,
@@ -355,7 +357,7 @@ function resetWorld() {
         boxes: [], plates: [], levers: [], gates: [], ladders: new Set(), circuits: { red: false, blue: false },
         coinsInLevel: [], enemies: [], platforms: [], springs: [], spikes: [], items: [], flags: [], flag: null,
         falling: [], fuses: [], thrown: [], damage: new Map(), particles: [], spawn: { x: 2, y: 14 }, maxDistance: 0, maxStage: 1, infiniteStage: 1, winTimer: 0,
-        milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, hint: null, intro: 0, wall: null, goal: null,
+        milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, info: false, hint: null, intro: 0, wall: null, goal: null,
         levelFrames: 0, shake: 0, hitStop: 0, endTimer: 0, cameraX: 0, cameraY: 0, lives: 3,
         uiButtons: { playInfinite: null, replayLevels: null }
     });
@@ -390,7 +392,9 @@ export function loadLevel(levelIndex) {
     const world = readLevel(level);
     gameState.levelWidth = world.width;
     gameState.rows = world.height;
-    gameState.currentLevel = { ...world, caves: findCaves(world.ground, 0, world.width), built: findBuilt(world.ground, 0, world.width) };
+    const caves = findCaves(world.ground, 0, world.width);
+    const built = findBuilt(world.ground, 0, world.width);
+    gameState.currentLevel = { ...world, caves, built, houses: findHouses(world.ground, caves, built, 0, world.width) };
     gameState.scenery = SCENERIES.includes(level.scenery) ? level.scenery : SCENERIES[levelIndex % SCENERIES.length];
 
     addEntities(world.things, 0, gameState.levelWidth, 1);
@@ -420,7 +424,8 @@ export function initInfiniteMode(isVictoryReward = false) {
         width: 0,
         ground: Array.from({ length: INFINITE_ROWS }, () => []),
         caves: Array.from({ length: INFINITE_ROWS }, () => []),
-        built: Array.from({ length: INFINITE_ROWS }, () => [])
+        built: Array.from({ length: INFINITE_ROWS }, () => []),
+        houses: { styles: [], decor: new Map(), last: [] }
     };
     gameState.levelWidth = 0;
     gameState.rows = INFINITE_ROWS;
@@ -453,6 +458,11 @@ export function extendInfiniteWorld() {
     const gates = findGates(ground);
     const caves = findCaves(ground, 0, chunk.length);
     const built = findBuilt(ground, 0, chunk.length);
+    const { houses } = gameState.currentLevel;
+    const more = findHouses(ground, caves, built, 0, chunk.length, startCol, houses.last);
+    houses.styles.push(...more.styles);
+    more.decor.forEach((kind, at) => houses.decor.set(at, kind));
+    houses.last = more.last;
     ground.forEach((row, r) => {
         gameState.currentLevel.ground[r].push(...row);
         gameState.currentLevel.caves[r].push(...caves[r]);

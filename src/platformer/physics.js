@@ -21,7 +21,7 @@ export const POWER_STEPS = { magnet: 600, rush: 330 };
 const DASH_STEPS = 10;
 const DRILL_STEPS = 55;
 const MAX_LIVES = 5;
-const COINS_PER_LIFE = 50;
+export const COINS_PER_LIFE = 50;
 
 const RUN = 0.09;          // 5.4 tiles a second
 const JUMP = 0.22;
@@ -519,10 +519,12 @@ function movePlayer() {
         const hitLeft = solidAt(left, nextY);
         const hitRight = solidAt(right, nextY);
         const slip = ts * 0.28;
-        if (hitLeft && !hitRight && !solidAt(left + slip, nextY) && !solidAt(right + slip, player.y)) {
+        // Only where the whole body has room, not just the head
+        const clear = (x) => ![nextY, player.y, player.y + 2, midY(player), player.y + player.height - 2].some((y) => solidAt(x, y) || boxAt(x, y));
+        if (hitLeft && !hitRight && !solidAt(left + slip, nextY) && clear(player.x + player.width + slip)) {
             player.x += slip; // clipped a corner: slide round it instead of stopping
             player.y = nextY;
-        } else if (hitRight && !hitLeft && !solidAt(right - slip, nextY) && !solidAt(left - slip, player.y)) {
+        } else if (hitRight && !hitLeft && !solidAt(right - slip, nextY) && clear(player.x - slip)) {
             player.x -= slip;
             player.y = nextY;
         } else if (hitLeft || hitRight) {
@@ -724,7 +726,10 @@ function updateWall() {
     if (!wall) return;
     for (let c = Math.floor(wall.x) - 1; c >= Math.floor(wall.x) - 40 && !wall.fell.has(c); c--) wall.fell.set(c, gameState.levelFrames);
     if (wall.delay > 0) {
-        player.x = Math.max(player.x, wall.x * TILE_SIZE); // there is no ground behind it
+        // There is no ground behind it; but it never pushes the player into a wall
+        const x = Math.max(player.x, wall.x * TILE_SIZE);
+        if ([player.y + 2, midY(player), player.y + player.height - 2].some((y) => solidAt(x + player.width, y) || boxAt(x + player.width, y))) wall.x = Math.min(wall.x, player.x / TILE_SIZE);
+        else player.x = x;
         wall.delay--;
         return;
     }
