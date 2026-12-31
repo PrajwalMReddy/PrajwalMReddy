@@ -5,7 +5,7 @@ export const research = {
 
         // Bengaluru Telugu Research
         researchDictionaryTitle: "Bengaluru Telugu Dictionary",
-        researchDictionarySearchPlaceholder: "Search by word, meaning, or pronunciation...",
+        researchDictionarySearchPlaceholder: "Word, meaning, pronunciation, or part of speech",
         researchNoResults: "No results found.",
         researchDictionaryCount: "{count} words",
         researchDictionaryCountOne: "{count} word",
@@ -18,7 +18,7 @@ export const research = {
 
         // Bengaluru Telugu Research
         researchDictionaryTitle: "ಬೆಂಗಳೂರು ತೆಲುಗು ಶಬ್ದಕೋಶ",
-        researchDictionarySearchPlaceholder: "ಪದ, ಅರ್ತ, ಇಲ್ಲವೇ ಉಚ್ಚಾರಣೆಯನ್ನು ಹುಡುಕಿ...",
+        researchDictionarySearchPlaceholder: "ಪದ, ಅರ್ತ, ಉಚ್ಚಾರಣೆ, ಇಲ್ಲವೇ ಪದದ ಬಗೆ",
         researchNoResults: "ಯಾವುದೇ ಪದಗಳು ಸಿಗಲಿಲ್ಲ.",
         researchDictionaryCount: "{count} ಪದಗಳು",
         researchDictionaryCountOne: "{count} ಪದ",

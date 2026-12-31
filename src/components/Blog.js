@@ -113,9 +113,6 @@ const Blog = () => {
             {!loading && blogPosts.length === 0
                 ? (<p id="blog-subtitle">{t('blogEmpty')}</p>)
                 : (<p id="blog-subtitle">{t('blogSubtitle')}</p>)}
-            <p id="blog-feed">
-                <a href="/rss.xml" type="application/rss+xml">{t('blogFeed')}</a>
-            </p>
 
             {!loading && (<>
 
@@ -201,6 +198,10 @@ const Blog = () => {
                 {blogPosts.length > 0 && (<p className="blog-external-notice">
                     {t('blogExternalSourceNotice')}
                 </p>)}
+
+                <p id="blog-feed">
+                    <a href="/rss.xml" type="application/rss+xml">{t('blogFeed')}</a>
+                </p>
             </>)}
         </main>
         <Footer/>

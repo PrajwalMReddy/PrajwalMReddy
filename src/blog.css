@@ -26,12 +26,12 @@
     text-decoration: underline;
 }
 
-/* The RSS link, under the subtitle. */
+/* The RSS link, at the end of the page */
 #blog-feed {
-    margin: 0.35rem 0 2rem var(--nav-width);
+    margin: 0.35rem 0 1rem var(--nav-width);
     padding-left: 6%;
     padding-right: 6%;
-    font-size: 1rem;
+    font-size: 0.875rem;
 }
 
 #blog-feed a {
@@ -366,10 +366,8 @@
     }
 
     #blog-feed {
-        margin: 0.35rem 0 1.5rem;
+        margin: 0.35rem 0 1rem;
         padding: 0 5%;
-        font-size: 0.9rem;
-        text-align: center;
     }
 
     #blog-notice-div {

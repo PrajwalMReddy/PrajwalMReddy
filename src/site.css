@@ -776,8 +776,8 @@ body:not(.dark-mode) #app-root .home-text + .home-text {
 }
 
 /* The line under a page's title looks the same on every page */
-#app-root :is(.page-intro, .now-intro, .about-place, .not-found-element, #blog-subtitle) {
-    max-width: 44rem;
+#app-root :is(.now-intro, .about-place, .not-found-element, #blog-subtitle) {
+    max-width: none;
     margin: 0.75rem 0 0;
     padding: 0 !important;
     font-size: 1.1rem;
@@ -785,6 +785,8 @@ body:not(.dark-mode) #app-root .home-text + .home-text {
     color: var(--g-mute);
     text-align: left;
 }
+
+#app-root #blog-subtitle { margin-bottom: 1.75rem; }
 
 /* ---------- Blog ---------- */
 
