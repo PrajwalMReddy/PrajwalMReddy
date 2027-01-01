@@ -2,10 +2,11 @@ import { useEffect, useLayoutEffect } from 'react';
 
 const ENOUGH = 24; // pixels scrolled one way before the bars go or come back
 const STILL_SCROLLING = 250; // ms; a flick goes on by itself after the finger has left
+const LINGER = 1000; // ms the bars stay once the reader scrolls down
 
 /**
- * The bars above and below a PDF that fills the screen lie over the pages. They go when the reader scrolls down
- * and come back on scrolling up, as in Safari on a phone. Only the reader's own scrolling counts, so turning a
+ * The bars above and below a PDF that fills the screen lie over the pages. They go a moment after the reader
+ * scrolls down and come back at once on scrolling up, as in Safari on a phone. Only the reader's own scrolling counts, so turning a
  * page with the buttons or zooming leaves them.
  * Their heights are --bar-top and --bar-bottom on the element around the pages (see admin-library.css).
  */
@@ -32,7 +33,16 @@ export const useReadingBars = ({ active, id, containerRef, toolbarRef, controlsR
         let turnedAt = last;
         let down = false;
         let scrolledAt = 0; // when the reader last scrolled
-        onHidden(false);
+        let leaving = 0; // the timer that hides the bars
+        const show = () => {
+            clearTimeout(leaving);
+            leaving = 0;
+            onHidden(false);
+        };
+        const hideSoon = () => {
+            leaving ||= setTimeout(() => onHidden(true), LINGER);
+        };
+        show();
 
         const onInput = (e) => {
             const zooming = e.ctrlKey || e.metaKey || e.touches?.length > 1;
@@ -55,10 +65,13 @@ export const useReadingBars = ({ active, id, containerRef, toolbarRef, controlsR
             }
             last = top;
             const typing = bars.some((bar) => bar.contains(document.activeElement)) && document.activeElement.tagName === 'INPUT';
-            if (top < bars[0].offsetHeight || top > end - ENOUGH || typing) onHidden(false);
-            else if (Math.abs(top - turnedAt) > ENOUGH) onHidden(down);
+            if (top < bars[0].offsetHeight || top > end - ENOUGH || typing) show();
+            else if (Math.abs(top - turnedAt) > ENOUGH) {
+                if (down) hideSoon();
+                else show();
+            }
         };
-        const onFocus = (e) => e.target.matches(':focus-visible') && onHidden(false);
+        const onFocus = (e) => e.target.matches(':focus-visible') && show();
 
         const inputs = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
         inputs.forEach((name) => container.addEventListener(name, onInput, { passive: true }));
@@ -68,7 +81,7 @@ export const useReadingBars = ({ active, id, containerRef, toolbarRef, controlsR
             inputs.forEach((name) => container.removeEventListener(name, onInput));
             container.removeEventListener('scroll', onScroll);
             bars.forEach((bar) => bar.removeEventListener('focusin', onFocus));
-            onHidden(false);
+            show();
         };
     }, [active, id, containerRef, toolbarRef, controlsRef, onHidden]);
 };

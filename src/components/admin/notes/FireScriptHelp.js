@@ -35,6 +35,7 @@ const SYNTAX = [
     ['builtinStruct', 'Card (front = "hola", back = "hello")'],
     ['enum', 'enum Priority { LOW, MEDIUM, HIGH }'],
     ['union', 'type Id = number | string'],
+    ['writtenType', 'let c : Card = {Words}.current in c.front'],
     ['overload', 'let describe (n : number) = f"{n}"'],
     ['text', '"Week " + string 3'],
     ['fstring', 'f"Week {3}: { {Pages}.value } pages"'],

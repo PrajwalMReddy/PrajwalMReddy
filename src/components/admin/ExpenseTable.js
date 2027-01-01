@@ -384,7 +384,7 @@ const ExpenseTable = ({ expenses = [], onRefresh }) => {
                                                 {expense.category}
                                             </span>
                                         </td>
-                                        <td className="admin-cost-cell">
+                                        <td className="admin-cost-cell" title={t('admin.budgetSection.formulas.expense')}>
                                             {formatNumber(formatCurrency(expense.cost))}
                                         </td>
                                         <td className="admin-table-actions-cell">
@@ -416,7 +416,7 @@ const ExpenseTable = ({ expenses = [], onRefresh }) => {
                                     <td colSpan="4">
                                         {t('admin.budgetSection.totalFiltered')}
                                     </td>
-                                    <td className="admin-cost-cell">
+                                    <td className="admin-cost-cell" title={t('admin.budgetSection.formulas.expensesShown')}>
                                         {formatNumber(formatCurrency(filteredTotal))}
                                     </td>
                                     <td />

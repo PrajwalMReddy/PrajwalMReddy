@@ -644,7 +644,8 @@ export const blocksFromNote = (note) => {
     if (Array.isArray(note?.blocks)) {
         return note.blocks.map((rawBlock, index) => {
             const block =
-                rawBlock.type === 'toggle'
+                // Not the on/off switch: long ago a toggle was text that folds
+                rawBlock.type === 'toggle' && typeof rawBlock.toggleOn !== 'boolean'
                     ? {
                         ...rawBlock,
                         type: 'text',

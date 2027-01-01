@@ -13,7 +13,7 @@ The list of tools, resources and prompts lives in one place, [`lib/mcp/catalog.j
 
 | Area | Tools |
 | --- | --- |
-| Notes | `search_notes`, `get_note`, `create_note`, `update_note`, `delete_note` |
+| Notes | `search_notes`, `get_note`, `create_note`, `add_note_widgets`, `update_note_widget`, `delete_note_widget`, `update_note`, `delete_note` |
 | Tasks | `list_todos`, `create_todo`, `update_todo`, `delete_todo`, `update_subtasks` |
 | Reminders | `list_reminders`, `create_reminder`, `update_reminder`, `delete_reminder` |
 | Budget | `get_budget_summary`, `get_budget_trends`, `get_budget_stats`, `get_budget_plan`, `list_expenses`, `add_expense`, `update_expense`, `delete_expense`, `list_income`, `add_income`, `update_income`, `delete_income` |
@@ -26,6 +26,8 @@ The list of tools, resources and prompts lives in one place, [`lib/mcp/catalog.j
 Notes on behaviour:
 
 - Note bodies are Markdown. `update_note` with a new body replaces the whole body; rich blocks made in the editor (tables, flashcards...) become plain Markdown text.
+- `create_note`, `update_note` and `add_note_widgets` make every widget of the editor except voice memos and sketches (`lib/noteWidgets.js`). New widgets go below what the note has.
+- `get_note` lists a note's widgets with their ids. `update_note_widget` changes only the fields sent; fields filled by a formula can only be changed on the website.
 - Income types are `income`, `repayment` and `injection`, as on the website. The default is `repayment`.
 - `log_interaction` with `nextFollowUpAt` also sets the contact's follow-up. If the contact has a linked follow-up task, it is updated too.
 - `update_cms_content` publishes straight to the public site.

@@ -5,6 +5,7 @@ import { prepareHere, stopHere, watchMaking } from '../../../../utils/speech';
 
 const LOOK_MS = 10 * 1000; // while pages are being made elsewhere
 const LOOK_IDLE_MS = 60 * 1000; // while there is enough
+const START_MS = 2 * 60 * 1000; // another book's page may have to be finished first
 
 /**
  * What is known of a PDF's audio, and what can be done with it.
@@ -15,6 +16,7 @@ export function useListening({ id, name }) {
     const [failed, setFailed] = useState(false);
     const [offline, setOffline] = useState(false); // only what is on this device is known
     const [making, setMaking] = useState(null);
+    const [starting, setStarting] = useState(false); // asked for here, and not begun yet
     const [saved, setSaved] = useState(null); // the book on this device
     const [saving, setSaving] = useState(null); // 0…1
     const savedRef = useRef(null);
@@ -58,6 +60,14 @@ export function useListening({ id, name }) {
     const madeAt = making?.madeAt;
     useEffect(() => { if (madeAt) refresh(); }, [madeAt, refresh]);
 
+    const hasBegun = Boolean(making || info?.making);
+    useEffect(() => {
+        if (!starting) return undefined;
+        if (hasBegun) setStarting(false);
+        const timer = setTimeout(() => setStarting(false), START_MS);
+        return () => clearTimeout(timer);
+    }, [starting, hasBegun]);
+
     const wanted = Boolean(info?.wanted);
     const isBusy = Boolean(info?.needed || info?.making);
     useEffect(() => {
@@ -93,7 +103,7 @@ export function useListening({ id, name }) {
         info,
         failed,
         offline,
-        making,
+        making: making || (starting ? { phase: 'opening', progress: 0 } : null),
         saved: savedRef.current,
         saving,
         refresh,
@@ -101,17 +111,25 @@ export function useListening({ id, name }) {
         /** page: where to begin, if not at the place kept. */
         async prepare(page) {
             const place = page && { page, time: 0, at: Date.now() + 1 }; // newer than the place saved on leaving the last page
-            await updateListening(id, { wanted: true, ...(place && { place }) });
-            if (place) await savePlaceHere(id, place).catch(() => {});
-            await refresh();
-            if (isComputer()) await prepareHere(id);
+            setStarting(isComputer());
+            try {
+                await updateListening(id, { wanted: true, ...(place && { place }) });
+                if (place) await savePlaceHere(id, place).catch(() => {});
+                await refresh();
+                if (isComputer()) await prepareHere(id);
+            } catch (error) {
+                setStarting(false);
+                throw error;
+            }
         },
         async stop() {
+            setStarting(false);
             await updateListening(id, { wanted: false });
             if (isComputer()) await stopHere(id);
             await refresh();
         },
         async remove() {
+            setStarting(false);
             if (isComputer()) await stopHere(id);
             await removeListening(id);
             await removeSavedBook(id);
@@ -134,5 +152,5 @@ export function useListening({ id, name }) {
             savePlaceHere(id, place).catch(() => {});
             updateListening(id, { place }, { keepalive: true }).catch(() => {});
         },
-    }), [id, name, info, failed, offline, making, saved, saving, refresh, load, save]);
+    }), [id, name, info, failed, offline, making, starting, saved, saving, refresh, load, save]);
 }

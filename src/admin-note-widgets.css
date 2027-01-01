@@ -2940,6 +2940,14 @@ body.dark-mode .admin-note-block .admin-nw-map-tiles {
     overflow: visible;
 }
 
+/* On small screens a widget is as tall as what is in it (admin.css), and a map has no height of its own. */
+@media (max-width: 720px) {
+    .admin-note-block .admin-nw-map {
+        flex: none;
+        height: 300px;
+    }
+}
+
 /* On paper, controls that only work on screen are left out. */
 .admin-note-print-host .admin-nw-map-controls,
 .admin-note-print-host .admin-nw-type-voice .admin-nw-foot button,

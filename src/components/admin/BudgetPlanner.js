@@ -24,7 +24,7 @@ const emptyItemForm = {
 
 const isCloseToZero = (n) => Math.abs(n) < 0.005;
 
-const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
+const BudgetPlanner = ({ expenses: propExpenses, income = [], onRefresh }) => {
     const { t, formatNumber, formatDate, language } = useContent();
     const [plans, setPlans] = useState([]);
     const [selectedPlanId, setSelectedPlanId] = useState(null);
@@ -403,6 +403,17 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
         return map;
     }, [expenses, monthsInAyana]);
 
+    // Repayments by month, counted as in the statistics (lib/budgetStats.js)
+    const repaidByMonth = useMemo(() => {
+        const map = {};
+        (income || []).forEach((entry) => {
+            if (entry.type && entry.type !== 'repayment' && entry.type !== 'other') return;
+            const mKey = getExpenseMonthKey(entry.date);
+            map[mKey] = (map[mKey] || 0) + (Number(entry.value) || 0);
+        });
+        return map;
+    }, [income]);
+
     const monthlyActuals = useMemo(() => {
         return monthsInAyana.map((month) => {
             const list = actualExpensesByMonth[month] || [];
@@ -431,6 +442,8 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                     hasSpending: actualSpent > 0,
                     projected,
                     perDay: actualSpent / daysElapsed,
+                    daysElapsed,
+                    daysInMonth,
                     daysLeft,
                     projectedDiff: projected - budgeted,
                     isOver: budgeted > 0 ? projected - budgeted > 0.005 : projected > 0,
@@ -457,6 +470,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                 byDate: [...list].sort((a, b) => String(b.date).localeCompare(String(a.date))),
                 month,
                 actualSpent,
+                netSpent: actualSpent - (repaidByMonth[month] || 0),
                 budgeted,
                 diff,
                 isOver,
@@ -467,7 +481,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                 expensesList: list,
             };
         });
-    }, [actualExpensesByMonth, monthlyBudget, monthsInAyana, currentMonthKey, t]);
+    }, [actualExpensesByMonth, repaidByMonth, monthlyBudget, monthsInAyana, currentMonthKey, t]);
 
 
     const monthlyTotals = useMemo(() => {
@@ -528,6 +542,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
         );
     }, [monthlyActuals]);
 
+
     const ayanaAnalysis = useMemo(() => {
         const diff = totalActualSpent - totalBudget;
         const isOver = totalBudget > 0 ? diff > 0.005 : totalActualSpent > 0;
@@ -547,6 +562,28 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
 
     const remainingToSpend =
         totalBudget - totalActualSpent;
+
+    // Tooltip of an amount: its formula in words, then with the amounts in it
+    const cash = (n) => formatNumber(formatCurrency(n));
+    const tip = (key, sum) => t(`admin.budgetSection.formulas.${key}`).replace('. ', '\n') + (sum ? `\n${sum}` : '');
+    const minusTip = (key, a, b) => tip(key, `${cash(a)} − ${cash(b)} = ${cash(a - b)}`);
+    // How far spending is from a budget, in the direction that is shown
+    const spentTip = (budget, spent, isOver) =>
+        isOver ? minusTip('spentMinusBudget', spent, budget) : minusTip('budgetMinusSpent', budget, spent);
+    const forecastTip = ({ actualSpent, forecast: f }) =>
+        tip('forecast', `${cash(actualSpent)} ÷ ${formatNumber(f.daysElapsed)} × ${formatNumber(f.daysInMonth)} = ${cash(f.projected)}`);
+    // What is added up, by name, without the amounts of zero; a long list ends in one row for the rest
+    const sumTip = (key, parts) => {
+        const rows = parts.filter(([, n]) => n);
+        const total = parts.reduce((sum, [, n]) => sum + n, 0);
+        if (rows.length < 2) return tip(key);
+        const shown = rows.length > 8 ? rows.slice(0, 7) : rows;
+        const left = rows.slice(shown.length).reduce((sum, [, n]) => sum + n, 0);
+        if (shown.length < rows.length) shown.push(['…', left]);
+        return tip(key, [...shown, [t('admin.budgetSection.stats.total'), total]].map(([label, n]) => `${label}: ${cash(n)}`).join('\n'));
+    };
+    const monthsTip = (key, amounts) =>
+        sumTip(key, amounts.map((n, i) => [formatMonthLabel(monthsInAyana[i], language, formatNumber), n]));
 
     const allocationValid =
         totalBudget > 0 &&
@@ -786,6 +823,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                         type="number"
                                         step="0.01"
                                         min="0"
+                                        title={tip('ayanaBudget')}
                                         value={budgetTotal}
                                         onChange={(event) =>
                                             setBudgetTotal(
@@ -807,7 +845,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                         </div>
 
                         <div className="admin-planner-overview-stats">
-                            <div>
+                            <div title={monthsTip('allocated', monthlyTotals.map((m) => m.budgeted))}>
                                 <span>{t('admin.budgetSection.planner.totalAllocated')}</span>
 
                                 <strong>
@@ -817,7 +855,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                 </strong>
                             </div>
 
-                            <div>
+                            <div title={monthsTip('plannedAyana', monthlyTotals.map((m) => m.planned))}>
                                 <span>{t('admin.budgetSection.planner.planned')}</span>
 
                                 <strong>
@@ -827,7 +865,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                 </strong>
                             </div>
 
-                            <div>
+                            <div title={monthsTip('spentAyana', monthlyActuals.map((m) => m.actualSpent))}>
                                 <span>{t('admin.budgetSection.planner.actualSpent')}</span>
 
                                 <strong>
@@ -838,7 +876,10 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                             </div>
 
                             {isPastAyana ? (
-                                <div className={ayanaAnalysis.isOver ? 'negative' : 'positive'}>
+                                <div
+                                    className={ayanaAnalysis.isOver ? 'negative' : 'positive'}
+                                    title={spentTip(totalBudget, totalActualSpent, ayanaAnalysis.isOver)}
+                                >
                                     <span>
                                         {ayanaAnalysis.isOver
                                             ? t('admin.budgetSection.planner.overBudget')
@@ -858,6 +899,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                             ? 'negative'
                                             : ''
                                     }
+                                    title={spentTip(totalBudget, totalActualSpent, remainingToSpend < 0)}
                                 >
                                     <span>
                                         {remainingToSpend < 0
@@ -910,6 +952,9 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                             ? 'negative'
                                             : ''
                                 }
+                                title={allocationDifference < 0
+                                    ? minusTip('overAllocated', totalMonthlyBudget, totalBudget)
+                                    : minusTip('leftToAllocate', totalBudget, totalMonthlyBudget)}
                             >
                                 {allocationValid
                                     ? t('admin.budgetSection.planner.allocatedFully')
@@ -990,7 +1035,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                             </span>
 
                                             <span className="admin-planner-month-metrics">
-                                                <span>
+                                                <span title={tip('monthBudget')}>
                                                     {t('admin.budgetSection.planner.budget')}{' '}
                                                     <strong>
                                                         {formatNumber(formatCurrency(
@@ -999,7 +1044,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                     </strong>
                                                 </span>
 
-                                                <span>
+                                                <span title={sumTip('plannedMonth', items.map((i) => [i.item, Number(i.amount) || 0]))}>
                                                     {t('admin.budgetSection.planner.planned')}{' '}
                                                     <strong>
                                                         {formatNumber(formatCurrency(
@@ -1008,7 +1053,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                     </strong>
                                                 </span>
 
-                                                <span>
+                                                <span title={tip('spentMonth')}>
                                                     {t('admin.budgetSection.planner.actualSpent')}{' '}
                                                     <strong>
                                                         {formatNumber(formatCurrency(
@@ -1017,8 +1062,17 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                     </strong>
                                                 </span>
 
+                                                <span title={minusTip('net', actualData.actualSpent, actualData.actualSpent - actualData.netSpent)}>
+                                                    {t('admin.budgetSection.stats.netExpenses')}{' '}
+                                                    <strong>
+                                                        {formatNumber(formatCurrency(
+                                                            actualData?.netSpent || 0
+                                                        ))}
+                                                    </strong>
+                                                </span>
+
                                                 {isMonthCurrent && actualData?.forecast?.hasSpending && (
-                                                    <span className={actualData.forecast.isOver ? 'negative' : ''}>
+                                                    <span className={actualData.forecast.isOver ? 'negative' : ''} title={forecastTip(actualData)}>
                                                         {t('admin.budgetSection.planner.forecast')}{' '}
                                                         <strong>
                                                             {formatNumber(formatCurrency(actualData.forecast.projected))}
@@ -1027,7 +1081,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                 )}
 
                                                 {isMonthCompleted ? (
-                                                    <span className={actualData?.isOver ? 'negative' : 'positive'}>
+                                                    <span className={actualData?.isOver ? 'negative' : 'positive'} title={spentTip(budgeted, actualData.actualSpent, actualData.isOver)}>
                                                         {actualData?.isOver
                                                             ? t('admin.budgetSection.planner.overBudget')
                                                             : t('admin.budgetSection.planner.underBudget')}{': '}
@@ -1038,7 +1092,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                         </strong>
                                                     </span>
                                                 ) : isMonthCurrent ? (
-                                                    <span className={actualData?.isOver ? 'negative' : ''}>
+                                                    <span className={actualData?.isOver ? 'negative' : ''} title={spentTip(budgeted, actualData.actualSpent, actualData.isOver)}>
                                                         {actualData?.isOver
                                                             ? t('admin.budgetSection.planner.overBudget')
                                                             : t('admin.budgetSection.planner.left')}{': '}
@@ -1055,6 +1109,9 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                                 ? 'negative'
                                                                 : ''
                                                         }
+                                                        title={remaining < 0
+                                                            ? minusTip('plannedMinusBudget', planned, budgeted)
+                                                            : minusTip('budgetMinusPlanned', budgeted, planned)}
                                                     >
                                                         {remaining < 0
                                                             ? t('admin.budgetSection.planner.over')
@@ -1096,6 +1153,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                                 type="number"
                                                                 step="0.01"
                                                                 min="0"
+                                                                title={tip('monthBudget')}
                                                                 value={
                                                                     monthlyBudget[
                                                                         month
@@ -1126,6 +1184,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                         </p>
                                                     </div>
 
+                                                    <div className="admin-planner-expense-table">
                                                     <form
                                                         className="admin-planner-add-expense"
                                                         onSubmit={(event) =>
@@ -1238,22 +1297,6 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
 
                                                     {items.length > 0 ? (
                                                         <div className="admin-planner-expense-list">
-                                                            <div className="admin-planner-expense-list-header">
-                                                                <span>
-                                                                    {t('admin.budgetSection.planner.headers.item')}
-                                                                </span>
-
-                                                                <span>
-                                                                    {t('admin.budgetSection.planner.headers.category')}
-                                                                </span>
-
-                                                                <span>
-                                                                    {t('admin.budgetSection.planner.headers.amount')}
-                                                                </span>
-
-                                                                <span/>
-                                                            </div>
-
                                                             {items.map(
                                                                 (item) => (
                                                                     <div
@@ -1277,7 +1320,8 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                                         </div>
 
                                                                         <strong
-                                                                            className="admin-planner-expense-amount">
+                                                                            className="admin-planner-expense-amount"
+                                                                            title={tip('plannedItem')}>
                                                                             {formatNumber(formatCurrency(
                                                                                 Number(
                                                                                     item.amount
@@ -1314,6 +1358,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                             </span>
                                                         </div>
                                                     )}
+                                                    </div>
                                                 </div>
 
                                                 {/* Month-end forecast (month in progress) */}
@@ -1328,14 +1373,19 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                                     {t('admin.budgetSection.planner.forecastTitle')}
                                                                 </span>
                                                                 {f.hasSpending ? (
-                                                                    <strong>{money(f.projected)}</strong>
+                                                                    <strong title={forecastTip(actualData)}>{money(f.projected)}</strong>
                                                                 ) : (
                                                                     <span className="admin-planner-forecast-empty">
                                                                         {t('admin.budgetSection.planner.noSpendingYet')}
                                                                     </span>
                                                                 )}
                                                                 {f.hasSpending && budgeted > 0 && (
-                                                                    <span className="admin-planner-forecast-verdict">
+                                                                    <span
+                                                                        className="admin-planner-forecast-verdict"
+                                                                        title={f.isOver
+                                                                            ? minusTip('forecastOver', f.projected, budgeted)
+                                                                            : minusTip('forecastUnder', budgeted, f.projected)}
+                                                                    >
                                                                         {f.isOver
                                                                             ? t('admin.budgetSection.planner.forecastOver', { amount: money(f.projectedDiff) })
                                                                             : t('admin.budgetSection.planner.forecastUnder', { amount: money(-f.projectedDiff) })}
@@ -1344,12 +1394,12 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                             </div>
                                                             <div className="admin-planner-forecast-details">
                                                                 {f.hasSpending && (
-                                                                    <span>
+                                                                    <span title={tip('perDay', `${cash(actualData.actualSpent)} ÷ ${formatNumber(f.daysElapsed)} = ${cash(f.perDay)}`)}>
                                                                         {t('admin.budgetSection.planner.forecastPace', { amount: money(f.perDay) })}
                                                                     </span>
                                                                 )}
                                                                 {f.allowancePerDay !== null && (
-                                                                    <span>
+                                                                    <span title={tip('allowance', f.allowancePerDay > 0 && `(${cash(budgeted)} − ${cash(actualData.actualSpent)}) ÷ ${formatNumber(f.daysLeft)} = ${cash(f.allowancePerDay)}`)}>
                                                                         {t('admin.budgetSection.planner.forecastAllowance', {
                                                                             amount: money(f.allowancePerDay),
                                                                             days: formatNumber(f.daysLeft),
@@ -1371,7 +1421,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                         <div className="admin-planner-spending">
                                                             <div className="admin-planner-subsection-header">
                                                                 <h3>{t('admin.budgetSection.planner.spendingSummary')}</h3>
-                                                                <p>
+                                                                <p title={tip('spentMonth')}>
                                                                     {t(actualData.transactionCount === 1 ? 'admin.budgetSection.planner.spendingCountOne' : 'admin.budgetSection.planner.spendingCount', {
                                                                         count: formatNumber(actualData.transactionCount),
                                                                         total: money(actualData.actualSpent),
@@ -1386,7 +1436,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                                         <span className="admin-planner-category-bar" aria-hidden="true">
                                                                             <span style={{ width: `${Math.max(2, (c.total / top) * 100)}%` }} />
                                                                         </span>
-                                                                        <strong>{money(c.total)}</strong>
+                                                                        <strong title={tip('categoryMonth')}>{money(c.total)}</strong>
                                                                     </li>
                                                                 ))}
                                                             </ul>
@@ -1415,7 +1465,7 @@ const BudgetPlanner = ({ expenses: propExpenses, onRefresh }) => {
                                                                         <span className="admin-planner-spending-date">{formatNumber(formatDate(e.date))}</span>
                                                                         <span className="admin-planner-spending-item">{e.item}</span>
                                                                         <span className="admin-planner-spending-category">{e.category}</span>
-                                                                        <strong>{money(Number(e.cost) || 0)}</strong>
+                                                                        <strong title={tip('expense')}>{money(Number(e.cost) || 0)}</strong>
                                                                     </li>
                                                                 ))}
                                                             </ul>

@@ -50,10 +50,14 @@ const SavedBooks = ({ children }) => {
         <div className="admin-page">
             <AdminDialogHost />
             <header className="admin-header-bar">
-                <div className="admin-header library-saved-header">{t('admin.library.title')}</div>
+                <div className="admin-header library-saved-header">
+                    <div className="admin-mobile-header-brand"><span>{text('savedTitle')}</span></div>
+                </div>
             </header>
             <main className="admin-main library-saved">
-                <h1 className="admin-page-title">{text('savedTitle')}</h1>
+                <div className="admin-page-header-row">
+                    <h1 className="admin-page-title">{text('savedTitle')}</h1>
+                </div>
                 <section className="library-saved-offline" role="status">
                     <div>
                         <h2>{text('offlineTitle')}</h2>

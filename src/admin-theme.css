@@ -644,7 +644,7 @@ body.dark-mode .admin-page .admin-todo-card.tone-urgent {
 }
 
 body.dark-mode .admin-page .admin-todo-card.tone-done {
-    background-color: var(--ui-surface-muted);
+    background-color: color-mix(in srgb, var(--g-ink) 9%, var(--g-bg));
 }
 
 body.dark-mode .admin-page .admin-todo-card-title {
@@ -1528,6 +1528,11 @@ body .admin-page .bs-row-wide-left {
 
     body .admin-page .bs-tx-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* In two columns, Q1 and Q3 stay side by side */
+    body .admin-page .bs-tx-cell:is(:nth-child(4), :nth-child(5)) {
+        order: 1;
     }
 
 }

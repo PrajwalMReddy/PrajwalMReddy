@@ -45,6 +45,22 @@
     margin-bottom: 1rem;
 }
 
+/* The tabs fit on a phone */
+@media (max-width: 480px) {
+    body .library-page .library-nav-bar .admin-tabs {
+        gap: 0.65rem;
+    }
+
+    body .library-page .library-nav-bar .admin-tab {
+        font-size: 0.875rem;
+    }
+
+    body .library-page .library-nav-bar .admin-tab-badge {
+        margin-left: 0.3rem;
+        padding-inline: 0.4rem;
+    }
+}
+
 .library-shell {
     position: relative;
     display: grid;
@@ -872,6 +888,16 @@
     min-height: 0;
 }
 
+.library-listen.is-setup .library-page-number {
+    gap: 8px;
+    font-size: 14px;
+}
+
+.library-listen.is-setup .library-page-number input {
+    width: 56px;
+    height: 40px;
+}
+
 .library-listen-text {
     flex: 1;
     min-width: 0;
@@ -1015,8 +1041,7 @@
     bottom: calc(100% + 8px);
     z-index: 4;
     display: grid;
-    grid-template-columns: repeat(4, 60px);
-    gap: 4px;
+    gap: 2px;
     padding: 6px;
     background: var(--ui-surface-raised);
     border: 1px solid var(--ui-border-input);
@@ -1025,8 +1050,9 @@
 }
 
 .library-speed-list button {
+    min-width: 72px;
     height: 42px;
-    padding: 0;
+    padding: 0 12px;
     background: transparent;
     border: 0;
     border-radius: var(--ui-radius-sm);
@@ -1058,14 +1084,24 @@
 }
 
 /* Without internet: the page with the books kept on this device to listen to */
+/* As on the other pages, without the menu: nothing in it opens without internet */
 .library-saved-header {
     min-height: 64px;
-    font-size: 1.05rem;
-    font-weight: 700;
 }
 
-.admin-page .library-saved {
+.library-saved-header .admin-mobile-header-brand {
+    display: block;
+}
+
+@media (max-width: 1200px) {
+    .admin-header.library-saved-header {
+        justify-content: flex-end;
+    }
+}
+
+.library-saved > :is(section, ul) {
     max-width: 720px;
+    box-sizing: border-box;
 }
 
 .library-saved-offline {
@@ -1466,7 +1502,11 @@
 
     .library-listen.is-setup .library-listen-row {
         flex: 1 0 auto;
-        gap: 8px;
+        gap: 12px;
+    }
+
+    .library-listen.is-setup .library-page-number input {
+        height: 44px;
     }
 
     .library-listen.is-setup .library-btn {
@@ -1490,6 +1530,11 @@
 
 /* A phone held sideways has no height to spare */
 @media (max-height: 500px) and (pointer: coarse) {
+    .library-speed-list {
+        grid-template-rows: repeat(4, auto);
+        grid-auto-flow: column;
+    }
+
     .library-listen {
         padding-block: 2px;
     }

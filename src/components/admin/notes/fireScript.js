@@ -581,6 +581,7 @@ export const parse = (source, { definitions = false } = {}) => {
         const seen = new Set();
         while (peek().type !== end) {
             const token = peek();
+            if (token.type === ':' && end === '=') break;
             const pattern = parsePattern(seen, true);
             if (pattern) params.push(pattern);
             else fail('syntax', token, { detail: 'expected', expected: end, found: found(token) });
@@ -598,6 +599,20 @@ export const parse = (source, { definitions = false } = {}) => {
         return { type: 'lambda', params, body, start, end: body.end };
     };
 
+    // A value with its type written on it, (e : Season), is given to a function of a parameter of
+    // that type, so it is checked and made as a function's argument is.
+    const withType = (value, annotation) => {
+        const at = { start: value.start, end: value.end };
+        const param = { kind: 'name', name: '%t', annotation, ...at };
+        return { type: 'call', callee: { type: 'lambda', params: [param], body: { type: 'name', name: '%t', ...at }, ...at }, args: [value], ...at };
+    };
+    // : Season, after a let's name (its type) or its parameters (the type of its result)
+    const parseWrittenType = () => {
+        if (peek().type !== ':') return null;
+        next();
+        return parseType();
+    };
+
     // let x = 1 in …, or let f x = x + 1 in …, where `let f x = body` is short for
     // `let f = fun x -> body`. `let` is not recursive; `let rec` makes the name visible inside its
     // own value, which must be a function.
@@ -611,9 +626,10 @@ export const parse = (source, { definitions = false } = {}) => {
         {
             if (!rec && peek().type === '(') {
                 const pattern = parsePattern(seen, false);
+                const type = parseWrittenType();
                 expect('=');
                 const value = parseExpression();
-                bindings.push({ pattern, value, start: pattern.start, end: pattern.end });
+                bindings.push({ pattern, value: type ? withType(value, type) : value, start: pattern.start, end: pattern.end });
             } else {
                 const nameToken = peek().type === '_' && !rec ? next() : ownName(expect('name'));
                 if (nameToken.type === 'name') {
@@ -621,8 +637,10 @@ export const parse = (source, { definitions = false } = {}) => {
                     seen.add(nameToken.value);
                 }
                 const params = parseParams('=');
+                const type = parseWrittenType();
                 const eq = expect('=');
                 let value = parseExpression();
+                if (type) value = withType(value, type);
                 if (params.length) value = { type: 'lambda', params, body: value, start: eq.end, end: value.end };
                 if (rec && value.type !== 'lambda') fail('syntax', value, { detail: 'recNeedsFunction' });
                 const pattern = nameToken.type === '_'
@@ -971,6 +989,8 @@ export const parse = (source, { definitions = false } = {}) => {
                     return { type: 'record', fields, start: token.start, end: close.end };
                 }
                 const inner = parseExpression();
+                const type = parseWrittenType();
+                if (type) return { ...withType(inner, type), start: token.start, end: expect(')').end, grouped: true };
                 if (peek().type === ',') {
                     const items = [inner];
                     while (peek().type === ',') {

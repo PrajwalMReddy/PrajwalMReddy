@@ -106,7 +106,7 @@ const BudgetAdmin = () => {
                         <IncomeTable income={income} onRefresh={handleRefresh} />
                     )}
                     {activeTab === 'statistics' && <BudgetStats stats={stats} />}
-                    {activeTab === 'planner' && <BudgetPlanner expenses={expenses} onRefresh={handleRefresh} />}
+                    {activeTab === 'planner' && <BudgetPlanner expenses={expenses} income={income} onRefresh={handleRefresh} />}
                 </>
             )}
         </AdminLayout>

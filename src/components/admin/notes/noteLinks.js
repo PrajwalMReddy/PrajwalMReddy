@@ -1379,18 +1379,37 @@ const upgradeCalls = (text, bound) => {
 // struct's field (text = …, text : string).
 // A struct's field named where it is built or unpacked: (date = …), (date : date).
 const isFieldLabel = (tokens, index) => ['(', ','].includes(tokens[index - 1]?.type) && ['=', ':'].includes(tokens[index + 1]?.type);
+// The positions of the tokens of written types, (x : number | string) or let f x : number = …:
+// from the colon to the =, comma or bracket that ends the type.
+const typePositions = (tokens) => {
+    const out = new Set();
+    tokens.forEach((token, start) => {
+        if (token.type !== ':') return;
+        let depth = 0;
+        for (let i = start + 1; i < tokens.length; i += 1) {
+            const { type } = tokens[i];
+            if (depth === 0 && ['=', ',', ')', 'eof'].includes(type)) return;
+            if (type === '(') depth += 1;
+            if (type === ')') depth -= 1;
+            out.add(i);
+        }
+    });
+    return out;
+};
 // The positions of the name tokens a formula binds: after let or fun, a struct's name, and a match
 // case's names (from with or | up to ->). A type line (type Id = number | string) binds none.
 const bindingNames = (tokens) => {
     const out = [];
     let binding = null;
+    const types = typePositions(tokens);
     tokens.forEach((token, index) => {
+        if (types.has(index)) return;
         if (token.type === 'let' || token.type === 'fun' || token.type === 'struct') binding = token.type;
         else if (token.type === 'name' && token.value === 'type' && tokens[index + 1]?.type === 'name' && tokens[index + 2]?.type === '=') binding = 'type';
         else if (binding === 'type') return;
         else if (token.type === 'with' || (token.type === '|' && !binding)) binding = 'case';
         else if (((binding === 'let' || binding === 'struct') && token.type === '=') || ((binding === 'fun' || binding === 'case') && token.type === '->')) binding = null;
-        else if (binding && token.type === 'name' && !token.builtin && tokens[index - 1]?.type !== '.' && tokens[index - 1]?.type !== ':' && !isFieldLabel(tokens, index)) out.push(index);
+        else if (binding && token.type === 'name' && !token.builtin && tokens[index - 1]?.type !== '.' && !isFieldLabel(tokens, index)) out.push(index);
     });
     return out;
 };
@@ -1434,9 +1453,10 @@ const renameBuiltinNames = (text) => {
         renamed.set(name, fresh);
     });
     const edits = [];
+    const types = typePositions(tokens);
     tokens.forEach((token, index) => {
         if (token.type !== 'name' || token.builtin || !renamed.has(token.value)) return;
-        if (tokens[index - 1]?.type === '.' || tokens[index - 1]?.type === ':' || isFieldLabel(tokens, index)) return;
+        if (tokens[index - 1]?.type === '.' || types.has(index) || isFieldLabel(tokens, index)) return;
         edits.push({ start: token.start, end: token.end, replacement: renamed.get(token.value) });
     });
     return applyEdits(text, edits);

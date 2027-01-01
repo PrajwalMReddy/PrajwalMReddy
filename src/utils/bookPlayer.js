@@ -7,15 +7,16 @@ const SKIP = 15; // seconds
 const SAVE_MS = 15 * 1000;
 const RETRY_MS = 5 * 1000;
 const SPEED = 'library-listening-speed';
-export const SPEEDS = [0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+export const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
 
 // Phones let a page play sound only from a press. Playing this at once keeps that right while the real sound loads
 const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==';
 
 const savedSpeed = () => {
     try {
-        const speed = Number(localStorage.getItem(SPEED));
-        return SPEEDS.includes(speed) ? speed : 1;
+        // The nearest one, as there were others before
+        const speed = Number(localStorage.getItem(SPEED)) || 1;
+        return SPEEDS.reduce((best, one) => (Math.abs(one - speed) < Math.abs(best - speed) ? one : best));
     } catch {
         return 1;
     }

@@ -7,18 +7,19 @@ import LoadError from '../../../LoadError';
 import SpeedMenu from './SpeedMenu';
 import { durationText } from './duration';
 import { useListening } from './useListening';
-import { Back15Icon, CheckIcon, CloseIcon, DeleteIcon, DownloadIcon, Forward15Icon, PauseIcon, PlayIcon } from '../icons';
+import { Back15Icon, CloseIcon, DeleteIcon, Forward15Icon, PauseIcon, PlayIcon } from '../icons';
 
 /**
- * Has a PDF read aloud. visiblePage: the page on screen, if the PDF is shown. onMark(ranges) gets the sentence being
- * read (see spokenText.js), or null, and onShow(ranges, page) is asked to bring it into view.
+ * Has a PDF read aloud. visiblePage: the page on screen, if the PDF is shown, and pageCount how many it has. onMark(ranges) gets the sentence being
+ * read (see spokenText.js), or null, and onShow(ranges, page) is asked to bring it into view. onAudio(id, has) hears whether any of it has audio.
  */
-const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
+const ListenBar = ({ item, visiblePage, pageCount, onMark, onShow, onClose, onAudio }) => {
     const { t, formatNumber } = useContent();
     const listening = useListening(item);
     const { info, making, saved, saving } = listening;
     const [state, setState] = useState(null);
     const [busy, setBusy] = useState(false);
+    const [startInput, setStartInput] = useState(null); // the page to begin with, once typed
     const player = useRef(null);
     const latest = useRef(listening);
     latest.current = listening;
@@ -39,6 +40,9 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
             player.current = null;
         };
     }, []);
+
+    const hasAudio = info && !listening.offline ? info.pages.some(([, length]) => length > 0) : null; // null: not known
+    useEffect(() => { if (hasAudio !== null) onAudio?.(item.id, hasAudio); }, [hasAudio, item.id, onAudio]);
 
     const page = state?.page;
     useEffect(() => {
@@ -75,7 +79,7 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
     };
 
     const removeHere = async () => {
-        if (await confirmAction(text('removeHereConfirm'), { itemName: item.name })) await attempt(listening.removeHere);
+        if (await confirmAction(text('removeHereConfirm'), { itemName: item.name, danger: false, confirmLabel: text('removeSaved') })) await attempt(listening.removeHere);
     };
 
     const duration = (value) => durationText(value, { t, formatNumber });
@@ -111,14 +115,33 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
     const ready = readyIn(seconds);
     const isDone = made > 0 && ready.toEnd;
 
+    /** This page is then where the book begins; what comes before it is left out. */
+    const prepareFrom = (start) => {
+        player.current.moveTo(start);
+        onShow?.(null, start);
+        attempt(() => listening.prepare(start));
+    };
+
     if (!made && !info.wanted) {
+        const suggested = visiblePage || info.place?.page || 1;
+        const start = (e) => {
+            e.preventDefault();
+            const typed = Math.min(Math.max(parseInt(startInput, 10) || suggested, 1), pageCount || info.pageCount || Infinity);
+            setStartInput(null);
+            if (typed === info.place?.page) attempt(() => listening.prepare()); // goes on within the page
+            else prepareFrom(typed);
+        };
         return (
             <section className="library-listen is-setup" aria-label={text('title')}>
                 <p>{text(computer ? 'aboutHere' : 'aboutElsewhere')}</p>
-                <div className="library-listen-row">
-                    <button type="button" className="library-btn library-btn-primary" disabled={busy} onClick={() => attempt(() => listening.prepare(info.place ? undefined : visiblePage || 1))}>{text('prepare')}</button>
+                <form className="library-listen-row" onSubmit={start}>
+                    <label className="library-page-number">
+                        {text('startPage')}
+                        <input type="text" inputMode="numeric" maxLength={5} value={startInput ?? suggested} onFocus={(e) => e.target.select()} onChange={(e) => setStartInput(e.target.value.replace(/\D/g, ''))} />
+                    </label>
+                    <button type="submit" className="library-btn library-btn-primary" disabled={busy}>{text('prepare')}</button>
                     {close}
-                </div>
+                </form>
             </section>
         );
     }
@@ -130,8 +153,9 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
         const count = ready.time && !isSaved ? text('ready', { time: duration(ready.time) }) : '';
         if (making?.phase === 'voice' && making.progress < 1) return text('gettingVoice', { n: formatNumber(Math.round((making.progress || 0) * 100)) });
         if (making || info.making) {
-            if (count) return `${text('preparing')} ${count}`;
-            return making?.phase === 'making' ? text('preparingFirstPart', { n: formatNumber(Math.round(making.progress * 100)) }) : text('preparingFirst');
+            if (ready.time) return isSaved ? text('preparing') : text('readyPreparing', { time: duration(ready.time) });
+            const n = formatNumber(info.next || page || 1);
+            return making?.phase === 'making' ? text('preparingPagePart', { n, part: formatNumber(Math.round(making.progress * 100)) }) : text('preparingPage', { n });
         }
         if (!info.needed) return text('ready', { time: duration(ready.time) });
         return [text(computer ? 'waitingHere' : 'waitingElsewhere'), count].filter(Boolean).join(' ');
@@ -139,26 +163,26 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
     const canStart = making?.phase === 'failed' || (computer && info.needed && !making && !info.making);
     const canStop = making || info.making || info.needed;
     const status = () => {
-        if (state?.waiting === 'notMade') return text('pageNotMade', { n: formatNumber(page) });
+        // While it is being prepared, the note beside it says so
+        if (state?.waiting === 'notMade' && !making && !info.making) return text('pageNotMade', { n: formatNumber(page) });
         if (state?.waiting === 'loading' && state.playing) return t('admin.library.loading');
         return text('page', { n: formatNumber(page || 1) });
     };
     const canPlay = spoken > 0;
     const elsewhere = Boolean(visiblePage && page && visiblePage !== page);
-    const prepareFrom = () => {
-        player.current.moveTo(visiblePage);
-        attempt(() => listening.prepare(visiblePage));
-    };
 
     const link = (label, onClick) => <button type="button" className="library-listen-link" disabled={busy} onClick={onClick}>{label}</button>;
     /** A button with its words where there is room for them */
     const action = (Icon, label, onClick, props) => (
         <button type="button" className="library-listen-action" onClick={onClick} title={label} aria-label={label} {...props}><Icon /><span>{label}</span></button>
     );
-    const canPlayHere = elsewhere && seconds.get(visiblePage) > 0;
+    // Not the page just heard, while the next one is being prepared
+    const canPlayHere = elsewhere && seconds.get(visiblePage) > 0 && !(state?.waiting === 'notMade' && visiblePage === page - 1);
     const canPrepareHere = elsewhere && !seconds.has(visiblePage) && !listening.offline;
     const canPrepareMore = !isDone && !info.wanted && !listening.offline;
-    const showProgress = info.wanted && (canStart || canStop || (!isDone && !isSaved));
+    const canSave = !saved && saving === null && spoken > 0;
+    const isFirst = Boolean(making || info.making) && !ready.time && (info.next || page) === page; // the note names the page
+    const showProgress = saving === null && info.wanted && (canStart || canStop || (!isDone && !isSaved));
 
     return (
         <section className="library-listen" aria-label={text('title')}>
@@ -170,25 +194,26 @@ const ListenBar = ({ item, visiblePage, onMark, onShow, onClose }) => {
                     </button>
                     <button type="button" className="library-icon-btn" disabled={!canPlay} onClick={() => player.current.forward()} title={text('forward')} aria-label={text('forward')}><Forward15Icon /></button>
                 </div>
-                <div className="library-listen-place">
-                    {onShow && elsewhere
-                        ? <button type="button" className="library-listen-link" onClick={() => onShow(mark, page)} title={text('showPlace')}>{status()}</button>
-                        : status()}
-                </div>
+                {!(isFirst && showProgress) && (
+                    <div className="library-listen-place">
+                        {onShow && elsewhere
+                            ? <button type="button" className="library-listen-link" onClick={() => onShow(mark, page)} title={text('showPlace')}>{status()}</button>
+                            : status()}
+                    </div>
+                )}
                 <div className="library-listen-notes">
                     {isDone && <span>{text('left', { time: duration(ready.time) })}</span>}
                     {saving !== null && <span role="status">{text('saving', { n: formatNumber(Math.round(saving * 100)) })}</span>}
                     {saving === null && savedTime > 0 && <span>{text('savedHere', { time: duration(savedTime) })}</span>}
+                    {saving === null && saved && link(text(savedTime > 0 ? 'removeSaved' : 'removeHere'), removeHere)}
                     {showProgress && <span role="status">{progress()}</span>}
                     {showProgress && canStart && link(text(making ? 'tryAgain' : 'prepareHere'), () => attempt(() => listening.prepare()))}
                     {showProgress && !canStart && canStop && link(text('stop'), () => attempt(listening.stop))}
                     {canPrepareMore && link(text('prepareRest'), () => attempt(() => listening.prepare()))}
+                    {canSave && link(text('saveHere'), () => attempt(listening.saveHere, 'saveFailed'))}
                     {canPlayHere && link(text('fromPage', { n: formatNumber(visiblePage) }), () => player.current.playFrom(visiblePage))}
-                    {canPrepareHere && link(text('prepareFrom', { n: formatNumber(visiblePage) }), prepareFrom)}
+                    {canPrepareHere && link(text('prepareFrom', { n: formatNumber(visiblePage) }), () => prepareFrom(visiblePage))}
                 </div>
-                {saved
-                    ? action(CheckIcon, text('removeHere'), removeHere, { disabled: busy })
-                    : action(DownloadIcon, text('saveHere'), () => attempt(listening.saveHere, 'saveFailed'), { disabled: busy || !made || saving !== null })}
                 {!listening.offline && action(DeleteIcon, text('remove'), removeAll, { disabled: busy })}
                 <SpeedMenu speed={state?.speed || 1} onChange={(speed) => player.current.setSpeed(speed)} />
                 {close}

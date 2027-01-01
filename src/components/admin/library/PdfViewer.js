@@ -33,9 +33,9 @@ const distance = ([a, b]) => Math.hypot(a.clientX - b.clientX, a.clientY - b.cli
 /**
  * barsOverPages: the PDF fills the screen, and the toolbar (toolbarRef) and the controls below lie over it.
  * onBarsHidden: whether they are out of the way (see useReadingBars).
- * listening: whether the controls for reading it aloud are open.
+ * listening: whether the controls for reading it aloud are open. onAudio(id, has) hears whether any of it has audio.
  */
-const PdfViewer = ({ file, onPage, barsOverPages, toolbarRef, onBarsHidden, listening, onStopListening }) => {
+const PdfViewer = ({ file, onPage, barsOverPages, toolbarRef, onBarsHidden, listening, onStopListening, onAudio }) => {
     const { t, formatNumber } = useContent();
     const containerRef = useRef(null);
     const viewerRef = useRef(null);
@@ -279,7 +279,7 @@ const PdfViewer = ({ file, onPage, barsOverPages, toolbarRef, onBarsHidden, list
             </div>
 
             <div ref={controlsRef} className="library-pdf-foot">
-                {ready && listening && <ListenBar key={file.id} item={file} visiblePage={page} onMark={spoken.mark} onShow={spoken.show} onClose={onStopListening} />}
+                {ready && listening && <ListenBar key={file.id} item={file} visiblePage={page} pageCount={pageCount} onMark={spoken.mark} onShow={spoken.show} onClose={onStopListening} onAudio={onAudio} />}
                 <div className={`library-pdf-controls${ready ? '' : ' is-waiting'}`}>
                     <div className="library-control-group">
                         <button type="button" className="library-icon-btn" disabled={page <= 1} onClick={() => turnPage('previousPage')} title={t('admin.library.previousPage')} aria-label={t('admin.library.previousPage')}>

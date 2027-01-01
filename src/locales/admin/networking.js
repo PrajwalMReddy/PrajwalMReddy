@@ -63,8 +63,6 @@ export const adminNetworking = {
             noInteractions: 'No interactions logged yet.',
             deleteInteractionTooltip: 'Delete interaction',
             noNotesEmpty: 'No notes',
-            showMoreNotes: 'Show more',
-            showLessNotes: 'Show less',
         },
     },
     kn: {
@@ -129,8 +127,6 @@ export const adminNetworking = {
             noInteractions: 'ಇನ್ನೂ ಯಾವುದೇ ಮಾತುಕತೆಗಳನ್ನು ದಾಕಲಿಸಿಲ್ಲ.',
             deleteInteractionTooltip: 'ಮಾತುಕತೆಯನ್ನು ಅಳಿಸಿ',
             noNotesEmpty: 'ಯಾವುದೇ ಟಿಪ್ಪಣಿಗಳಿಲ್ಲ',
-            showMoreNotes: 'ಇನ್ನಶ್ಟು ತೋರಿಸಿ',
-            showLessNotes: 'ಕಡಿಮೆ ತೋರಿಸಿ',
         },
     },
 };

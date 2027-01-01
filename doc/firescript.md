@@ -417,7 +417,7 @@ bar. Each line is a `let` without `in`, a `struct`, an `enum` or a `type`:
   type (see [Named types and unions](#named-types-and-unions)).
 - `struct name = (field : type, …)` declares a named struct. The struct's name is also a function
   that makes one from a struct with exactly those fields: `person (name = "Ada", age = 36)`.
-  Field types are `number`, `string`, `bool`, `date`, `unit`, a struct declared above, and
+  Field types are `number`, `string`, `bool`, `date`, `unit`, a struct or enum declared above, and
   `t list`, `a * b` and `a -> b` made from them.
 
 A definition can use the ones above it and read widgets. A name is defined once, except a
@@ -649,6 +649,32 @@ Types are written like this:
 So `map : ('a -> 'b) -> 'a list -> 'b list` takes a function and a list of what it takes, and
 gives a list of what the function gives. A built-in with more than one signature can be called
 either way: `round 3.14159` and `round 3.14159 2`.
+
+### Types on values
+
+A type can be written on a value, and it may be the name of a struct or an enum, a built-in one or
+the note's own. It goes after a colon: on a parameter in brackets, `(t : task)`; after a `let`'s
+name, `let c : Card = …`; after a function's parameters, for its result, `let f x : number = …`;
+and on any value in brackets, `(v : Color)`. A value of another type is a mismatch, reported at the value.
+A struct written without a name becomes the named one it is given as. No type has to be written.
+
+```definitions
+enum Level { EASY, HARD }
+struct quiz = (title : string, level : Level)
+let easiest (level : Level) : Level = if level > Level.EASY then Level.EASY else level
+```
+
+```expr
+let c : Card = (front = "a", back = "b") in c               → Card (front = "a", back = "b")
+let level : Level = Level.HARD in level.name                → "HARD"
+let hard (q : quiz) : bool = q.level == Level.HARD in hard (quiz (title = "Maths", level = Level.HARD))   → true
+let levels : Level list = [Level.HARD, Level.EASY] in map easiest levels   → [Level.EASY, Level.EASY]
+let (n, word) : number * string = (1, "x") in word          → "x"
+(Color.RED : Color)                                         → Color.RED
+let level : Level = 3 in 1                                  → error: typeMismatch
+let f (n : number) : string = n in f 1                      → error: typeMismatch
+let level : Levle = Level.HARD in 1                         → error: unknownName
+```
 
 ### How types are worked out
 

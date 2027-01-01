@@ -2,8 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useContent } from '../../../../utils/ContentContext';
 import { SPEEDS } from '../../../../utils/bookPlayer';
 
-const COLUMNS = 4; // as in admin-library.css
-const STEPS = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -COLUMNS, ArrowDown: COLUMNS };
+const STEPS = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: 0, ArrowRight: 0 };
 
 /** How fast a book is read: a button with the speed, and all speeds above it. */
 const SpeedMenu = ({ speed, onChange }) => {
@@ -33,11 +32,11 @@ const SpeedMenu = ({ speed, onChange }) => {
 
     const move = (e) => {
         const step = STEPS[e.key];
-        if (!step) return;
+        if (step === undefined) return;
         e.preventDefault();
         e.stopPropagation(); // the arrows also turn pages
         const choices = [...list.current.children];
-        choices[choices.indexOf(document.activeElement) + step]?.focus();
+        if (step) choices[choices.indexOf(document.activeElement) + step]?.focus();
     };
     const choose = (next) => {
         onChange(next);

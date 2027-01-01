@@ -56,8 +56,9 @@ const NetworkingAdmin = () => {
     // Person Modal state (Edit Person & Follow-up)
     const [selectedPersonForModal, setSelectedPersonForModal] = useState(null);
 
-    // Interaction history shown inline on contact cards, loaded on first expand
-    const [expandedHistoryIds, setExpandedHistoryIds] = useState(() => new Set());
+    // The contact open in the large view, with their interaction history (loaded on first open)
+    const [openPersonId, setOpenPersonId] = useState(null);
+    const closeButtonRef = useRef(null);
     const [historyByPerson, setHistoryByPerson] = useState({});
 
     const loadHistory = useCallback(async (personId) => {
@@ -74,30 +75,29 @@ const NetworkingAdmin = () => {
         }
     }, [t]);
 
-    const toggleHistory = (personId) => {
-        setExpandedHistoryIds((prev) => {
-            const next = new Set(prev);
-            if (next.has(personId)) {
-                next.delete(personId);
-            } else {
-                next.add(personId);
-                if (!historyByPerson[personId] || historyByPerson[personId].error) {
-                    loadHistory(personId);
-                }
-            }
-            return next;
-        });
+    const openPerson = (personId) => {
+        setOpenPersonId(personId);
+        if (!historyByPerson[personId] || historyByPerson[personId].error) loadHistory(personId);
     };
-    // Long notes on an open card stay cut short until "Show more" is clicked
-    const [fullNotesIds, setFullNotesIds] = useState(() => new Set());
-    const toggleFullNotes = (personId) => {
-        setFullNotesIds((prev) => {
-            const next = new Set(prev);
-            if (next.has(personId)) next.delete(personId);
-            else next.add(personId);
-            return next;
-        });
-    };
+
+    // Focus the close button on opening, and go back to where it was on closing
+    useEffect(() => {
+        if (!openPersonId) return undefined;
+        const before = document.activeElement;
+        closeButtonRef.current?.focus({ preventScroll: true });
+        return () => before?.focus?.({ preventScroll: true });
+    }, [openPersonId]);
+
+    // Escape closes the large view, unless the edit window or a question is on top of it
+    useEffect(() => {
+        if (!openPersonId || selectedPersonForModal) return undefined;
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape' && !document.querySelector('.admin-dialog-overlay, .admin-shortcuts-overlay')) setOpenPersonId(null);
+        };
+        window.addEventListener('keydown', onKeyDown, true);
+        return () => window.removeEventListener('keydown', onKeyDown, true);
+    }, [openPersonId, selectedPersonForModal]);
+
     const formRef = useRef(null);
 
     const loadPeople = useCallback(async () => {
@@ -273,6 +273,218 @@ const NetworkingAdmin = () => {
 
     const hasFormData = Boolean(formData.name || formData.website || formData.whereMet || formData.tags || formData.notes);
 
+    // One contact: a card in the grid, or the large view with the history beside it
+    const renderCard = (person, isOpen) => {
+        const whereMet = person.whereMet || person.howMet;
+        const followUpInfo = getFollowUpDisplay(person, t, formatDate);
+        const history = historyByPerson[person.id];
+        const openTitle = t('admin.networkingSection.showHistory');
+
+        return (
+            <div
+                key={person.id}
+                className={`admin-networking-card ${followUpInfo?.isOverdue ? 'has-overdue' : followUpInfo ? 'has-followup' : ''}${isOpen ? ' is-expanded' : ''}`}
+            >
+                <div className="admin-networking-card-main">
+                {/* Header: avatar, name, where met, quick actions */}
+                <div className="admin-networking-card-top">
+                    <div
+                        className="admin-networking-card-avatar"
+                        style={{ '--avatar-hue': getAvatarHue(person.name) }}
+                        aria-hidden="true"
+                    >
+                        {getInitials(person.name)}
+                    </div>
+
+                    <div className="admin-networking-card-header-info">
+                        <div className="admin-networking-card-name-row">
+                            {isOpen ? (
+                                <h2 className="admin-networking-card-name">{person.name}</h2>
+                            ) : (
+                                <h4
+                                    className="admin-networking-card-name is-expandable"
+                                    role="button"
+                                    tabIndex={0}
+                                    aria-haspopup="dialog"
+                                    title={openTitle}
+                                    onClick={() => openPerson(person.id)}
+                                    onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                            e.preventDefault();
+                                            openPerson(person.id);
+                                        }
+                                    }}
+                                >
+                                    {person.name}
+                                </h4>
+                            )}
+                            {(person.website || person.linkedin) && (
+                                <a
+                                    href={person.website || person.linkedin}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="admin-networking-card-web-icon"
+                                    title={t('admin.networkingSection.website')}
+                                    aria-label={t('admin.networkingSection.website')}
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                                        <polyline points="15 3 21 3 21 9" />
+                                        <line x1="10" y1="14" x2="21" y2="3" />
+                                    </svg>
+                                </a>
+                            )}
+                        </div>
+                        {whereMet && (
+                            <div className="admin-networking-card-subline" title={`${t('admin.networkingSection.metLabel')} ${whereMet}`}>
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                                    <circle cx="12" cy="10" r="3" />
+                                </svg>
+                                <span>{whereMet}</span>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="admin-networking-card-quick-actions">
+                        <button
+                            type="button"
+                            className="admin-networking-card-icon-btn"
+                            onClick={() => setSelectedPersonForModal(person)}
+                            title={t('admin.networkingSection.editBtn')}
+                            aria-label={t('admin.networkingSection.editBtn')}
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M12 20h9" />
+                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            className="admin-networking-card-icon-btn is-danger"
+                            onClick={() => handleDeletePerson(person)}
+                            title={t('admin.networkingSection.deleteBtn')}
+                            aria-label={t('admin.networkingSection.deleteBtn')}
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                {/* Follow-up / Overdue Banner (Visible once scheduled date is reached) */}
+                {followUpInfo && (
+                    <div
+                        className={followUpInfo.isOverdue ? 'admin-networking-card-overdue' : 'admin-networking-card-followup'}
+                        onClick={() => setSelectedPersonForModal(person)}
+                        title={t('admin.networkingSection.editBtn')}
+                    >
+                        <span className={followUpInfo.isOverdue ? 'admin-networking-card-overdue-badge' : 'admin-networking-card-followup-badge'}>
+                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                {followUpInfo.isOverdue ? (
+                                    <>
+                                        <circle cx="12" cy="12" r="10" />
+                                        <line x1="12" y1="8" x2="12" y2="12" />
+                                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                                    </>
+                                ) : (
+                                    <>
+                                        <circle cx="12" cy="12" r="10" />
+                                        <polyline points="12 6 12 12 16 14" />
+                                    </>
+                                )}
+                            </svg>
+                            {followUpInfo.label}{followUpInfo.date ? ` (${followUpInfo.date})` : ''}
+                        </span>
+                        <span className={followUpInfo.isOverdue ? 'admin-networking-card-overdue-title' : 'admin-networking-card-followup-title'}>
+                            {followUpInfo.title}
+                        </span>
+                    </div>
+                )}
+
+                {/* Middle: Notes box */}
+                <p
+                    className={`admin-networking-card-notes${person.notes ? '' : ' is-empty'}`}
+                    title={isOpen ? undefined : person.notes}
+                >
+                    {person.notes || t('admin.networkingSection.noNotesEmpty')}
+                </p>
+
+                {/* Bottom: tags, and the history toggle while closed */}
+                {(!isOpen || toTags(person.tags).length > 0) && (
+                <div className="admin-networking-card-footer">
+                    <div className="admin-networking-card-tags">
+                        <TagBadges tags={person.tags} filter={tagFilter} />
+                    </div>
+
+                    {!isOpen && (
+                    <button
+                        type="button"
+                        className="admin-networking-card-history-toggle"
+                        onClick={() => openPerson(person.id)}
+                        aria-haspopup="dialog"
+                        title={openTitle}
+                    >
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        {person.lastInteractionAt ? (
+                            <span>{formatDate(person.lastInteractionAt)}</span>
+                        ) : (
+                            <span>{t('admin.networkingSection.historyBtn')}</span>
+                        )}
+                        <svg className="admin-networking-card-history-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9" />
+                        </svg>
+                    </button>
+                    )}
+                </div>
+                )}
+                </div>
+
+                {/* Interaction history panel, in the large view only */}
+                {isOpen && (
+                    <div className="admin-networking-card-history">
+                        <div className="admin-networking-card-history-head">
+                            <span className="admin-networking-card-history-title">
+                                {t('admin.networkingSection.interactionHistoryTitle')}
+                            </span>
+                            {history && !history.loading && !history.error && history.items.length > 0 && (
+                                <span className="admin-networking-card-history-count">{formatNumber(history.items.length)}</span>
+                            )}
+                        </div>
+                        {!history || history.loading ? (
+                            <p className="admin-networking-interactions-empty">{t('admin.networkingSection.loadingHistory')}</p>
+                        ) : history.error ? (
+                            <LoadError onRetry={() => loadHistory(person.id)} />
+                        ) : history.items.length === 0 ? (
+                            <p className="admin-networking-interactions-empty">{t('admin.networkingSection.noInteractions')}</p>
+                        ) : (
+                            <ol className="admin-networking-card-timeline">
+                                {history.items.map((item) => (
+                                    <li key={item.id} className="admin-networking-card-timeline-item">
+                                        <span className="admin-networking-card-timeline-date">
+                                            {item.date ? formatDate(item.date) : t('admin.ui.personModal.noDate')}
+                                        </span>
+                                        <span className="admin-networking-card-timeline-summary">{item.summary}</span>
+                                        {item.notes && (
+                                            <span className="admin-networking-card-timeline-notes">{item.notes}</span>
+                                        )}
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </div>
+                )}
+            </div>
+        );
+    };
+    const openedPerson = people.find((person) => person.id === openPersonId);
+
     return (
         <AdminLayout title={t('admin.networkingSection.title')}>
             <div className="admin-networking-page">
@@ -432,255 +644,37 @@ const NetworkingAdmin = () => {
                     </p>
                 ) : (
                     <div className="admin-networking-grid">
-                        {searchFilteredPeople.map((person) => {
-                            const whereMet = person.whereMet || person.howMet;
-                            const followUpInfo = getFollowUpDisplay(person, t, formatDate);
-                            const isHistoryOpen = expandedHistoryIds.has(person.id);
-                            const history = historyByPerson[person.id];
-                            const historyToggleTitle = isHistoryOpen
-                                ? t('admin.networkingSection.hideHistory')
-                                : t('admin.networkingSection.showHistory');
-
-                            return (
-                                <div
-                                    key={person.id}
-                                    className={`admin-networking-card ${followUpInfo?.isOverdue ? 'has-overdue' : followUpInfo ? 'has-followup' : ''}${isHistoryOpen ? ' is-expanded' : ''}`}
-                                >
-                                    <div className="admin-networking-card-main">
-                                    {/* Header: avatar, name, where met, quick actions */}
-                                    <div className="admin-networking-card-top">
-                                        <div
-                                            className="admin-networking-card-avatar"
-                                            style={{ '--avatar-hue': getAvatarHue(person.name) }}
-                                            aria-hidden="true"
-                                        >
-                                            {getInitials(person.name)}
-                                        </div>
-
-                                        <div className="admin-networking-card-header-info">
-                                            <div className="admin-networking-card-name-row">
-                                                <h4
-                                                    className="admin-networking-card-name is-expandable"
-                                                    role="button"
-                                                    tabIndex={0}
-                                                    aria-expanded={isHistoryOpen}
-                                                    title={historyToggleTitle}
-                                                    onClick={() => toggleHistory(person.id)}
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter' || e.key === ' ') {
-                                                            e.preventDefault();
-                                                            toggleHistory(person.id);
-                                                        }
-                                                    }}
-                                                >
-                                                    {person.name}
-                                                </h4>
-                                                {(person.website || person.linkedin) && (
-                                                    <a
-                                                        href={person.website || person.linkedin}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="admin-networking-card-web-icon"
-                                                        title={t('admin.networkingSection.website')}
-                                                        aria-label={t('admin.networkingSection.website')}
-                                                        onClick={(e) => e.stopPropagation()}
-                                                    >
-                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                                                            <polyline points="15 3 21 3 21 9" />
-                                                            <line x1="10" y1="14" x2="21" y2="3" />
-                                                        </svg>
-                                                    </a>
-                                                )}
-                                            </div>
-                                            {whereMet && (
-                                                <div className="admin-networking-card-subline" title={`${t('admin.networkingSection.metLabel')} ${whereMet}`}>
-                                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                                                        <circle cx="12" cy="10" r="3" />
-                                                    </svg>
-                                                    <span>{whereMet}</span>
-                                                </div>
-                                            )}
-                                        </div>
-
-                                        <div className="admin-networking-card-quick-actions">
-                                            <button
-                                                type="button"
-                                                className="admin-networking-card-icon-btn"
-                                                onClick={() => setSelectedPersonForModal(person)}
-                                                title={t('admin.networkingSection.editBtn')}
-                                                aria-label={t('admin.networkingSection.editBtn')}
-                                            >
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                    <path d="M12 20h9" />
-                                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                                                </svg>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="admin-networking-card-icon-btn is-danger"
-                                                onClick={() => handleDeletePerson(person)}
-                                                title={t('admin.networkingSection.deleteBtn')}
-                                                aria-label={t('admin.networkingSection.deleteBtn')}
-                                            >
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                    <polyline points="3 6 5 6 21 6" />
-                                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Follow-up / Overdue Banner (Visible once scheduled date is reached) */}
-                                    {followUpInfo && (
-                                        <div
-                                            className={followUpInfo.isOverdue ? 'admin-networking-card-overdue' : 'admin-networking-card-followup'}
-                                            onClick={() => setSelectedPersonForModal(person)}
-                                            title={t('admin.networkingSection.editBtn')}
-                                        >
-                                            <span className={followUpInfo.isOverdue ? 'admin-networking-card-overdue-badge' : 'admin-networking-card-followup-badge'}>
-                                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    {followUpInfo.isOverdue ? (
-                                                        <>
-                                                            <circle cx="12" cy="12" r="10" />
-                                                            <line x1="12" y1="8" x2="12" y2="12" />
-                                                            <line x1="12" y1="16" x2="12.01" y2="16" />
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <circle cx="12" cy="12" r="10" />
-                                                            <polyline points="12 6 12 12 16 14" />
-                                                        </>
-                                                    )}
-                                                </svg>
-                                                {followUpInfo.label}{followUpInfo.date ? ` (${followUpInfo.date})` : ''}
-                                            </span>
-                                            <span className={followUpInfo.isOverdue ? 'admin-networking-card-overdue-title' : 'admin-networking-card-followup-title'}>
-                                                {followUpInfo.title}
-                                            </span>
-                                        </div>
-                                    )}
-
-                                    {/* Middle: Notes box */}
-                                    {person.notes ? (() => {
-                                        const isLongNotes = person.notes.length > 700 || person.notes.split('\n').length > 12;
-                                        const showFullNotes = fullNotesIds.has(person.id);
-                                        const isCut = isHistoryOpen && isLongNotes && !showFullNotes;
-                                        return (
-                                            <div className="admin-networking-card-notes-block">
-                                                <p
-                                                    className={`admin-networking-card-notes${isCut ? ' is-cut' : ''}`}
-                                                    title={isHistoryOpen ? undefined : person.notes}
-                                                >
-                                                    {person.notes}
-                                                </p>
-                                                {isHistoryOpen && isLongNotes && (
-                                                    <button
-                                                        type="button"
-                                                        className="admin-networking-card-notes-more"
-                                                        aria-expanded={showFullNotes}
-                                                        onClick={() => toggleFullNotes(person.id)}
-                                                    >
-                                                        {showFullNotes
-                                                            ? t('admin.networkingSection.showLessNotes')
-                                                            : t('admin.networkingSection.showMoreNotes')}
-                                                    </button>
-                                                )}
-                                            </div>
-                                        );
-                                    })() : (
-                                        <div className="admin-networking-card-notes-block">
-                                            <p className="admin-networking-card-notes is-empty">{t('admin.networkingSection.noNotesEmpty')}</p>
-                                        </div>
-                                    )}
-
-                                    {/* Bottom: tags, and the history toggle while closed */}
-                                    {(!isHistoryOpen || toTags(person.tags).length > 0) && (
-                                    <div className="admin-networking-card-footer">
-                                        <div className="admin-networking-card-tags">
-                                            <TagBadges tags={person.tags} filter={tagFilter} />
-                                        </div>
-
-                                        {!isHistoryOpen && (
-                                        <button
-                                            type="button"
-                                            className="admin-networking-card-history-toggle"
-                                            onClick={() => toggleHistory(person.id)}
-                                            aria-expanded={isHistoryOpen}
-                                            title={historyToggleTitle}
-                                        >
-                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                <circle cx="12" cy="12" r="10" />
-                                                <polyline points="12 6 12 12 16 14" />
-                                            </svg>
-                                            {person.lastInteractionAt ? (
-                                                <span>{formatDate(person.lastInteractionAt)}</span>
-                                            ) : (
-                                                <span>{t('admin.networkingSection.historyBtn')}</span>
-                                            )}
-                                            <svg className="admin-networking-card-history-chevron" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                <polyline points="6 9 12 15 18 9" />
-                                            </svg>
-                                        </button>
-                                        )}
-                                    </div>
-                                    )}
-                                    </div>
-
-                                    {/* Interaction history panel, readable without opening the edit modal */}
-                                    {isHistoryOpen && (
-                                        <div className="admin-networking-card-history">
-                                            <div className="admin-networking-card-history-head">
-                                                <span className="admin-networking-card-history-title">
-                                                    {t('admin.networkingSection.interactionHistoryTitle')}
-                                                </span>
-                                                {history && !history.loading && !history.error && history.items.length > 0 && (
-                                                    <span className="admin-networking-card-history-count">{formatNumber(history.items.length)}</span>
-                                                )}
-                                                <button
-                                                    type="button"
-                                                    className="admin-networking-card-icon-btn admin-networking-card-history-close"
-                                                    onClick={() => toggleHistory(person.id)}
-                                                    aria-expanded={isHistoryOpen}
-                                                    title={historyToggleTitle}
-                                                    aria-label={historyToggleTitle}
-                                                >
-                                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                        <line x1="18" y1="6" x2="6" y2="18" />
-                                                        <line x1="6" y1="6" x2="18" y2="18" />
-                                                    </svg>
-                                                </button>
-                                            </div>
-                                            {!history || history.loading ? (
-                                                <p className="admin-networking-interactions-empty">{t('admin.networkingSection.loadingHistory')}</p>
-                                            ) : history.error ? (
-                                                <LoadError onRetry={() => loadHistory(person.id)} />
-                                            ) : history.items.length === 0 ? (
-                                                <p className="admin-networking-interactions-empty">{t('admin.networkingSection.noInteractions')}</p>
-                                            ) : (
-                                                <ol className="admin-networking-card-timeline">
-                                                    {history.items.map((item) => (
-                                                        <li key={item.id} className="admin-networking-card-timeline-item">
-                                                            <span className="admin-networking-card-timeline-date">
-                                                                {item.date ? formatDate(item.date) : t('admin.ui.personModal.noDate')}
-                                                            </span>
-                                                            <span className="admin-networking-card-timeline-summary">{item.summary}</span>
-                                                            {item.notes && (
-                                                                <span className="admin-networking-card-timeline-notes">{item.notes}</span>
-                                                            )}
-                                                        </li>
-                                                    ))}
-                                                </ol>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
+                        {searchFilteredPeople.map((person) => renderCard(person, false))}
                     </div>
                 )}
             </div>
+
+            {openedPerson && (
+                <div className="admin-todo-modal-overlay admin-networking-open-overlay" onClick={() => setOpenPersonId(null)}>
+                    <div
+                        className="admin-networking-open"
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={openedPerson.name}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {renderCard(openedPerson, true)}
+                        <button
+                            ref={closeButtonRef}
+                            type="button"
+                            className="admin-networking-card-icon-btn admin-networking-open-close"
+                            onClick={() => setOpenPersonId(null)}
+                            title={t('admin.ui.personModal.closeModal')}
+                            aria-label={t('admin.ui.personModal.closeModal')}
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <line x1="18" y1="6" x2="6" y2="18" />
+                                <line x1="6" y1="6" x2="18" y2="18" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* Full View Modal for Editing Person & Follow-up */}
             <PersonModal
@@ -690,7 +684,7 @@ const NetworkingAdmin = () => {
                     const closedId = selectedPersonForModal?.id;
                     setSelectedPersonForModal(null);
                     loadPeople();
-                    if (closedId && expandedHistoryIds.has(closedId)) {
+                    if (closedId && closedId === openPersonId) {
                         loadHistory(closedId);
                     } else if (closedId) {
                         setHistoryByPerson((prev) => {

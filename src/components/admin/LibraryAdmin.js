@@ -27,13 +27,15 @@ import '../../admin-library.css';
 const PdfViewer = lazy(() => import(/* webpackChunkName: "pdf-viewer" */ './library/PdfViewer'));
 
 const TYPE_ICONS = { website: LinkIcon, video: VideoIcon, image: ImageIcon, audio: AudioIcon, pdf: FileIcon };
-const STATUSES = ['unread', 'read', 'all'];
+const STATUSES = ['unread', 'read', 'audio'];
 const LINKS_AT_ONCE = 3;
 const NO_ITEMS = [];
 const PHONE = '(max-width: 900px), (max-height: 500px) and (pointer: coarse)'; // as in admin-library.css
 
 // The web addresses in pasted text: one, or a whole list of open tabs
 const findLinks = (text) => [...new Set(String(text || '').split(/\s+/).filter((word) => /^https?:\/\/\S+\.\S+/i.test(word)))];
+
+const isIn = (status, item) => (status === 'audio' ? Boolean(item.hasAudio) : item.read === (status === 'read'));
 
 const isTyping = (target) => target.closest?.('input, textarea, select, [contenteditable="true"]');
 
@@ -84,7 +86,7 @@ const LibraryAdmin = () => {
         const matching = (items || []).filter((item) => {
             if (!hasTag(item)) return false;
             // A search looks through everything, read or not
-            if (!words.length) return status === 'all' || item.read === (status === 'read');
+            if (!words.length) return isIn(status, item);
             const text = [item.name, item.site, item.description, item.url, item.folder, ...toTags(item.tags)].join(' ').toLowerCase();
             return words.every((word) => text.includes(word));
         });
@@ -165,9 +167,13 @@ const LibraryAdmin = () => {
     });
 
     const replaceItem = (updated) =>
-        setItems((prev) => (prev || []).map((item) => (item.id === updated.id ? updated : item)));
+        setItems((prev) => (prev || []).map((item) => (item.id === updated.id ? { hasAudio: item.hasAudio, ...updated } : item)));
     const addItem = (added, replaced) =>
         setItems((prev) => [added, ...(prev || []).filter((item) => item.id !== added.id && item.id !== replaced)]);
+
+    const handleAudio = useCallback((itemId, hasAudio) => {
+        setItems((prev) => prev && prev.map((item) => (item.id === itemId && Boolean(item.hasAudio) !== hasAudio ? { ...item, hasAudio } : item)));
+    }, []);
 
     // The page being read is saved a moment after it settles, and at once when the PDF is closed
     const savePage = useCallback(() => {
@@ -500,7 +506,7 @@ const LibraryAdmin = () => {
     // An opened item that covers the page (full screen, phone) gives the list back where it was
     const onPhone = useMediaQuery(PHONE);
     const covered = fullScreen || (Boolean(id) && onPhone);
-    const readingPdf = fullScreen && current?.type === 'pdf'; // the bars lie over the pages
+    const readingPdf = covered && current?.type === 'pdf'; // the bars lie over the pages
     const listScroll = useRef(0);
     const shellRef = useRef(null);
     useLayoutEffect(() => {
@@ -631,7 +637,7 @@ const LibraryAdmin = () => {
                         <div className="admin-tabs" role="group" aria-label={t('admin.library.show')}>
                             {STATUSES.map((value) => {
                                 const active = !search.trim() && status === value;
-                                const count = (items || []).filter((item) => value === 'all' || item.read === (value === 'read')).length;
+                                const count = (items || []).filter((item) => isIn(value, item)).length;
                                 return (
                                     <button
                                         key={value}
@@ -773,7 +779,7 @@ const LibraryAdmin = () => {
                                             {current.type === 'pdf' && (
                                                 <button type="button" className="library-icon-btn library-check" aria-pressed={listening} onClick={() => setListening((on) => !on)} title={t('admin.library.listen.title')} aria-label={t('admin.library.listen.title')}><HeadphonesIcon /></button>
                                             )}
-                                            <button type="button" className={`library-icon-btn library-full${current.type === 'pdf' ? '' : ' not-on-phone'}`} data-shortcut="fullscreen" aria-pressed={fullScreen} onClick={() => setFullScreen((on) => !on)} title={`${fullScreenLabel} (${shortcutHint('library.fullScreen')})`} aria-label={fullScreenLabel}>
+                                            <button type="button" className={`library-icon-btn library-full${fullScreen ? '' : ' not-on-phone'}`} data-shortcut="fullscreen" aria-pressed={fullScreen} onClick={() => setFullScreen((on) => !on)} title={`${fullScreenLabel} (${shortcutHint('library.fullScreen')})`} aria-label={fullScreenLabel}>
                                                 {fullScreen ? <ExitFullScreenIcon /> : <FullScreenIcon />}
                                             </button>
                                             <div className="library-menu" ref={menuRef}>
@@ -802,7 +808,7 @@ const LibraryAdmin = () => {
                         {current?.source === 'link' && <LinkView key={current.id} item={current} busy={Boolean(busy)} onSavePdf={() => saveLinks([current.url])} />}
                         {current?.type === 'pdf' && (
                             <Suspense fallback={<p className="library-placeholder">{t('admin.library.opening')}</p>}>
-                                <PdfViewer file={current} onPage={handlePage} barsOverPages={readingPdf} toolbarRef={toolbarRef} onBarsHidden={setBarsHidden} listening={listening} onStopListening={() => setListening(false)} />
+                                <PdfViewer file={current} onPage={handlePage} barsOverPages={readingPdf} toolbarRef={toolbarRef} onBarsHidden={setBarsHidden} listening={listening} onStopListening={() => setListening(false)} onAudio={handleAudio} />
                             </Suspense>
                         )}
                         {current?.source === 'file' && current.type !== 'pdf' && <MediaView item={current} />}

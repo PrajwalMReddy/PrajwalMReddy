@@ -781,6 +781,11 @@ check('a saved colour string still colours the widget', results([{ id: 'c', type
 check('removed built-ins are rewritten', links.upgradeExpression([], 'append xs 1 2') === '(xs + [1, 2])' && links.upgradeExpression([], 'concat "a" n') === 'f"{ "a" }{ n }"' && links.upgradeExpression([], 'last xs') === '(fun xs -> xs[-1]) xs' && links.upgradeExpression([], 'pow 2 3') === '(fun a b -> a ** b) 2 3');
 check('a rewritten concat works out the same', inNote('', 'concat "Week " 3 " of " [1, 2]').value === 'Week 3 of 1, 2' && inNote('', 'append (append [1] 2) 3').value.join() === '1,2,3');
 check('a saved formula\'s own name that is a built-in\'s is renamed', links.upgradeExpression([], 'map (fun day -> day.date) xs') === 'map (fun the_day -> the_day.date) xs' && links.upgradeExpression([], 'let count = 2 in count + length [1]') === 'let the_count = 2 in the_count + length [1]');
+check('a definition uses only the types above it', (() => {
+    const { errors, names } = expr.readDefinitions('struct trip = (when : Season)\nenum Season { DRY, WET }');
+    return errors.length === 1 && errors[0].error.code === 'unknownName' && names.length === 1 && names[0].name === 'Season';
+})());
+check('a type written on a let keeps its name', ['let half : number -> number = fun n -> n / 2 in half 8', 'let (a, b) : number * string = (1, "x") in b', 'let f x : date list = [x] in f'].every((text) => links.upgradeExpression([], text) === text));
 check('a renamed name keeps fields, labels and types', links.upgradeExpression([], 'let f (date = d) = d in fun day -> (date = day.date)') === 'let f (date = d) = d in fun the_day -> (date = the_day.date)' && links.upgradeExpression([], 'type Id = number | string\nstruct p = (d : date)') === 'type Id = number | string\nstruct p = (d : date)');
 check('a renamed name works', inNote('', links.upgradeExpression([], 'let sum = 3 in sum + 1')).value === 4);
 check('an editor checks a formula as typed, so a built-in\'s name is an error there', links.resolveNoteLinks([{ id: 'c', type: 'counter', label: 'C', links: { value: 'let sum = 3 in sum' } }], { asTyped: 'c:value' }).results.c.value.error?.code === 'builtinName' && links.checkNoteDefinitions([], 'let count = 1').errors[0]?.error.code === 'builtinName');

@@ -387,7 +387,7 @@ const IncomeTable = ({ income = [], onRefresh }) => {
                                                 {getIncomeTypeLabel(entry.type, t)}
                                             </span>
                                         </td>
-                                        <td className="admin-cost-cell">
+                                        <td className="admin-cost-cell" title={t('admin.budgetSection.formulas.incomeEntry')}>
                                             {formatNumber(formatCurrency(entry.value))}
                                         </td>
                                         <td className="admin-table-actions-cell">
@@ -419,7 +419,7 @@ const IncomeTable = ({ income = [], onRefresh }) => {
                                     <td colSpan="4">
                                         {t('admin.budgetSection.totalFiltered')}
                                     </td>
-                                    <td className="admin-cost-cell">
+                                    <td className="admin-cost-cell" title={t('admin.budgetSection.formulas.incomeShown')}>
                                         {formatNumber(formatCurrency(filteredTotal))}
                                     </td>
                                     <td />

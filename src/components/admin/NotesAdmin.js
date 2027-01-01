@@ -121,6 +121,8 @@ const NotesAdmin = () => {
     const [draggingBlockId, setDraggingBlockId] = useState(null);
     const [dropPreview, setDropPreview] = useState(null);
     const [groupedBlockIds, setGroupedBlockIds] = useState(new Set());
+    // The widget last clicked or typed in. The Options buttons act on it when none are selected; keys never do.
+    const [activeBlockId, setActiveBlockId] = useState(null);
     const [marqueeBox, setMarqueeBox] = useState(null);
     const [groupDropPreviews, setGroupDropPreviews] = useState(null);
     const marqueeStartRef = useRef(null);
@@ -332,10 +334,15 @@ const NotesAdmin = () => {
         }
     }, [flushPendingHistory, notes, navigate, t, showToast]);
 
+    const chosenBlockIds = useMemo(() => {
+        if (groupedBlockIds.size) return groupedBlockIds;
+        return new Set(draft.blocks.filter((block) => block.id === activeBlockId).map((block) => block.id));
+    }, [groupedBlockIds, activeBlockId, draft.blocks]);
+
     const handleCut = useCallback(async () => {
-        if (groupedBlockIds.size === 0) return;
+        if (chosenBlockIds.size === 0) return;
         const current = draftRef.current;
-        const blocksToCut = current.blocks.filter((b) => groupedBlockIds.has(b.id));
+        const blocksToCut = current.blocks.filter((b) => chosenBlockIds.has(b.id));
         if (blocksToCut.length === 0) return;
 
         const clipData = {
@@ -353,7 +360,7 @@ const NotesAdmin = () => {
             }
         } catch (e) { }
 
-        const nextBlocks = current.blocks.filter((b) => !groupedBlockIds.has(b.id));
+        const nextBlocks = current.blocks.filter((b) => !chosenBlockIds.has(b.id));
         const nextDraft = { ...current, blocks: nextBlocks };
 
         const count = blocksToCut.length;
@@ -363,12 +370,12 @@ const NotesAdmin = () => {
         setDraft(nextDraft);
         setGroupedBlockIds(new Set());
         showToast(describeHistory(desc));
-    }, [groupedBlockIds, recordHistory, showToast, t, formatNumber]);
+    }, [chosenBlockIds, recordHistory, showToast, t, formatNumber]);
 
     const handleCopy = useCallback(async () => {
-        if (groupedBlockIds.size === 0) return;
+        if (chosenBlockIds.size === 0) return;
         const current = draftRef.current;
-        const blocksToCopy = current.blocks.filter((b) => groupedBlockIds.has(b.id));
+        const blocksToCopy = current.blocks.filter((b) => chosenBlockIds.has(b.id));
         if (blocksToCopy.length === 0) return;
 
         const clipData = {
@@ -388,7 +395,7 @@ const NotesAdmin = () => {
 
         const count = blocksToCopy.length;
         showToast(t(count > 1 ? 'admin.ui.notesAdmin.copiedWidgets' : 'admin.ui.notesAdmin.copiedWidget', { p0: formatNumber(count) }));
-    }, [groupedBlockIds, showToast]);
+    }, [chosenBlockIds, showToast]);
 
     const handlePaste = useCallback(async () => {
         let clipBlocks = null;
@@ -533,12 +540,12 @@ const NotesAdmin = () => {
     }, [recordHistory, showToast, t, formatNumber]);
 
     const handleDeleteSelectedBlocks = useCallback(() => {
-        if (groupedBlockIds.size === 0) return;
+        if (chosenBlockIds.size === 0) return;
         const current = draftRef.current;
-        const blocksToDelete = current.blocks.filter((b) => groupedBlockIds.has(b.id));
+        const blocksToDelete = current.blocks.filter((b) => chosenBlockIds.has(b.id));
         if (blocksToDelete.length === 0) return;
 
-        const nextBlocks = current.blocks.filter((b) => !groupedBlockIds.has(b.id));
+        const nextBlocks = current.blocks.filter((b) => !chosenBlockIds.has(b.id));
         const nextDraft = { ...current, blocks: nextBlocks };
 
         const count = blocksToDelete.length;
@@ -548,7 +555,7 @@ const NotesAdmin = () => {
         setDraft(nextDraft);
         setGroupedBlockIds(new Set());
         showToast(describeHistory(desc));
-    }, [groupedBlockIds, recordHistory, showToast, t, formatNumber]);
+    }, [chosenBlockIds, recordHistory, showToast, t, formatNumber]);
 
     const handleTitleChange = useCallback((event) => {
         const newTitle = event.target.value;
@@ -1751,6 +1758,13 @@ const NotesAdmin = () => {
         }
     };
 
+    const activateBlock = (event) => {
+        if (event.shiftKey || event.ctrlKey || event.metaKey) return;
+        const blockId = event.target.closest('.admin-note-block')?.getAttribute('data-block-id') || null;
+        setActiveBlockId(blockId);
+        if (blockId) setGroupedBlockIds((current) => (current.size && !current.has(blockId) ? new Set() : current));
+    };
+
     const handleBoardPointerDown = (event) => {
         if (event.pointerType === 'touch') return;
         if (window.innerWidth <= 768) return;
@@ -2001,8 +2015,9 @@ const NotesAdmin = () => {
             return true;
         },
         'notes.deselect': () => {
-            if (groupedBlockIds.size === 0) return false;
+            if (chosenBlockIds.size === 0) return false;
             setGroupedBlockIds(new Set());
+            setActiveBlockId(null);
             return true;
         },
         'notes.exitFullScreen': () => {
@@ -2859,6 +2874,37 @@ const NotesAdmin = () => {
                                                     <button
                                                         type="button"
                                                         className="admin-note-history-btn"
+                                                        onClick={handleCut}
+                                                        disabled={chosenBlockIds.size === 0}
+                                                        title={`${t('admin.notesSection.cut')} (${shortcutHint('notes.cut')})`}
+                                                        aria-label={`${t('admin.notesSection.cut')} (${shortcutHint('notes.cut')})`}
+                                                    >
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                            <circle cx="6" cy="6" r="3" />
+                                                            <circle cx="6" cy="18" r="3" />
+                                                            <line x1="20" y1="4" x2="8.12" y2="15.88" />
+                                                            <line x1="14.47" y1="14.48" x2="20" y2="20" />
+                                                            <line x1="8.12" y1="8.12" x2="12" y2="12" />
+                                                        </svg>
+                                                        <span>{t('admin.notesSection.cut')}</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-note-history-btn"
+                                                        onClick={handleCopy}
+                                                        disabled={chosenBlockIds.size === 0}
+                                                        title={`${t('admin.notesSection.copy')} (${shortcutHint('notes.copy')})`}
+                                                        aria-label={`${t('admin.notesSection.copy')} (${shortcutHint('notes.copy')})`}
+                                                    >
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                                        </svg>
+                                                        <span>{t('admin.notesSection.copy')}</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-note-history-btn"
                                                         onClick={handlePaste}
                                                         disabled={!hasClipboard}
                                                         title={`${t('admin.notesSection.paste')} (${shortcutHint('notes.paste')})`}
@@ -2869,6 +2915,20 @@ const NotesAdmin = () => {
                                                             <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
                                                         </svg>
                                                         <span>{t('admin.notesSection.paste')}</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="admin-note-history-btn"
+                                                        onClick={handleDeleteSelectedBlocks}
+                                                        disabled={chosenBlockIds.size === 0}
+                                                        title={`${t('admin.notesSection.delete')} (${shortcutHint('notes.delete')})`}
+                                                        aria-label={`${t('admin.notesSection.delete')} (${shortcutHint('notes.delete')})`}
+                                                    >
+                                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                            <polyline points="3 6 5 6 21 6" />
+                                                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                                                        </svg>
+                                                        <span>{t('admin.notesSection.delete')}</span>
                                                     </button>
                                                     <div className="admin-note-table-tools-slot" ref={setTableToolsSlot} />
                                                     <button
@@ -2953,6 +3013,8 @@ const NotesAdmin = () => {
                                             gridTemplateRows: `repeat(${effectiveRows}, 38px)`,
                                         }}
                                         onPointerDown={handleBoardPointerDown}
+                                        onClickCapture={activateBlock}
+                                        onFocusCapture={activateBlock}
                                         onPointerMove={handleBoardPointerMove}
                                         onPointerUp={handleBoardPointerUp}
                                     >
@@ -3001,7 +3063,7 @@ const NotesAdmin = () => {
                                                 updateBlockResize={updateBlockResize}
                                                 finishBlockResize={finishBlockResize}
                                                 draggingBlockId={draggingBlockId}
-                                                isGrouped={groupedBlockIds.has(block.id)}
+                                                isGrouped={chosenBlockIds.has(block.id)}
                                                 notes={notes}
                                                 selectedId={selectedId}
                                                 selectNote={selectNoteAndNavigate}
@@ -3035,67 +3097,6 @@ const NotesAdmin = () => {
                                             </div>
                                         )}
                                     </div>
-                                    {groupedBlockIds.size >= 1 && (
-                                        <div className="admin-note-group-bar" role="status" aria-live="polite">
-                                            <span className="admin-note-group-bar-icon" aria-hidden="true">
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></svg>
-                                            </span>
-                                            <span className="admin-note-group-bar-text">
-                                                {groupedBlockIds.size === 1
-                                                    ? t('admin.notesSection.singleWidgetSelected')
-                                                    : t('admin.notesSection.groupSelected').replace('{count}', formatNumber ? formatNumber(groupedBlockIds.size) : groupedBlockIds.size)}
-                                            </span>
-                                            <div className="admin-note-group-bar-actions">
-                                                <button
-                                                    type="button"
-                                                    className="admin-note-group-bar-btn"
-                                                    onClick={handleCut}
-                                                    title={`${t('admin.notesSection.cut')} (${shortcutHint('notes.cut')})`}
-                                                >
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                        <circle cx="6" cy="6" r="3" />
-                                                        <circle cx="6" cy="18" r="3" />
-                                                        <line x1="20" y1="4" x2="8.12" y2="15.88" />
-                                                        <line x1="14.47" y1="14.48" x2="20" y2="20" />
-                                                        <line x1="8.12" y1="8.12" x2="12" y2="12" />
-                                                    </svg>
-                                                    <span>{t('admin.notesSection.cut')}</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="admin-note-group-bar-btn"
-                                                    onClick={handleCopy}
-                                                    title={`${t('admin.notesSection.copy')} (${shortcutHint('notes.copy')})`}
-                                                >
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                                    </svg>
-                                                    <span>{t('admin.notesSection.copy')}</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="admin-note-group-bar-btn admin-note-group-bar-btn-delete"
-                                                    onClick={handleDeleteSelectedBlocks}
-                                                    title={`${t('admin.actions.delete')} (${shortcutHint('notes.delete')})`}
-                                                >
-                                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                        <polyline points="3 6 5 6 21 6" />
-                                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                                                    </svg>
-                                                    <span>{t('admin.notesSection.delete')}</span>
-                                                </button>
-                                            </div>
-                                            <button
-                                                type="button"
-                                                className="admin-note-group-bar-ungroup-btn"
-                                                onClick={() => setGroupedBlockIds(new Set())}
-                                                title={t('admin.notesSection.deselect')}
-                                            >
-                                                ✕ {groupedBlockIds.size > 1 ? t('admin.notesSection.ungroup') : t('admin.notesSection.deselect')}
-                                            </button>
-                                        </div>
-                                    )}
                                     {marqueeBox && (
                                         <div
                                             className="admin-note-marquee-box"

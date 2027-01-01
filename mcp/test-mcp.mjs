@@ -177,6 +177,115 @@ try {
         assert.match(await toolError('create_note', { title: '  ' }), /title is required/);
     });
 
+    await test('notes: every kind of widget, in a new note and below what a note has', async () => {
+        const widgets = [
+            { type: 'heading', text: 'Kyoto' }, { type: 'text', text: 'Some **bold** text' },
+            { type: 'todo', title: 'Pack', items: ['Passport', { text: 'Camera', done: true }] }, { type: 'list', items: ['a', 'b'], numbered: true },
+            { type: 'callout', text: 'Mind <b>this</b>', kind: 'warning' }, { type: 'quote', text: 'Hi', author: 'Me' },
+            { type: 'code', code: 'let a = 1;', language: 'javascript' }, { type: 'table', title: 'Costs', columns: ['Item', 'Cost'], rows: [['Hotel', 120], ['Food']], color: 'blue' },
+            { type: 'link', url: 'example.com', title: 'Site' }, { type: 'image', url: 'https://example.com/a.png' }, { type: 'note_link', noteId: 'a'.repeat(24) },
+            { type: 'progress', value: 40 }, { type: 'counter', value: 3, step: 2 }, { type: 'picker', options: ['Sushi', 'Ramen'] },
+            { type: 'date', date: '2027-04-01' }, { type: 'countdown', title: 'Flight', dateTime: '2027-04-01T09:30' }, { type: 'status', status: 'done' }, { type: 'rating', value: 4 },
+            { type: 'flashcards', cards: [{ front: 'Hello', back: 'Konnichiwa' }] }, { type: 'chart', values: [1, 2.5], labels: ['x, y', 'z'], style: 'line', target: 2 },
+            { type: 'equation', latex: 'a^2' }, { type: 'divider' }, { type: 'habit', title: 'Walk', doneDays: ['2026-12-01'] }, { type: 'time_log', title: 'Work' },
+            { type: 'toggle', on: true, onLabel: 'Away' }, { type: 'timeline', milestones: [{ title: 'Book', date: '2027-01-02', status: 'In progress' }] },
+            { type: 'world_clock', clocks: [{ zone: 'Asia/Tokyo' }] }, { type: 'map', pins: [{ label: 'Temple', latitude: 35, longitude: 135.7 }] },
+        ];
+        const { created } = await tool('create_note', { title: 'Widgets', content: 'First', widgets });
+        const stored = async () => db.collection('notes').findOne({ title: 'Widgets' });
+        const { blocks, canvasRows } = await stored();
+        assert.deepStrictEqual(blocks.map((b) => b.type), ['text', ...widgets.map((w) => w.type)]);
+        assert.strictEqual(new Set(blocks.map((b) => b.id)).size, blocks.length);
+        const find = (type) => blocks.find((b) => b.type === type);
+        assert.deepStrictEqual(find('table').rows, [['Item', 'Cost'], ['Hotel', '120'], ['Food', '']]);
+        assert.deepStrictEqual([find('chart').chartValues, find('chart').chartLabels, find('chart').chartTarget], ['1, 2.5', 'x y, z', '2']);
+        assert.deepStrictEqual([find('todo').todos.map((t) => t.checked), find('status').status, find('toggle').toggleOn, find('link').url], [[false, true], 'Done', true, 'https://example.com']);
+        assert.ok(!find('callout').text.includes('<b>'), 'a tag in plain text is not run');
+        const area = (b) => ({ c: b.position.col, r: b.position.row, w: b.span, h: b.height });
+        blocks.forEach((a, i) => blocks.slice(i + 1).forEach((b) => {
+            const [p, q] = [area(a), area(b)];
+            assert.ok(p.c + p.w <= q.c || q.c + q.w <= p.c || p.r + p.h <= q.r || q.r + q.h <= p.r, `${a.type} and ${b.type} overlap`);
+            assert.ok(p.c + p.w <= 13 && p.r + p.h - 1 <= canvasRows);
+        }));
+        assert.ok(created.content.startsWith('First') && created.content.includes('- [x] Camera'));
+
+        const { added, note } = await tool('add_note_widgets', { title: 'widgets', widgets: [{ type: 'progress', title: 'Later', value: 10 }] });
+        assert.deepStrictEqual([added.length, added[0].title, note.id], [1, 'Later', created.id]);
+        const after = await stored();
+        assert.deepStrictEqual(after.blocks.slice(0, -1), blocks, 'what was there is kept');
+        assert.strictEqual((await tool('search_notes', { query: 'later' })).total, 1);
+
+        // A note that is only text keeps it as its first widget
+        const plain = (await tool('create_note', { title: 'Plain', content: 'Only text' })).created;
+        await tool('add_note_widgets', { id: plain.id, widgets: [{ type: 'divider' }] });
+        assert.deepStrictEqual((await db.collection('notes').findOne({ title: 'Plain' })).blocks.map((b) => b.text), ['Only text', '']);
+
+        assert.match(await toolError('add_note_widgets', { id: plain.id, widgets: [{ type: 'divider' }, { type: 'progress' }] }), /Widget 2: progress needs value/);
+        // update_note takes them too, and no tool drops a field in silence
+        const other = (await tool('create_note', { title: 'Other', content: 'Kept' })).created;
+        const typesOf = async () => (await tool('get_note', { id: other.id })).widgets.map((w) => w.type);
+        await tool('update_note', { id: other.id, folder: 'Work', widgets: [{ type: 'progress', value: 5 }] });
+        assert.deepStrictEqual(await typesOf(), ['text', 'progress']);
+        await tool('update_note', { id: other.id, content: 'New', widgets: [{ type: 'divider' }] });
+        assert.deepStrictEqual(await typesOf(), ['text', 'divider']);
+        assert.match(await toolError('update_note', { id: other.id, widgets: (await tool('get_note', { id: other.id })).widgets }), /update_note_widget/);
+        assert.match(await toolError('update_note', { id: other.id, title: 'X', blocks: [] }), /has no blocks, so nothing was done/);
+        assert.strictEqual((await tool('get_note', { id: other.id })).title, 'Other');
+        await tool('delete_note', { id: other.id });
+        assert.match(await toolError('add_note_widgets', { id: plain.id, widgets: [{ type: 'voice' }] }), /type must be one of/);
+        assert.match(await toolError('add_note_widgets', { id: plain.id, widgets: [{ type: 'list', items: ['a'], url: 'x' }] }), /list has no url/);
+        assert.strictEqual((await db.collection('notes').findOne({ title: 'Plain' })).blocks.length, 2, 'nothing is added when one is wrong');
+
+        // One widget changed or removed, the rest untouched
+        const read = async () => (await tool('get_note', { id: created.id })).widgets;
+        const all = await read();
+        const table = all.find((w) => w.type === 'table');
+        assert.deepStrictEqual([table.title, table.color, table.columns, table.rows], ['Costs', 'blue', ['Item', 'Cost'], [['Hotel', '120'], ['Food', '']]]);
+        for (const one of all) { // what is read can be sent back and changes nothing
+            const { id, type, formulas, ...fields } = one;
+            await tool('update_note_widget', { id: created.id, widgetId: id, changes: fields });
+        }
+        assert.deepStrictEqual(await read(), all);
+        // Details the tools do not show are kept
+        const _id = (await stored())._id;
+        const at = async (type) => (await stored()).blocks.findIndex((b) => b.type === type);
+        await db.collection('notes').updateOne({ _id }, { $set: {
+            [`blocks.${await at('table')}.rows.1.0`]: '<b>Hotel</b>', [`blocks.${await at('table')}.columnFormats`]: [{}, { number: 'currency' }],
+            [`blocks.${await at('habit')}.habitDays.2026-12-02`]: { done: false, note: 'Rain' }, [`blocks.${await at('progress')}.links`]: { percent: '{Costs}.B2' },
+        } });
+        const idOf = (type) => all.find((w) => w.type === type).id;
+        const change = (type, changes) => tool('update_note_widget', { id: created.id, widgetId: idOf(type), changes });
+        await change('table', { rows: [['Hotel', 150], ['Food', 80], ['Bus', 5]] });
+        await change('habit', { doneDays: ['2026-12-03'] });
+        const was = (await stored()).blocks;
+        const { updated } = await change('todo', { items: Array.from({ length: 9 }, (_, i) => `Item ${i}`), color: null });
+        assert.strictEqual(updated.items.length, 9);
+        const now = await stored();
+        const pickType = (list, type) => list.find((b) => b.type === type);
+        assert.deepStrictEqual(pickType(now.blocks, 'table').rows, [['Item', 'Cost'], ['<b>Hotel</b>', '150'], ['Food', '80'], ['Bus', '5']]);
+        assert.deepStrictEqual(pickType(now.blocks, 'table').columnFormats, [{}, { number: 'currency' }]);
+        assert.deepStrictEqual(pickType(now.blocks, 'habit').habitDays, { '2026-12-03': { done: true }, '2026-12-02': { done: false, note: 'Rain' } });
+        assert.strictEqual(pickType(now.blocks, 'map').position.row - pickType(was, 'map').position.row, pickType(now.blocks, 'todo').height - pickType(was, 'todo').height, 'what is below moves down');
+        now.blocks.forEach((a, i) => now.blocks.slice(i + 1).forEach((b) => {
+            const [p, q] = [area(a), area(b)];
+            assert.ok(p.c + p.w <= q.c || q.c + q.w <= p.c || p.r + p.h <= q.r || q.r + q.h <= p.r, `${a.type} and ${b.type} overlap after a change`);
+        }));
+        assert.ok(now.content.includes('- [ ] Item 8') && !now.content.includes('Camera'));
+        const refuse = (type, changes) => toolError('update_note_widget', { id: created.id, widgetId: idOf(type), changes });
+        assert.match(await refuse('progress', { value: 5 }), /filled by a formula/);
+        assert.match(await refuse('rating', { value: 9 }), /from 0 to 5/);
+        assert.match(await refuse('divider', { title: 'x' }), /has no title/);
+        assert.match(await refuse('todo', { width: 12 }), /no room/);
+        assert.match(await toolError('update_note_widget', { id: created.id, widgetId: 'none', changes: { title: 'x' } }), /no widget with that id/);
+        assert.deepStrictEqual((await change('table', { title: 'Prices' })).formulasUsingTheOldTitle, [idOf('progress')]);
+        const gone = await tool('delete_note_widget', { id: created.id, widgetId: idOf('todo') });
+        assert.strictEqual(gone.deleted.type, 'todo');
+        const left = await stored();
+        assert.deepStrictEqual(left.blocks.map((b) => b.id), now.blocks.map((b) => b.id).filter((id) => id !== idOf('todo')));
+        assert.ok(!left.content.includes('Item 8') && left.content.includes('Prices'));
+        for (const { id } of [created, plain]) await tool('delete_note', { id });
+    });
+
     // ----- Tasks -----
     await test('tasks: create, list with filters, complete, clear a date, delete', async () => {
         const { created } = await tool('create_todo', { title: 'File taxes', priority: 'high', dueDate: '2026-04-15', tags: ['Money'], estimatedTime: 60 });
@@ -480,7 +589,11 @@ try {
         await (await db()).collection('file_audio').insertOne({ _id: `${made.id}:2`, ...silent });
         assert.strictEqual((await send('GET', audio)).status, 404, 'pages of an earlier format are not made yet');
         assert.deepStrictEqual((await send('GET', listening)).data.pages, []);
+        const withAudio = async () => (await tool('list_library', { status: 'audio' })).items.map(({ id }) => id);
+        assert.deepStrictEqual(await withAudio(), [], 'audio of an earlier format does not count');
         assert.strictEqual((await send('PUT', audio, sound)).status, 200);
+        assert.deepStrictEqual(await withAudio(), [made.id]);
+        assert.strictEqual((await send('GET', '/api/library')).data[0].hasAudio, true);
         assert.strictEqual((await send('PUT', audio.replace(/2$/, '3'), { ...sound, seconds: 0, marks: [], data: '' })).status, 200);
         assert.deepStrictEqual((await send('GET', audio)).data, { seconds: 1.5, marks: sound.marks, data: sound.data });
         const known = (await send('GET', listening)).data;

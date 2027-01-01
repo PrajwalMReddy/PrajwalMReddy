@@ -11,10 +11,10 @@ const pickRepayment = (obj = {}) => num(obj.repayment ?? obj.repayments ?? obj.o
 
 // Series keep the same color in every view (color follows the entity).
 const TREND_SERIES = [
-    { key: 'expenses', labelKey: 'expenses', colorVar: '--bs-series-1' },
-    { key: 'netExpenses', labelKey: 'netExpenses', colorVar: '--bs-series-4', tipKey: 'netExpensesTooltip' },
-    { key: 'income', labelKey: 'income', colorVar: '--bs-series-3' },
-    { key: 'realSpent', labelKey: 'realSpent', colorVar: '--bs-series-2', tipKey: 'realSpentTooltip' },
+    { key: 'expenses', labelKey: 'expenses', colorVar: '--bs-series-1', tipKey: 'expensesAll' },
+    { key: 'netExpenses', labelKey: 'netExpenses', colorVar: '--bs-series-4', tipKey: 'net' },
+    { key: 'income', labelKey: 'income', colorVar: '--bs-series-3', tipKey: 'funds' },
+    { key: 'realSpent', labelKey: 'realSpent', colorVar: '--bs-series-2', tipKey: 'realSpent' },
 ];
 
 const useElementWidth = () => {
@@ -58,18 +58,18 @@ const compactMoney = (v) => {
 
 /* ---------- Small building blocks ---------- */
 
-const Kpi = ({ label, value, sub, tone, primary }) => (
-    <div className={`bs-kpi${primary ? ' bs-kpi-primary' : ''}${tone ? ` bs-tone-${tone}` : ''}`}>
+const Kpi = ({ label, value, sub, tone, primary, tip, subTip }) => (
+    <div className={`bs-kpi${primary ? ' bs-kpi-primary' : ''}${tone ? ` bs-tone-${tone}` : ''}`} title={tip}>
         <span className="bs-kpi-label">{label}</span>
         <span className="bs-kpi-value">{value}</span>
-        {sub && <span className="bs-kpi-sub">{sub}</span>}
+        {sub && <span className="bs-kpi-sub" title={subTip}>{sub}</span>}
     </div>
 );
 
-const StatusLine = ({ value, formatVal, t }) => {
+const StatusLine = ({ value, formatVal, tip, t }) => {
     const over = value < 0;
     return (
-        <span className={`bs-status ${over ? 'bs-status-bad' : 'bs-status-good'}`}>
+        <span className={`bs-status ${over ? 'bs-status-bad' : 'bs-status-good'}`} title={tip}>
             <span className="bs-status-icon" aria-hidden="true">{over ? '▲' : '▼'}</span>
             <strong>{formatVal(Math.abs(value))}</strong>
             <span>{t(over ? 'admin.budgetSection.stats.overBudget' : 'admin.budgetSection.stats.underBudget')}</span>
@@ -77,7 +77,7 @@ const StatusLine = ({ value, formatVal, t }) => {
     );
 };
 
-const BudgetMeter = ({ budgeted, spent, formatVal, formatNumber, t }) => {
+const BudgetMeter = ({ budgeted, spent, spentTip, budgetedTip, formatVal, formatNumber, t }) => {
     const ratio = budgeted > 0 ? spent / budgeted : spent > 0 ? 1 : 0;
     const over = spent > budgeted;
     const fill = Math.min(ratio, 1) * 100;
@@ -86,9 +86,9 @@ const BudgetMeter = ({ budgeted, spent, formatVal, formatNumber, t }) => {
     return (
         <div className="bs-meter-block">
             <div className="bs-meter-head">
-                <span className="bs-meter-spent">
+                <span className="bs-meter-spent" title={spentTip}>
                     {formatVal(spent)}
-                    <span className="bs-meter-of">
+                    <span className="bs-meter-of" title={budgetedTip}>
                         {' / '}
                         {formatVal(budgeted)}
                     </span>
@@ -123,6 +123,7 @@ const PeriodCard = ({
     toDateBudgetedLabel,
     toDateSurplusLabel,
     extra,
+    tips,
     formatVal,
     formatNumber,
     t,
@@ -130,19 +131,19 @@ const PeriodCard = ({
     <section className="bs-card bs-period">
         <header className="bs-card-head">
             <h2>{title}</h2>
-            <StatusLine value={surplus} formatVal={formatVal} t={t} />
+            <StatusLine value={surplus} formatVal={formatVal} tip={tips.surplus} t={t} />
         </header>
 
-        <BudgetMeter budgeted={budgeted} spent={spent} formatVal={formatVal} formatNumber={formatNumber} t={t} />
+        <BudgetMeter budgeted={budgeted} spent={spent} spentTip={tips.spent} budgetedTip={tips.budgeted} formatVal={formatVal} formatNumber={formatNumber} t={t} />
 
         <dl className="bs-dl">
             <div>
                 <dt>{t('admin.budgetSection.stats.toDate')} · {toDateBudgetedLabel}</dt>
-                <dd>{formatVal(toDateBudgeted)}</dd>
+                <dd title={tips.toDateBudgeted}>{formatVal(toDateBudgeted)}</dd>
             </div>
             <div>
                 <dt>{t('admin.budgetSection.stats.toDate')} · {toDateSurplusLabel}</dt>
-                <dd className={toDateSurplus < 0 ? 'bs-neg' : 'bs-pos'}>{formatVal(toDateSurplus)}</dd>
+                <dd className={toDateSurplus < 0 ? 'bs-neg' : 'bs-pos'} title={tips.toDateSurplus}>{formatVal(toDateSurplus)}</dd>
             </div>
             {extra}
         </dl>
@@ -352,6 +353,12 @@ const BudgetStats = ({ stats }) => {
     const formatNum = (val, digits = 1) => formatNumber(num(val).toFixed(digits));
     const S = (key) => t(`admin.budgetSection.stats.${key}`);
 
+    // Tooltip of an amount: its formula in words, then with the amounts in it
+    const tip = (key, sum) => t(`admin.budgetSection.formulas.${key}`).replace('. ', '\n') + (sum ? `\n${sum}` : '');
+    const minusTip = (key, a, b, result = a - b) => tip(key, `${formatVal(a)} − ${formatVal(b)} = ${formatVal(result)}`);
+    const surplusTip = (budgeted, spent) =>
+        spent > budgeted ? minusTip('spentMinusBudget', spent, budgeted) : minusTip('budgetMinusSpent', budgeted, spent);
+
     const injections = num(funds.injections);
     const income = num(funds.income);
     const repayment = pickRepayment(funds);
@@ -370,6 +377,10 @@ const BudgetStats = ({ stats }) => {
     const thisAyanaSpending = num(ayana.thisAyanaSpending);
     const thisAyanaSurplus =
         ayana.thisAyanaSurplus !== undefined ? num(ayana.thisAyanaSurplus) : thisAyanaBudgeted - thisAyanaSpending;
+
+    const netExpenses = num(spending.netExpenses);
+    const netTip = minusTip('net', totalExpenses, repayment, netExpenses);
+    const fundsTip = tip('funds', `${formatVal(injections)} + ${formatVal(income)} + ${formatVal(repayment)} = ${formatVal(totalFunds)}`);
 
     const categoryTotal = categories.reduce((sum, c) => sum + num(c.spending), 0);
     const categoryMax = Math.max(...categories.map((c) => num(c.spending)), 0);
@@ -397,7 +408,7 @@ const BudgetStats = ({ stats }) => {
     const sx = (v) => `${(Math.max(v, 0) / stripMax) * 100}%`;
 
     const filterButtons = [
-        ...TREND_SERIES.map((s) => ({ id: s.key, label: S(s.labelKey), title: s.tipKey ? S(s.tipKey) : undefined })),
+        ...TREND_SERIES.map((s) => ({ id: s.key, label: S(s.labelKey), title: tip(s.tipKey) })),
         { id: 'all', label: S('together') },
     ];
 
@@ -409,22 +420,30 @@ const BudgetStats = ({ stats }) => {
                     primary
                     label={S('netBalance')}
                     value={formatVal(netBalance)}
+                    tip={minusTip('balance', totalFunds, totalExpenses, netBalance)}
+                    subTip={tip('monthsLeft', `${formatVal(netBalance)} ÷ ${formatVal(spending.realAvgPerMonth)} ≈ ${formatNum(spending.monthsLeft)}`)}
                     tone={netBalance < 0 ? 'bad' : undefined}
                     sub={`${formatNum(spending.monthsLeft)} ${S('monthsUnit')} ${S('runway')}`}
                 />
                 <Kpi
                     label={S('totalFunds')}
                     value={formatVal(totalFunds)}
+                    tip={fundsTip}
+                    subTip={tip('share', `${formatVal(totalExpenses)} ÷ ${formatVal(totalFunds)}`)}
                     sub={`${formatNumber(Math.round(spentShare * 100))}% ${S('ofTotalFunds')}`}
                 />
                 <Kpi
                     label={S('netExpenses')}
-                    value={formatVal(spending.netExpenses)}
+                    value={formatVal(netExpenses)}
+                    tip={netTip}
+                    subTip={tip('expensesAll')}
                     sub={`${S('expenses')} ${formatVal(totalExpenses)}`}
                 />
                 <Kpi
                     label={S('realAvgPerMonth')}
                     value={formatVal(spending.realAvgPerMonth)}
+                    tip={tip('avgMonth')}
+                    subTip={tip('avgAyana', `${formatVal(netExpenses)} ÷ ${formatNum(ayana.completedAyanas, 2)} ≈ ${formatVal(ayana.realAvgPerAyana)}`)}
                     sub={`${S('realAvgPerAyana')} ${formatVal(ayana.realAvgPerAyana)}`}
                 />
             </section>
@@ -436,6 +455,13 @@ const BudgetStats = ({ stats }) => {
                     budgeted={thisMonthBudgeted}
                     spent={thisMonthSpending}
                     surplus={thisMonthSurplus}
+                    tips={{
+                        surplus: surplusTip(thisMonthBudgeted, thisMonthSpending),
+                        spent: tip('spentMonth'),
+                        budgeted: tip('monthBudget'),
+                        toDateBudgeted: tip('budgetMonthsToDate'),
+                        toDateSurplus: minusTip('surplusToDate', num(budget.meBudgeted), netExpenses, num(budget.meSurplus)),
+                    }}
                     toDateBudgeted={num(budget.meBudgeted)}
                     toDateSurplus={num(budget.meSurplus)}
                     toDateBudgetedLabel={S('budgetedLabel')}
@@ -449,6 +475,13 @@ const BudgetStats = ({ stats }) => {
                     budgeted={thisAyanaBudgeted}
                     spent={thisAyanaSpending}
                     surplus={thisAyanaSurplus}
+                    tips={{
+                        surplus: surplusTip(thisAyanaBudgeted, thisAyanaSpending),
+                        spent: tip('spentAyana'),
+                        budgeted: tip('ayanaBudget'),
+                        toDateBudgeted: tip('budgetAyanasToDate'),
+                        toDateSurplus: minusTip('surplusToDate', num(ayana.aeBudgeted), netExpenses, num(ayana.aeSurplus)),
+                    }}
                     toDateBudgeted={num(ayana.aeBudgeted)}
                     toDateSurplus={num(ayana.aeSurplus)}
                     toDateBudgetedLabel={S('budgetedLabel')}
@@ -488,7 +521,7 @@ const BudgetStats = ({ stats }) => {
                 {visibleSeries.length > 1 && (
                     <div className="bs-legend">
                         {visibleSeries.map((s) => (
-                            <span key={s.key}>
+                            <span key={s.key} title={tip(s.tipKey)}>
                                 <span className="bs-swatch" style={{ background: `var(${s.colorVar})` }} />
                                 {S(s.labelKey)}
                             </span>
@@ -511,7 +544,7 @@ const BudgetStats = ({ stats }) => {
                 <section className="bs-card">
                     <header className="bs-card-head">
                         <h2>{S('categoryBreakdown')}</h2>
-                        <span className="bs-card-meta">{formatVal(totalExpenses)}</span>
+                        <span className="bs-card-meta" title={tip('expensesAll')}>{formatVal(totalExpenses)}</span>
                     </header>
 
                     <div className="bs-cat-table" role="table">
@@ -535,15 +568,15 @@ const BudgetStats = ({ stats }) => {
                                             <span className="bs-cat-fill" style={{ width: `${w}%` }} />
                                         </span>
                                     </span>
-                                    <span role="cell" className="bs-num bs-strong">{formatVal(value)}</span>
-                                    <span role="cell" className="bs-num bs-muted">{formatVal(c.spendingPerAyana)}</span>
+                                    <span role="cell" className="bs-num bs-strong" title={tip('categoryAll')}>{formatVal(value)}</span>
+                                    <span role="cell" className="bs-num bs-muted" title={tip('categoryPerAyana')}>{formatVal(c.spendingPerAyana)}</span>
                                 </div>
                             );
                         })}
                         <div className="bs-cat-row bs-cat-total" role="row">
                             <span role="cell">{S('total')}</span>
-                            <span role="cell" className="bs-num">{formatVal(totalExpenses)}</span>
-                            <span role="cell" className="bs-num">{formatVal(perAyanaTotal)}</span>
+                            <span role="cell" className="bs-num" title={tip('expensesAll')}>{formatVal(totalExpenses)}</span>
+                            <span role="cell" className="bs-num" title={tip('perAyanaTotal')}>{formatVal(perAyanaTotal)}</span>
                         </div>
                     </div>
                 </section>
@@ -553,7 +586,7 @@ const BudgetStats = ({ stats }) => {
                     <section className="bs-card">
                         <header className="bs-card-head">
                             <h2>{S('fundsBreakdown')}</h2>
-                            <span className="bs-card-meta">{formatVal(totalFunds)}</span>
+                            <span className="bs-card-meta" title={fundsTip}>{formatVal(totalFunds)}</span>
                         </header>
 
                         <div className="bs-fund-bar" role="img" aria-label={S('fundsBreakdown')}>
@@ -563,7 +596,7 @@ const BudgetStats = ({ stats }) => {
                                         key={p.key}
                                         className={`bs-fund-seg ${p.cls}`}
                                         style={{ flexGrow: p.value / fundSum }}
-                                        title={`${p.label}: ${formatVal(p.value)}`}
+                                        title={`${p.label}: ${formatVal(p.value)}\n${tip(p.key)}`}
                                     />
                                 ) : null
                             )}
@@ -577,7 +610,7 @@ const BudgetStats = ({ stats }) => {
                                     <span className="bs-muted">
                                         {formatNumber(fundSum > 0 ? ((p.value / fundSum) * 100).toFixed(0) : '0')}%
                                     </span>
-                                    <strong>{formatVal(p.value)}</strong>
+                                    <strong title={tip(p.key)}>{formatVal(p.value)}</strong>
                                 </li>
                             ))}
                         </ul>
@@ -588,6 +621,8 @@ const BudgetStats = ({ stats }) => {
                         <BudgetMeter
                             budgeted={totalFunds}
                             spent={totalExpenses}
+                            spentTip={tip('expensesAll')}
+                            budgetedTip={fundsTip}
                             formatVal={formatVal}
                             formatNumber={formatNumber}
                             t={t}
@@ -604,12 +639,12 @@ const BudgetStats = ({ stats }) => {
                         <div className="bs-strip">
                             <div className="bs-strip-track" />
                             <div className="bs-strip-box" style={{ left: sx(q1), width: `calc(${sx(q3)} - ${sx(q1)})` }} />
-                            <div className="bs-strip-median" style={{ left: sx(median) }} title={`${S('median')}: ${formatVal(median)}`} />
-                            <div className="bs-strip-mean" style={{ left: sx(mean) }} title={`${S('mean')}: ${formatVal(mean)}`} />
+                            <div className="bs-strip-median" style={{ left: sx(median) }} title={`${S('median')}: ${formatVal(median)}\n${tip('median')}`} />
+                            <div className="bs-strip-mean" style={{ left: sx(mean) }} title={`${S('mean')}: ${formatVal(mean)}\n${tip('mean')}`} />
                         </div>
                         <div className="bs-strip-scale">
-                            <span>{formatVal(0)}</span>
-                            <span>{formatVal(stripMax)}</span>
+                            <span title={tip('scaleStart')}>{formatVal(0)}</span>
+                            <span title={tip('scaleEnd')}>{formatVal(stripMax)}</span>
                         </div>
                         <div className="bs-strip-legend">
                             <span><span className="bs-key-box" />{S('q1')}–{S('q3')}</span>
@@ -619,14 +654,14 @@ const BudgetStats = ({ stats }) => {
 
                         <div className="bs-tx-grid">
                             {[
-                                ['q1', q1],
-                                ['median', median],
-                                ['q3', q3],
                                 ['mean', mean],
-                                ['trimMean', trimMean],
+                                ['median', median],
                                 ['mode', mode],
+                                ['q1', q1],
+                                ['q3', q3],
+                                ['trimMean', trimMean],
                             ].map(([k, v]) => (
-                                <div key={k} className="bs-tx-cell">
+                                <div key={k} className="bs-tx-cell" title={tip(k)}>
                                     <span>{S(k)}</span>
                                     <strong>{formatVal(v)}</strong>
                                 </div>
