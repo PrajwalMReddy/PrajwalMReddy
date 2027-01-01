@@ -3,6 +3,7 @@ import { useContent } from '../../../utils/ContentContext';
 import CmsMarkdownEditor from './CmsMarkdownEditor';
 import CmsQuotes from './CmsQuotes';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
+import { fromDateInput, toDateInput, todayText } from '../../../utils/cmsDates';
 import useAutoSave from './useAutoSave';
 import { CmsModalFooter } from './CmsSaving';
 
@@ -80,17 +81,10 @@ const CmsBlog = ({
     }, [posts, search, filterLang, filterVisibility, filterSource]);
 
     const handleOpenAddModal = () => {
-        const today = new Date();
-        const formattedDate = today.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-        });
-
         setEditingPost({
             ...DEFAULT_POST,
             language,
-            date: formattedDate,
+            date: todayText(),
             customDataString: '',
         });
         setMarkdownContent('# New Post\n\nWrite your blog post content here...\n');
@@ -610,13 +604,13 @@ const CmsBlog = ({
 
                                 <div className="cms-form-row">
                                     <div className="cms-form-group">
-                                        <label className="cms-form-label">{t('admin.labels.date')}</label>
+                                        <label className="cms-form-label" htmlFor="cms-post-date">{t('admin.labels.date')}</label>
                                         <input
-                                            type="text"
+                                            id="cms-post-date"
+                                            type="date"
                                             className="cms-input"
-                                            value={editingPost.date}
-                                            onChange={(e) => setEditingPost({ ...editingPost, date: e.target.value })}
-                                            placeholder={t('admin.ui.cmsBlog.examplePlaceholder2')}
+                                            value={toDateInput(editingPost.date)}
+                                            onChange={(e) => setEditingPost({ ...editingPost, date: fromDateInput(e.target.value) })}
                                         />
                                     </div>
 

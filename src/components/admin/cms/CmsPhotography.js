@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import CmsImageUploader from './CmsImageUploader';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
+import { fromDateInput, toDateInput, todayText } from '../../../utils/cmsDates';
 import useAutoSave from './useAutoSave';
 import { CmsModalFooter } from './CmsSaving';
 
@@ -139,16 +140,9 @@ const CmsPhotography = ({ data, onSave }) => {
     };
 
     const handleOpenAddModal = () => {
-        const today = new Date();
-        const formattedDate = today.toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-        });
-
         setEditingPhoto({
             ...DEFAULT_PHOTO,
-            date: { en: formattedDate, kn: '' },
+            date: { en: todayText('en'), kn: todayText('kn') },
         });
         setEditLangTab(language || 'kn');
         setIsEditModalOpen(true);
@@ -417,44 +411,26 @@ const CmsPhotography = ({ data, onSave }) => {
                                             />
                                         </div>
 
-                                        <div className="cms-form-row">
-                                            <div className="cms-form-group">
-                                                <label className="cms-form-label">{t('admin.labels.locationPlace')}</label>
-                                                <input
-                                                    type="text"
-                                                    className="cms-input"
-                                                    value={editingPhoto.location.place.en}
-                                                    onChange={(e) =>
-                                                        setEditingPhoto({
-                                                            ...editingPhoto,
-                                                            location: {
-                                                                ...editingPhoto.location,
-                                                                place: {
-                                                                    ...editingPhoto.location.place,
-                                                                    en: e.target.value,
-                                                                },
+                                        <div className="cms-form-group">
+                                            <label className="cms-form-label">{t('admin.labels.locationPlace')}</label>
+                                            <input
+                                                type="text"
+                                                className="cms-input"
+                                                value={editingPhoto.location.place.en}
+                                                onChange={(e) =>
+                                                    setEditingPhoto({
+                                                        ...editingPhoto,
+                                                        location: {
+                                                            ...editingPhoto.location,
+                                                            place: {
+                                                                ...editingPhoto.location.place,
+                                                                en: e.target.value,
                                                             },
-                                                        })
-                                                    }
-                                                    placeholder={t('admin.ui.cmsPhotography.bengaluruKarnataka')}
-                                                />
-                                            </div>
-
-                                            <div className="cms-form-group">
-                                                <label className="cms-form-label">{t('admin.labels.date')}</label>
-                                                <input
-                                                    type="text"
-                                                    className="cms-input"
-                                                    value={editingPhoto.date.en}
-                                                    onChange={(e) =>
-                                                        setEditingPhoto({
-                                                            ...editingPhoto,
-                                                            date: { ...editingPhoto.date, en: e.target.value },
-                                                        })
-                                                    }
-                                                    placeholder={t('admin.ui.cmsPhotography.december162023')}
-                                                />
-                                            </div>
+                                                        },
+                                                    })
+                                                }
+                                                placeholder={t('admin.ui.cmsPhotography.bengaluruKarnataka')}
+                                            />
                                         </div>
                                     </>
                                 )}
@@ -477,49 +453,47 @@ const CmsPhotography = ({ data, onSave }) => {
                                             />
                                         </div>
 
-                                        <div className="cms-form-row">
-                                            <div className="cms-form-group">
-                                                <label className="cms-form-label">{t('admin.labels.locationPlace')}</label>
-                                                <input
-                                                    type="text"
-                                                    className="cms-input"
-                                                    value={editingPhoto.location.place.kn}
-                                                    onChange={(e) =>
-                                                        setEditingPhoto({
-                                                            ...editingPhoto,
-                                                            location: {
-                                                                ...editingPhoto.location,
-                                                                place: {
-                                                                    ...editingPhoto.location.place,
-                                                                    kn: e.target.value,
-                                                                },
+                                        <div className="cms-form-group">
+                                            <label className="cms-form-label">{t('admin.labels.locationPlace')}</label>
+                                            <input
+                                                type="text"
+                                                className="cms-input"
+                                                value={editingPhoto.location.place.kn}
+                                                onChange={(e) =>
+                                                    setEditingPhoto({
+                                                        ...editingPhoto,
+                                                        location: {
+                                                            ...editingPhoto.location,
+                                                            place: {
+                                                                ...editingPhoto.location.place,
+                                                                kn: e.target.value,
                                                             },
-                                                        })
-                                                    }
-                                                    placeholder="ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ"
-                                                />
-                                            </div>
-
-                                            <div className="cms-form-group">
-                                                <label className="cms-form-label">{t('admin.labels.date')}</label>
-                                                <input
-                                                    type="text"
-                                                    className="cms-input"
-                                                    value={editingPhoto.date.kn}
-                                                    onChange={(e) =>
-                                                        setEditingPhoto({
-                                                            ...editingPhoto,
-                                                            date: { ...editingPhoto.date, kn: e.target.value },
-                                                        })
-                                                    }
-                                                    placeholder="ಡಿಸೆಂಬರ್ ೧೬, ೨೦೨೩"
-                                                />
-                                            </div>
+                                                        },
+                                                    })
+                                                }
+                                                placeholder="ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ"
+                                            />
                                         </div>
                                     </>
                                 )}
 
-                                <div className="cms-form-row">
+                                <div className="cms-form-group">
+                                    <label className="cms-form-label" htmlFor="cms-photo-date">{t('admin.labels.date')}</label>
+                                    <input
+                                        id="cms-photo-date"
+                                        type="date"
+                                        className="cms-input"
+                                        value={toDateInput(editingPhoto.date.en)}
+                                        onChange={(e) =>
+                                            setEditingPhoto({
+                                                ...editingPhoto,
+                                                date: { en: fromDateInput(e.target.value, 'en'), kn: fromDateInput(e.target.value, 'kn') },
+                                            })
+                                        }
+                                    />
+                                </div>
+
+                                <div className="cms-form-row is-short">
                                     <div className="cms-form-group">
                                         <label className="cms-form-label">{t('admin.labels.latitude')} {t('admin.ui.cmsPhotography.optional')}</label>
                                         <input

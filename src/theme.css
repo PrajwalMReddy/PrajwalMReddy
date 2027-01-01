@@ -53,6 +53,13 @@ body .settings-item > .nav-language-select {
     max-width: 100%;
 }
 
+/* ---------- Mobile: Safari would make some of the text larger than asked, such as field labels ---------- */
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+}
+
 /* ---------- Mobile: keep the menu button off the site name ---------- */
 
 @media (max-width: 768px) {
