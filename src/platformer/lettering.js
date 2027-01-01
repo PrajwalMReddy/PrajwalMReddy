@@ -41,12 +41,14 @@ export function write(ctx, text, x, y, { size = 15, weight = 500, color, align =
     return ctx.measureText(line).width;
 }
 
-/** Breaks a sentence into lines that fit. A [key] stays in one piece. */
+/** Breaks a sentence into lines that fit. A [key] stays in one piece, and so does what stands between wide gaps. */
 export function wrap(ctx, text, room, style) {
     const lines = [];
     let line = '';
-    for (const word of text.match(/\[[^\]]*\]\S*|\S+/g) || []) {
-        const longer = line ? `${line} ${word}` : word;
+    const parts = text.split(/ {3,}/);
+    const gap = parts.length > 1 ? '     ' : ' ';
+    for (const word of parts.length > 1 ? parts : text.match(/\[[^\]]*\]\S*|\S+/g) || []) {
+        const longer = line ? `${line}${gap}${word}` : word;
         if (line && widthOf(ctx, longer, style) > room) {
             lines.push(line);
             line = word;

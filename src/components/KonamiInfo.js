@@ -12,7 +12,7 @@ const Picture = ({ of }) => (
 // On touch screens each move shows the button that does it (touchIcons: from Konami.js)
 const Keys = ({ move, touchIcons }) => {
     if (gameState.controls === 'touch') return touchIcons[move].map((icon, i) => <kbd key={i}>{icon}</kbd>);
-    return KEY_NAMES[gameState.controls][move].slice(1, -1).split(' ').map((key) => <kbd key={key}>{key}</kbd>);
+    return KEY_NAMES[gameState.controls][move].match(/[^[\]]+/g).map((key) => <kbd key={key}>{key}</kbd>);
 };
 
 /** What everything in the game is and does, over the paused game. Opened with the i in the status bar. */
