@@ -1033,10 +1033,6 @@ footer {
         width: 32px;
     }
 
-    .overlay {
-        display: block;
-    }
-
     #nav-div {
         transform: translateX(-100%);
         width: min(75vw, 320px) !important;
@@ -1582,17 +1578,6 @@ img {
 .hamburger-menu:active span {
     background-color: var(--accent-color, var(--ui-text-muted));
     width: 32px;
-}
-
-.overlay {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(0, 0, 0, 0.5);
-    z-index: 999;
 }
 
 

@@ -247,40 +247,56 @@ body.dark-mode:has(#app-root) {
     outline-offset: 2px;
 }
 
-/* ---------- Menu: drawer on phones ---------- */
+/* ---------- Menu: a sheet under the top strip on phones ---------- */
 
 @media (max-width: 768px) {
+    /* The same colour as the page, so it runs into the phone's own bars; the strip above keeps the only coloured line */
     #app-root #nav-div {
-        background-color: var(--g-bg);
-        border-right: 3px solid var(--g-laterite);
-        box-shadow: none;
-        /* Reach the very top and bottom of the screen, under the status bar and home bar */
-        top: 0;
-        bottom: 0;
+        inset: calc(71px + env(safe-area-inset-top, 0px)) 0 0 0;
+        width: auto !important;
         height: auto;
         box-sizing: border-box;
-        padding-top: env(safe-area-inset-top, 0px);
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-        padding-left: env(safe-area-inset-left, 0px);
+        padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        background-color: var(--g-bg);
+        border: 0;
+        box-shadow: none;
+        z-index: 997;
+        overscroll-behavior: contain;
+        transform: translateY(-10px);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
     }
 
     #app-root #nav-div.open {
-        box-shadow: 1.5px 0 0 var(--g-brass);
+        transform: none;
+        opacity: 1;
+        visibility: visible;
     }
 
-    #app-root .overlay {
-        display: block;
-        z-index: 999;
-        background-color: rgba(10, 20, 22, 0.45);
+    html.menu-open {
+        overflow: hidden;
     }
 
     #app-root #nav-main {
+        margin: 0;
         font-weight: 600;
     }
 
     #app-root #nav-list {
-        align-items: flex-start;
-        padding-left: 28px;
+        align-items: stretch;
+        padding: 12px 20px 20px;
+    }
+
+    #app-root #nav-list > li {
+        width: 100%;
+        padding: 0;
+        border-bottom: 1px solid var(--g-line);
+    }
+
+    #app-root #nav-list .nav-link {
+        display: block;
+        padding: 18px 0;
     }
 
     #app-root .hamburger-menu,
@@ -300,6 +316,24 @@ body.dark-mode:has(#app-root) {
 
     #app-root .hamburger-menu:active span {
         background-color: var(--g-laterite);
+    }
+
+    /* A cross while the menu is open */
+    #app-root .hamburger-menu.is-open span {
+        width: 22px;
+        margin: -1.25px 0;
+    }
+
+    #app-root .hamburger-menu.is-open span:nth-child(1) {
+        transform: rotate(45deg);
+    }
+
+    #app-root .hamburger-menu.is-open span:nth-child(2) {
+        display: none;
+    }
+
+    #app-root .hamburger-menu.is-open span:nth-child(3) {
+        transform: rotate(-45deg);
     }
 }
 

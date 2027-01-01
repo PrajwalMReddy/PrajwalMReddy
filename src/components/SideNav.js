@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useContent } from '../utils/ContentContext';
 
@@ -10,10 +10,25 @@ const SideNav = () => {
         setIsOpen(!isOpen);
     };
 
+    // On a phone the menu lies over the page, which must not scroll behind it
+    useEffect(() => {
+        if (!isOpen) return undefined;
+        const onKey = (e) => { if (e.key === 'Escape') setIsOpen(false); };
+        document.documentElement.classList.add('menu-open');
+        window.addEventListener('keydown', onKey);
+        return () => {
+            document.documentElement.classList.remove('menu-open');
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [isOpen]);
+
     return (<>
         <button
-            className="hamburger-menu"
+            type="button"
+            className={`hamburger-menu${isOpen ? ' is-open' : ''}`}
             onClick={toggleMenu}
+            aria-expanded={isOpen}
+            aria-controls="nav-div"
             aria-label={t('toggleMenu')}
         >
             <span></span>
@@ -43,7 +58,6 @@ const SideNav = () => {
                     onClick={() => setIsOpen(false)}>{t('contact')}</NavLink></li>
             </ul>
         </nav>
-        {isOpen && <div className="overlay" onClick={toggleMenu}></div>}
     </>);
 };
 
