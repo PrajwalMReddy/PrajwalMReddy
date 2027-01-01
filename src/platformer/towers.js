@@ -73,10 +73,11 @@ function kadamba(g, width, height, { brick, lit }) {
 }
 
 /** Storeys with half pillars and niches, an eave over each, a row of little shrines on that, and a top with eight sides. */
-function vimana(g, width, height, { brick, lit }) {
+function vimana(g, width, height, { brick, lit, kind }) {
     const [face, dim, dark] = brick;
     const mid = Math.round(width / 2);
     const storeys = height > 84 ? 3 : 2;
+    const eight = kind === 'rock'; // as at Ellora; in Karnataka the top is square
     let top = height;
     for (let i = 0; i < storeys; i++) {
         const half = Math.round((mid - 4) * (1 - i * 0.24));
@@ -111,11 +112,24 @@ function vimana(g, width, height, { brick, lit }) {
         top -= 6;
     }
     // The neck and the top
-    const r = Math.round(mid * 0.4);
+    const r = Math.round(mid * (eight ? 0.4 : 0.44));
     px(g, dark, mid - r + 4, top - 6, r * 2 - 8, 6);
     px(g, face, mid - 2, top - 6, 4, 6);
     top -= 6;
     const tall = Math.round(r * 0.9);
+    if (!eight) {
+        // Four sides, each a wide curve that turns out at its foot
+        for (let y = 0; y < tall; y++) {
+            const t = y / tall;
+            const wide = y < 3 ? r + 3 - y : Math.round(r * Math.sqrt(1 - t ** 2.6 * 0.9));
+            px(g, face, mid - wide, top - y - 1, wide * 2, 1);
+            px(g, lit, mid - wide, top - y - 1, y < 2 ? wide * 2 : 2, 1);
+            px(g, dim, mid + wide - Math.round(r * 0.3), top - y - 1, Math.round(r * 0.3), 1);
+        }
+        kudu(g, mid, top - 2, Math.max(4, Math.round(r * 0.45)), brick, lit);
+        kalasha(g, mid, top - tall);
+        return;
+    }
     shape(g, face, [[mid - r - 2, top], [mid - r + 2, top - 4], [mid - r + 2, top - tall * 0.6], [mid - 4, top - tall], [mid + 4, top - tall], [mid + r - 2, top - tall * 0.6], [mid + r - 2, top - 4], [mid + r + 2, top]]);
     shape(g, dim, [[mid + r * 0.4, top], [mid + r * 0.3, top - tall * 0.9], [mid + r - 2, top - tall * 0.6], [mid + r - 2, top - 4], [mid + r + 2, top]]);
     px(g, lit, mid - r - 2, top - 1, r * 2, 1);

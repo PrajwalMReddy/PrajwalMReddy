@@ -1,22 +1,24 @@
 // How buildings look. Which columns belong to one, which of the styles it has, and what hangs on its walls.
 // They are of their time and place: laterite and schist in the Kadamba country, mud and thatch in the
-// villages, halls cut into basalt at Ellora, limestone, teak and sandstone at Manyakheta.
+// villages, halls cut into basalt at Ellora, limestone, teak and red sandstone at Manyakheta.
+import { mix } from './light.js';
 import { ART, ball, hash, sprite } from './pixels.js';
 import { isSolid } from './tiles.js';
 
 /** brick: face, dim, dark. wall: what stands behind the rooms: dark, middle, light. lit: the brightest edge. paint: of its bands. */
 const STYLES = [
     { kind: 'laterite', brick: ['#b4603e', '#8a4229', '#45201a'], lit: '#d98a5c', wall: ['#1a0d0c', '#2a1613', '#40241c'], paint: '#8fa08a' },
-    { kind: 'carved', brick: ['#cda065', '#9f733f', '#53371b'], lit: '#f0cd92', wall: ['#1f150c', '#322214', '#4a3520'], paint: '#a8452c' },
+    { kind: 'carved', brick: ['#c9805c', '#995641', '#4e2821'], lit: '#eeb08a', wall: ['#1e100d', '#321b16', '#4e2c23'], paint: '#a8452c' },
     { kind: 'rock', brick: ['#7f7780', '#5b545f', '#2c2832'], lit: '#aaa0a2', wall: ['#111018', '#1d1a24', '#302c38'], paint: '#9a5a3a' },
     { kind: 'mud', brick: ['#bd8450', '#93602f', '#4a2e18'], lit: '#dcab74', wall: ['#1a1009', '#2b1c10', '#40291a'], paint: '#f0e4c8' },
     { kind: 'palace', brick: ['#dacfb2', '#ab9d7e', '#57493a'], lit: '#f6efd8', wall: ['#2a100f', '#421916', '#64291f'], paint: '#a63a26' },
     { kind: 'carved', brick: ['#87998a', '#62746a', '#2f3b38'], lit: '#b4c6b0', wall: ['#0f1716', '#1a2623', '#2b3b36'], paint: '#c08a3c' },
     { kind: 'mud', brick: ['#d9ccb0', '#a8987a', '#57482f'], lit: '#f4ead0', wall: ['#1c130d', '#2e2117', '#463324'], paint: '#a8452c' },
     { kind: 'timber', brick: ['#9c6238', '#6f4023', '#331a0e'], lit: '#c98a50', wall: ['#190d08', '#2a1710', '#432618'], paint: '#d9a441' },
-    { kind: 'rock', brick: ['#a07a62', '#765643', '#372620'], lit: '#cba184', wall: ['#1a1014', '#2e1a1c', '#4a2a26'], paint: '#d8c49a' }
+    { kind: 'rock', brick: ['#a07a62', '#765643', '#372620'], lit: '#cba184', wall: ['#1a1014', '#2e1a1c', '#4a2a26'], paint: '#d8c49a' },
+    { kind: 'laterite', brick: ['#a89070', '#7b674e', '#3d3024'], lit: '#d0b890', wall: ['#17110c', '#261d15', '#3b2f22'], paint: '#8fa08a' }
 ];
-const STYLES_OF = { kadamba: [0, 5, 1], village: [3, 6, 0], ellora: [2, 8], manyakheta: [4, 7, 1] };
+const STYLES_OF = { kadamba: [0, 5, 9], village: [3, 6, 1], ellora: [2, 8], manyakheta: [4, 7, 1] };
 const DECOR_KINDS = 7;
 
 const px = (g, color, x, y, w = 1, h = 1) => {
@@ -102,6 +104,12 @@ const RELIEFS = {
     bull: ['.......l..l.', '.......llll.', '...ll..lkll.', '..llll.lllll', '.lllllllllkk', 'lllldllllll.', 'lkkkkkkkll..', 'llllldllll..', 'ldllldddlll.', '.llllllllll.', 'llllllllllll', 'dddddddddddd'],
     // A dancer, one leg up
     dancer: ['.....ll.....', '....llll....', 'l...lkkl...l', 'll...ll...ll', '.ll.llll.ll.', '..llldd.ll..', '....llll....', '...llddll...', '..lllkllll..', '..ll...dlll.', '.lll....ll..', '.ll....lll..'],
+    // The full vase, leaves spilling over its rim
+    vase: ['.ll.l..l.ll.', 'l.lll..lll.l', 'l..lllllld.l', '.l.dllllddl.', '...kkkkkk...', '...lllldd...', '..llllllddd.', '.lllllllddd.', '.dllddlldkd.', '..lddlldkd..', '...kkkkkk...', '..lllllldd..'],
+    // A lion rearing up
+    lion: ['...lll......', '..lllll..l..', '.lklklll.ll.', '.lllllll..l.', '..wkwlll..l.', '..llllll.ll.', 'll.lllllll..', '.lllllllld..', '...lllllld..', 'lllll.lldd..', '......ll.ld.', '.....lll.ll.'],
+    // The makara: a trunk turned up, teeth, and a tail like a creeper
+    makara: ['.ll.....lll.', 'l..l...l...l', 'l.ll..l..l.l', 'l......l.l.l', '.lll....ll.l', '..lllll...ll', '.lklllllllld', 'llllllldlldd', 'kwkwkllldld.', 'lllllllldd..', '...ll..ld...', '..lll.lll...'],
     diamond: ['.....ll.....', '....lddl....', '...ldkkdl...', '..ldkllkdl..', '.ldkllllkdl.', 'ldkllddllkdl', 'ldkllddllkdl', '.ldkllllkdl.', '..ldkllkdl..', '...ldkkdl...', '....lddl....', '.....ll.....']
 };
 
@@ -136,9 +144,38 @@ function moulding(g, face, lit, dim, dark, seed) {
     px(g, dim, 0, 7, ART, 1);
 }
 
-/** A half pillar on the edge of a wall: fluted, with rings. */
+/** A frieze of elephants in step, trunks swinging, 7 dots high from y. */
+function elephantRow(g, face, lit, dark, y) {
+    px(g, dark, 0, y, ART, 7);
+    px(g, face, 2, y + 1, 8, 3);
+    px(g, lit, 3, y, 6, 1);
+    for (const x of [2, 4, 7, 9]) px(g, face, x, y + 4, 1, 2);
+    px(g, lit, 10, y, 3, 1);
+    px(g, face, 10, y + 1, 4, 2);
+    px(g, dark, 10, y + 2, 1, 1);
+    px(g, face, 13, y + 3, 1, 2);
+    px(g, lit, 14, y + 5, 1, 1);
+    px(g, face, 1, y + 2, 1, 2);
+    px(g, face, 0, y + 6, ART, 1);
+}
+
+/** A half pillar on the edge of a wall: fluted, with rings; some with a full vase, or a bell under a square slab. */
 function pillarFace(g, face, lit, dim, dark, open, seed) {
     px(g, dim, 0, 0, ART, ART);
+    if (seed % 4 === 1) {
+        px(g, dark, 1, 1, 14, 14);
+        relief(g, 'vase', { light: lit, dim: face, dark }, 2, 2);
+        return;
+    }
+    if (seed % 4 === 2) {
+        for (const [y, side, tall] of [[0, 0, 3], [4, 2, 2], [6, 1, 3], [9, 3, 2], [12, 2, 4]]) {
+            px(g, face, side, y, ART - side * 2, tall);
+            px(g, lit, side, y, ART - side * 2, 1);
+        }
+        px(g, dark, 1, 3, 14, 1);
+        px(g, dark, 3, 11, 10, 1);
+        return;
+    }
     for (let x = 1; x < ART; x += 3) {
         px(g, face, x, 0, 2, ART);
         px(g, lit, x, 0, 1, ART);
@@ -197,7 +234,7 @@ const FACES = {
         px(g, lit, 0, 0, ART, 1);
         px(g, dark, 0, 15, ART, 1);
         px(g, dark, 15, 0, 1, ART);
-        relief(g, ['lotus', 'face', 'dancer', 'arch', 'goose', 'bull', 'elephant', 'vine'][seed % 8], { light: lit, dim: face, dark }, 2, 2);
+        relief(g, ['lotus', 'face', 'dancer', 'arch', 'makara', 'lion', 'vase', 'vine'][seed % 8], { light: lit, dim: face, dark }, 2, 2);
     },
     rock(g, { brick: [face, dim, dark], lit }, open, seed) {
         // One with the mountain: no joints anywhere, only what the chisel took away
@@ -214,6 +251,10 @@ const FACES = {
         }
         if (open & N) {
             moulding(g, face, lit, dim, dark, seed);
+            if (seed % 2) {
+                elephantRow(g, face, lit, dark, 8);
+                return;
+            }
             // A garland below it
             for (let x = 0; x < ART; x++) px(g, face, x, 9 + Math.round(2.4 * Math.sin(((x % 8) / 8) * Math.PI)), 1, 2);
             px(g, lit, 0, 9, 2, 3);
@@ -225,7 +266,7 @@ const FACES = {
             px(g, face, 0, 9, ART, 4);
             px(g, lit, 0, 9, ART, 1);
             for (let x = 1; x < ART; x += 5) px(g, dark, x, 11, 3, 2);
-        } else if (seed % 2) relief(g, ['elephant', 'face', 'goose', 'lotus'][seed >> 1], { light: face, dim: '#6b6470', dark }, 2, 2);
+        } else if (seed % 2) relief(g, ['elephant', 'face', 'lion', 'makara'][seed >> 1], { light: face, dim: mix(face, dim, 0.55), dark }, 2, 2);
     },
     mud(g, { brick: [face, dim, dark], lit, paint }, open, seed) {
         // Smoothed by hand, with straw in it, and drawn on in white or red
@@ -431,7 +472,7 @@ export function houseWall(style) {
         }
         const cut = { light, dim: middle, dark };
         // Panels
-        for (const [x, y, name] of [[2, 20, 'lotus'], [48, 20, style % 2 ? 'dancer' : 'face'], [2, 50, style % 2 ? 'bull' : 'vine'], [48, 50, 'goose']]) {
+        for (const [x, y, name] of [[2, 20, 'lotus'], [48, 20, style % 2 ? 'dancer' : 'face'], [2, 50, style % 2 ? 'bull' : 'vine'], [48, 50, kind === 'rock' ? 'lion' : 'makara']]) {
             px(g, dark, x - 1, y - 1, 15, 14);
             px(g, middle, x, y, 13, 12);
             relief(g, kind === 'timber' ? 'diamond' : name, cut, x, y);
@@ -451,6 +492,11 @@ export function houseWall(style) {
             px(g, dark, x - 2, y, wide + 4, 5);
             px(g, light, x - 1, y + 1, wide + 2, 1);
             px(g, kind === 'palace' || kind === 'timber' ? paint : middle, x - 1, y + 2, wide + 2, 1);
+        }
+        // A full vase on the shaft, its leaves hanging over at the corners
+        if (kind === 'carved' || kind === 'palace' || kind === 'rock') {
+            px(g, dark, x - 2, 26, wide + 4, 13);
+            relief(g, 'vase', cut, 26, 26);
         }
     });
 }

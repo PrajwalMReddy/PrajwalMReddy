@@ -196,7 +196,7 @@ export const konami = {
             about_enemy: "A stone lion. Walks to and fro. Jump on it",
             about_finishFlag: "Reaching it ends the level. A level has one",
             about_checkpoint: "After losing a life, the player comes back here",
-            about_inscription: "Passing it shows its words, written under Story",
+            about_inscription: "Passing it shows its words, written in Level settings",
             about_palmLeaf: "The finish opens only when every leaf in the level is gathered",
             about_lamp: "Burns for ten seconds when touched. The finish opens once all burn together",
             about_copperPlates: "To be carried to the finish: no dash or second jump, and a hit knocks them down. One in a level",
@@ -216,7 +216,6 @@ export const konami = {
             about_mouthRight: "A stone mouth that shoots arrows to the right",
             about_mouthLeft: "A stone mouth that shoots arrows to the left",
             inscription: "Inscription",
-            storyTitle: "Story",
             nameKnLabel: "Name in Kannada",
             storyLabel: "Before the level",
             stoneLabel: "On its inscriptions",
@@ -263,7 +262,6 @@ export const konami = {
             fillBottomTitle: "Fill bottom row with solid blocks",
             clearAllTitle: "Clear all blocks in level",
             fillFloor: "Fill the floor",
-            clear: "Clear",
             addLevel: "New level",
             saveLevel: "Save",
             deleteLevel: "Delete level",
@@ -364,8 +362,7 @@ export const konami = {
             networkErrorSaving: "Network error while saving level",
             saving: "Saving...",
             deleteLevelTitle: "Delete {name}",
-            saveLevelTitle: "Save {name}",
-            noLevelSelected: "No level selected"
+            saveLevelTitle: "Save {name}"
         }
     },
     kn: {
@@ -565,7 +562,7 @@ export const konami = {
             about_enemy: "ಕಲ್ಲಿನ ಸಿಂಹ. ಅತ್ತಿತ್ತ ನಡೆಯುತ್ತದೆ. ಅದರ ಮೇಲೆ ಜಿಗಿಯಿರಿ",
             about_finishFlag: "ಇದನ್ನು ಮುಟ್ಟಿದರೆ ಹಂತ ಮುಗಿಯುತ್ತದೆ. ಹಂತಕ್ಕೆ ಒಂದೇ",
             about_checkpoint: "ಜೀವ ಕಳೆದುಕೊಂಡವರು ಇಲ್ಲಿಗೆ ಮರಳುತ್ತಾರೆ",
-            about_inscription: "ಹತ್ತಿರ ಹೋದರೆ ಕತೆಯಲ್ಲಿ ಬರೆದಿರುವ ಮಾತುಗಳು ಕಾಣುತ್ತವೆ",
+            about_inscription: "ಹತ್ತಿರ ಹೋದರೆ ಹಂತದ ಅಳವಡಿಕೆಗಳಲ್ಲಿ ಬರೆದಿರುವ ಮಾತುಗಳು ಕಾಣುತ್ತವೆ",
             about_palmLeaf: "ಎಲ್ಲ ಗರಿಗಳನ್ನೂ ಹೆಕ್ಕಿದರೆ ಮಾತ್ರ ಹಂತ ಮುಗಿಯುತ್ತದೆ",
             about_lamp: "ಮುಟ್ಟಿದರೆ ಹತ್ತು ಸೆಕೆಂಡು ಉರಿಯುತ್ತದೆ. ಎಲ್ಲವೂ ಒಟ್ಟಿಗೆ ಉರಿದರೆ ಹಂತ ಮುಗಿಸಬಹುದು",
             about_copperPlates: "ಕೊನೆಯವರೆಗೆ ಹೊರಬೇಕು. ಹೊತ್ತಾಗ ನುಗ್ಗಲು ಆಗದು, ಪೆಟ್ಟು ಬಿದ್ದರೆ ಬೀಳುತ್ತವೆ. ಹಂತಕ್ಕೆ ಒಂದೇ",
@@ -585,7 +582,6 @@ export const konami = {
             about_mouthRight: "ಬಲಕ್ಕೆ ಬಾಣ ಬಿಡುವ ಕಲ್ಲಿನ ಬಾಯಿ",
             about_mouthLeft: "ಎಡಕ್ಕೆ ಬಾಣ ಬಿಡುವ ಕಲ್ಲಿನ ಬಾಯಿ",
             inscription: "ಶಾಸನ",
-            storyTitle: "ಕತೆ",
             nameKnLabel: "ಕನ್ನಡದಲ್ಲಿ ಹೆಸರು",
             storyLabel: "ಹಂತಕ್ಕೆ ಮೊದಲು",
             stoneLabel: "ಶಾಸನದ ಮೇಲೆ",
@@ -632,7 +628,6 @@ export const konami = {
             fillBottomTitle: "ಕೆಳಗಿನ ಸಾಲನ್ನು ಗಟ್ಟಿ ಇಟ್ಟಿಗೆಗಳಿಂದ ತುಂಬಿಸಿ",
             clearAllTitle: "ಹಂತದಲ್ಲಿರುವ ಎಲ್ಲಾ ಇಟ್ಟಿಗೆಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ",
             fillFloor: "ನೆಲವನ್ನು ತುಂಬಿಸಿ",
-            clear: "ತೆರವುಗೊಳಿಸಿ",
             addLevel: "ಹೊಸ ಹಂತ",
             saveLevel: "ಉಳಿಸಿ",
             deleteLevel: "ಹಂತ ಅಳಿಸಿ",
@@ -733,8 +728,7 @@ export const konami = {
             networkErrorSaving: "ಹಂತವನ್ನು ಉಳಿಸುವಾಗ ಸಂಪರ್ಕದಲ್ಲಿ ತಪ್ಪಾಯಿತು",
             saving: "ಉಳಿಸಲಾಗುತ್ತಿದೆ...",
             deleteLevelTitle: "ಅಳಿಸಿ: {name}",
-            saveLevelTitle: "ಉಳಿಸಿ: {name}",
-            noLevelSelected: "ಯಾವುದೇ ಹಂತ ಆಯ್ಕೆಯಾಗಿಲ್ಲ"
+            saveLevelTitle: "ಉಳಿಸಿ: {name}"
         }
     }
 };
