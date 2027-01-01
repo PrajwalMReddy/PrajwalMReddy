@@ -959,7 +959,8 @@ export function updatePhysics() {
 
     // The camera looks a little ahead
     const maxCameraX = Math.max(0, gameState.levelWidth * TILE_SIZE - gameState.viewWidth);
-    const target = Math.max(0, Math.min(player.x - gameState.viewWidth * 0.36, maxCameraX));
+    const behind = gameState.viewWidth < gameState.viewHeight ? 0.28 : 0.36; // more of what is ahead on a phone held upright
+    const target = Math.max(0, Math.min(player.x - gameState.viewWidth * behind, maxCameraX));
     gameState.cameraX += (target - gameState.cameraX) * 0.18;
     gameState.cameraY += (cameraTarget() - gameState.cameraY) * 0.14;
 

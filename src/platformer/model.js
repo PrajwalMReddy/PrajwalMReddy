@@ -65,6 +65,7 @@ export const gameState = {
     cameraY: 0,
     viewWidth: 960,
     viewHeight: 640,
+    padHeight: 0, // how much of it, at the bottom, is under the touch buttons
     safe: { top: 0, left: 0, right: 0 }, // screen edges under a notch
     lives: 3,
     totalCoins: 0,
@@ -359,8 +360,8 @@ function addEntities(grid, startCol, endCol, stage) {
     gameState.ropes.push(...tieRopes(ends));
 }
 
-/** The size of a block for a window: 16 dots, each a whole number of pixels, about 19 rows high and at least 14 wide. */
-export const fitTiles = (width, height) => 16 * Math.max(1, Math.min(Math.round(height / (16 * 19)), Math.floor(width / (16 * 14))));
+/** The size of a block for a window: 16 dots, each a whole number of pixels, about so many rows high and at least 14 wide. */
+export const fitTiles = (width, height, rows = 19) => 16 * Math.max(1, Math.min(Math.round(height / (16 * rows)), Math.floor(width / (16 * 14))));
 
 /** As big as he is drawn, and bigger on an elephant. */
 export function sizePlayer() {
@@ -369,7 +370,11 @@ export function sizePlayer() {
 }
 
 /** Tells the game how much can be seen. tile: a size of its own, for the level editor. */
-export function setView(width, height, tile = fitTiles(width, height)) {
+export function setView(width, height, tile = 0) {
+    // A phone on its side would show 19 rows too small to see
+    const free = height - gameState.padHeight;
+    const short = free / ((typeof window !== 'undefined' && window.devicePixelRatio) || 1) < 400;
+    tile = tile || fitTiles(width, free, short ? 14 : 19);
     gameState.viewWidth = width;
     gameState.viewHeight = height;
     const oldSize = TILE_SIZE;
@@ -563,7 +568,7 @@ export function extendInfiniteWorld() {
 
 /** Where the camera wants to be, up and down: it moves only when the player nears an edge. */
 export function cameraTarget() {
-    const view = gameState.viewHeight;
+    const view = gameState.viewHeight - gameState.padHeight;
     const lowest = gameState.rows * TILE_SIZE - view;
     const near = Math.max(player.y - view * 0.66, Math.min(player.y - view * 0.35, gameState.cameraY));
     // A world shorter than the window sits low in it, with more ground drawn under it

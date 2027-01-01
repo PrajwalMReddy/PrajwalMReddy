@@ -19,6 +19,10 @@ let canvasRef = null;
 let ctxRef = null;
 let displayTextRef = '';
 let onInfoRef = null;
+let onPlayingRef = null;
+let padsRef = null;
+let wasPlaying = null;
+let fullScreenNext = false;
 let listeners = [];
 let lastTime = 0;
 let owed = 0;
@@ -175,8 +179,20 @@ const BUTTONS = {
     resume,
     again: () => restart(),
     playInfinite: () => restart({ infinite: true, reward: true }),
-    replayLevels
+    replayLevels,
+    // Browsers allow it only when the finger is lifted
+    fullScreen: () => { fullScreenNext = true; }
 };
+
+function handlePointerUp() {
+    if (!fullScreenNext) return;
+    fullScreenNext = false;
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(resume).catch(() => {});
+}
+
+function handleHidden() {
+    if (document.hidden) handleBlur();
+}
 
 function handlePointerDown(e) {
     if (e.target !== canvasRef) return;
@@ -203,6 +219,11 @@ function gameLoop(now) {
         owed -= STEP;
     }
     draw(ctxRef, canvasRef.width, canvasRef.height, displayTextRef);
+    const playing = gameState.state === 'PLAYING' && !gameState.paused;
+    if (playing !== wasPlaying) {
+        wasPlaying = playing;
+        onPlayingRef?.(playing);
+    }
     animFrameId = requestAnimationFrame(gameLoop);
 }
 
@@ -215,8 +236,11 @@ export function closeInfo() {
 /** One canvas pixel for each pixel of the screen, so that every dot is sharp. */
 function fitCanvas() {
     const ratio = window.devicePixelRatio || 1;
-    canvasRef.width = Math.round(window.innerWidth * ratio);
-    canvasRef.height = Math.round(window.innerHeight * ratio);
+    // Its own size: the browser's bars on a phone make the window another height than 100vh
+    canvasRef.width = Math.round((canvasRef.clientWidth || window.innerWidth) * ratio);
+    canvasRef.height = Math.round((canvasRef.clientHeight || window.innerHeight) * ratio);
+    gameState.padHeight = Math.round((padsRef?.() || 0) * ratio);
+    gameState.canFullScreen = gameState.controls === 'touch' && Boolean(document.fullscreenEnabled) && !document.fullscreenElement;
 
     // How far a notch reaches in
     const probe = document.createElement('div');
@@ -247,10 +271,11 @@ async function fetchLevels() {
 }
 
 /**
- * options: { language, t, displayText, testLevel, onInfo }. onInfo: the i was pressed. With testLevel (the level editor), only that
+ * options: { language, t, displayText, testLevel, onInfo, onPlaying, padHeight }. onInfo: the i was pressed. onPlaying(yes): a card
+ * opened or closed. padHeight(): how much of the bottom the touch buttons take. With testLevel (the level editor), only that
  * level is played and no coins or scores are saved.
  */
-export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null } = {}) {
+export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null, onPlaying = null, padHeight = null } = {}) {
     stopPlatformer();
     gameState.isTest = Boolean(testLevel);
     if (!testLevel) syncCoinsWithCode();
@@ -259,6 +284,9 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
     setPlatformerLocale(language, t);
     displayTextRef = displayText;
     onInfoRef = onInfo;
+    onPlayingRef = onPlaying;
+    padsRef = padHeight;
+    wasPlaying = null;
 
     if (window.matchMedia?.('(pointer: coarse)').matches) gameState.controls = 'touch';
     loadFonts();
@@ -278,6 +306,9 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
     listen(window, 'resize', resizeCanvas);
     listen(window, 'pointerdown', handlePointerDown);
     listen(window, 'pointermove', handlePointerMove);
+    listen(window, 'pointerup', handlePointerUp);
+    listen(document, 'visibilitychange', handleHidden); // another app, on a phone
+    listen(document, 'fullscreenchange', resizeCanvas);
 
     gameState.state = 'LOADING';
     draw(ctxRef, canvas.width, canvas.height, displayTextRef);
@@ -305,4 +336,9 @@ export function stopPlatformer() {
     canvasRef = null;
     ctxRef = null;
     onInfoRef = null;
+    onPlayingRef = null;
+    padsRef = null;
+    gameState.padHeight = 0;
+    fullScreenNext = false;
+    if (document.fullscreenElement === document.documentElement) document.exitFullscreen().catch(() => {});
 }

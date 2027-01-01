@@ -1,3 +1,26 @@
+/* dvh: what is left between a phone's browser bars. Fingers on it play, they don't scroll or zoom. */
+.konami-stage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--g-bg);
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.konami-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+}
+
 /* Buttons over the game, on touch screens only. They look like the site's own buttons, as do the
    cards drawn on the canvas (platformer/hud.js). */
 .konami-touch-keys {
@@ -6,7 +29,7 @@
 
 @media (pointer: coarse) {
     .konami-touch-keys {
-        position: fixed;
+        position: absolute;
         left: env(safe-area-inset-left);
         right: env(safe-area-inset-right);
         bottom: env(safe-area-inset-bottom);
@@ -17,13 +40,18 @@
         pointer-events: none;
     }
 
+    /* Under a card they would only be in its way */
+    .konami-touch-keys.away {
+        visibility: hidden;
+    }
+
     /* Two in a row; the room around the buttons belongs to the pad as well */
     .konami-touch-pad {
         --key: min(66px, 18vw);
         display: grid;
         grid-template-columns: repeat(2, var(--key));
         gap: 8px;
-        padding: 14px;
+        padding: 8px 14px 14px;
         pointer-events: auto;
         touch-action: none;
         user-select: none;
@@ -49,10 +77,15 @@
         color: #FFFFFF;
     }
 
-    /* On its side, a phone has little height */
-    @media (max-height: 480px) {
+    /* On its side, a phone has little height: all in one row, so that the game is above it */
+    @media (max-height: 480px) and (orientation: landscape) {
         .konami-touch-pad {
-            --key: 58px;
+            --key: min(58px, 9vw);
+            padding: 6px 14px 10px;
+        }
+
+        .konami-touch-pad:last-child {
+            grid-template-columns: repeat(4, var(--key));
         }
     }
 

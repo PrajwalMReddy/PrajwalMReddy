@@ -296,19 +296,21 @@ export const KEY_NAMES = {
 function card(ctx, W, H, unit, { heading, lines = [], buttons, wide = false, story = false }) {
     ctx.fillStyle = 'rgba(10, 20, 22, 0.55)';
     ctx.fillRect(0, 0, W, H);
-    const w = Math.min(wide ? 560 : 380, W - 24);
+    const tight = H < 360; // a phone on its side: wider, and closer together
+    const w = Math.min(wide ? (tight ? 680 : 560) : 380, W - 24);
     const size = story && H >= 480 ? 17 : 15;
+    const head = tight ? 70 : 84;
     const step = Math.round(size * 1.6);
     const rows = lines.filter(Boolean).flatMap((line) => wrap(ctx, line, w - 48, { size }));
     const beside = wide && w >= 480;
-    const h = 84 + rows.length * step + (rows.length ? 12 : 0) + (beside ? 1 : buttons.length) * 50 + 14;
+    const h = head + rows.length * step + (rows.length ? 12 : 0) + (beside ? 1 : buttons.length) * 50 + 14;
     const x = (W - w) / 2;
     const y = Math.max(8, (H - h) / 2);
     panel(ctx, x, y, w, h, { r: 10 });
-    write(ctx, heading, W / 2, y + 36, { size: 24, weight: 600, align: 'center', color: colors.ink, room: w - 40 });
-    rule(ctx, W / 2, y + 60);
-    rows.forEach((row, i) => write(ctx, row, story ? x + 24 : W / 2, y + 94 + i * step, { size, align: story ? 'left' : 'center', color: i && !wide ? colors.mute : colors.ink }));
-    const from = y + 84 + rows.length * step + (rows.length ? 12 : 0);
+    write(ctx, heading, W / 2, y + head - 48, { size: 24, weight: 600, align: 'center', color: colors.ink, room: w - 40 });
+    rule(ctx, W / 2, y + head - 24);
+    rows.forEach((row, i) => write(ctx, row, story ? x + 24 : W / 2, y + head + 10 + i * step, { size, align: story ? 'left' : 'center', color: i && !wide ? colors.mute : colors.ink }));
+    const from = y + head + rows.length * step + (rows.length ? 12 : 0);
     const each = beside ? (w - 48 - (buttons.length - 1) * 8) / buttons.length : w - 48;
     buttons.forEach(([name, key], i) => button(ctx, name, getPlatformerText(key), x + 24 + (beside ? i * (each + 8) : 0), from + (beside ? 0 : i * 50), each, unit, i === 0));
 }
@@ -351,7 +353,7 @@ export function drawInterface(ctx, width, height) {
         } else if (gameState.story) {
             card(ctx, W, H, unit, { heading: levelName(), lines: [inLanguage(gameState.currentLevel?.story)], buttons: [['resume', 'resumeBtn']], wide: true, story: true });
         } else if (gameState.paused && !gameState.info) {
-            card(ctx, W, H, unit, { heading: getPlatformerText('pausedTitle'), buttons: [['resume', 'resumeBtn'], ['again', 'startAgainBtn']] });
+            card(ctx, W, H, unit, { heading: getPlatformerText('pausedTitle'), buttons: [['resume', 'resumeBtn'], ['again', 'startAgainBtn'], ...(gameState.canFullScreen ? [['fullScreen', 'fullScreenBtn']] : [])] });
         } else {
             let y = drawStatus(ctx, W, unit) + 10;
             const { milestoneBanner: banner, hint } = gameState;

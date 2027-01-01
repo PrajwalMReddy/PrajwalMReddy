@@ -78,8 +78,8 @@ const TouchPad = ({ buttons, t }) => {
     );
 };
 
-const TouchKeys = ({ t }) => (
-    <div className="konami-touch-keys">
+const TouchKeys = ({ t, box, shown }) => (
+    <div className={`konami-touch-keys${shown ? '' : ' away'}`} ref={box}>
         <TouchPad buttons={MOVE_KEYS} t={t} />
         <TouchPad buttons={ACTION_KEYS} t={t} />
     </div>
@@ -90,6 +90,8 @@ const Konami = ({ testLevel = null }) => {
     const { t, language } = useContent();
     const { validKonamiCode: code } = useKonami();
     const canvasRef = useRef(null);
+    const padsRef = useRef(null);
+    const [playing, setPlaying] = useState(false);
     const [info, setInfo] = useState(false);
     const hideInfo = useCallback(() => {
         closeInfo();
@@ -109,7 +111,10 @@ const Konami = ({ testLevel = null }) => {
             t,
             displayText: t('platformer.loading'),
             testLevel,
-            onInfo: () => setInfo(true)
+            onInfo: () => setInfo(true),
+            onPlaying: setPlaying,
+            // Nothing where there is no touch screen
+            padHeight: () => (padsRef.current?.offsetHeight ? canvas.clientHeight - padsRef.current.offsetTop : 0)
         });
 
         return () => {
@@ -123,13 +128,12 @@ const Konami = ({ testLevel = null }) => {
     }, [language, t, testLevel]);
 
     return (
-        <div style={{ width: '100vw', height: '100vh', overflow: 'hidden', background: 'var(--g-bg)' }}>
+        <div className="konami-stage">
             <canvas
                 id="konami-canvas"
                 ref={canvasRef}
-                style={{ display: 'block', width: '100vw', height: '100vh' }}
             />
-            <TouchKeys t={t} />
+            <TouchKeys t={t} box={padsRef} shown={playing} />
             {info && <KonamiInfo t={t} language={language} touchIcons={TOUCH_ICONS} onClose={hideInfo} />}
         </div>
     );
