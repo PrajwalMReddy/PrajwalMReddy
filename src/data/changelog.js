@@ -25,7 +25,7 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2027-01-01
-    { date: '2027-01-01', area: 'cms', en: 'The dates of photos and blog posts are chosen from a calendar. One choice fills in a photo\'s date in both languages.', kn: 'ಚಿತ್ರಗಳ ಮತ್ತು ಮಿಂಬರಹಗಳ ದಿನಾಂಕವನ್ನು ಈಗ ಕ್ಯಾಲೆಂಡರಿನಿಂದ ಆರಿಸಬಹುದು. ಚಿತ್ರದ ದಿನಾಂಕ ಒಮ್ಮೆ ಆರಿಸಿದರೆ ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ ಬರುತ್ತದೆ.' },
+    { date: '2027-01-01', area: 'cms', en: 'The dates of photos, blog posts and research are chosen from a calendar, and those of an experience from lists of months and years. One choice fills in the date in both languages.', kn: 'ಚಿತ್ರಗಳ, ಮಿಂಬರಹಗಳ ಮತ್ತು ಸಂಶೋದನೆಗಳ ದಿನಾಂಕವನ್ನು ಈಗ ಕ್ಯಾಲೆಂಡರಿನಿಂದ, ಅನುಬವಗಳ ಕಾಲವನ್ನು ತಿಂಗಳು ಮತ್ತು ವರ್ಶದ ಪಟ್ಟಿಗಳಿಂದ ಆರಿಸಬಹುದು. ದಿನಾಂಕ ಒಮ್ಮೆ ಆರಿಸಿದರೆ ಎರಡೂ ನುಡಿಗಳಲ್ಲಿ ಬರುತ್ತದೆ.' },
     { date: '2027-01-01', area: 'cms', en: 'CMS forms on phones stay clear of the status bar, with labels of an even size and short fields side by side.', kn: 'ಪೋನಿನಲ್ಲಿ CMS ಪಾರ್ಮುಗಳು ಮೇಲಿನ ಸಮಯದ ಸಾಲಿನ ಕೆಳಗೆ ಹೋಗುವುದಿಲ್ಲ, ಮತ್ತು ಹೆಸರುಗಳೆಲ್ಲ ಒಂದೇ ಅಳತೆಯಲ್ಲಿವೆ.' },
     { date: '2027-01-01', area: 'cms', en: 'Replacing an uploaded picture also deletes the earlier one from storage, once the change is saved.', kn: 'ಒಂದು ಚಿತ್ರದ ಬದಲಿಗೆ ಬೇರೆಯದನ್ನು ಹಾಕಿ ಉಳಿಸಿದ ಮೇಲೆ, ಹಳೆಯ ಚಿತ್ರ ಸಂಗ್ರಹದಿಂದಲೂ ಅಳಿಯುತ್ತದೆ.' },
     { date: '2027-01-01', area: 'site', en: 'The menu on phones opens as one sheet under the top strip, in the colour of the phone\'s own bars. Its button turns into a cross.', kn: 'ಪೋನಿನಲ್ಲಿ ಪಟ್ಟಿ ಈಗ ಮೇಲಿನ ಸಾಲಿನ ಕೆಳಗೆ ಪರದೆಯ ಅಗಲಕ್ಕೂ ತೆರೆಯುತ್ತದೆ. ಅದರ ಗುಂಡಿ ಮುಚ್ಚುವ ಗುರುತಾಗಿ ಬದಲಾಗುತ್ತದೆ.' },

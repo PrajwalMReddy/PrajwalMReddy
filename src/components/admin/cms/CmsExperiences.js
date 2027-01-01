@@ -4,6 +4,7 @@ import { useContent } from '../../../utils/ContentContext';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
 import useAutoSave from './useAutoSave';
 import FeatureButton, { FeaturedFilter } from './FeatureButton';
+import CmsMonthRange from './CmsMonthRange';
 import { CmsModalFooter } from './CmsSaving';
 
 const DEFAULT_EXPERIENCE = {
@@ -431,22 +432,6 @@ const CmsExperiences = ({ data, onSave }) => {
                                         </div>
 
                                         <div className="cms-form-group">
-                                            <label className="cms-form-label">{t('admin.labels.duration')}</label>
-                                            <input
-                                                type="text"
-                                                className="cms-input"
-                                                value={editingExperience.duration?.en || ''}
-                                                onChange={(e) =>
-                                                    setEditingExperience({
-                                                        ...editingExperience,
-                                                        duration: { ...editingExperience.duration, en: e.target.value },
-                                                    })
-                                                }
-                                                placeholder={t('admin.ui.cmsExperiences.examplePlaceholder1')}
-                                            />
-                                        </div>
-
-                                        <div className="cms-form-group">
                                             <label className="cms-form-label">{t('admin.labels.description')}</label>
                                             <textarea
                                                 className="cms-textarea"
@@ -500,22 +485,6 @@ const CmsExperiences = ({ data, onSave }) => {
                                         </div>
 
                                         <div className="cms-form-group">
-                                            <label className="cms-form-label">{t('admin.labels.duration')}</label>
-                                            <input
-                                                type="text"
-                                                className="cms-input"
-                                                value={editingExperience.duration?.kn || ''}
-                                                onChange={(e) =>
-                                                    setEditingExperience({
-                                                        ...editingExperience,
-                                                        duration: { ...editingExperience.duration, kn: e.target.value },
-                                                    })
-                                                }
-                                                placeholder="ಅವಧಿ"
-                                            />
-                                        </div>
-
-                                        <div className="cms-form-group">
                                             <label className="cms-form-label">{t('admin.labels.description')}</label>
                                             <textarea
                                                 className="cms-textarea"
@@ -532,6 +501,11 @@ const CmsExperiences = ({ data, onSave }) => {
                                         </div>
                                     </>
                                 )}
+
+                                <CmsMonthRange
+                                    value={editingExperience.duration}
+                                    onChange={(duration) => setEditingExperience({ ...editingExperience, duration })}
+                                />
 
                                 <div className="cms-form-row">
                                     <div className="cms-form-group">

@@ -660,6 +660,18 @@ input[type='date'].cms-input {
     min-height: 2.5rem;
 }
 
+.cms-month-field {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.cms-month-field > .cms-select {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    min-height: 2.5rem;
+}
+
 /* Language Switcher Pills */
 .cms-lang-pills {
     display: inline-flex;
