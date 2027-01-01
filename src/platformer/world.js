@@ -3,9 +3,9 @@
 //   things: what is in it (everything else in tiles.js), '.' for nothing
 // Rewards may share a cell with ground: they are buried, and have to be dug out.
 // Saved, a layer is an array of strings, one a row, top to bottom:
-//   { id, name, nameKn?, width, height, scenery?, place?, chase?, bombs?, story?, stone?, ending?, ground: [...], things: [...] }
-// scenery is the hour, place the land it is in. story (a card before the level), stone (what its inscriptions say) and ending (shown when the last
-// level is done) are texts in both languages: { en, kn }.
+//   { id, name, nameKn?, width, height, scenery?, place?, chase?, bombs?, story?, stones?, ending?, ground: [...], things: [...] }
+// scenery is the hour, place the land it is in. story (a card before the level) and ending (shown when the
+// last level is done) are texts in both languages: { en, kn }. stones is what the inscriptions say, each by its cell: [{ c, r, en, kn }].
 // In memory a layer is an array of arrays of characters.
 import { BURIABLE, GATES, isSolid } from './tiles.js';
 
@@ -31,7 +31,7 @@ export function splitLayers(rows) {
 
 /** A saved level, ready to use. Levels saved before there were layers have one mixed `grid`. */
 export function readLevel(level) {
-    const { grid, map, pits, ...rest } = level;
+    const { grid, map, pits, stone, ...rest } = level;
     let layers;
     if (Array.isArray(level.ground)) {
         layers = { ground: level.ground, things: level.things || [] };
@@ -45,17 +45,40 @@ export function readLevel(level) {
     const fit = (rows) => layer(width, height).map((row, r) => row.map((_, c) => rows[r]?.[c] || '.'));
     // There used to be gems (G)
     const things = fit(layers.things).map((row) => row.map((char) => (char === 'G' ? '.' : char)));
-    return { ...rest, width, height, ground: fit(layers.ground), things };
+    return { ...rest, width, height, ground: fit(layers.ground), things, stones: readStones(level, things) };
 }
 
-export const saveLevel = (level) => ({
+/** What each inscription says, from left to right, with an empty text for one that says nothing. */
+function readStones({ stones, stone }, things) {
+    const found = [];
+    things.forEach((row, r) => row.forEach((char, c) => {
+        if (char !== 'A') return;
+        // All of a level once shared one text (stone)
+        const { en = '', kn = '' } = (Array.isArray(stones) ? stones.find((s) => s.c === c && s.r === r) : stone) || {};
+        found.push({ c, r, en, kn });
+    }));
+    return inOrder(found);
+}
+
+export const inOrder = (stones) => [...stones].sort((a, b) => a.c - b.c || a.r - b.r);
+
+export const saveLevel = ({ stones = [], ...level }) => ({
     ...level,
+    stones: stones.filter(({ en, kn }) => en || kn),
     ground: level.ground.map((row) => row.join('')),
     things: level.things.map((row) => row.join(''))
 });
 
 /** Which open cells are inside the ground, so that a dark wall is drawn behind them. */
 export function findCaves(ground, startCol, endCol) {
+    const caves = cavesIn(ground, startCol, endCol);
+    if (!ground.some((row) => row.some((char) => GATES[char]))) return caves;
+    // Behind a gate there is whatever its room has, seen once it opens
+    const opened = cavesIn(ground.map((row) => row.map((char) => (GATES[char] ? '.' : char))), startCol, endCol);
+    return caves.map((row, r) => row.map((cave, i) => (GATES[ground[r][startCol + i]] ? cave || opened[r][i] : cave)));
+}
+
+function cavesIn(ground, startCol, endCol) {
     const REACH = 24;
     const LOW = 4; // rows from floor to ceiling
     const HIGH = 8;

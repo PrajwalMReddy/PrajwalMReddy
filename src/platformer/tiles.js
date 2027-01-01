@@ -5,8 +5,8 @@ export const TILE_GROUPS = [
     { key: 'groupBasics', tiles: ['P', 'F', 'K', 'A'] },
     { key: 'groupObjectives', tiles: ['&', '*', 'Y', '@', 'g'] },
     { key: 'groupBlocks', tiles: ['#', '%', 'X', 'O', 'M'] },
-    { key: 'groupTerrain', tiles: ['=', 'H', 'V', 'B', 'L', '~', 'S', 'a', '^', '>', '<'] },
-    { key: 'groupPuzzles', tiles: ['Q', 'T', 'I', 'D', 'd', 'U', 'J', 'N', 'n'] },
+    { key: 'groupTerrain', tiles: ['=', 'B', 'H', 'V', 'L', '~', '>', '<', 'S', 'a', '^'] },
+    { key: 'groupPuzzles', tiles: ['T', 'U', 'I', 'J', 'D', 'N', 'd', 'n', 'Q'] },
     { key: 'groupEnemies', tiles: ['E', 'W', 'R', 'Z'] },
     { key: 'groupRewards', tiles: ['C', '1', '2', '3'] },
     { key: 'groupAbilities', tiles: ['4', '5', '6'] }

@@ -67,7 +67,6 @@ export const gameState = {
     viewHeight: 640,
     safe: { top: 0, left: 0, right: 0 }, // screen edges under a notch
     lives: 3,
-    totalCoins: 0,
     coinsInLevel: [],
     enemies: [],
     flag: null,
@@ -98,8 +97,10 @@ export const gameState = {
     intro: 0, // steps left of the name of the level
     paused: false,
     story: false, // the card that tells the story of the level is open, over a paused game
+    welcome: null, // a card for one who comes back: { index, finished, run } (readProgress)
     told: new Set(), // levels whose story has been seen in this run
     reading: 0, // steps left of the words on an inscription
+    inscription: null, // the one read last: { en, kn }
     leaves: [], // palm leaves, lamps and the copper plates: what the level asks for (objectives.js)
     lamps: [],
     lampsDone: false,
@@ -175,58 +176,6 @@ export function getPlatformerText(key, params = {}) {
 export const inLanguage = (text) => text?.[gameState.lang === 'kn' ? 'kn' : 'en']?.trim() || '';
 export const levelNameOf = (level) => (gameState.lang === 'kn' && level?.nameKn?.trim()) || level?.name || '';
 
-export function saveTotalCoins() {
-    if (gameState.isTest) return;
-    try {
-        localStorage.setItem('konami_coins', String(gameState.totalCoins));
-        const currentCode = sessionStorage.getItem('validKonamiCode');
-        if (currentCode) {
-            localStorage.setItem('konami_coins_code', currentCode);
-        }
-    } catch (e) {
-        // ignore
-    }
-}
-
-export function resetTotalCoins(newCode = null) {
-    gameState.totalCoins = 0;
-    try {
-        localStorage.setItem('konami_coins', '0');
-        if (newCode) {
-            localStorage.setItem('konami_coins_code', newCode);
-        } else {
-            localStorage.removeItem('konami_coins_code');
-        }
-    } catch (e) {
-        // ignore
-    }
-}
-
-export function syncCoinsWithCode(code) {
-    try {
-        const activeCode = code || sessionStorage.getItem('validKonamiCode');
-        const savedCode = localStorage.getItem('konami_coins_code');
-        if (!activeCode || savedCode !== activeCode) {
-            gameState.totalCoins = 0;
-            localStorage.setItem('konami_coins', '0');
-            if (activeCode) {
-                localStorage.setItem('konami_coins_code', activeCode);
-            } else {
-                localStorage.removeItem('konami_coins_code');
-            }
-        } else {
-            const savedCoins = localStorage.getItem('konami_coins');
-            gameState.totalCoins = parseInt(savedCoins, 10) || 0;
-        }
-    } catch (e) {
-        gameState.totalCoins = 0;
-    }
-}
-
-// Initial sync on module load
-syncCoinsWithCode();
-
-
 const BEST_KEY = 'konami_best';
 
 export function loadBest() {
@@ -259,6 +208,49 @@ export function resetRun() {
         score: 0, combo: 0, comboTimer: 0, runCoins: 0, kills: 0, newBest: false,
         power: { shield: false, magnet: 0, rush: 0 }, ability: { kind: 'bomb', uses: START_BOMBS }
     });
+}
+
+// ----- How far the player has come, kept in the browser from one visit to the next -----
+
+const PROGRESS_KEY = 'konami_progress';
+
+/**
+ * Keeps the level that begins now, and what the player brings to it. won: the last level is done, so there is
+ * none to go on with. Once that has happened, the endless run stays open (finished).
+ */
+export function saveProgress(won = false) {
+    // While the card of one who comes back is open, what is kept is still to be chosen
+    if (gameState.isTest || gameState.welcome) return;
+    const { score, runCoins, kills, ability, power, currentLevelIdx: index, levels } = gameState;
+    try {
+        const finished = won || Boolean(JSON.parse(localStorage.getItem(PROGRESS_KEY))?.finished);
+        localStorage.setItem(PROGRESS_KEY, JSON.stringify(won ? { finished }
+            : { finished, level: levels[index].id, index, run: { score, runCoins, kills, ability, shield: power.shield } }));
+    } catch (e) {
+        // ignore
+    }
+}
+
+/** What saveProgress kept, or null if there is nothing to go back to. index: null when the levels are done. */
+export function readProgress(levels) {
+    try {
+        const { finished = false, level, index: was, run = {} } = JSON.parse(localStorage.getItem(PROGRESS_KEY)) || {};
+        if (!levels.length) return null;
+        // Levels can move, or go, in the editor
+        const at = levels.findIndex(({ id }) => id === level);
+        const index = at >= 0 ? at : Number.isInteger(was) && was >= 0 ? Math.min(was, levels.length - 1) : null;
+        return finished || index > 0 ? { index, finished, run } : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+/** Gives back what the player had at the start of the level. After resetRun. */
+export function restoreRun({ score, runCoins, kills, ability, shield }) {
+    const count = (value) => (Number.isInteger(value) && value > 0 ? value : 0);
+    Object.assign(gameState, { score: count(score), runCoins: count(runCoins), kills: count(kills) });
+    gameState.power.shield = shield === true;
+    if (['bomb', 'spear', 'drill'].includes(ability?.kind)) gameState.ability = { kind: ability.kind, uses: count(ability.uses) };
 }
 
 // Where each piece sits in its tile: x, y, width, height, in tiles
@@ -316,7 +308,7 @@ function addEntities(grid, startCol, endCol, stage) {
 
             if (char === 'C') add(gameState.coinsInLevel, 'coin', { collected: false });
             else if (char === 'K') add(gameState.items, 'checkpoint', { kind: 'checkpoint' });
-            else if (char === 'A') add(gameState.items, 'checkpoint', { kind: 'stone' });
+            else if (char === 'A') add(gameState.items, 'checkpoint', { kind: 'stone', words: gameState.currentLevel.stones?.find((s) => s.c === c && s.r === r) });
             else if (char === '&') add(gameState.leaves, 'power', { taken: false });
             else if (char === '*') add(gameState.lamps, 'lamp', { lit: 0 });
             else if (char === '@') add(gameState.captives, 'captive', { free: false, age: 0 });
@@ -425,7 +417,7 @@ export const INTRO_STEPS = 130;
 /** How many steps a text stays up, by its length: long enough to read it while playing. */
 const readingSteps = (text, least, each) => Math.round(least + [...(text || '')].length * each);
 /** An inscription stays in view this long after one walks on. */
-export const stoneSteps = () => readingSteps(inLanguage(gameState.currentLevel?.stone), 180, 5);
+export const stoneSteps = (words) => readingSteps(inLanguage(words), 180, 5);
 
 export function showHint(key) {
     gameState.hint = { key, timer: readingSteps(getPlatformerText(key), 420, 8) };
@@ -490,6 +482,7 @@ export function loadLevel(levelIndex) {
         gameState.intro = 0;
     }
     gameState.state = 'PLAYING';
+    saveProgress();
     return true;
 }
 

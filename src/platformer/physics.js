@@ -5,7 +5,7 @@ import { sound } from './audio.js';
 import { ALERT_ACTIONS, triggerAlert } from './alerts.js';
 import {
     addPower, addTextParticle, burst, cameraTarget, extendInfiniteWorld, finishRun, formatNumber, gameState,
-    getPlatformerText, levelNameOf, loadLevel, placeEntity, player, resetPlayerToSpawn, saveTotalCoins, settlePlayer,
+    getPlatformerText, levelNameOf, loadLevel, placeEntity, player, resetPlayerToSpawn, saveProgress, settlePlayer,
     showHint, SLICES, stoneSteps, TILE_SIZE, VIEW_ROWS
 } from './model.js';
 import { dust, flingBug, updateParticles } from './effects.js';
@@ -91,8 +91,6 @@ function addCoins(amount) {
     const before = Math.floor(gameState.runCoins / COINS_PER_LIFE);
     gameState.runCoins += amount;
     towards('coins', amount);
-    gameState.totalCoins += amount;
-    saveTotalCoins();
     if (Math.floor(gameState.runCoins / COINS_PER_LIFE) > before && gameState.lives < MAX_LIVES) {
         gameState.lives++;
         sound.playPower();
@@ -675,7 +673,8 @@ function touchPieces() {
         if (item.kind === 'stone') {
             if (!item.reached) sound.playMilestone();
             item.reached = true;
-            gameState.reading = stoneSteps();
+            gameState.inscription = item.words;
+            gameState.reading = item.words ? stoneSteps(item.words) : 0;
             continue;
         }
         if (item.kind === 'checkpoint') {
@@ -888,6 +887,7 @@ function touchFlags() {
             gameState.state = 'WIN';
             addCoins(10);
             finishRun();
+            saveProgress(true);
             sound.playVictory();
             triggerAlert(ALERT_ACTIONS.GAME_WIN, { x: flag.x, y: flag.y - 20 });
         }

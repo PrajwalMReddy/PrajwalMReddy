@@ -2,7 +2,7 @@
 import { sound } from './audio';
 import { tStatic } from '../locales';
 import {
-    finishRun, gameState, initInfiniteMode, loadBest, loadLevel, player, resetRun, resizeWorld, setPlatformerLocale, setView, syncCoinsWithCode
+    finishRun, gameState, initInfiniteMode, loadBest, loadLevel, player, readProgress, resetRun, resizeWorld, restoreRun, setPlatformerLocale, setView
 } from './model';
 import { BUFFER_STEPS, keys, startDash, startPound, updatePhysics, useAbility } from './physics';
 import { draw } from './view';
@@ -47,8 +47,20 @@ function restart({ infinite = gameState.isInfinite, level = gameState.currentLev
     finishRun();
     resetRun();
     setHovered(null);
+    gameState.welcome = null;
     if (infinite) initInfiniteMode(reward);
     else loadLevel(level);
+}
+
+/** On from the level where the last visit ended, with its story again. */
+function continueRun() {
+    const { index, run } = gameState.welcome;
+    resetRun();
+    restoreRun(run);
+    setHovered(null);
+    gameState.welcome = null;
+    gameState.told.clear();
+    loadLevel(index);
 }
 
 function buttonAt(event) {
@@ -107,15 +119,20 @@ function handleKeyDown(e) {
         return;
     }
 
-    if (e.code === 'KeyI') {
+    if (e.code === 'KeyI' && !gameState.welcome) {
         if (!e.repeat) BUTTONS.info();
         return;
     }
 
     // In the level editor, Escape goes back to editing
-    if ((e.code === 'KeyP' || (e.code === 'Escape' && !gameState.isTest)) && !e.repeat) {
+    if ((e.code === 'KeyP' || (e.code === 'Escape' && !gameState.isTest)) && !e.repeat && !gameState.welcome) {
         if (gameState.paused) resume();
         else gameState.paused = true;
+        return;
+    }
+    if (gameState.welcome) {
+        if (confirm || KEYS[e.code]) e.preventDefault();
+        if (confirm && !e.repeat) BUTTONS[gameState.welcome.index === null ? 'playInfinite' : 'continueRun']();
         return;
     }
     if (gameState.paused) {
@@ -179,6 +196,7 @@ const BUTTONS = {
         onInfoRef?.();
     },
     resume,
+    continueRun,
     again: () => restart(),
     playInfinite: () => restart({ infinite: true, reward: true }),
     replayLevels,
@@ -286,7 +304,6 @@ async function fetchLevels() {
 export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null, onPlaying = null, onAbility = null } = {}) {
     stopPlatformer();
     gameState.isTest = Boolean(testLevel);
-    if (!testLevel) syncCoinsWithCode();
     loadBest();
     resetRun();
     setPlatformerLocale(language, t);
@@ -326,7 +343,16 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
 
     gameState.levels = levels;
     gameState.told.clear();
-    loadLevel(0);
+    gameState.welcome = testLevel ? null : readProgress(levels);
+    if (gameState.welcome) {
+        // Behind the card, the level it is about; its story comes when that is chosen
+        const index = gameState.welcome.index ?? levels.length - 1;
+        gameState.told.add(levels[index].id);
+        loadLevel(index);
+        Object.assign(gameState, { paused: true, intro: 0 });
+    } else {
+        loadLevel(0);
+    }
     lastTime = performance.now();
     owed = 0;
     animFrameId = requestAnimationFrame(gameLoop);

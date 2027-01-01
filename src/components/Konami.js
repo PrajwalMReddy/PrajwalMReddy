@@ -3,7 +3,7 @@ import { useContent } from '../utils/ContentContext';
 import { useKonami } from '../utils/KonamiContext';
 import KonamiInfo from './KonamiInfo';
 import { closeInfo, setPlatformerLocale, startPlatformer, stopPlatformer } from '../platformer/controller';
-import { formatNumber, syncCoinsWithCode } from '../platformer/model';
+import { formatNumber } from '../platformer/model';
 import { sign } from '../platformer/sprites';
 import { TOUCH_PATHS } from '../platformer/touchIcons';
 import { pointIn } from '../platformer/turned';
@@ -122,10 +122,7 @@ const Konami = ({ testLevel = null, children }) => {
     }, []);
 
     useEffect(() => {
-        if (!testLevel) {
-            syncCoinsWithCode(code);
-            document.title = t('pageTitles.konami');
-        }
+        if (!testLevel) document.title = t('pageTitles.konami');
         const canvas = canvasRef.current;
         if (!canvas) return;
 

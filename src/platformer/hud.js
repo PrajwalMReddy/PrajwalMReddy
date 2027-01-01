@@ -379,6 +379,14 @@ export function drawInterface(ctx, width, height) {
                 ],
                 buttons: [['again', 'playAgainBtn']]
             });
+        } else if (gameState.welcome) {
+            const { index, finished } = gameState.welcome;
+            card(ctx, W, H, unit, {
+                heading: getPlatformerText('welcomeBackTitle'),
+                lines: [index === null ? getPlatformerText('allLevelsCompleted') : getPlatformerText('reachedLevel', { n: index + 1, name: levelName() })],
+                buttons: index === null ? [['playInfinite', 'playUnlimitedBtn'], ['replayLevels', 'replayLevelsBtn']]
+                    : [['continueRun', 'resumeBtn'], ...(finished ? [['playInfinite', 'playUnlimitedBtn']] : []), ['replayLevels', 'fromFirstLevelBtn']]
+            });
         } else if (gameState.story) {
             card(ctx, W, H, unit, { heading: levelName(), lines: [inLanguage(gameState.currentLevel?.story)], buttons: [['resume', 'resumeBtn']], wide: true, story: true });
         } else if (gameState.paused && !gameState.info) {
@@ -389,7 +397,7 @@ export function drawInterface(ctx, width, height) {
             if (gameState.intro > 0) drawIntro(ctx, W, H);
             else {
                 if (banner) y = message(ctx, W, y, banner.text, { sub: banner.subText, edge: banner.type === 'danger' ? colors.danger : colors.moss }) + 8;
-                const words = gameState.reading > 0 && inLanguage(gameState.currentLevel?.stone);
+                const words = gameState.reading > 0 && inLanguage(gameState.inscription);
                 if (words) message(ctx, W, y, words, { edge: colors.brass, opacity: Math.min(1, gameState.reading / 30) });
                 else if (hint) message(ctx, W, y, getPlatformerText(hint.key, KEY_NAMES[gameState.controls]), { opacity: Math.min(1, hint.timer / 40) });
             }
