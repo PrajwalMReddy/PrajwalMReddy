@@ -4,34 +4,42 @@ import { useKonami } from '../utils/KonamiContext';
 import KonamiInfo from './KonamiInfo';
 import { closeInfo, setPlatformerLocale, startPlatformer, stopPlatformer } from '../platformer/controller';
 import { syncCoinsWithCode } from '../platformer/model';
+import { TOUCH_PATHS } from '../platformer/touchIcons';
+import { pointIn } from '../platformer/turned';
 import '../konami-game.css';
 
-// Touch screens get buttons that press the same keys as a keyboard: moving on the left, the rest on the right
+// Touch screens get a controller that presses the same keys as a keyboard: directions on the left, and
+// what the hero does in a diamond on the right, with the jump at the bottom
 const MOVE_KEYS = [
-    { code: 'ArrowLeft', label: 'touchLeft', path: 'M15 4l-8 8 8 8' },
-    { code: 'ArrowRight', label: 'touchRight', path: 'M9 4l8 8-8 8' }
+    { code: 'PadUp', label: 'touchUp', side: 'up', icon: 'up' },
+    { code: 'ArrowLeft', label: 'touchLeft', side: 'left', icon: 'left' },
+    { code: 'ArrowRight', label: 'touchRight', side: 'right', icon: 'right' },
+    { code: 'PadDown', label: 'touchDown', side: 'down', icon: 'down' }
 ];
 const ACTION_KEYS = [
-    { code: 'KeyS', label: 'touchPound', path: 'M12 3v13M6 11l6 6 6-6M4 21h16' },
-    { code: 'KeyC', label: 'touchAbility', path: 'M11 21a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM15 8l4-4M19 4h2' },
-    { code: 'KeyX', label: 'touchDash', path: 'M4 5l7 7-7 7M12 5l7 7-7 7' },
-    { code: 'Space', label: 'touchJump', path: 'M12 21V5M5 11l7-7 7 7' }
+    { code: 'KeyS', label: 'touchPound', side: 'up', icon: 'pound' },
+    { code: 'KeyX', label: 'touchDash', side: 'left', icon: 'dash' },
+    { code: 'KeyC', label: 'touchAbility', side: 'right', icon: 'ability' },
+    { code: 'Space', label: 'touchJump', side: 'down', icon: 'jump' }
 ];
 
-const Arrow = ({ path, size }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
+const Icon = ({ name, size }) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TOUCH_PATHS[name]}/></svg>
 );
 
-const [POUND, ABILITY, DASH, JUMP] = ACTION_KEYS.map(({ path }) => <Arrow path={path} size={16}/>);
-const TOUCH_ICONS = {
-    move: MOVE_KEYS.map(({ path }) => <Arrow path={path} size={16}/>),
-    jump: [JUMP], climb: [JUMP], dash: [DASH], pound: [POUND], ability: [ABILITY]
-};
+const TOUCH_ICONS = Object.fromEntries(Object.entries({
+    move: ['left', 'right'], jump: ['jump'], climb: ['up', 'down'], dash: ['dash'], pound: ['pound'], ability: ['ability']
+}).map(([move, names]) => [move, names.map((name) => <Icon name={name} size={16}/>)]));
 
 const send = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code }));
 
-/** Buttons a thumb can slide across: what is under it is pressed, and a little outside still counts. */
-const TouchPad = ({ buttons, t }) => {
+const DEAD = 10; // pixels around the middle that press nothing
+
+/**
+ * Four buttons around a middle. The one on the finger's side is pressed, so a thumb can slide from one to the
+ * next and needn't be right on it. steady: how much further up than across it must be to leave left and right.
+ */
+const TouchPad = ({ kind, buttons, steady = 1, t }) => {
     const pressed = useRef(new Map()); // finger to key
     const [down, setDown] = useState([]);
 
@@ -44,24 +52,29 @@ const TouchPad = ({ buttons, t }) => {
         if (before && ![...pressed.current.values()].includes(before)) send('keyup', before);
         setDown([...pressed.current.values()]);
     };
-    const under = (e) => {
-        const button = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-code]');
-        return button && e.currentTarget.contains(button) ? button.dataset.code : null;
+    const toward = (e) => {
+        const pad = e.currentTarget;
+        const { x, y } = pointIn(pad, e);
+        const dx = x - pad.offsetWidth / 2;
+        const dy = y - pad.offsetHeight / 2;
+        if (Math.hypot(dx, dy) < DEAD) return null;
+        const side = Math.abs(dx) * steady >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+        return buttons.find((button) => button.side === side).code;
     };
     const lift = (e) => press(e.pointerId, null);
 
     return (
         <div
-            className="konami-touch-pad"
+            className={`konami-touch-pad ${kind}`}
             onPointerDown={(e) => {
                 e.preventDefault();
                 e.currentTarget.setPointerCapture(e.pointerId);
-                const code = under(e);
+                const code = toward(e);
                 if (code) press(e.pointerId, code);
             }}
             onPointerMove={(e) => {
                 if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-                const code = under(e);
+                const code = toward(e);
                 if (code) press(e.pointerId, code);
             }}
             onPointerUp={lift}
@@ -69,28 +82,27 @@ const TouchPad = ({ buttons, t }) => {
             onLostPointerCapture={lift}
             onContextMenu={(e) => e.preventDefault()}
         >
-            {buttons.map(({ code, label, path }) => (
-                <button key={code} type="button" data-code={code} className={down.includes(code) ? 'down' : ''} aria-label={t(`platformer.${label}`)}>
-                    <Arrow path={path} size={26}/>
+            {buttons.map(({ code, label, side, icon }) => (
+                <button key={code} type="button" data-code={code} className={`${side}${down.includes(code) ? ' down-now' : ''}`} aria-label={t(`platformer.${label}`)}>
+                    <Icon name={icon} size={24}/>
                 </button>
             ))}
         </div>
     );
 };
 
-const TouchKeys = ({ t, box, shown }) => (
-    <div className={`konami-touch-keys${shown ? '' : ' away'}`} ref={box}>
-        <TouchPad buttons={MOVE_KEYS} t={t} />
-        <TouchPad buttons={ACTION_KEYS} t={t} />
+const TouchKeys = ({ t, shown }) => (
+    <div className={`konami-touch-keys${shown ? '' : ' away'}`}>
+        <TouchPad kind="directions" buttons={MOVE_KEYS} steady={1.6} t={t} />
+        <TouchPad kind="actions" buttons={ACTION_KEYS} t={t} />
     </div>
 );
 
-// testLevel: play just this level, from the level editor
-const Konami = ({ testLevel = null }) => {
+// testLevel: play just this level, from the level editor. children: what it puts over the game
+const Konami = ({ testLevel = null, children }) => {
     const { t, language } = useContent();
     const { validKonamiCode: code } = useKonami();
     const canvasRef = useRef(null);
-    const padsRef = useRef(null);
     const [playing, setPlaying] = useState(false);
     const [info, setInfo] = useState(false);
     const hideInfo = useCallback(() => {
@@ -112,9 +124,7 @@ const Konami = ({ testLevel = null }) => {
             displayText: t('platformer.loading'),
             testLevel,
             onInfo: () => setInfo(true),
-            onPlaying: setPlaying,
-            // Nothing where there is no touch screen
-            padHeight: () => (padsRef.current?.offsetHeight ? canvas.clientHeight - padsRef.current.offsetTop : 0)
+            onPlaying: setPlaying
         });
 
         return () => {
@@ -128,12 +138,13 @@ const Konami = ({ testLevel = null }) => {
     }, [language, t, testLevel]);
 
     return (
-        <div className="konami-stage">
+        <div className="konami-game">
             <canvas
                 id="konami-canvas"
                 ref={canvasRef}
             />
-            <TouchKeys t={t} box={padsRef} shown={playing} />
+            <TouchKeys t={t} shown={playing} />
+            {children}
             {info && <KonamiInfo t={t} language={language} touchIcons={TOUCH_ICONS} onClose={hideInfo} />}
         </div>
     );

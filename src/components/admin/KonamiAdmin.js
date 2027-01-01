@@ -719,10 +719,11 @@ const KonamiAdmin = () => {
 
                 {playedLevel && createPortal(
                     <div className="konami-play-overlay" ref={playRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('editor.playLevel')}>
-                        <Konami testLevel={playedLevel} />
-                        <button type="button" className="konami-play-close" onClick={() => setPlayedLevel(null)}>
-                            {t('editor.stopPlaying')}
-                        </button>
+                        <Konami testLevel={playedLevel}>
+                            <button type="button" className="konami-play-close" onClick={() => setPlayedLevel(null)}>
+                                {t('editor.stopPlaying')}
+                            </button>
+                        </Konami>
                     </div>,
                     document.body
                 )}

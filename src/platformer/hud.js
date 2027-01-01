@@ -4,6 +4,7 @@ import { objectives } from './objectives.js';
 import { COMBO_STEPS, multiplier, POWER_STEPS } from './physics.js';
 import { shorten, widthOf, wrap, write } from './lettering.js';
 import { portrait, sign } from './sprites.js';
+import { TOUCH_PATHS } from './touchIcons.js';
 
 const n = (value) => formatNumber(value, gameState.lang);
 const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -84,6 +85,19 @@ function bar(ctx, x, y, w, part, color) {
 
 const touch = () => gameState.controls === 'touch';
 
+/** One of the touch buttons' pictures. */
+function touchIcon(ctx, path, x, y, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size / 24, size / 24);
+    ctx.strokeStyle = colors.ink;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(path));
+    ctx.restore();
+}
+
 /** Text with [keys] in it, as key caps. Returns its width; draws only if asked. */
 function rich(ctx, text, x, y, style, really = true) {
     let at = x;
@@ -94,11 +108,13 @@ function rich(ctx, text, x, y, style, really = true) {
             continue;
         }
         const key = part.slice(1, -1);
+        const picture = touch() && TOUCH_PATHS[key];
         const small = { size: style.size - 2, weight: 600, color: colors.ink };
-        const w = Math.max(22, widthOf(ctx, key, small) + 12);
+        const w = picture ? 24 : Math.max(22, widthOf(ctx, key, small) + 12);
         if (really) {
             panel(ctx, at, y - 11, w, 22, { fill: colors.surface, r: 5 });
-            write(ctx, key, at + w / 2, y, { ...small, align: 'center' });
+            if (picture) touchIcon(ctx, picture, at + 5, y - 7, 14);
+            else write(ctx, key, at + w / 2, y, { ...small, align: 'center' });
         }
         at += w;
     }
@@ -154,7 +170,7 @@ function drawStatus(ctx, W, unit) {
     const cap = !touch() && (gameState.controls === 'letters' ? '[K]' : '[C]');
     const firstRow = hearts * HEART + 28 + widthOf(ctx, coins, { weight: 600 });
     const abilityWide = sign(ability.kind).width * 2 + 10 + widthOf(ctx, `×${n(ability.uses)}`, { size: 14, weight: 600 }) + (cap ? 30 : 0);
-    // A phone held upright has no room for the face
+    // A narrow window has no room for the face
     const from = W >= 480 ? 58 : 12;
     const infoX = L + from + Math.max(firstRow, abilityWide) + 10;
     const w = infoX - L + 44;
@@ -287,7 +303,7 @@ function message(ctx, W, top, text, { sub = '', edge = null, opacity = 1 } = {})
 export const KEY_NAMES = {
     arrows: { move: '[← →]', climb: '[↑]', jump: '[Space]', dash: '[X]', pound: '[↓]', ability: '[C]' },
     letters: { move: '[A D]', climb: '[W]', jump: '[Space]', dash: '[J]', pound: '[S]', ability: '[K]' },
-    touch: { move: '[← →]', climb: '[↑]', jump: '[↑]', dash: '[»]', pound: '[↓]', ability: '[●]' }
+    touch: { move: '[left][right]', climb: '[up]', jump: '[jump]', dash: '[dash]', pound: '[pound]', ability: '[ability]' } // pictures, see touchIcons.js
 };
 
 // ----- Cards -----

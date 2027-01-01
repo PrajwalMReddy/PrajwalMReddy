@@ -6,7 +6,7 @@ import { ALERT_ACTIONS, triggerAlert } from './alerts.js';
 import {
     addPower, addTextParticle, burst, cameraTarget, extendInfiniteWorld, finishRun, formatNumber, gameState,
     getPlatformerText, levelNameOf, loadLevel, READ_STEPS, placeEntity, player, resetPlayerToSpawn, saveTotalCoins, settlePlayer,
-    showHint, TILE_SIZE, VIEW_ROWS
+    showHint, SLICES, TILE_SIZE, VIEW_ROWS
 } from './model.js';
 import { dust, flingBug, updateParticles } from './effects.js';
 import { ABILITY_USES, hitBlock, throwAbility, updateBlasts } from './blasts.js';
@@ -808,11 +808,18 @@ const onGuardian = {
     }
 };
 
+/** Moves the edge of the ground, and notes when each slice it passes went: between two steps, so that they follow evenly. */
+function moveEdge(to) {
+    const { wall, levelFrames } = gameState;
+    const from = wall.x;
+    wall.x = to;
+    for (let s = Math.ceil(from * SLICES); s < to * SLICES; s++) wall.fell.set(s, levelFrames - (to - s / SLICES) / (to - from));
+}
+
 /** The ground falls away behind the player. */
 function updateWall() {
     const { wall } = gameState;
     if (!wall) return;
-    for (let c = Math.floor(wall.x) - 1; c >= Math.floor(wall.x) - 40 && !wall.fell.has(c); c--) wall.fell.set(c, gameState.levelFrames);
     if (wall.delay > 0) {
         // There is no ground behind it; but it never pushes the player into a wall
         const x = Math.max(player.x, wall.x * TILE_SIZE);
@@ -824,7 +831,7 @@ function updateWall() {
     const at = player.x / TILE_SIZE;
     const max = gameState.isInfinite ? Math.min(4.9, wall.max + 0.35 * (gameState.infiniteStage - 1)) : wall.max;
     // Never so far back that it stops mattering, never past the player
-    wall.x = Math.min(at + 0.3, Math.max(wall.x + max / 60, at - 20));
+    moveEdge(Math.min(at + 0.3, Math.max(wall.x + max / 60, at - 20)));
     if (wall.x >= at && !untouchable()) {
         if (!hurt('WALL', ALERT_ACTIONS.WALL_HIT)) return;
         wall.delay = 60 + Math.round((13 * 60) / max); // a head start: what has fallen stays gone
@@ -913,7 +920,7 @@ function checkFall() {
     player.invulnerableTimer = 90;
     if (gameState.wall) {
         gameState.wall.x = Math.min(gameState.wall.x, player.x / TILE_SIZE - 12);
-        for (const c of [...gameState.wall.fell.keys()]) if (c + 1 > gameState.wall.x) gameState.wall.fell.delete(c);
+        for (const s of [...gameState.wall.fell.keys()]) if ((s + 1) / SLICES > gameState.wall.x) gameState.wall.fell.delete(s);
         gameState.wall.delay = 60;
     }
 }
@@ -959,7 +966,7 @@ export function updatePhysics() {
 
     // The camera looks a little ahead
     const maxCameraX = Math.max(0, gameState.levelWidth * TILE_SIZE - gameState.viewWidth);
-    const behind = gameState.viewWidth < gameState.viewHeight ? 0.28 : 0.36; // more of what is ahead on a phone held upright
+    const behind = gameState.viewWidth < gameState.viewHeight ? 0.28 : 0.36; // more of what is ahead in a narrow window
     const target = Math.max(0, Math.min(player.x - gameState.viewWidth * behind, maxCameraX));
     gameState.cameraX += (target - gameState.cameraX) * 0.18;
     gameState.cameraY += (cameraTarget() - gameState.cameraY) * 0.14;

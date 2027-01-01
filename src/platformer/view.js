@@ -18,7 +18,7 @@ export function draw(ctx, width, height, displayText) {
         drawNotice(ctx, width, height, displayText || getPlatformerText(gameState.state === 'LOADING' ? 'loading' : 'comingSoon'));
         return;
     }
-    drawWorld(ctx, width, height);
+    drawWorld(ctx, gameState.viewWidth, gameState.viewHeight);
     drawInterface(ctx, width, height);
 }
 
@@ -41,7 +41,40 @@ export function drawWorld(ctx, width, height) {
     const level = gameState.currentLevel;
     const { rows, scenery: hour, place } = gameState;
     const edge = gameState.wall ? gameState.wall.x : -Infinity; // the ground is gone up to here
-    const isHere = (c) => c + 1 > edge && c * ART > camX - ART && c * ART < camX + w;
+    const gone = gameState.wall ? Math.max(camX - ART, Math.floor(edge * ART)) : camX - ART; // the dot where the ground that still stands begins
+    const end = camX + w + ART;
+
+    const near = TILE_SIZE * 2;
+    const inView = (e) => e.y + e.height > gameState.cameraY - near && e.y < gameState.cameraY + height + near &&
+        e.x + e.width > gameState.cameraX - near && e.x < gameState.cameraX + width + near;
+    const onScreen = (e) => inView(e) && e.x + e.width / 2 > edge * TILE_SIZE;
+
+    // What stands on the ground and goes with it
+    const behindHero = (to) => {
+        drawMechanisms(to, inView, at, (c) => c * ART > camX - ART * 8 && c * ART < end);
+        for (const flag of gameState.flags) if (inView(flag)) drawFlag(to, flag, at);
+        drawMouths(to, inView, at);
+        drawCaptives(to, inView, at);
+        drawRopes(to, camX - ART, end);
+    };
+    const pieces = (to) => {
+        drawPieces(to, inView, at);
+        drawBoxes(to, inView, at);
+    };
+    const coinsAndBugs = (to) => {
+        for (const coin of gameState.coinsInLevel) if (!coin.collected && inView(coin)) drawCoin(to, coin, at);
+        for (const enemy of gameState.enemies) if (inView(enemy)) drawEnemy(to, enemy, at);
+    };
+    /** Draws what has not gone with the ground. */
+    const standing = (paint) => {
+        g.save();
+        g.beginPath();
+        g.rect(gone, camY - ART, end - gone, h + ART * 2);
+        g.clip();
+        paint(g);
+        g.restore();
+    };
+
     if (level) {
         const c0 = Math.floor(camX / ART) - 1;
         const c1 = Math.ceil((camX + w) / ART) + 1;
@@ -49,53 +82,46 @@ export function drawWorld(ctx, width, height) {
         const r1 = Math.ceil((camY + h) / ART) + 1;
         const columns = Math.max(gameState.levelWidth || 0, 1);
 
-        // Towers go when the ground under them does
-        for (const tower of level.houses?.towers || []) {
-            if (tower.c > c0 - 6 && tower.c < c1 + 6 && tower.c - 1 > edge) drawTower(g, tower, lookOf(tower.style), hour);
-        }
-
         const bottom = (rows - 1) * ART;
         for (let c = Math.max(0, c0); c < Math.min(columns, c1); c++) {
-            if (!isSolid(level.ground[rows - 1]?.[c]) || c + 1 <= edge) drawPit(g, c * ART, bottom, Math.max(ART, camY + h - bottom));
+            if (!isSolid(level.ground[rows - 1]?.[c]) || c < edge) drawPit(g, c * ART, bottom, Math.max(ART, camY + h - bottom));
         }
-        const drawCells = (from, to, top, end) => drawGround(g, {
-            ground: level.ground, caves: level.caves, built: level.built, houses: level.houses, damage: gameState.damage, hour, place, rows, columns,
-            isLit: (c, r) => gameState.fuses.some((f) => f.c === c && f.r === r) && Math.floor(gameState.levelFrames / 4) % 2 === 1,
-            c0: from, c1: to, r0: top, r1: end
-        });
-        drawFalling(g, { c0, c1, r0, r1, draw: (c, top, end) => drawCells(c, c + 1, top, end) });
-        // Columns about to go tremble first
-        const loose = Math.max(c0, Math.floor(edge));
-        const firm = Math.max(c0, Math.min(c1, Math.ceil(edge + 1.5)));
-        for (let c = loose; c < firm; c++) {
-            if (c + 1 <= edge) continue;
-            g.save();
-            g.translate(Math.floor(gameState.levelFrames / 3 + c) % 2, 0);
-            drawCells(c, c + 1, r0, r1);
-            g.restore();
+        // Towers go when the ground under them does
+        const drawLand = (to, from, until, top) => {
+            for (const tower of level.houses?.towers || []) {
+                if (tower.c > from - 6 && tower.c < until + 6) drawTower(to, tower, lookOf(tower.style), hour);
+            }
+            drawGround(to, {
+                ground: level.ground, caves: level.caves, built: level.built, houses: level.houses, damage: gameState.damage, hour, place, rows, columns,
+                isLit: (c, r) => gameState.fuses.some((f) => f.c === c && f.r === r) && Math.floor(gameState.levelFrames / 4) % 2 === 1,
+                c0: from, c1: until, r0: top, r1
+            });
+        };
+        if (gameState.wall) {
+            const above = 6; // rows over the view that fall into it
+            drawFalling(g, {
+                left: Math.max(0, camX - ART), gone, top: camY - above * ART, height: h + above * ART,
+                draw: (to, from) => {
+                    drawLand(to, Math.floor(from / ART), Math.ceil(gone / ART), Math.max(0, r0 - above));
+                    behindHero(to);
+                    pieces(to);
+                    coinsAndBugs(to);
+                }
+            });
         }
-        drawCells(firm, c1, r0, r1);
+        standing((to) => drawLand(to, Math.max(c0, Math.floor(gone / ART)), c1, r0));
     }
 
-    const near = TILE_SIZE * 2;
-    const onScreen = (e) => e.y + e.height > gameState.cameraY - near && e.y < gameState.cameraY + height + near &&
-        e.x + e.width > gameState.cameraX - near && e.x < gameState.cameraX + width + near && e.x + e.width / 2 > edge * TILE_SIZE;
-    drawMechanisms(g, onScreen, at, isHere);
-    for (const flag of gameState.flags) if (onScreen(flag)) drawFlag(g, flag, at);
-    drawMouths(g, onScreen, at);
-    drawCaptives(g, onScreen, at);
-    drawRopes(g, camX - ART, camX + w + ART);
+    standing(behindHero);
     // Behind the planks while he rises through them
     const rising = player.vy < 0 && gameState.state !== 'GAME_OVER';
     if (rising && !player.mount) drawPlayer(g, at);
-    drawPieces(g, onScreen, at);
-    drawBoxes(g, onScreen, at);
+    standing(pieces);
     for (const b of gameState.falling) {
         drawBlock(g, b.char, at(b.x), at(b.y), { hour, place: level.houses?.lands[b.c] ?? place, seed: b.c % 6, built: b.char === '#' && Boolean(level.built[b.from]?.[b.c]), style: level.houses?.styles[b.c] });
     }
     for (const t of gameState.thrown) drawThrown(g, t, at, (to, x, y) => drawBlock(to, 'O', x, y, { hour, place }));
-    for (const coin of gameState.coinsInLevel) if (!coin.collected && onScreen(coin)) drawCoin(g, coin, at);
-    for (const enemy of gameState.enemies) if (onScreen(enemy)) drawEnemy(g, enemy, at);
+    standing(coinsAndBugs);
     drawGuardian(g, at);
     drawElephants(g, onScreen, at);
     if ((!rising || player.mount) && gameState.state !== 'GAME_OVER') drawPlayer(g, at);

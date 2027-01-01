@@ -309,8 +309,8 @@ html.konami-playing {
 
 .konami-play-close {
     position: absolute;
-    right: calc(16px + env(safe-area-inset-right));
-    bottom: calc(16px + env(safe-area-inset-bottom));
+    right: calc(16px + var(--safe-right));
+    bottom: calc(16px + var(--safe-bottom));
     background: var(--g-raised);
     color: var(--g-ink);
     border: 1px solid var(--g-line);

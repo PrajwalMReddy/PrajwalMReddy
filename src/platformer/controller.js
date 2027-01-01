@@ -7,6 +7,7 @@ import {
 import { BUFFER_STEPS, keys, startDash, startPound, updatePhysics, useAbility } from './physics';
 import { draw } from './view';
 import { loadFonts } from './lettering';
+import { pointIn } from './turned';
 
 export { setPlatformerLocale };
 
@@ -20,7 +21,6 @@ let ctxRef = null;
 let displayTextRef = '';
 let onInfoRef = null;
 let onPlayingRef = null;
-let padsRef = null;
 let wasPlaying = null;
 let fullScreenNext = false;
 let listeners = [];
@@ -51,9 +51,9 @@ function restart({ infinite = gameState.isInfinite, level = gameState.currentLev
 
 function buttonAt(event) {
     if (!canvasRef) return null;
-    const rect = canvasRef.getBoundingClientRect();
-    const x = (event.clientX - rect.left) * (canvasRef.width / (rect.width || 1));
-    const y = (event.clientY - rect.top) * (canvasRef.height / (rect.height || 1));
+    const point = pointIn(canvasRef, event);
+    const x = point.x * (canvasRef.width / (canvasRef.clientWidth || 1));
+    const y = point.y * (canvasRef.height / (canvasRef.clientHeight || 1));
     return Object.keys(gameState.uiButtons).find((name) => {
         const b = gameState.uiButtons[name];
         return b && x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height;
@@ -66,7 +66,9 @@ const KEYS = {
     ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'up', KeyW: 'up', KeyZ: 'up', Space: 'up',
-    ArrowDown: 'down', KeyS: 'down'
+    ArrowDown: 'down', KeyS: 'down',
+    // The direction pad on a touch screen only climbs: jumping and pounding have buttons of their own
+    PadUp: 'climb', PadDown: 'down'
 };
 const LAYOUTS = { ArrowLeft: 'arrows', ArrowRight: 'arrows', KeyA: 'letters', KeyD: 'letters' };
 
@@ -78,8 +80,8 @@ function readHeld() {
     const way = moves.filter((move) => move === 'left' || move === 'right').pop();
     Object.assign(keys, {
         left: way === 'left', right: way === 'right', up: moves.includes('up'), down: moves.includes('down'),
-        // Space only jumps, but a touch screen has one button for both
-        climb: held.some((code) => code === 'ArrowUp' || code === 'KeyW' || (code === 'Space' && gameState.controls === 'touch'))
+        // Space only jumps
+        climb: held.some((code) => code === 'ArrowUp' || code === 'KeyW' || code === 'PadUp')
     });
 }
 
@@ -136,7 +138,7 @@ function handleKeyDown(e) {
             held.push(e.code);
             readHeld();
             if (key === 'up' && !e.repeat) player.jumpBuffer = BUFFER_STEPS;
-            if (key === 'down' && !e.repeat) startPound();
+            if (key === 'down' && e.code !== 'PadDown' && !e.repeat) startPound();
         }
         e.preventDefault();
     } else if ((e.code === 'KeyX' || e.code === 'KeyJ') && !e.repeat) {
@@ -187,7 +189,10 @@ const BUTTONS = {
 function handlePointerUp() {
     if (!fullScreenNext) return;
     fullScreenNext = false;
-    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(resume).catch(() => {});
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).then(() => {
+        resume();
+        return window.screen.orientation?.lock?.('landscape'); // where the browser can, and the game isn't turned by konami-game.css
+    }).catch(() => {});
 }
 
 function handleHidden() {
@@ -239,13 +244,12 @@ function fitCanvas() {
     // Its own size: the browser's bars on a phone make the window another height than 100vh
     canvasRef.width = Math.round((canvasRef.clientWidth || window.innerWidth) * ratio);
     canvasRef.height = Math.round((canvasRef.clientHeight || window.innerHeight) * ratio);
-    gameState.padHeight = Math.round((padsRef?.() || 0) * ratio);
     gameState.canFullScreen = gameState.controls === 'touch' && Boolean(document.fullscreenEnabled) && !document.fullscreenElement;
 
-    // How far a notch reaches in
+    // How far a notch reaches in, as the game lies (konami-game.css)
     const probe = document.createElement('div');
-    probe.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)';
-    document.body.appendChild(probe);
+    probe.style.cssText = 'position:fixed;visibility:hidden;padding:var(--safe-top) var(--safe-right) 0 var(--safe-left)';
+    canvasRef.parentElement.appendChild(probe);
     const style = getComputedStyle(probe);
     const read = (side) => (parseFloat(style[`padding${side}`]) || 0) * ratio;
     gameState.safe = { top: read('Top'), left: read('Left'), right: read('Right') };
@@ -271,11 +275,10 @@ async function fetchLevels() {
 }
 
 /**
- * options: { language, t, displayText, testLevel, onInfo, onPlaying, padHeight }. onInfo: the i was pressed. onPlaying(yes): a card
- * opened or closed. padHeight(): how much of the bottom the touch buttons take. With testLevel (the level editor), only that
- * level is played and no coins or scores are saved.
+ * options: { language, t, displayText, testLevel, onInfo, onPlaying }. onInfo: the i was pressed. onPlaying(yes): a card
+ * opened or closed. With testLevel (the level editor), only that level is played and no coins or scores are saved.
  */
-export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null, onPlaying = null, padHeight = null } = {}) {
+export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null, onPlaying = null } = {}) {
     stopPlatformer();
     gameState.isTest = Boolean(testLevel);
     if (!testLevel) syncCoinsWithCode();
@@ -285,7 +288,6 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
     displayTextRef = displayText;
     onInfoRef = onInfo;
     onPlayingRef = onPlaying;
-    padsRef = padHeight;
     wasPlaying = null;
 
     if (window.matchMedia?.('(pointer: coarse)').matches) gameState.controls = 'touch';
@@ -337,8 +339,6 @@ export function stopPlatformer() {
     ctxRef = null;
     onInfoRef = null;
     onPlayingRef = null;
-    padsRef = null;
-    gameState.padHeight = 0;
     fullScreenNext = false;
     if (document.fullscreenElement === document.documentElement) document.exitFullscreen().catch(() => {});
 }

@@ -2,7 +2,7 @@
 // the outline of the place. And the collapse. Hours and places are named in tiles.js.
 import { HOURS, hourAfter, isDark, mix } from './light.js';
 import { gameState, player, TILE_SIZE } from './model.js';
-import { ART, ball, glow, hash, shape, sprite } from './pixels.js';
+import { ART, ball, canvasOf, glow, hash, shape, sprite } from './pixels.js';
 
 const px = (g, color, x, y, w = 1, h = 1) => {
     g.fillStyle = color;
@@ -524,27 +524,37 @@ export function settleBackground() {
 }
 
 const FALL_TIME = 70; // steps until a piece of ground is gone
-const CHUNK = 3; // rows that fall together
+let band = null; // what is falling, as it stood
 
-/** The ground the collapse has reached: it comes loose in pieces, drops and disappears. draw(c, r0, r1) draws a piece. */
-export function drawFalling(g, { c0, c1, r0, r1, draw }) {
-    const { wall } = gameState;
-    if (!wall) return;
-    for (let c = c0; c < Math.min(c1, wall.x); c++) {
-        const since = wall.fell.get(c);
-        if (since === undefined) continue;
-        const age = gameState.levelFrames - since;
-        if (age > FALL_TIME) continue;
-        for (let r = Math.floor(r0 / CHUNK) * CHUNK; r < r1; r += CHUNK) {
-            // The lowest pieces go first
-            const t = age - (hash(c, r, 9) * 8 + Math.max(0, (r1 - r) / CHUNK) * 1.5);
-            const left = 1 - Math.max(0, t) / 42;
-            if (left <= 0) continue;
-            g.save();
-            g.globalAlpha = Math.min(1, left * 1.6);
-            g.translate(0, Math.round(0.11 * Math.max(0, t) ** 2));
-            draw(c, r, r + CHUNK);
-            g.restore();
-        }
+/**
+ * What the collapse has reached, between the dots left and gone: slice after slice of it slides down and fades.
+ * draw(to, from) draws the world from the dot from up to gone, as it stood.
+ */
+export function drawFalling(g, { left, gone, top, height, draw }) {
+    const { wall, levelFrames } = gameState;
+    const ageOf = (x) => levelFrames - wall.fell.get(x);
+    let from = gone;
+    while (from > left && ageOf(from - 1) < FALL_TIME) from--;
+    if (from >= gone) return;
+
+    const wide = gone - from;
+    if (!band) band = canvasOf(wide, height);
+    if (band.width < wide || band.height !== height) Object.assign(band, { width: Math.max(band.width, wide), height });
+    const b = band.getContext('2d');
+    b.clearRect(0, 0, band.width, height);
+    b.save();
+    b.beginPath();
+    b.rect(0, 0, wide, height);
+    b.clip();
+    b.translate(-from, -top);
+    draw(b, from);
+    b.restore();
+
+    g.save();
+    for (let x = from; x < gone; x++) {
+        const age = ageOf(x);
+        g.globalAlpha = Math.min(1, (1 - age / FALL_TIME) * 1.6);
+        g.drawImage(band, x - from, 0, 1, height, x, top + Math.round(0.11 * age ** 2), 1, height);
     }
+    g.restore();
 }
