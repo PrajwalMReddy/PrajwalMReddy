@@ -69,7 +69,11 @@ const KonamiInfo = ({ t, language, touchIcons, onClose }) => {
             [<Picture of={ironBox()}/>, 'infoBox'],
             [<Picture of={sign('leaves')}/>, 'infoLeaves'],
             [<Picture of={sign('lamps')}/>, 'infoLamps'],
-            [<Picture of={sign('load')}/>, 'infoLoad']
+            [<Picture of={sign('load')}/>, 'infoLoad'],
+            [<Picture of={sign('captives')}/>, 'infoCaptives'],
+            [<Picture of={sign('guardian')}/>, 'infoGuardian'],
+            [<Picture of={sign('rope')}/>, 'infoRope'],
+            [<Picture of={sign('elephant')}/>, 'infoElephant']
         ]]
     ];
 

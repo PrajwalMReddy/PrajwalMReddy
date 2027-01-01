@@ -253,7 +253,7 @@ function hill(d) {
 function mine(d, length) {
     while (d.length < length) {
         hill(d);
-        if (chance(0.5)) setPiece(d, pickOne(['BUNKER', 'POWDER_STACK', 'COLLAPSE', 'CRATE_CELLAR']));
+        if (chance(0.5)) setPiece(d, pickOne(['BUNKER', 'POWDER_STACK', 'COLLAPSE', 'CRATE_CELLAR', 'CAGED', 'STABLE']));
         plain(d, 3);
         if (chance(0.5)) {
             pit(d);
@@ -296,7 +296,7 @@ function works(d, length) {
         pickOne([gatehouse, gatehouse, pressBridge])(d);
         const from = plain(d, between(5, 8));
         if (chance(0.6)) d.put(from + 3, FLOOR - 1, bug(d.stage));
-        setPiece(d, pickOne(['SPIKE_HOP', 'SPIKE_ALLEY', 'MOVING_BRIDGE', 'BARREL_CAMP', 'LIFT']));
+        setPiece(d, pickOne(['SPIKE_HOP', 'SPIKE_ALLEY', 'MOVING_BRIDGE', 'BARREL_CAMP', 'LIFT', 'ARROW_WALK', 'CAGED']));
         plain(d, 3);
     }
 }
@@ -326,7 +326,7 @@ function heights(d, length) {
             pit(d);
             plain(d, 4);
         }
-        setPiece(d, pickOne(['SPRING_RISE', 'CRUMBLE_RUN', 'MOUND', 'SPIKE_HOP']));
+        setPiece(d, pickOne(['SPRING_RISE', 'CRUMBLE_RUN', 'MOUND', 'SPIKE_HOP', 'ROPE_SLIDE', 'ROPE_SLIDE']));
         plain(d, 3);
     }
 }

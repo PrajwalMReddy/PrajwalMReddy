@@ -5,7 +5,8 @@ const blank = (width, height) => Array.from({ length: height }, () => new Array(
 const copy = (level) => ({ ...level, ground: level.ground.map((row) => [...row]), things: level.things.map((row) => [...row]) });
 const isInside = (level, r, c) => r >= 0 && r < level.height && c >= 0 && c < level.width;
 
-// A level has one start and one finish
+// A level has one of each of these: the start, the finish, the copper plates and the guardian
+const ONLY_ONE = ['P', 'F', 'Y', 'g'];
 function takeAway(level, char) {
     level.things.forEach((row) => row.forEach((x, c) => { if (x === char) row[c] = '.'; }));
 }
@@ -20,7 +21,7 @@ function put(level, r, c, tool) {
         // Only rewards can be buried
         if (!BURIABLE.includes(level.things[r][c])) level.things[r][c] = '.';
     } else {
-        if (tool === 'P' || tool === 'F') takeAway(level, tool);
+        if (ONLY_ONE.includes(tool)) takeAway(level, tool);
         level.things[r][c] = tool;
         if (!BURIABLE.includes(tool)) level.ground[r][c] = '.';
     }
@@ -47,13 +48,13 @@ export const copyBox = (level, { rMin, rMax, cMin, cMax }) => ({
     things: level.things.slice(rMin, rMax + 1).map((row) => row.slice(cMin, cMax + 1))
 });
 
-/** Open cells of the piece leave what is there. A copied start or finish is left out: moved ones come along. */
+/** Open cells of the piece leave what is there. Copies of what there can only be one of are left out: moved ones come along. */
 export function pasteBox(level, piece, r0, c0, isMove = false) {
     const next = copy(level);
     piece.ground.forEach((row, r) => row.forEach((ground, c) => {
         const thing = piece.things[r][c];
         if (ground !== '.') put(next, r0 + r, c0 + c, ground);
-        if (thing !== '.' && (isMove || (thing !== 'P' && thing !== 'F'))) {
+        if (thing !== '.' && (isMove || !ONLY_ONE.includes(thing))) {
             put(next, r0 + r, c0 + c, thing);
             if (ground === '.' && isInside(next, r0 + r, c0 + c)) next.ground[r0 + r][c0 + c] = '.';
         }

@@ -20,7 +20,7 @@ export const ladderAt = (x, y) => gameState.ladders.has(`${Math.floor(x / TILE_S
 
 const taken = ({ c, r }) => {
     const cell = { x: c * TILE_SIZE + 1, y: r * TILE_SIZE + 1, width: TILE_SIZE - 2, height: TILE_SIZE - 2 };
-    return isSolid(cellAt(c, r)) || [player, ...gameState.boxes, ...gameState.enemies, ...gameState.falling].some((e) => !e.dead && overlaps(e, cell));
+    return isSolid(cellAt(c, r)) || [player, ...gameState.boxes, ...gameState.enemies, ...gameState.falling, ...gameState.elephants].some((e) => !e.dead && overlaps(e, cell));
 };
 
 // A lever is a handle with a heavy head, on a hinge. tilt: from -1 (leaning left, off) to 1 (leaning
@@ -82,7 +82,7 @@ function updateSwitches() {
     gameState.levers.forEach(updateLever);
     for (const box of gameState.boxes) box.was = box.x;
     for (const plate of gameState.plates) {
-        const down = isSolid(cellAt(plate.c, plate.r)) || [player, ...gameState.boxes, ...gameState.enemies].some((e) => !e.dead && overlaps(e, plate));
+        const down = isSolid(cellAt(plate.c, plate.r)) || [player, ...gameState.boxes, ...gameState.enemies, ...gameState.elephants].some((e) => !e.dead && overlaps(e, plate));
         if (down !== plate.down) sound.playLand();
         plate.down = down;
     }

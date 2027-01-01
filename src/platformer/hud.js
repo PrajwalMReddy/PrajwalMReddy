@@ -313,7 +313,7 @@ function card(ctx, W, H, unit, { heading, lines = [], buttons, wide = false, sto
     buttons.forEach(([name, key], i) => button(ctx, name, getPlatformerText(key), x + 24 + (beside ? i * (each + 8) : 0), from + (beside ? 0 : i * 50), each, unit, i === 0));
 }
 
-const REASONS = { PIT: 'gameOverPitReason', ENEMY: 'gameOverEnemyReason', SPIKES: 'gameOverSpikesReason', BLAST: 'gameOverBlastReason', WALL: 'gameOverWallReason' };
+const REASONS = { PIT: 'gameOverPitReason', ENEMY: 'gameOverEnemyReason', SPIKES: 'gameOverSpikesReason', BLAST: 'gameOverBlastReason', ARROW: 'gameOverArrowReason', WALL: 'gameOverWallReason' };
 const resultLine = () => getPlatformerText(gameState.newBest ? 'newBestScore' : 'scoreAndBest', { score: gameState.score, best: Math.max(bestScore(), gameState.score) });
 
 export function drawInterface(ctx, width, height) {

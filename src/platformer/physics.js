@@ -11,8 +11,11 @@ import {
 import { dust, flingBug, updateParticles } from './effects.js';
 import { ABILITY_USES, hitBlock, throwAbility, updateBlasts } from './blasts.js';
 import { pickGoal } from './procedural.js';
-import { dropLoad, explainMissing, isLoaded, missing, setDown, updateObjectives } from './objectives.js';
+import { dropLoad, explainMissing, isLoaded, missing, setDown, setFree, updateObjectives } from './objectives.js';
 import { boxAt, knockLever, ladderAt, moveBoxes, pushBox, resetBoxes, updateMechanisms } from './mechanisms.js';
+import { crack, updateGuardian } from './guardian.js';
+import { getOff, updateElephants } from './mount.js';
+import { KICK, leaveRope, slide } from './ropes.js';
 import { isSolid, PLACES, SCENERIES } from './tiles.js';
 
 const COYOTE_STEPS = 8;
@@ -102,6 +105,14 @@ function addCoins(amount) {
 /** Takes a life, or the shield. Returns false when that ended the run. */
 function hurt(reason, alert) {
     player.invulnerableTimer = 80;
+    leaveRope();
+    // The elephant takes the hit, and the rider is thrown off
+    if (reason !== 'PIT' && reason !== 'WALL' && getOff()) {
+        player.vy = -0.18 * TILE_SIZE;
+        shake(9);
+        sound.playFall();
+        return true;
+    }
     dropLoad();
     player.dashTimer = 0;
     player.pounding = false;
@@ -127,6 +138,15 @@ function hurt(reason, alert) {
 }
 
 const untouchable = () => player.invulnerableTimer > 0 || player.dashTimer > 0 || player.drillTimer > 0 || gameState.power.rush > 0;
+
+/** Lets a captive out, for a life or for coins. */
+function rescue(captive) {
+    if (!setFree(captive)) return;
+    addCombo(2);
+    score(200, midX(captive), captive.y - 8);
+    if (gameState.lives < 3) gameState.lives++;
+    else addCoins(5);
+}
 
 function defeat(enemy) {
     enemy.dead = true;
@@ -163,6 +183,12 @@ function smash(x, y, force, dir) {
     return broke;
 }
 
+function strikeGuardian() {
+    if (!crack()) return;
+    shake(12);
+    score(gameState.guardian.hits ? 300 : 1500, midX(gameState.guardian), gameState.guardian.y);
+}
+
 // What blasts, falling blocks and thrown things do to bugs and the player
 const effects = {
     blast(x, y, reach) {
@@ -170,6 +196,9 @@ const effects = {
         for (const enemy of gameState.enemies) {
             if (!enemy.dead && Math.hypot(midX(enemy) - x, midY(enemy) - y) < reach + TILE_SIZE * 0.3) defeat(enemy);
         }
+        for (const captive of gameState.captives) if (Math.hypot(midX(captive) - x, midY(captive) - y) < reach) rescue(captive);
+        const { guardian } = gameState;
+        if (guardian && Math.hypot(midX(guardian) - x, midY(guardian) - y) < reach + TILE_SIZE) strikeGuardian();
         for (const lever of gameState.levers) if (Math.hypot(midX(lever) - x, midY(lever) - y) < reach) knockLever(lever, midX(lever) < x ? -1 : 1);
         const dx = midX(player) - x;
         const dy = midY(player) - y;
@@ -189,10 +218,17 @@ const effects = {
     },
     crush(block) {
         for (const enemy of gameState.enemies) if (!enemy.dead && overlaps(enemy, block, 2)) defeat(enemy);
+        if (gameState.guardian && overlaps(gameState.guardian, block, 2)) strikeGuardian();
     },
     strike(thrown) {
         const struck = gameState.enemies.filter((e) => !e.dead && overlaps(e, thrown));
-        if (thrown.kind === 'spear') struck.forEach(defeat);
+        if (thrown.kind === 'spear' || thrown.kind === 'arrow') struck.forEach(defeat);
+        if (thrown.kind === 'spear') gameState.captives.filter((p) => overlaps(p, thrown)).forEach(rescue);
+        if (thrown.kind === 'arrow' && overlaps(player, thrown) && !untouchable()) {
+            hurt('ARROW', ALERT_ACTIONS.ARROW_HIT);
+            return true;
+        }
+        if (gameState.guardian?.hits > 0 && overlaps(gameState.guardian, thrown)) return true;
         return struck.length > 0 || boxAt(midX(thrown), midY(thrown));
     }
 };
@@ -214,13 +250,15 @@ function dash() {
     player.canDash = false;
     player.pounding = false;
     player.ride = null;
+    leaveRope();
     sound.playDash();
 }
 
 /** Uses the ability in hand. */
 export function useAbility() {
     const { ability } = gameState;
-    if (gameState.state !== 'PLAYING' || gameState.paused || ability.uses <= 0 || player.drillTimer > 0 || isLoaded()) return;
+    if (gameState.state !== 'PLAYING' || gameState.paused || ability.uses <= 0 || player.drillTimer > 0 || isLoaded() || (player.mount && ability.kind === 'drill')) return;
+    leaveRope();
     ability.uses--;
     if (ability.kind === 'drill') {
         player.drillTimer = DRILL_STEPS;
@@ -233,8 +271,12 @@ export function useAbility() {
 }
 
 export function startPound() {
-    if (gameState.state !== 'PLAYING' || gameState.paused || setDown() || player.onGround || player.coyoteTime > 0 || player.pounding || player.climbing) return;
+    if (gameState.state !== 'PLAYING' || gameState.paused || setDown() || (player.onGround && getOff()) || player.onGround || player.coyoteTime > 0 || player.pounding || player.climbing) return;
     if (ladderAt(midX(player), midY(player))) return; // down the ladder instead
+    if (player.rope) {
+        leaveRope();
+        return;
+    }
     player.pounding = true;
     player.dashTimer = 0;
     player.vx = 0;
@@ -271,7 +313,7 @@ function land(speed) {
     dust(midX(player), player.y + player.height, 7, 5);
     for (const enemy of gameState.enemies) {
         const near = Math.abs(midX(enemy) - midX(player)) < 2.3 * TILE_SIZE;
-        if (!enemy.dead && near && Math.abs(enemy.y - player.y) < 1.2 * TILE_SIZE) defeat(enemy);
+        if (!enemy.dead && near && Math.abs(enemy.y + enemy.height - player.y - player.height) < 1.2 * TILE_SIZE) defeat(enemy);
     }
 }
 
@@ -297,6 +339,7 @@ function movePlatforms() {
 function climb(push) {
     const ts = TILE_SIZE;
     const x = midX(player);
+    if (player.mount) return false;
     const feet = player.y + player.height;
     const on = ladderAt(x, feet - 2) || ladderAt(x, midY(player));
     if (!player.climbing) {
@@ -363,7 +406,7 @@ function meetBoxes(nextX) {
 function movePlayer() {
     const ts = TILE_SIZE;
     const rush = gameState.power.rush > 0;
-    const maxSpeed = RUN * ts * (rush ? 1.35 : 1) * (isLoaded() ? 0.85 : 1);
+    const maxSpeed = RUN * ts * (rush ? 1.35 : 1) * (isLoaded() ? 0.85 : 1) * (player.mount ? 1.1 : 1);
 
     // Carried by the platform underfoot
     if (player.ride) {
@@ -401,6 +444,13 @@ function movePlayer() {
     }
 
     if (climb(push)) return;
+    if (player.rope && player.jumpBuffer > 0) {
+        // Off the rope with all its speed
+        leaveRope();
+        jump(JUMP);
+        sound.playJump();
+    }
+    if (slide(push, keys.down)) return;
 
     if (player.onGround) player.coyoteTime = COYOTE_STEPS;
     else if (player.coyoteTime > 0) player.coyoteTime--;
@@ -414,9 +464,9 @@ function movePlayer() {
                 player.vx = player.facing * maxSpeed * 1.6;
                 player.dashTimer = 0;
             }
-            jump(boosted ? JUMP * 1.35 : JUMP);
+            jump((boosted ? JUMP * 1.35 : JUMP) * (player.mount ? 0.9 : 1));
             sound.playJump();
-        } else if (isLoaded()) {
+        } else if (isLoaded() || player.mount) {
             // Too heavy to jump again in the air, or off a wall
         } else if (player.wallDir) {
             player.vx = -player.wallDir * maxSpeed * 1.35;
@@ -467,7 +517,7 @@ function movePlayer() {
         const front = player.vx > 0 ? nextX + player.width : nextX;
         const probes = [player.y + 2, midY(player), player.y + player.height - 2];
         if (drilling) probes.forEach((y) => smash(front, y, 'dig', player.facing));
-        else if (player.dashTimer > 0 || rush) probes.forEach((y) => smash(front, y, 'move', player.facing));
+        else if (player.dashTimer > 0 || rush) probes.forEach((y) => smash(front, y, player.mount ? 'dig' : 'move', player.facing));
         if (probes.some((y) => solidAt(front, y))) {
             const col = Math.floor(front / ts);
             player.x = player.vx > 0 ? col * ts - player.width - 0.01 : (col + 1) * ts + 0.01;
@@ -520,6 +570,8 @@ function movePlayer() {
             player.y = nextY;
         }
     } else {
+        // Off a drum, loose earth and chests overhead give way
+        if (player.sprung) [left, right].forEach((x) => smash(x, nextY, 'move', 0));
         const hitLeft = solidAt(left, nextY);
         const hitRight = solidAt(right, nextY);
         const slip = ts * 0.28;
@@ -544,7 +596,7 @@ function movePlayer() {
     // Walls at least two tiles high can be slid down and kicked off
     player.wallDir = 0;
     player.isWallSliding = false;
-    if (!player.onGround && player.dashTimer === 0 && push) {
+    if (!player.onGround && player.dashTimer === 0 && push && !player.mount) {
         const side = push < 0 ? player.x - 2 : player.x + player.width + 2;
         if (solidAt(side, player.y + 4) && solidAt(side, player.y + player.height - 4) && solidAt(side, player.y - ts * 0.6)) {
             player.wallDir = push;
@@ -558,6 +610,8 @@ function movePlayer() {
 }
 
 // ----- What the player touches -----
+
+const isKicking = () => player.rope && Math.abs(player.vx) > KICK * TILE_SIZE;
 
 function touchPieces() {
     const ts = TILE_SIZE;
@@ -579,12 +633,16 @@ function touchPieces() {
     }
 
     // Forgiving: only the inner part of the spikes hurts
-    if (player.invulnerableTimer === 0 && gameState.power.rush === 0) {
+    if (player.invulnerableTimer === 0 && gameState.power.rush === 0 && !player.mount) {
         if (gameState.spikes.some((s) => overlaps(player, s, ts * 0.18))) {
             if (!hurt('SPIKES', ALERT_ACTIONS.SPIKE_HIT)) return;
             player.vy = -JUMP * ts;
         }
     }
+
+    // A cage gives way to a dash, a pound, a drill, feet on a rope, or an elephant
+    const forceful = player.dashTimer > 0 || player.pounding || player.poundBoost > 10 || player.drillTimer > 0 || gameState.power.rush > 0 || player.mount || isKicking();
+    if (forceful) gameState.captives.filter((p) => overlaps(player, p)).forEach(rescue);
 
     const reach = ts * (gameState.power.magnet > 0 ? 6 : 2.2);
     for (const coin of gameState.coinsInLevel) {
@@ -711,7 +769,8 @@ function updateEnemies() {
         if (enemy.y > (gameState.rows + 2) * ts) enemy.dead = true; // down a hole
         if (!overlaps(player, enemy, ts * 0.08)) continue;
 
-        if (player.dashTimer > 0 || player.drillTimer > 0 || gameState.power.rush > 0) {
+        // An elephant tramples all but its own wild kind
+        if (player.dashTimer > 0 || player.drillTimer > 0 || gameState.power.rush > 0 || isKicking() || (player.mount && enemy.kind !== 'charger')) {
             defeat(enemy);
             continue;
         }
@@ -729,6 +788,25 @@ function updateEnemies() {
     }
     gameState.enemies = gameState.enemies.filter((e) => !e.dead);
 }
+
+// What the guardian does to the player
+const onGuardian = {
+    shake,
+    strike: strikeGuardian,
+    hurt(x) {
+        if (untouchable() || !hurt('ENEMY', ALERT_ACTIONS.ENEMY_HIT)) return;
+        player.vy = -0.15 * TILE_SIZE;
+        player.vx = (midX(player) < x ? -1 : 1) * RUN * 1.6 * TILE_SIZE;
+    },
+    bounce() {
+        player.pounding = false;
+        jump(0.24);
+        player.sprung = true;
+        player.canDoubleJump = true;
+        player.hasDoubleJumped = false;
+        player.canDash = true;
+    }
+};
 
 /** The ground falls away behind the player. */
 function updateWall() {
@@ -827,6 +905,8 @@ function checkFall() {
     resetBoxes();
     if (!gameState.isInfinite) {
         resetPlayerToSpawn();
+        // No room there for an elephant
+        if (player.mount && solidAt(midX(player), player.y + 2)) getOff();
     } else {
         backToSurface();
     }
@@ -871,7 +951,7 @@ export function updatePhysics() {
     movePlayer();
     updateMechanisms();
     const level = gameState.currentLevel;
-    for (const step of [touchPieces, updateObjectives, () => updateBlasts(effects), updateEnemies, updateWall, checkFall, touchFlags]) {
+    for (const step of [touchPieces, updateElephants, updateObjectives, () => updateGuardian(onGuardian), () => updateBlasts(effects), updateEnemies, updateWall, checkFall, touchFlags]) {
         step();
         // The run ended, or the next level has been loaded
         if (gameState.state !== 'PLAYING' || gameState.currentLevel !== level) return;

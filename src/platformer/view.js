@@ -1,4 +1,5 @@
 // Draws the game: the world as a small picture of dots, blown up, and the numbers and cards over it (hud.js).
+import { drawCaptives, drawElephants, drawGuardian, drawMouths, drawRopes } from './actors.js';
 import { drawBlock, drawGround, drawPit } from './blocks.js';
 import { drawParticles } from './effectsArt.js';
 import { drawInterface, drawNotice } from './hud.js';
@@ -81,9 +82,12 @@ export function drawWorld(ctx, width, height) {
         e.x + e.width > gameState.cameraX - near && e.x < gameState.cameraX + width + near && e.x + e.width / 2 > edge * TILE_SIZE;
     drawMechanisms(g, onScreen, at, isHere);
     for (const flag of gameState.flags) if (onScreen(flag)) drawFlag(g, flag, at);
+    drawMouths(g, onScreen, at);
+    drawCaptives(g, onScreen, at);
+    drawRopes(g, camX - ART, camX + w + ART);
     // Behind the planks while he rises through them
     const rising = player.vy < 0 && gameState.state !== 'GAME_OVER';
-    if (rising) drawPlayer(g, at);
+    if (rising && !player.mount) drawPlayer(g, at);
     drawPieces(g, onScreen, at);
     drawBoxes(g, onScreen, at);
     for (const b of gameState.falling) {
@@ -92,7 +96,9 @@ export function drawWorld(ctx, width, height) {
     for (const t of gameState.thrown) drawThrown(g, t, at, (to, x, y) => drawBlock(to, 'O', x, y, { hour, place }));
     for (const coin of gameState.coinsInLevel) if (!coin.collected && onScreen(coin)) drawCoin(g, coin, at);
     for (const enemy of gameState.enemies) if (onScreen(enemy)) drawEnemy(g, enemy, at);
-    if (!rising && gameState.state !== 'GAME_OVER') drawPlayer(g, at);
+    drawGuardian(g, at);
+    drawElephants(g, onScreen, at);
+    if ((!rising || player.mount) && gameState.state !== 'GAME_OVER') drawPlayer(g, at);
     drawParticles(g, gameState.particles, at, { hour, place });
     g.restore();
 

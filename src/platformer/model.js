@@ -1,8 +1,10 @@
 import { generateStage, INFINITE_ROWS, pickGoal } from './procedural.js';
 import { konami } from '../locales/konami.js';
 import { getActiveLanguage } from '../locales';
-import { ABILITY_KINDS, CHASES, ENEMY_KINDS, LEVERS, MAX_BOMBS, PLACES, PLATES, POWER_KINDS, SCENERIES, START_BOMBS, hourOf, placeOf } from './tiles.js';
+import { ABILITY_KINDS, CHASES, ENEMY_KINDS, LEVERS, MAX_BOMBS, MOUTHS, PLACES, PLATES, POWER_KINDS, SCENERIES, START_BOMBS, hourOf, placeOf } from './tiles.js';
+import { GUARDIAN_HITS } from './guardian.js';
 import { findHouses } from './houses.js';
+import { tieRopes } from './ropes.js';
 import { findBuilt, findCaves, findGates, readLevel, splitLayers } from './world.js';
 
 // Rows of a world as high as they come at the least; one may be deeper: gameState.rows
@@ -45,7 +47,9 @@ export const player = {
     pounding: false,
     poundBoost: 0,
     squash: 0,
-    ride: null
+    ride: null,
+    rope: null, // the rope in hand (ropes.js)
+    mount: null // the elephant underneath (mount.js)
 };
 
 export const gameState = {
@@ -75,7 +79,7 @@ export const gameState = {
     items: [], // checkpoints and power-ups
     falling: [], // blocks that lost their footing
     fuses: [], // lit barrels
-    thrown: [], // bombs, spears and kicked barrels
+    thrown: [], // bombs, spears, kicked barrels and arrows
     ability: { kind: 'bomb', uses: 3 },
     particles: [],
     // The run: kept from level to level, cleared by resetRun()
@@ -100,6 +104,12 @@ export const gameState = {
     lamps: [],
     lampsDone: false,
     load: null,
+    captives: [],
+    guardian: null, // the great stone lion, and the ripples it stamps out of the ground (guardian.js)
+    waves: [],
+    ropes: [],
+    mouths: [],
+    elephants: [],
     info: false, // the info panel (KonamiInfo.js) is open, over a paused game
     shake: 0,
     hitStop: 0,
@@ -268,6 +278,10 @@ const BOXES = {
     fixed: [0, 0, 1, 0.3],
     crumble: [0, 0, 1, 0.3],
     spear: [0, 0.4, 1, 0.16],
+    captive: [0.1, 0, 0.8, 1],
+    mouth: [0, 0, 1, 1],
+    elephant: [-0.4, -0.3, 1.8, 1.3],
+    guardian: [-0.8, -1.2, 2.6, 2.2],
     sideways: [-1, 0, 3, 0.35],
     lift: [-1, 0, 3, 0.35]
 };
@@ -294,6 +308,7 @@ export function addPower(kind, c, r) {
 
 /** Turns a stretch of the things layer into live entities. */
 function addEntities(grid, startCol, endCol, stage) {
+    const ends = [];
     for (let r = 0; r < grid.length; r++) {
         for (let c = startCol; c < endCol; c++) {
             const char = grid[r][c];
@@ -304,6 +319,11 @@ function addEntities(grid, startCol, endCol, stage) {
             else if (char === 'A') add(gameState.items, 'checkpoint', { kind: 'stone' });
             else if (char === '&') add(gameState.leaves, 'power', { taken: false });
             else if (char === '*') add(gameState.lamps, 'lamp', { lit: 0 });
+            else if (char === '@') add(gameState.captives, 'captive', { free: false, age: 0 });
+            else if (char === 'g') gameState.guardian = placeEntity({ box: 'guardian', c, r, hits: GUARDIAN_HITS, mode: 'asleep', timer: 0, dir: -1, vy: 0 });
+            else if (char === 'a') add(gameState.elephants, 'elephant', { vy: 0, dir: 1 });
+            else if (char === '~') ends.push({ c, r });
+            else if (MOUTHS[char]) add(gameState.mouths, 'mouth', { dir: MOUTHS[char], timer: 60 });
             else if (char === 'Y') {
                 const place = () => placeEntity({ box: 'load', c, r });
                 gameState.load = { ...place(), held: false, vy: 0, home: () => { const { x, y } = place(); return { x, y }; } };
@@ -336,10 +356,17 @@ function addEntities(grid, startCol, endCol, stage) {
             }
         }
     }
+    gameState.ropes.push(...tieRopes(ends));
 }
 
 /** The size of a block for a window: 16 dots, each a whole number of pixels, about 19 rows high and at least 14 wide. */
 export const fitTiles = (width, height) => 16 * Math.max(1, Math.min(Math.round(height / (16 * 19)), Math.floor(width / (16 * 14))));
+
+/** As big as he is drawn, and bigger on an elephant. */
+export function sizePlayer() {
+    player.width = Math.round(TILE_SIZE * (player.mount ? 1.05 : 0.7));
+    player.height = Math.round(TILE_SIZE * (player.mount ? 1.9 : 0.94));
+}
 
 /** Tells the game how much can be seen. tile: a size of its own, for the level editor. */
 export function setView(width, height, tile = fitTiles(width, height)) {
@@ -347,8 +374,7 @@ export function setView(width, height, tile = fitTiles(width, height)) {
     gameState.viewHeight = height;
     const oldSize = TILE_SIZE;
     setTileSize(tile);
-    player.width = Math.round(TILE_SIZE * 0.7);
-    player.height = Math.round(TILE_SIZE * 0.94); // as tall as he is drawn
+    sizePlayer();
     return TILE_SIZE / oldSize;
 }
 
@@ -368,18 +394,22 @@ export function resizeWorld(width, height) {
         for (const e of list) for (const k of ['x', 'y', 'width', 'height', 'vx', 'vy']) if (e[k]) e[k] *= scale;
     }
     for (const box of gameState.boxes) for (const k of ['x', 'y', 'width', 'height', 'vy']) box[k] *= scale;
+    for (const e of [...gameState.elephants, gameState.guardian]) if (e) for (const k of ['x', 'y', 'width', 'height', 'vy']) e[k] *= scale;
+    gameState.waves = [];
     if (gameState.load) for (const k of ['x', 'y', 'width', 'height', 'vy', 'safeX', 'safeY']) gameState.load[k] *= scale;
-    const { coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers, leaves, lamps } = gameState;
-    [leaves, lamps, coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers].forEach((list) => list.forEach(placeEntity));
+    const { coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers, leaves, lamps, captives, mouths } = gameState;
+    [leaves, lamps, captives, mouths, coinsInLevel, items, springs, spikes, platforms, enemies, flags, plates, levers].forEach((list) => list.forEach(placeEntity));
 }
 
 function resetWorld() {
+    Object.assign(player, { mount: null, rope: null });
+    sizePlayer();
     Object.assign(gameState, {
         boxes: [], plates: [], levers: [], gates: [], ladders: new Set(), circuits: { red: false, blue: false },
         coinsInLevel: [], enemies: [], platforms: [], springs: [], spikes: [], items: [], flags: [], flag: null,
         falling: [], fuses: [], thrown: [], damage: new Map(), particles: [], spawn: { x: 2, y: 14 }, maxDistance: 0, maxStage: 1, infiniteStage: 1, winTimer: 0,
         milestoneBanner: null, gameOverReason: null, hoveredButton: null, paused: false, info: false, story: false, reading: 0, hint: null, intro: 0, wall: null, goal: null,
-        leaves: [], lamps: [], lampsDone: false, load: null,
+        leaves: [], lamps: [], lampsDone: false, load: null, captives: [], guardian: null, waves: [], ropes: [], mouths: [], elephants: [],
         levelFrames: 0, shake: 0, hitStop: 0, endTimer: 0, cameraX: 0, cameraY: 0, lives: 3,
         uiButtons: { playInfinite: null, replayLevels: null }
     });
@@ -396,6 +426,11 @@ export function showHint(key) {
 function levelHint({ things, ground }, index) {
     const has = (chars, rows = things) => rows.some((row) => row.some((char) => chars.includes(char)));
     if (index === 0) return 'controlsHint';
+    if (has('g')) return 'guardianHint';
+    if (has('a')) return 'elephantHint';
+    if (has('@')) return 'captivesHint';
+    if (has('~')) return 'ropesHint';
+    if (has('<>')) return 'arrowsHint';
     if (has('Y')) return 'loadHint';
     if (has('*')) return 'lampsHint';
     if (has('&')) return 'leavesHint';
@@ -519,9 +554,10 @@ export function extendInfiniteWorld() {
     // Nothing far behind the player is needed again (flags are: they count the stages)
     const behind = gameState.cameraX - 40 * TILE_SIZE;
     if (startCol > 0 && behind > 0) {
-        for (const list of ['coinsInLevel', 'enemies', 'platforms', 'springs', 'spikes', 'items', 'boxes', 'plates', 'levers']) {
-            gameState[list] = gameState[list].filter((e) => e.x > behind);
+        for (const list of ['coinsInLevel', 'enemies', 'platforms', 'springs', 'spikes', 'items', 'boxes', 'plates', 'levers', 'captives', 'mouths', 'elephants']) {
+            gameState[list] = gameState[list].filter((e) => e.x > behind || e === player.mount);
         }
+        gameState.ropes = gameState.ropes.filter(({ b }) => b.c * TILE_SIZE > behind);
     }
 }
 
@@ -536,7 +572,7 @@ export function cameraTarget() {
 
 export function settlePlayer() {
     Object.assign(player, {
-        vx: 0, vy: 0, onGround: false, coyoteTime: 0, jumpBuffer: 0, canDoubleJump: true, hasDoubleJumped: false, climbing: false,
+        vx: 0, vy: 0, onGround: false, coyoteTime: 0, jumpBuffer: 0, canDoubleJump: true, hasDoubleJumped: false, climbing: false, rope: null,
         dashTimer: 0, dashCooldown: 0, dashBuffer: 0, drillTimer: 0, canDash: true, pounding: false, poundBoost: 0, squash: 0, ride: null, wallDir: 0
     });
 }

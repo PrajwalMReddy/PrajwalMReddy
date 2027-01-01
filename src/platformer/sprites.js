@@ -2,6 +2,7 @@
 // `at` turns a place in the world into them (view.js).
 import { gameState, player, TILE_SIZE } from './model.js';
 import { LAMP_STEPS, missing } from './objectives.js';
+import { arrowSprite } from './actors.js';
 import { relief } from './houses.js';
 import { ART, ball, flat, glow, hash, outline, shape, sprite, spriteOf } from './pixels.js';
 
@@ -29,6 +30,10 @@ const SIGNS = {
     leaves: ['kkkkkkkkkkkk', 'kEEEEEEEEEEk', 'kEbbEbEbbbEk', 'kEbEbbbEbbEk', 'kEEEEEEEEEEk', 'kkkkkkkkkkkk'],
     lamps: ['....k.....', '...kyk....', '...kyok...', '....kk.kk.', 'kkkkkkkBbk', 'kBBBBBBBbk', '.kbbbbbbk.', '..kkkkkk..'],
     load: ['...kkkk...', '..kyk.yk..', '.kkkkkkkk.', 'kuuuuuuuuk', 'kuUUuUUuuk', 'kkkkkkkkkk', 'kuuuuuuuuk', 'kuUuUUUuuk', 'kkkkkkkkkk'],
+    captives: ['kkkkkkkkkk', 'kBkBkkBkBk', 'kBkEkkEkBk', 'kBkEEEEkBk', 'kBkuuuukBk', 'kBkukkukBk', 'kBkuuuukBk', 'kBkrrrrkBk', 'kBkrrrrkBk', 'kkkkkkkkkk'],
+    rope: ['kkk..........', 'kBkk.........', 'kBByykk......', 'kBkkkyyykkkkk', 'kBk..kkkyyyBk', 'kBk.....kkkBk', 'kkk.......kBk', '..........kkk'],
+    elephant: ['..kkkkkk....', '.kMrrrMMkkk.', 'kMMryrMMkMMk', 'kMMrrrMMkMkk', 'kMMMMMMMMMMk', 'kMMMMMMMkwwk', 'kMMkkkMMkMMk', 'kMMk.kMMkkMk', 'kkkk.kkkk.kk'],
+    guardian: ['.kk....kk.', 'kaakkkkaak', 'kaAaaaaAak', '.kakaakak.', '.kaaaaaak.', 'kaAaAAaAak', 'kakwkkwkak', '.kkrrrrkk.', '..kaaaak..', '...kkkk...'],
     heart: ['.kk.kk..', 'krrkrRk.', 'krwrrrRk', 'krrrrrRk', '.krrrRk.', '..krRk..', '...kk...'].map((r) => r.padEnd(9, '.')),
     noHeart: ['.kk.kk..', 'kddkddk.', 'kddddddk', 'kddddddk', '.kddddk.', '..kddk..', '...kk...'].map((r) => r.replace(/d/g, 'x').padEnd(9, '.')),
     coin: ['..kkkk..', '.kyyyok.', 'kywyyook', 'kywyyook', 'kyyyyook', 'kyyyoook', '.kyyook.', '..kkkk..']
@@ -49,7 +54,7 @@ function bubble(key, width, height, draw) {
 }
 
 // ----- The hero -----
-// A young scribe of the ninth century: barefoot, in a white dhoti, a red cloth over one shoulder,
+// A young rogue of the ninth century: barefoot, in a white dhoti, a red cloth over one shoulder,
 // hair in a knot, rings in the ears.
 
 const SKIN = '#c98a5a', SKIN_DIM = '#96592f', HAIR = '#2a1a16', HAIR_LIT = '#54352a', CLOTH = '#f4ecd6', CLOTH_DIM = '#c6b892';
@@ -64,6 +69,7 @@ const LEGS = {
     run3: [[-1, -5, 2, 4, CLOTH_DIM], [-2, -5, 3, 2, CLOTH], [0, -1, 3, 1, SKIN_DIM], [-4, -4, 2, 2, SKIN_DIM]],
     jump: [[-3, -5, 2, 4, CLOTH_DIM], [1, -6, 4, 2, CLOTH], [-5, -2, 3, 1, SKIN_DIM], [4, -4, 2, 2, SKIN_DIM]],
     fall: [[-3, -5, 2, 3, CLOTH_DIM], [1, -5, 2, 3, CLOTH], [-5, -3, 2, 1, SKIN_DIM], [2, -3, 3, 1, SKIN_DIM]],
+    hang: [[-4, -5, 2, 4, CLOTH_DIM], [-1, -5, 3, 4, CLOTH], [-5, -1, 2, 1, SKIN_DIM], [0, -1, 3, 1, SKIN_DIM]],
     dash: [[-6, -6, 4, 2, CLOTH_DIM], [-4, -4, 5, 2, CLOTH], [-8, -6, 2, 2, SKIN_DIM], [-6, -3, 2, 1, SKIN_DIM]],
     pound: [[-2, -5, 2, 4, CLOTH_DIM], [0, -5, 2, 4, CLOTH], [-2, -1, 2, 1, SKIN_DIM], [0, -1, 3, 1, SKIN_DIM]],
     climb0: [[-3, -5, 2, 3, CLOTH_DIM], [1, -5, 2, 4, CLOTH], [-3, -2, 2, 1, SKIN_DIM], [1, -1, 2, 1, SKIN_DIM]],
@@ -78,7 +84,8 @@ function heroSprite(pose, tail, held, blink) {
         const lean = pose === 'dash' ? 2 : pose.startsWith('run') ? 1 : 0;
         const bob = pose === 'run1' || pose === 'run3' ? -1 : 0;
         // The far arm
-        if (!climbing) {
+        if (pose === 'hang') px(g, SKIN_DIM, -4, -18, 2, 9);
+        else if (!climbing) {
             if (pose === 'fall' || pose === 'jump') px(g, SKIN_DIM, -5 + lean, -11, 2, 3);
             else px(g, SKIN_DIM, -5 + lean, -9 + bob, 2, 3);
         }
@@ -100,7 +107,7 @@ function heroSprite(pose, tail, held, blink) {
         px(g, CLOTH_DIM, -3, -5, 2, 2);
         px(g, CLOTH_DIM, 1, -5, 1, 2);
         if (!climbing) {
-            // A necklace, an armlet, and the palm leaves a scribe carries
+            // A necklace, an armlet, and the palm leaves with the clues
             px(g, GOLD, 1, -10, 2, 1);
             px(g, '#5c3f1c', -6, -11, 3, 6);
             px(g, '#ecd291', -6, -11, 2, 6);
@@ -136,6 +143,9 @@ function heroSprite(pose, tail, held, blink) {
             if (held === 'drill!') {
                 px(g, SKIN, -1, -9, 5, 2);
                 g.drawImage(sign('drill'), 4, -12);
+            } else if (pose === 'hang') {
+                px(g, SKIN, 3, -18, 2, 9);
+                px(g, SKIN, 2, -10, 2, 2);
             } else if (pose === 'pound') {
                 px(g, SKIN, -5, -10, 2, 4);
                 px(g, SKIN, 3, -10, 2, 4);
@@ -189,6 +199,8 @@ export const portrait = () => sprite('portrait', 22, 22, (g, canvas) => {
 });
 
 export function heroPose() {
+    if (player.rope) return 'hang';
+    if (player.mount) return 'idle';
     if (player.climbing) return `climb${Math.floor(player.y / (TILE_SIZE * 0.4)) % 2}`;
     if (player.pounding) return 'pound';
     if (player.dashTimer > 0) return 'dash';
@@ -209,8 +221,8 @@ function drawHeroSprite(g, picture, x, feet, facing, stretch = 0) {
 
 export function drawPlayer(g, at) {
     const { power, ability } = gameState;
-    const x = at(player.x + player.width / 2);
-    const feet = at(player.y + player.height);
+    const x = at(player.x + player.width / 2) - (player.mount ? player.facing * 4 : 0);
+    const feet = at(player.y + player.height) - (player.mount ? 27 : 0);
     if (power.rush === 0 && player.dashTimer === 0 && Math.floor(player.invulnerableTimer / 4) % 2 === 1) return;
 
     const pose = heroPose();
@@ -783,6 +795,10 @@ export function drawThrown(g, t, at, drawBarrel) {
         if (t.vx < 0) g.scale(-1, 1);
         px(g, 'rgba(255, 255, 255, 0.5)', -20, 0, 12, 1);
         g.drawImage(sign('spear'), -7, -2);
+    } else if (t.kind === 'arrow') {
+        if (t.vx < 0) g.scale(-1, 1);
+        px(g, 'rgba(255, 255, 255, 0.4)', -18, 0, 9, 1);
+        g.drawImage(arrowSprite(), -9, -3);
     } else {
         // Quarter turns, so that no dot is ever slanted
         g.rotate((Math.floor(t.steps / 5) % 4) * -Math.sign(t.vx || 1) * (Math.PI / 2));

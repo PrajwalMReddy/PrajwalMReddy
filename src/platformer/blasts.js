@@ -9,6 +9,8 @@ import { findLoose } from './world.js';
 
 const BLAST = 2.1; // tiles
 const GRAVITY = 0.01375;
+const ARROW = 0.15; // tiles a step
+export const ARROW_EVERY = 150; // steps between the arrows of a stone mouth
 export const ABILITY_USES = { bomb: 3, spear: 5, drill: 3 };
 
 const cellAt = (c, r) => gameState.currentLevel.ground[r]?.[c];
@@ -170,7 +172,8 @@ function updateThrown(on) {
     for (const t of gameState.thrown) {
         t.steps--;
         const hit = on.strike(t);
-        if (t.kind === 'spear') {
+        if (t.kind === 'spear' || t.kind === 'arrow') {
+            if (hit && t.kind === 'arrow') continue;
             t.x += t.vx;
             const tip = t.vx > 0 ? t.x + t.width : t.x;
             const y = t.y + t.height / 2;
@@ -180,8 +183,11 @@ function updateThrown(on) {
                 if (cellAt(c, r) === 'O') light(c, r, 6);
                 else {
                     // Stuck in the wall: a step to climb on
-                    const step = placeEntity({ box: 'spear', c: c - Math.sign(t.vx), r, dx: 0, dy: 0, left: 420, dir: Math.sign(t.vx) });
-                    gameState.platforms.push(step);
+                    const at = { box: 'spear', c: c - Math.sign(t.vx), r, dir: Math.sign(t.vx) };
+                    // One in the same place takes over from the last
+                    const old = gameState.platforms.find((p) => p.box === 'spear' && p.c === at.c && p.r === at.r && p.dir === at.dir);
+                    if (old) old.left = 420;
+                    else gameState.platforms.push(placeEntity({ ...at, dx: 0, dy: 0, left: 420 }));
                     sound.playLand();
                 }
             } else if (t.steps > 0) kept.push(t);
@@ -208,6 +214,23 @@ function updateThrown(on) {
     blasts.forEach((t) => explode(t.x + t.width / 2, t.y + t.height / 2, on));
 }
 
+/** Stone mouths shoot an arrow every so often, while the player is anywhere near. */
+function updateMouths() {
+    const ts = TILE_SIZE;
+    for (const mouth of gameState.mouths) {
+        if (Math.abs(mouth.x - player.x) > 30 * ts || Math.abs(mouth.y - player.y) > 16 * ts) continue;
+        if (--mouth.timer > 0) continue;
+        mouth.timer = ARROW_EVERY;
+        const width = ts * 0.8;
+        const height = ts * 0.12;
+        gameState.thrown.push({
+            kind: 'arrow', width, height, x: mouth.x + (mouth.dir > 0 ? ts * 0.5 : ts * 0.5 - width), y: mouth.y + ts * 0.5 - height / 2,
+            vx: mouth.dir * ARROW * ts, vy: 0, steps: 400
+        });
+        sound.playDash();
+    }
+}
+
 /** Throws a bomb or a spear the way the player faces. */
 export function throwAbility(kind) {
     const ts = TILE_SIZE;
@@ -231,6 +254,7 @@ export function throwAbility(kind) {
 export function updateBlasts(on) {
     updateFuses(on);
     updateFalling(on);
+    updateMouths();
     updateThrown(on);
     gameState.platforms = gameState.platforms.filter((p) => p.box !== 'spear' || --p.left > 0);
 }

@@ -97,6 +97,37 @@ export const SET_PIECES = {
         '..%%..O..%%..',
         '####.....####'
     ],
+    // A rope from a high step down over the beasts
+    ROPE_SLIDE: [
+        '..~..............',
+        '......C..........',
+        '###.....C.C....~.',
+        '###.........C....',
+        '###.....E...E....',
+        '#################'
+    ],
+    // Someone to let out
+    CAGED: [
+        '....C.C....',
+        '...........',
+        '..E..@..E..',
+        '###########'
+    ],
+    // Arrows along the ground
+    ARROW_WALK: [
+        '...C....C.....',
+        '..............',
+        '..C...C...C.<#',
+        '##############'
+    ],
+    // The elephant goes through the wall; on foot, over it
+    STABLE: [
+        '.......CC....',
+        '.............',
+        '.......##....',
+        '..a....##C.C.',
+        '#############'
+    ],
     SPIKE_HOP: [
         '....CC....',
         '...C..C...',

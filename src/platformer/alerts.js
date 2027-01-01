@@ -12,6 +12,7 @@ export const ALERT_ACTIONS = {
     SPIKE_HIT: 'SPIKE_HIT',
     WALL_HIT: 'WALL_HIT',
     BLAST_HIT: 'BLAST_HIT',
+    ARROW_HIT: 'ARROW_HIT',
     FALL_CHASM: 'FALL_CHASM',
 
     // 2. Level & Progression Milestones
@@ -43,6 +44,7 @@ export const GAME_ALERTS = {
     [ALERT_ACTIONS.SPIKE_HIT]: lostLife('hitSpikesBanner'),
     [ALERT_ACTIONS.WALL_HIT]: lostLife('caughtByWallBanner'),
     [ALERT_ACTIONS.BLAST_HIT]: lostLife('hitByBlastBanner'),
+    [ALERT_ACTIONS.ARROW_HIT]: lostLife('hitByArrowBanner'),
     [ALERT_ACTIONS.FALL_CHASM]: lostLife('fellIntoChasmBanner'),
 
     [ALERT_ACTIONS.STAGE_CLEARED]: {

@@ -1,6 +1,9 @@
 // What a level asks for before its finish opens. The pieces in it say so: palm leaves (&) are all to be
-// gathered, lamps (*) all have to burn at once, and the copper plates (Y) have to be carried there.
+// gathered, lamps (*) all have to burn at once, the copper plates (Y) have to be carried there, captives (@)
+// have to be freed from their cages, and the guardian (g, in guardian.js) has to be beaten.
 import { sound } from './audio.js';
+import { chips } from './effects.js';
+import { GUARDIAN_HITS } from './guardian.js';
 import { burst, gameState, player, showHint, TILE_SIZE } from './model.js';
 import { isSolid } from './tiles.js';
 
@@ -15,8 +18,13 @@ export const isLoaded = () => Boolean(gameState.load?.held);
 
 /** Everything the level asks for: { kind, now, count, part } with part from 0 to 1. */
 export function objectives() {
-    const { leaves, lamps, load } = gameState;
+    const { leaves, lamps, load, captives, guardian, isInfinite } = gameState;
     const list = [];
+    if (guardian) list.push({ kind: 'guardian', now: GUARDIAN_HITS - guardian.hits, count: GUARDIAN_HITS, part: 1 - guardian.hits / GUARDIAN_HITS });
+    if (captives.length && !isInfinite) {
+        const now = captives.filter((p) => p.free).length;
+        list.push({ kind: 'captives', now, count: captives.length, part: now / captives.length });
+    }
     if (leaves.length) {
         const now = leaves.filter((l) => l.taken).length;
         list.push({ kind: 'leaves', now, count: leaves.length, part: now / leaves.length });
@@ -31,10 +39,10 @@ export function objectives() {
     return list;
 }
 
-/** What is still missing: 'leaves', 'lamps' or 'load', or nothing. */
+/** What is still missing: the kind of an objective, or nothing. */
 export const missing = () => objectives().find((o) => o.now < o.count)?.kind;
 
-export const OBJECTIVE_HINTS = { leaves: 'leavesHint', lamps: 'lampsHint', load: 'loadHint' };
+export const OBJECTIVE_HINTS = { leaves: 'leavesHint', lamps: 'lampsHint', load: 'loadHint', captives: 'captivesHint', guardian: 'guardianHint' };
 
 /** The finish was reached too early: says what is missing. */
 export function explainMissing() {
@@ -54,6 +62,17 @@ export function dropLoad() {
 export function setDown() {
     if (!isLoaded() || !player.onGround || !solidAt(midX(player), player.y + player.height + 4)) return false;
     dropLoad();
+    return true;
+}
+
+/** Breaks the cage of a captive. Returns whether there was anyone in it. */
+export function setFree(captive) {
+    if (captive.free) return false;
+    Object.assign(captive, { free: true, age: 0 });
+    chips(midX(captive), midY(captive), { char: 'X' }, 16, 5);
+    sound.playBreak();
+    if (missing()) sound.playPower();
+    else sound.playMilestone();
     return true;
 }
 
@@ -98,6 +117,8 @@ export function updateObjectives() {
         if (missing()) sound.playPower();
         else sound.playMilestone();
     }
+
+    for (const captive of gameState.captives) captive.age++;
 
     const { lamps } = gameState;
     if (lamps.length && !gameState.lampsDone) {

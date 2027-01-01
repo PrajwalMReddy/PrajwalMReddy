@@ -3,9 +3,9 @@
 // update_cms_content tool in lib/mcp/catalog.js describes it: keep the three in step.
 export const TILE_GROUPS = [
     { key: 'groupBasics', tiles: ['P', 'F', 'K', 'A'] },
-    { key: 'groupObjectives', tiles: ['&', '*', 'Y'] },
+    { key: 'groupObjectives', tiles: ['&', '*', 'Y', '@', 'g'] },
     { key: 'groupBlocks', tiles: ['#', '%', 'X', 'O', 'M'] },
-    { key: 'groupTerrain', tiles: ['=', 'H', 'V', 'B', 'L', 'S', '^'] },
+    { key: 'groupTerrain', tiles: ['=', 'H', 'V', 'B', 'L', '~', 'S', 'a', '^', '>', '<'] },
     { key: 'groupPuzzles', tiles: ['Q', 'T', 'I', 'D', 'd', 'U', 'J', 'N', 'n'] },
     { key: 'groupEnemies', tiles: ['E', 'W', 'R', 'Z'] },
     { key: 'groupRewards', tiles: ['C', '1', '2', '3'] },
@@ -57,5 +57,7 @@ export const START_BOMBS = 3; // unless the level says otherwise
 export const MAX_BOMBS = 9;
 
 export const ENEMY_KINDS = { E: 'walker', W: 'flyer', R: 'charger', Z: 'spiky' };
+/** Stone mouths that shoot arrows, and which way. */
+export const MOUTHS = { '>': 1, '<': -1 };
 export const POWER_KINDS = { 1: 'shield', 2: 'magnet', 3: 'rush' };
 export const ABILITY_KINDS = { 4: 'bomb', 5: 'spear', 6: 'drill' };
