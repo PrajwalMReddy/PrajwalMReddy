@@ -212,6 +212,28 @@
     background: var(--g-accent-hover);
 }
 
+/* With room for it, three lists side by side: nothing to scroll */
+@media (min-width: 960px) {
+    .konami-info {
+        width: min(1040px, 100%);
+    }
+
+    .konami-info-body {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .konami-info .infoPuzzles {
+        grid-column: auto;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .konami-info .infoPuzzles ul {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+}
+
 @media (max-width: 640px) {
     .konami-info {
         padding: 16px;
