@@ -3,7 +3,6 @@ import CmsMarkdownEditor from './CmsMarkdownEditor';
 import CmsImageUploader from './CmsImageUploader';
 import { useContent } from '../../../utils/ContentContext';
 import { confirmAction, showAlert } from '../../../utils/adminDialog';
-import { fromDateInput, toDateInput } from '../../../utils/cmsDates';
 import useAutoSave from './useAutoSave';
 import { CmsModalFooter } from './CmsSaving';
 
@@ -688,17 +687,6 @@ const CmsResearch = ({ data = [], onSave }) => {
                                             <option value="public">{t('admin.filters.public')}</option>
                                             <option value="unlisted">{t('admin.filters.unlisted')}</option>
                                         </select>
-                                    </div>
-
-                                    <div className="cms-form-group">
-                                        <label className="cms-form-label" htmlFor="cms-research-date">{t('admin.labels.date')}</label>
-                                        <input
-                                            id="cms-research-date"
-                                            type="date"
-                                            className="cms-input"
-                                            value={toDateInput(editingItem.date)}
-                                            onChange={(e) => setEditingItem({ ...editingItem, date: fromDateInput(e.target.value) })}
-                                        />
                                     </div>
                                 </div>
 
