@@ -6,138 +6,39 @@ import LoadError from '../LoadError';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
 import { confirmAction, notify } from '../../utils/adminDialog';
-import { CHASES, MAX_BOMBS, PLACES, SCENERIES, TILE_GROUPS } from '../../platformer/tiles';
-import { MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, readLevel, saveLevel } from '../../platformer/world';
+import { readLevel, saveLevel } from '../../platformer/world';
 import LevelCanvas from './konami/LevelCanvas';
+import LevelSettings from './konami/LevelSettings';
+import PiecePalette from './konami/PiecePalette';
+import { isPiece } from './konami/pieces';
 import { clearLevel, copyBox, eraseBox, fillBox, fillFloor, moveBox, newLevel, paint, pasteBox, resizeLevel } from './konami/levelEdits';
 import Konami from '../Konami';
 
 const ZOOMS = [12, 16, 24, 32, 48];
 const UNDO_STEPS = 80;
 
-const PieceIcon = ({ children, filled }) => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-        {children}
+const Glyph = ({ path, filled }) => (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d={path}/>
     </svg>
 );
 
-const TOOL_DEFS = [
-    { id: 'P', key: 'spawnPoint' },
-    { id: '#', key: 'groundBlock' },
-    { id: 'C', key: 'coin' },
-    { id: 'E', key: 'enemy' },
-    { id: 'F', key: 'finishFlag' },
-    { id: 'K', key: 'checkpoint' },
-    { id: 'A', key: 'inscription' },
-    { id: '&', key: 'palmLeaf' },
-    { id: '*', key: 'lamp' },
-    { id: 'Y', key: 'copperPlates' },
-    { id: '@', key: 'captive' },
-    { id: 'g', key: 'guardian' },
-    { id: '=', key: 'thinPlatform' },
-    { id: 'H', key: 'movingPlatform' },
-    { id: 'V', key: 'liftPlatform' },
-    { id: 'B', key: 'crumblingPlatform' },
-    { id: '~', key: 'rope' },
-    { id: 'S', key: 'spring' },
-    { id: 'a', key: 'tameElephant' },
-    { id: '>', key: 'mouthRight' },
-    { id: '<', key: 'mouthLeft' },
-    { id: 'X', key: 'crate' },
-    { id: '%', key: 'earth' },
-    { id: 'M', key: 'steel' },
-    { id: 'O', key: 'barrel' },
-    { id: '4', key: 'bombAbility' },
-    { id: '5', key: 'spearAbility' },
-    { id: '6', key: 'drillAbility' },
-    { id: '^', key: 'spikes' },
-    { id: 'W', key: 'flyer' },
-    { id: 'R', key: 'charger' },
-    { id: 'Z', key: 'spikyEnemy' },
-    { id: 'L', key: 'ladder' },
-    { id: 'Q', key: 'ironBox' },
-    { id: 'T', key: 'redPlate' },
-    { id: 'I', key: 'redLever' },
-    { id: 'D', key: 'redGate' },
-    { id: 'd', key: 'redGateOpen' },
-    { id: 'U', key: 'bluePlate' },
-    { id: 'J', key: 'blueLever' },
-    { id: 'N', key: 'blueGate' },
-    { id: 'n', key: 'blueGateOpen' },
-    { id: '1', key: 'shieldPower' },
-    { id: '2', key: 'magnetPower' },
-    { id: '3', key: 'rushPower' }
-];
-
 const IconButton = ({ label, path, ...rest }) => (
     <button type="button" className="konami-icon-btn" aria-label={label} title={label} {...rest}>
-        <PieceIcon><path d={path} strokeLinecap="round"/></PieceIcon>
+        <Glyph path={path}/>
     </button>
 );
 
-const TOOL_BY_ID = Object.fromEntries(TOOL_DEFS.map((tool) => [tool.id, tool]));
-const isPiece = (id) => id in TOOL_BY_ID;
-
 // What dragging over the level does. DRAW goes with the piece used last; '.' draws nothing over what is there
 const MODES = [
-    { id: 'DRAW', key: 'draw', titleKey: 'drawTitle', hintKey: 'drawHint' },
-    { id: '.', key: 'eraser', titleKey: 'eraserTitle', hintKey: 'eraseHint' },
-    { id: 'SELECT', key: 'selectGroup', titleKey: 'selectHint', hintKey: 'selectHint' },
-    { id: 'PAN', key: 'panTool', titleKey: 'panToolTitle', hintKey: 'panHint' } // the first choice on touch screens
+    { id: 'DRAW', key: 'draw', path: 'M4 20l1-5L16 4l4 4L9 19z', titleKey: 'drawTitle', hintKey: 'drawHint' },
+    { id: '.', key: 'eraser', path: 'M8 20h12M5 14l8-9 6 6-8 9H8z', titleKey: 'eraserTitle', hintKey: 'eraseHint' },
+    { id: 'SELECT', key: 'selectGroup', path: 'M4 8V4h4M12 4h0M16 4h4v4M20 12h0M20 16v4h-4M12 20h0M8 20H4v-4M4 12h0', titleKey: 'selectHint', hintKey: 'selectHint' },
+    { id: 'PAN', key: 'panTool', path: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3', titleKey: 'panToolTitle', hintKey: 'panHint' } // the first choice on touch screens
 ];
 
-// A number that can be typed freely and counts once it is in range
-const SizeInput = ({ value, min, max, onChange, ...rest }) => {
-    const [text, setText] = useState(String(value));
-    useEffect(() => setText(String(value)), [value]);
-    const commit = () => {
-        const size = Math.round(Number(text));
-        if (!Number.isFinite(size) || text.trim() === '') return setText(String(value));
-        const fitted = Math.max(min, Math.min(max, size));
-        setText(String(fitted));
-        if (fitted !== value) onChange(fitted);
-        return undefined;
-    };
-    return (
-        <input type="number" min={min} max={max} value={text} {...rest}
-            onChange={(e) => setText(e.target.value)} onBlur={commit}
-            onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
-    );
-};
-
-/** The texts of a level, in both languages: story, stone and ending as { en, kn }. */
-const StoryFields = ({ level, isLast, onChange, t }) => {
-    const fields = [['story', 'storyLabel'], ['stone', 'stoneLabel'], ...(isLast ? [['ending', 'endingLabel']] : [])];
-    const write = (field, lang, value) => {
-        const text = { ...level[field], [lang]: value };
-        onChange(field, text.en || text.kn ? text : '');
-    };
-    return (
-        <details className="konami-story">
-            <summary>{t('editor.storyTitle')}</summary>
-            <div className="konami-story-fields">
-                <label className="konami-story-name">
-                    <span>{t('editor.nameKnLabel')}</span>
-                    <input type="text" lang="kn" value={level.nameKn || ''} onChange={(e) => onChange('nameKn', e.target.value)} />
-                </label>
-                {fields.map(([field, label]) => (
-                    <div key={field} className="konami-story-row" role="group" aria-label={t(`editor.${label}`)}>
-                        <span className="konami-story-label">{t(`editor.${label}`)}</span>
-                        {[['en', 'inEnglish'], ['kn', 'inKannada']].map(([lang, name]) => (
-                            <label key={lang}>
-                                <span>{t(`editor.${name}`)}</span>
-                                <textarea rows={4} lang={lang} value={level[field]?.[lang] || ''} onChange={(e) => write(field, lang, e.target.value)} />
-                            </label>
-                        ))}
-                    </div>
-                ))}
-            </div>
-        </details>
-    );
-};
-
 const KonamiAdmin = () => {
-    const { t, formatNumber } = useContent();
+    const { t, formatNumber, language } = useContent();
     const [levels, setLevels] = useState([]);
     const [activeLevelIdx, setActiveLevelIdx] = useState(0);
     const [activeTool, setActiveTool] = useState(() => (window.matchMedia?.('(pointer: coarse)').matches ? 'PAN' : '#'));
@@ -145,7 +46,7 @@ const KonamiAdmin = () => {
     const [loadFailed, setLoadFailed] = useState(false);
     const [saving, setSaving] = useState(false);
     const [selection, setSelection] = useState(null); // { rMin, rMax, cMin, cMax }
-    const [zoom, setZoom] = useState(24);
+    const [zoom, setZoom] = useState(() => (window.innerWidth < 900 ? 24 : 32));
     const [fitZoom, setFitZoom] = useState(0); // at which the level fills the page (LevelCanvas.js)
     const shownZoom = Math.max(zoom, fitZoom);
     const lastBlock = useRef('#');
@@ -160,8 +61,17 @@ const KonamiAdmin = () => {
     useEffect(() => setSelection(null), [activeLevelIdx]);
 
     const mode = MODES.find((m) => m.id === activeTool) || MODES[0];
-    const [pointedAt, setPointedAt] = useState(null);
-    const explained = TOOL_BY_ID[pointedAt] || TOOL_BY_ID[lastBlock.current];
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    // Each level as it was last saved, by its id
+    const [savedLevels, setSavedLevels] = useState({});
+    const isChanged = (level) => savedLevels[level.id] !== level;
+    const anyChanged = levels.some(isChanged);
+    useEffect(() => {
+        if (!anyChanged) return undefined;
+        const ask = (e) => e.preventDefault();
+        window.addEventListener('beforeunload', ask);
+        return () => window.removeEventListener('beforeunload', ask);
+    }, [anyChanged]);
 
     const chooseTool = (id) => {
         if (isPiece(id)) lastBlock.current = id;
@@ -271,11 +181,13 @@ const KonamiAdmin = () => {
             const data = await res.json();
             const saved = Array.isArray(data) ? data : [];
             history.current = {};
-            setLevels(saved.map((lvl, idx) => readLevel({
+            const read = saved.map((lvl, idx) => readLevel({
                 ...lvl,
                 id: lvl.id || `level-${idx + 1}`,
                 name: lvl.name || t('editor.levelNumber', { n: formatNumber(idx + 1) })
-            })));
+            }));
+            setLevels(read);
+            setSavedLevels(Object.fromEntries(read.map((level) => [level.id, level])));
             setLoadFailed(false);
         } catch (err) {
             console.error(t('logs.levelsLoadError'), err);
@@ -416,6 +328,7 @@ const KonamiAdmin = () => {
             });
 
             if (res.ok) {
+                setSavedLevels((prev) => ({ ...prev, [currentLevel.id]: currentLevel }));
                 const levelName = currentLevel.name || t('editor.levelNumber', { n: formatNumber(activeLevelIdx + 1) });
                 showToast(t('editor.levelSavedSuccess').replace('{name}', levelName));
             } else {
@@ -430,7 +343,7 @@ const KonamiAdmin = () => {
         }
     };
 
-    const levelName = (level, idx) => level.name || t('editor.levelNumber', { n: formatNumber(idx + 1) });
+    const levelName = (level, idx) => (language === 'kn' && level.nameKn) || level.name || t('editor.levelNumber', { n: formatNumber(idx + 1) });
 
     if (loading) {
         return (
@@ -453,267 +366,119 @@ const KonamiAdmin = () => {
     return (
         <AdminLayout title={t('editor.title')}>
             <div className="konami-admin-shell">
-                {/* Level Navigation Tabs & Actions */}
-                <div className="konami-admin-topbar">
-                    <div className="konami-levels-nav">
-                        {levels.map((lvl, idx) => (
-                            <div key={lvl.id || idx} className={`konami-tab-item ${idx === activeLevelIdx ? 'active' : ''}`}>
-                                <button
-                                    type="button"
-                                    className="konami-level-tab"
-                                    onClick={() => setActiveLevelIdx(idx)}
-                                >
-                                    {lvl.name || t('editor.levelNumber', { n: formatNumber(idx + 1) })}
-                                </button>
-                                <button
-                                    type="button"
-                                    className="konami-tab-delete"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleDeleteLevel(idx);
-                                    }}
-                                    title={t('editor.deleteLevelTitle').replace('{name}', lvl.name || t('editor.levelNumber', { n: formatNumber(idx + 1) }))}
-                                >
-                                    ×
-                                </button>
-                            </div>
-                        ))}
-                        <button
-                            type="button"
-                            className="konami-add-level-btn"
-                            onClick={handleAddLevel}
-                            title={t('editor.addNewLevelTitle')}
-                        >
-                            {t('editor.addLevel')}
+                {/* Which level, and what is done with it */}
+                <div className="konami-bar">
+                    <div className="konami-level-picker">
+                        <IconButton label={t('editor.previousLevel')} path="M15 5l-7 7 7 7" onClick={() => setActiveLevelIdx(activeLevelIdx - 1)} disabled={activeLevelIdx <= 0} />
+                        <select value={currentLevel ? activeLevelIdx : ''} onChange={(e) => setActiveLevelIdx(Number(e.target.value))} disabled={!currentLevel} aria-label={t('editor.chooseLevel')}>
+                            {levels.map((level, idx) => {
+                                const name = `${formatNumber(idx + 1)}. ${levelName(level, idx)}`;
+                                return <option key={level.id || idx} value={idx}>{isChanged(level) ? t('editor.notSavedName', { name }) : name}</option>;
+                            })}
+                        </select>
+                        <IconButton label={t('editor.nextLevel')} path="M9 5l7 7-7 7" onClick={() => setActiveLevelIdx(activeLevelIdx + 1)} disabled={activeLevelIdx >= levels.length - 1} />
+                        <button type="button" className="konami-bulk-btn" onClick={handleAddLevel} title={t('editor.addNewLevelTitle')}>
+                            <Glyph path="M5 12h14M12 5v14"/>
+                            <span>{t('editor.addLevel')}</span>
                         </button>
                     </div>
-
-                    <div className="konami-topbar-actions">
-                        <button
-                            type="button"
-                            className="konami-bulk-btn konami-play-btn"
-                            onClick={() => setPlayedLevel(currentLevel)}
-                            disabled={!currentLevel}
-                            title={t('editor.playLevelTitle')}
-                        >
-                            <PieceIcon filled><path d="M6 3l15 9-15 9z"/></PieceIcon>
-                            <span>{t('editor.playLevel')}</span>
-                        </button>
-                        <button
-                            type="button"
-                            className="konami-delete-btn"
-                            onClick={() => handleDeleteLevel(activeLevelIdx)}
-                            disabled={saving || !currentLevel}
-                            title={currentLevel ? t('editor.deleteLevelTitle').replace('{name}', levelName(currentLevel, activeLevelIdx)) : t('editor.noLevelSelected')}
-                        >
-                            {t('editor.deleteLevel')}
-                        </button>
-                        <button
-                            type="button"
-                            className="konami-save-btn"
-                            data-shortcut="save"
-                            onClick={handleSave}
-                            disabled={saving || !currentLevel}
-                            title={currentLevel ? t('editor.saveLevelTitle').replace('{name}', levelName(currentLevel, activeLevelIdx)) : t('editor.noLevelSelected')}
-                        >
-                            {saving ? t('editor.saving') : t('editor.saveLevel')}
-                        </button>
-                    </div>
+                    {currentLevel && (
+                        <div className="konami-bar-actions">
+                            <span className="konami-unsaved" role="status">{isChanged(currentLevel) ? t('editor.notSaved') : ''}</span>
+                            <button type="button" className={`konami-bulk-btn${settingsOpen ? ' open' : ''}`} onClick={() => setSettingsOpen(!settingsOpen)} aria-expanded={settingsOpen} aria-controls="konami-settings">
+                                <Glyph path="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.5v5M6 14.5v5"/>
+                                <span>{t('editor.settings')}</span>
+                            </button>
+                            <button type="button" className="konami-bulk-btn" onClick={() => setPlayedLevel(currentLevel)} title={t('editor.playLevelTitle')}>
+                                <Glyph filled path="M7 4l13 8-13 8z"/>
+                                <span>{t('editor.playLevel')}</span>
+                            </button>
+                            <button type="button" className="konami-save-btn" data-shortcut="save" onClick={handleSave} disabled={saving}
+                                title={`${t('editor.saveLevelTitle').replace('{name}', levelName(currentLevel, activeLevelIdx))} (${shortcutHint('konami.save')})`}>
+                                {saving ? t('editor.saving') : t('editor.saveLevel')}
+                            </button>
+                        </div>
+                    )}
                 </div>
 
-                {/* Empty State when no custom levels exist */}
                 {levels.length === 0 && (
                     <p className="admin-empty">{t('admin.noCustomLevels')}</p>
                 )}
 
-                {/* Level Metadata & Tools Panel */}
-                {currentLevel && (
-                    <div className="konami-toolbar-panel">
-                        {/* Level settings, with the actions that change the whole level */}
-                        <div className="konami-toolbar-row">
-                            <div className="konami-meta-controls">
-                                <label className="konami-input-group">
-                                    <span>{t('editor.nameLabel')}</span>
-                                    <input
-                                        type="text"
-                                        value={currentLevel.name || ''}
-                                        onChange={(e) => handleSettingChange('name', e.target.value)}
-                                        style={{ width: '130px' }}
-                                    />
-                                </label>
-
-                                <label className="konami-input-group">
-                                    <span>{t('editor.widthLabel')}</span>
-                                    <SizeInput
-                                        value={currentLevel.width}
-                                        min={10}
-                                        max={MAX_WIDTH}
-                                        onChange={(width) => change((l) => resizeLevel(l, width, l.height))}
-                                        style={{ width: '85px' }}
-                                        title={t('editor.widthTitle')}
-                                    />
-                                </label>
-
-                                <label className="konami-input-group">
-                                    <span>{t('editor.heightLabel')}</span>
-                                    <SizeInput
-                                        value={currentLevel.height}
-                                        min={MIN_HEIGHT}
-                                        max={MAX_HEIGHT}
-                                        onChange={(height) => change((l) => resizeLevel(l, l.width, height))}
-                                        style={{ width: '75px' }}
-                                        title={t('editor.heightTitle')}
-                                    />
-                                </label>
-
-                                <label className="konami-input-group">
-                                    <span>{t('editor.sceneryLabel')}</span>
-                                    <select value={SCENERIES.includes(currentLevel.scenery) ? currentLevel.scenery : ''} onChange={(e) => handleSettingChange('scenery', e.target.value)}>
-                                        <option value="">{t('editor.sceneryAuto')}</option>
-                                        {SCENERIES.map((name) => (
-                                            <option key={name} value={name}>{t(`editor.scenery_${name}`)}</option>
-                                        ))}
-                                    </select>
-                                </label>
-
-                                <label className="konami-input-group">
-                                    <span>{t('editor.placeLabel')}</span>
-                                    <select value={currentLevel.place || ''} onChange={(e) => handleSettingChange('place', e.target.value)}>
-                                        <option value="">{t('editor.sceneryAuto')}</option>
-                                        {PLACES.map((name) => (
-                                            <option key={name} value={name}>{t(`editor.place_${name}`)}</option>
-                                        ))}
-                                    </select>
-                                </label>
-
-                                <label className="konami-input-group" title={t('editor.chaseTitle')}>
-                                    <span>{t('editor.chaseLabel')}</span>
-                                    <select value={currentLevel.chase || 'off'} onChange={(e) => handleSettingChange('chase', e.target.value === 'off' ? '' : e.target.value)}>
-                                        {CHASES.map((name) => (
-                                            <option key={name} value={name}>{t(`editor.chase_${name}`)}</option>
-                                        ))}
-                                    </select>
-                                </label>
-
-                                <label className="konami-input-group" title={t('editor.bombsTitle')}>
-                                    <span>{t('editor.bombsLabel')}</span>
-                                    <select value={currentLevel.bombs ?? ''} onChange={(e) => handleSettingChange('bombs', e.target.value === '' ? '' : Number(e.target.value))}>
-                                        <option value="">{t('editor.bombsAuto')}</option>
-                                        {Array.from({ length: MAX_BOMBS + 1 }, (_, n) => <option key={n} value={n}>{formatNumber(n)}</option>)}
-                                    </select>
-                                </label>
-                            </div>
-
-                            <div className="konami-level-actions" role="group" aria-label={t('editor.bulkActions')}>
-                                <button
-                                    type="button"
-                                    className="konami-bulk-btn"
-                                    onClick={() => change(fillFloor)}
-                                    title={t('editor.fillBottomTitle')}
-                                >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <path d="M4 19h16M4 15h16M4 11h16"/>
-                                    </svg>
-                                    <span>{t('editor.fillFloor')}</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    className="konami-bulk-btn konami-bulk-btn-danger"
-                                    onClick={handleClearLevel}
-                                    title={t('editor.clearAllTitle')}
-                                >
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                                    </svg>
-                                    <span>{t('editor.clear')}</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <StoryFields level={currentLevel} isLast={activeLevelIdx === levels.length - 1} onChange={handleSettingChange} t={t} />
-
-                        {/* What dragging does, then the pieces to draw with */}
-                        <div className="konami-toolbox" role="group" aria-label={t('editor.tools')}>
-                            <div className="konami-modes" role="group">
-                                {MODES.map((m) => (
-                                    <button key={m.id} type="button" className={`konami-mode-btn ${mode === m ? 'active' : ''}`}
-                                        aria-pressed={mode === m} onClick={() => chooseTool(m.id)} title={t(`editor.${m.titleKey}`)}>
-                                        {t(`editor.${m.key}`)}
-                                    </button>
-                                ))}
-                            </div>
-                            <p className="konami-piece-note" aria-live="polite">
-                                <strong>{t(`editor.${explained.key}`)}</strong> {t(`editor.about_${explained.key}`)}
-                            </p>
-                        </div>
-                        <div className="konami-palettes" role="group" aria-label={t('editor.pieces')} onMouseLeave={() => setPointedAt(null)}>
-                            {TILE_GROUPS.map((group) => (
-                                <div key={group.key} className="konami-palette-group" role="group" aria-label={t(`editor.${group.key}`)}>
-                                    <span className="konami-palette-label" aria-hidden="true">{t(`editor.${group.key}`)}</span>
-                                    <div className="konami-palette">
-                                        {group.tiles.map((id) => TOOL_BY_ID[id]).map((tool) => (
-                                            <button
-                                                key={tool.id}
-                                                type="button"
-                                                className={`konami-tool-btn ${activeTool === tool.id ? 'active' : ''}`}
-                                                aria-pressed={activeTool === tool.id}
-                                                onClick={() => chooseTool(tool.id)}
-                                                onMouseEnter={() => setPointedAt(tool.id)}
-                                                onFocus={() => setPointedAt(tool.id)}
-                                                onBlur={() => setPointedAt(null)}
-                                            >
-                                                {t(`editor.${tool.key}`)}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+                {currentLevel && settingsOpen && (
+                    <LevelSettings
+                        id="konami-settings"
+                        level={currentLevel}
+                        isLast={activeLevelIdx === levels.length - 1}
+                        saving={saving}
+                        onChange={handleSettingChange}
+                        onResize={(width, height) => change((l) => resizeLevel(l, width, height))}
+                        onFillFloor={() => change(fillFloor)}
+                        onClear={handleClearLevel}
+                        onDelete={() => handleDeleteLevel(activeLevelIdx)}
+                        t={t}
+                        formatNumber={formatNumber}
+                    />
                 )}
 
+                {/* The pieces beside the level, so that both are in view */}
                 {currentLevel && (
-                    <div className="konami-stage">
-                        <div className="konami-stage-bar">
-                            <div className="konami-stage-group">
-                                <IconButton label={`${t('editor.undo')} (${shortcutHint('konami.undo')})`} onClick={undo} disabled={past.undo.length === 0} path="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
-                                <IconButton label={`${t('editor.redo')} (${shortcutHint('konami.redo')})`} onClick={redo} disabled={past.redo.length === 0} path="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />
-                                <IconButton label={t('editor.zoomOut')} onClick={() => setZoom(ZOOMS.filter((z) => z < shownZoom).pop())} disabled={shownZoom <= Math.max(fitZoom, ZOOMS[0])} path="M5 12h14" />
-                                <IconButton label={t('editor.zoomIn')} onClick={() => setZoom(ZOOMS.find((z) => z > shownZoom))} disabled={shownZoom >= ZOOMS[ZOOMS.length - 1]} path="M5 12h14M12 5v14" />
-                            </div>
-                            {selection ? (
-                                <div className="konami-stage-group" role="group" aria-label={t('editor.selectGroup')}>
-                                    <span className="konami-stage-note" role="status">
-                                        {t('editor.groupSelectedCount', {
-                                            w: formatNumber(selection.cMax - selection.cMin + 1),
-                                            h: formatNumber(selection.rMax - selection.rMin + 1)
-                                        })}
-                                    </span>
-                                    <button type="button" className="konami-bulk-btn" title={t('editor.fillSelectionTitle')} onClick={() => change((l) => fillBox(l, selection, lastBlock.current))}>
-                                        {t('editor.fillGroup')}
-                                    </button>
-                                    <button type="button" className="konami-bulk-btn" title={shortcutHint('konami.duplicate')} onClick={duplicate}>{t('editor.duplicate')}</button>
-                                    <button type="button" className="konami-bulk-btn konami-bulk-btn-danger" title={t('editor.clearSelectionTitle')} onClick={eraseSelection}>{t('editor.clearGroup')}</button>
-                                    <button type="button" className="konami-bulk-btn" title={shortcutHint('konami.deselect')} onClick={() => setSelection(null)}>{t('editor.deselect')}</button>
+                    <div className="konami-workspace">
+                        <PiecePalette chosen={lastBlock.current} drawing={activeTool === lastBlock.current} onChoose={chooseTool} t={t} />
+                        <div className="konami-stage">
+                            <div className="konami-stage-bar">
+                                <div className="konami-modes" role="group" aria-label={t('editor.tools')}>
+                                    {MODES.map((m) => (
+                                        <button key={m.id} type="button" className={`konami-mode-btn${mode === m ? ' active' : ''}`}
+                                            aria-pressed={mode === m} onClick={() => chooseTool(m.id)} title={t(`editor.${m.titleKey}`)}>
+                                            <Glyph path={m.path}/>
+                                            <span>{t(`editor.${m.key}`)}</span>
+                                        </button>
+                                    ))}
                                 </div>
-                            ) : <span className="konami-stage-note">{t(`editor.${mode.hintKey}`)}</span>}
+                                <div className="konami-stage-group" role="group" aria-label={t('editor.view')}>
+                                    <IconButton label={`${t('editor.undo')} (${shortcutHint('konami.undo')})`} onClick={undo} disabled={past.undo.length === 0} path="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" />
+                                    <IconButton label={`${t('editor.redo')} (${shortcutHint('konami.redo')})`} onClick={redo} disabled={past.redo.length === 0} path="M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3" />
+                                    <IconButton label={t('editor.zoomOut')} onClick={() => setZoom(ZOOMS.filter((z) => z < shownZoom).pop())} disabled={shownZoom <= Math.max(fitZoom, ZOOMS[0])} path="M5 12h14" />
+                                    <IconButton label={t('editor.zoomIn')} onClick={() => setZoom(ZOOMS.find((z) => z > shownZoom))} disabled={shownZoom >= ZOOMS[ZOOMS.length - 1]} path="M5 12h14M12 5v14" />
+                                </div>
+                            </div>
+                            <LevelCanvas
+                                key={currentLevel.id}
+                                level={currentLevel}
+                                levelIndex={activeLevelIdx}
+                                zoom={zoom}
+                                onFit={setFitZoom}
+                                tool={activeTool}
+                                selection={selection}
+                                playing={Boolean(playedLevel)}
+                                onStrokeStart={remember}
+                                onPaint={draw}
+                                onSelect={setSelection}
+                                onMove={moveSelection}
+                                label={t('editor.canvasLabel', { name: levelName(currentLevel, activeLevelIdx) })}
+                                formatNumber={formatNumber}
+                            />
+                            {/* Under the level, and always as high, so that it stays where it is */}
+                            <div className="konami-stage-foot">
+                                {selection ? (
+                                    <div className="konami-stage-group" role="group" aria-label={t('editor.selectGroup')}>
+                                        <span className="konami-stage-note" role="status">
+                                            {t('editor.groupSelectedCount', {
+                                                w: formatNumber(selection.cMax - selection.cMin + 1),
+                                                h: formatNumber(selection.rMax - selection.rMin + 1)
+                                            })}
+                                        </span>
+                                        <button type="button" className="konami-bulk-btn" title={t('editor.fillSelectionTitle')} onClick={() => change((l) => fillBox(l, selection, lastBlock.current))}>
+                                            {t('editor.fillGroup')}
+                                        </button>
+                                        <button type="button" className="konami-bulk-btn" title={shortcutHint('konami.duplicate')} onClick={duplicate}>{t('editor.duplicate')}</button>
+                                        <button type="button" className="konami-bulk-btn konami-bulk-btn-danger" title={t('editor.clearSelectionTitle')} onClick={eraseSelection}>{t('editor.clearGroup')}</button>
+                                        <button type="button" className="konami-bulk-btn" title={shortcutHint('konami.deselect')} onClick={() => setSelection(null)}>{t('editor.deselect')}</button>
+                                    </div>
+                                ) : <span className="konami-stage-note">{t(`editor.${mode.hintKey}`)}</span>}
+                            </div>
                         </div>
-                        <LevelCanvas
-                            key={currentLevel.id}
-                            level={currentLevel}
-                            levelIndex={activeLevelIdx}
-                            zoom={zoom}
-                            onFit={setFitZoom}
-                            tool={activeTool}
-                            selection={selection}
-                            playing={Boolean(playedLevel)}
-                            onStrokeStart={remember}
-                            onPaint={draw}
-                            onSelect={setSelection}
-                            onMove={moveSelection}
-                            label={t('editor.canvasLabel', { name: levelName(currentLevel, activeLevelIdx) })}
-                            formatNumber={formatNumber}
-                        />
                     </div>
                 )}
 

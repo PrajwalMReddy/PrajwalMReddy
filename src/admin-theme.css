@@ -203,7 +203,7 @@ body .admin-page .admin-budget-form-card,
 body .admin-page .admin-budget-table-card,
 body .admin-page .admin-stats-section,
 body .admin-page .admin-planner-overview,
-body .admin-page .konami-admin-topbar {
+body .admin-page .konami-bar {
     background: var(--ui-surface);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
@@ -215,8 +215,7 @@ body .admin-page .admin-todo-top-dashboard .admin-todo-form,
 body .admin-page .library-add,
 body .admin-page .admin-networking-form-card,
 body .admin-page .admin-budget-form-card,
-body .admin-page .admin-planner-overview,
-body .admin-page .konami-admin-topbar {
+body .admin-page .admin-planner-overview {
     padding: var(--ui-card-pad);
 }
 
@@ -518,11 +517,6 @@ body .admin-page .admin-tab-badge {
 
 body .admin-page .admin-tabs button.active .admin-tab-badge,
 body .admin-page .admin-tab.active .admin-tab-badge {
-    background: var(--ui-accent);
-    color: #ffffff;
-}
-
-body .admin-page .konami-level-tab.active {
     background: var(--ui-accent);
     color: #ffffff;
 }
@@ -1546,15 +1540,15 @@ body.dark-mode .admin-page .admin-reminders-empty.is-clear {
     color: var(--g-moss);
 }
 
-body .admin-page :is(.cms-btn-danger, .konami-delete-btn),
-body.dark-mode .admin-page :is(.cms-btn-danger, .konami-delete-btn) {
+body .admin-page .cms-btn-danger,
+body.dark-mode .admin-page .cms-btn-danger {
     background: color-mix(in srgb, var(--g-danger) 6%, var(--ui-surface));
     color: var(--g-danger);
     border: 1px solid color-mix(in srgb, var(--g-danger) 35%, var(--ui-border));
 }
 
-body .admin-page :is(.cms-btn-danger, .konami-delete-btn):hover:not(:disabled),
-body.dark-mode .admin-page :is(.cms-btn-danger, .konami-delete-btn):hover:not(:disabled) {
+body .admin-page .cms-btn-danger:hover:not(:disabled),
+body.dark-mode .admin-page .cms-btn-danger:hover:not(:disabled) {
     background: var(--g-danger);
     color: var(--g-raised);
     border-color: var(--g-danger);

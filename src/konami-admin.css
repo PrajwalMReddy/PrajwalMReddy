@@ -1,155 +1,47 @@
-/* Konami Level Editor Admin Styling */
+/* The level editor: a bar for the level, its settings when asked for, then the pieces beside the level */
 .konami-admin-shell {
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding-bottom: 40px;
+    gap: 12px;
+    padding-bottom: 24px;
 }
 
-.konami-admin-topbar {
+body .admin-page .konami-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    background: var(--ui-surface);
-    border: 1px solid var(--card-border, var(--ui-border));
-    border-radius: var(--ui-radius);
-    padding: 12px 18px;
-    box-shadow: var(--ui-shadow);
+    gap: 10px 16px;
+    padding: 10px 12px;
 }
 
-.konami-levels-nav {
+.konami-level-picker,
+.konami-bar-actions {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+    min-width: 0;
 }
 
-.konami-tab-item {
-    display: inline-flex;
-    align-items: center;
-    background: var(--ui-chrome);
-    border-radius: var(--ui-radius-sm);
-    transition: all 0.15s ease;
-}
-
-.konami-tab-item .konami-level-tab {
-    background: transparent;
-    border-radius: 6px 0 0 6px;
-    padding-right: 8px;
-}
-
-.konami-tab-item.active {
-    background: var(--btn-primary, var(--ui-accent));
-}
-
-.konami-tab-item.active .konami-level-tab {
-    color: #ffffff;
-}
-
-.konami-tab-delete {
-    background: transparent;
-    border: none;
-    color: var(--ui-text-muted);
-    font-size: 16px;
-    line-height: 1;
-    padding: 6px 10px 6px 4px;
-    cursor: pointer;
-    border-radius: 0 6px 6px 0;
-    transition: all 0.15s ease;
-}
-
-.konami-tab-item.active .konami-tab-delete {
-    color: var(--ui-on-fill);
-}
-
-.konami-tab-delete:hover {
-    color: var(--ui-danger) !important;
-    background: color-mix(in srgb, var(--ui-danger) 12%, transparent);
-}
-
-.konami-level-tab {
-    background: var(--ui-chrome);
+.konami-level-picker select {
+    width: 300px;
+    min-width: 0;
+    height: var(--ui-control-h);
+    padding: 0 10px;
+    border: 1px solid var(--ui-border-input);
+    border-radius: var(--ui-radius);
+    background: var(--ui-page-bg);
     color: var(--ui-text);
-    border: 1px solid transparent;
-    padding: 6px 14px;
-    border-radius: var(--ui-radius-sm);
-    font-size: 13px;
+    font: inherit;
+    font-size: 15px;
     font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s ease;
+    text-overflow: ellipsis;
 }
 
-.konami-level-tab:hover {
-    background: var(--ui-hover);
-}
-
-.konami-level-tab.active {
-    background: var(--btn-primary, var(--ui-accent));
-    color: #ffffff;
-}
-
-.konami-add-level-btn {
-    background: transparent;
-    border: 1px dashed var(--card-border, var(--ui-border-input));
+.konami-unsaved {
     color: var(--ui-text-muted);
-    padding: 0 14px;
-    height: var(--ui-control-h);
-    border-radius: var(--ui-radius);
-    font-size: 0.825rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.15s;
-}
-
-.konami-add-level-btn:hover {
-    border-color: var(--btn-primary, var(--ui-accent));
-    color: var(--btn-primary, var(--ui-accent));
-}
-
-.konami-topbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.konami-delete-btn {
-    background: var(--ui-surface-muted);
-    color: var(--ui-danger);
-    border: 1px solid var(--ui-danger-border);
-    padding: 0 18px;
-    height: var(--ui-control-h);
-    border-radius: var(--ui-radius);
-    font-weight: 600;
-    font-size: 0.825rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    transition: all 0.15s ease;
-}
-
-.konami-delete-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ui-danger-fill) 85%, #000000);
-    color: #ffffff;
-    border-color: var(--ui-danger);
-}
-
-.konami-delete-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-body.dark-mode .konami-delete-btn {
-    background: color-mix(in srgb, var(--ui-danger) 12%, transparent);
-    border-color: var(--ui-danger-border);
-    color: var(--ui-danger);
-}
-
-body.dark-mode .konami-delete-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ui-danger-fill) 85%, #000000);
-    color: var(--ui-on-fill);
+    font-size: 13px;
+    white-space: nowrap;
 }
 
 .konami-save-btn {
@@ -177,174 +69,230 @@ body.dark-mode .konami-delete-btn:hover:not(:disabled) {
     cursor: not-allowed;
 }
 
-.konami-toolbar-panel {
+/* ---------- Settings of the level ---------- */
+
+.konami-settings {
+    display: grid;
+    gap: 18px;
+    padding: 18px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
     background: var(--ui-surface);
-    border: 1px solid var(--card-border, var(--ui-border));
-    border-radius: var(--ui-radius);
-    padding: 14px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
     box-shadow: var(--ui-shadow);
 }
 
-.konami-toolbar-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px 16px;
-}
-
-.konami-meta-controls {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-}
-
-.konami-input-group {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.konami-input-group input {
-    background: var(--ui-page-bg);
-    border: 1px solid var(--card-border, var(--ui-border-input));
-    color: var(--ui-text);
-    padding: 6px 10px;
-    border-radius: var(--ui-radius-sm);
-    font-size: 13px;
-}
-
-.konami-input-group select {
-    background: var(--ui-page-bg);
-    border: 1px solid var(--card-border, var(--ui-border-input));
-    color: var(--ui-text);
-    padding: 6px 10px;
-    border-radius: var(--ui-radius-sm);
-    font-size: 13px;
-    max-width: 100%;
-}
-
-/* The story of the level: closed until it is wanted */
-.konami-story summary {
-    width: max-content;
-    padding: 4px 0;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.konami-story-fields {
+.konami-fields {
     display: grid;
-    gap: 14px;
-    padding-top: 10px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 12px 14px;
 }
 
-.konami-story label {
+.konami-field {
     display: grid;
     gap: 4px;
-    color: var(--ui-text-muted, var(--text-muted));
+    min-width: 0;
+    color: var(--ui-text-muted);
     font-size: 13px;
 }
 
-.konami-story-name {
-    max-width: 320px;
+.konami-field.wide {
+    grid-column: span 2;
 }
 
-.konami-story-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 4px 16px;
-}
-
-.konami-story-label {
-    grid-column: 1 / -1;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.konami-story input,
-.konami-story textarea {
+.konami-field :is(input, select, textarea) {
     box-sizing: border-box;
     width: 100%;
-    padding: 6px 10px;
-    border: 1px solid var(--card-border, var(--ui-border-input));
+    min-width: 0;
+    height: var(--ui-control-h);
+    padding: 0 10px;
+    border: 1px solid var(--ui-border-input);
     border-radius: var(--ui-radius-sm);
     background: var(--ui-page-bg);
     color: var(--ui-text);
     font: inherit;
+    font-size: 14px;
+}
+
+.konami-field textarea {
+    height: auto;
+    padding: 8px 10px;
     line-height: 1.5;
     resize: vertical;
 }
 
-@media (max-width: 640px) {
-    .konami-story-row {
-        grid-template-columns: minmax(0, 1fr);
-    }
+.konami-texts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 16px 24px;
 }
 
-/* Playing the level over the page */
-.konami-play-btn:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+.konami-text {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 12px;
 }
 
-/* The game fills the window: no room is kept for the page's scrollbar */
-html.konami-playing {
-    overflow: hidden;
-    scrollbar-gutter: auto;
-}
-
-.konami-play-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 100000;
-    outline: none;
-}
-
-.konami-play-close {
-    position: absolute;
-    right: calc(16px + var(--safe-right));
-    bottom: calc(16px + var(--safe-bottom));
-    background: var(--g-raised);
-    color: var(--g-ink);
-    border: 1px solid var(--g-line);
-    border-radius: var(--ui-radius-sm);
-    padding: 8px 14px;
-    font-size: 13px;
+.konami-text-title {
+    grid-column: 1 / -1;
+    font-size: 14px;
     font-weight: 600;
+}
+
+.konami-whole-level {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ui-border);
+}
+
+/* ---------- The pieces ---------- */
+
+.konami-workspace {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+
+.konami-pieces {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow);
+}
+
+/* As high for every piece, so that the pieces under it stay where they are */
+.konami-piece-note {
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    height: 74px;
+    margin: 0;
+    border-bottom: 1px solid var(--ui-border);
+    color: var(--ui-text-muted);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+.konami-piece-note strong {
+    color: var(--ui-text);
+    font-size: 14px;
+}
+
+.konami-piece-group {
+    padding-top: 8px;
+}
+
+.konami-piece-kind {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--ui-text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.konami-piece-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.konami-piece {
+    min-height: 28px;
+    padding: 2px 8px;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-chrome);
+    color: var(--ui-text);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: left;
     cursor: pointer;
 }
 
-/* What dragging does: one of four, side by side. Next to it, what the chosen piece is for */
-.konami-toolbox {
+.konami-piece:hover {
+    border-color: var(--ui-border-strong);
+}
+
+/* chosen: what is drawn with next. active: being drawn with now */
+.konami-piece.chosen {
+    border-color: var(--ui-accent-text);
+}
+
+.konami-piece.active {
+    background: var(--ui-accent-soft);
+    box-shadow: inset 0 0 0 1px var(--ui-accent-text);
+    color: var(--ui-accent-text);
+}
+
+/* ---------- The level, drawn by the game itself (LevelCanvas.js) ---------- */
+
+.konami-stage {
+    min-width: 0;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow);
+}
+
+.konami-stage-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 18px;
-    padding-top: 14px;
-    border-top: 1px solid var(--card-border, var(--ui-border));
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--ui-border);
 }
 
+.konami-stage-foot {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--ui-border);
+}
+
+.konami-stage-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.konami-stage-note {
+    color: var(--ui-text-muted);
+    font-size: 13px;
+}
+
+/* What dragging does: one of four, side by side */
 .konami-modes {
     display: inline-flex;
-    flex-wrap: wrap;
+    max-width: 100%;
+    overflow: hidden;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-sm);
-    overflow: hidden;
 }
 
 .konami-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 0;
+    height: 34px;
+    padding: 0 12px;
     border: 0;
     border-right: 1px solid var(--ui-border);
     background: transparent;
     color: var(--ui-text);
-    padding: 8px 14px;
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
@@ -367,98 +315,6 @@ html.konami-playing {
     outline-offset: -3px;
 }
 
-/* Room for two lines on narrow screens, so that the pieces stay where they are */
-.konami-piece-note {
-    flex: 1 1 260px;
-    min-height: 2.8em;
-    display: flex;
-    flex-wrap: wrap;
-    align-content: center;
-    gap: 0 8px;
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.4;
-    color: var(--ui-text-muted);
-}
-
-.konami-piece-note strong {
-    color: var(--ui-text);
-}
-
-/* The pieces: one row for each kind, its name on the left */
-.konami-palettes {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 10px 20px;
-    align-items: baseline;
-}
-
-.konami-palette-group {
-    display: contents;
-}
-
-.konami-palette-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ui-text-muted);
-}
-
-.konami-palette {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-@media (max-width: 768px) {
-    .konami-palettes {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 6px;
-    }
-
-    .konami-palette-label {
-        padding-top: 8px;
-    }
-
-    .konami-modes {
-        width: 100%;
-    }
-
-    .konami-mode-btn {
-        flex: 1 1 auto;
-        padding: 10px 8px;
-    }
-}
-
-.konami-tool-btn {
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    color: var(--ui-text);
-    padding: 6px 11px;
-    border-radius: var(--ui-radius-sm);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.15s ease, border-color 0.15s ease;
-}
-
-.konami-tool-btn:hover {
-    background: var(--ui-hover);
-}
-
-.konami-tool-btn.active {
-    border-color: var(--ui-accent-text);
-    box-shadow: inset 0 0 0 1px var(--ui-accent-text);
-    color: var(--ui-accent-text);
-}
-
-/* Actions on the whole level */
-.konami-level-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
 .konami-bulk-btn {
     display: inline-flex;
     align-items: center;
@@ -475,7 +331,7 @@ html.konami-playing {
     white-space: nowrap;
 }
 
-.konami-topbar-actions .konami-bulk-btn {
+.konami-bar .konami-bulk-btn {
     height: var(--ui-control-h);
     border-radius: var(--ui-radius);
     font-size: 0.825rem;
@@ -523,36 +379,9 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     color: var(--ui-on-fill);
 }
 
-/* The level, drawn by the game itself (LevelCanvas.js) */
-.konami-stage {
-    background: var(--ui-surface);
-    border: 1px solid var(--card-border, var(--ui-border));
-    border-radius: var(--ui-radius);
-    box-shadow: var(--ui-shadow);
-    overflow: hidden;
-}
-
-.konami-stage-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px 16px;
-    min-height: 34px;
-    padding: 8px 12px;
-    border-bottom: 1px solid var(--card-border, var(--ui-border));
-}
-
-.konami-stage-group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-}
-
-.konami-stage-note {
-    font-size: 13px;
-    color: var(--ui-text-muted);
+.konami-bulk-btn.open {
+    border-color: var(--ui-accent-text);
+    color: var(--ui-accent-text);
 }
 
 .konami-icon-btn {
@@ -591,3 +420,115 @@ body.dark-mode .konami-bulk-btn-danger:hover {
     display: block;
     user-select: none;
 }
+
+/* ---------- Playing the level over the page ---------- */
+
+/* The game fills the window: no room is kept for the page's scrollbar */
+html.konami-playing {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+}
+
+.konami-play-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    outline: none;
+}
+
+.konami-play-close {
+    position: absolute;
+    right: calc(16px + var(--safe-right));
+    bottom: calc(16px + var(--safe-bottom));
+    background: var(--g-raised);
+    color: var(--g-ink);
+    border: 1px solid var(--g-line);
+    border-radius: var(--ui-radius-sm);
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* ---------- Narrow screens: the pieces in one row over the level ---------- */
+
+@media (max-width: 900px) {
+    .konami-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .konami-piece-note {
+        height: 76px;
+    }
+
+    .konami-piece-groups {
+        display: flex;
+        gap: 14px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        padding-bottom: 6px;
+    }
+
+    .konami-piece-kind {
+        white-space: nowrap;
+    }
+
+    .konami-piece-row {
+        flex-wrap: nowrap;
+    }
+
+    .konami-piece {
+        flex: none;
+        min-height: 40px;
+        padding: 2px 12px;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 640px) {
+    .konami-level-picker,
+    .konami-bar-actions {
+        width: 100%;
+    }
+
+    .konami-level-picker select {
+        flex: 1 1 0;
+        width: 0;
+    }
+
+    .konami-bar-actions {
+        flex-wrap: wrap;
+    }
+
+    .konami-bar-actions > button {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+
+    .konami-unsaved:not(:empty) {
+        width: 100%;
+    }
+
+    .konami-unsaved:empty {
+        display: none;
+    }
+
+    .konami-modes {
+        width: 100%;
+    }
+
+    .konami-mode-btn {
+        flex: 1 1 auto;
+        height: 40px;
+        padding: 0 6px;
+    }
+
+    .konami-mode-btn svg {
+        display: none;
+    }
+
+    .konami-text {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+

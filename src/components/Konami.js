@@ -3,23 +3,22 @@ import { useContent } from '../utils/ContentContext';
 import { useKonami } from '../utils/KonamiContext';
 import KonamiInfo from './KonamiInfo';
 import { closeInfo, setPlatformerLocale, startPlatformer, stopPlatformer } from '../platformer/controller';
-import { syncCoinsWithCode } from '../platformer/model';
+import { formatNumber, syncCoinsWithCode } from '../platformer/model';
+import { sign } from '../platformer/sprites';
 import { TOUCH_PATHS } from '../platformer/touchIcons';
 import { pointIn } from '../platformer/turned';
 import '../konami-game.css';
 
 // Touch screens get a controller that presses the same keys as a keyboard: directions on the left, and
-// what the hero does in a diamond on the right, with the jump at the bottom
+// what the hero does in a diamond on the right, with the jump at the bottom. Jump climbs and pound goes down, too
 const MOVE_KEYS = [
-    { code: 'PadUp', label: 'touchUp', side: 'up', icon: 'up' },
     { code: 'ArrowLeft', label: 'touchLeft', side: 'left', icon: 'left' },
-    { code: 'ArrowRight', label: 'touchRight', side: 'right', icon: 'right' },
-    { code: 'PadDown', label: 'touchDown', side: 'down', icon: 'down' }
+    { code: 'ArrowRight', label: 'touchRight', side: 'right', icon: 'right' }
 ];
 const ACTION_KEYS = [
     { code: 'KeyS', label: 'touchPound', side: 'up', icon: 'pound' },
     { code: 'KeyX', label: 'touchDash', side: 'left', icon: 'dash' },
-    { code: 'KeyC', label: 'touchAbility', side: 'right', icon: 'ability' },
+    { code: 'KeyC', side: 'right' }, // shows and is named after what is in hand
     { code: 'Space', label: 'touchJump', side: 'down', icon: 'jump' }
 ];
 
@@ -28,18 +27,24 @@ const Icon = ({ name, size }) => (
 );
 
 const TOUCH_ICONS = Object.fromEntries(Object.entries({
-    move: ['left', 'right'], jump: ['jump'], climb: ['up', 'down'], dash: ['dash'], pound: ['pound'], ability: ['ability']
+    move: ['left', 'right'], jump: ['jump'], climb: ['jump', 'pound'], dash: ['dash'], pound: ['pound']
 }).map(([move, names]) => [move, names.map((name) => <Icon name={name} size={16}/>)]));
+
+/** What the hero has to throw: a fire pot, a spear or a chisel, as the game draws it. */
+const InHand = ({ kind, dot }) => {
+    const picture = sign(kind);
+    return <img className="konami-in-hand" src={picture.toDataURL()} width={picture.width * dot} height={picture.height * dot} alt="" draggable="false"/>;
+};
 
 const send = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code }));
 
 const DEAD = 10; // pixels around the middle that press nothing
 
 /**
- * Four buttons around a middle. The one on the finger's side is pressed, so a thumb can slide from one to the
- * next and needn't be right on it. steady: how much further up than across it must be to leave left and right.
+ * Buttons around a middle. The one on the finger's side is pressed, so a thumb can slide from one to the
+ * next and needn't be right on it. flat: there are only left and right.
  */
-const TouchPad = ({ kind, buttons, steady = 1, t }) => {
+const TouchPad = ({ kind, buttons, flat = false, ability, language, t }) => {
     const pressed = useRef(new Map()); // finger to key
     const [down, setDown] = useState([]);
 
@@ -57,8 +62,8 @@ const TouchPad = ({ kind, buttons, steady = 1, t }) => {
         const { x, y } = pointIn(pad, e);
         const dx = x - pad.offsetWidth / 2;
         const dy = y - pad.offsetHeight / 2;
-        if (Math.hypot(dx, dy) < DEAD) return null;
-        const side = Math.abs(dx) * steady >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+        if ((flat ? Math.abs(dx) : Math.hypot(dx, dy)) < DEAD) return null;
+        const side = flat || Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
         return buttons.find((button) => button.side === side).code;
     };
     const lift = (e) => press(e.pointerId, null);
@@ -83,18 +88,23 @@ const TouchPad = ({ kind, buttons, steady = 1, t }) => {
             onContextMenu={(e) => e.preventDefault()}
         >
             {buttons.map(({ code, label, side, icon }) => (
-                <button key={code} type="button" data-code={code} className={`${side}${down.includes(code) ? ' down-now' : ''}`} aria-label={t(`platformer.${label}`)}>
-                    <Icon name={icon} size={24}/>
+                <button key={code} type="button" data-code={code} className={`${side}${down.includes(code) ? ' down-now' : ''}`} aria-label={t(`platformer.${icon ? label : ability.kind}`)}>
+                    {icon ? <Icon name={icon} size={24}/> : (
+                        <span className={`konami-throw${ability.uses ? '' : ' none'}`}>
+                            <InHand kind={ability.kind} dot={2}/>
+                            <span>{formatNumber(ability.uses, language)}</span>
+                        </span>
+                    )}
                 </button>
             ))}
         </div>
     );
 };
 
-const TouchKeys = ({ t, shown }) => (
+const TouchKeys = ({ shown, ...rest }) => (
     <div className={`konami-touch-keys${shown ? '' : ' away'}`}>
-        <TouchPad kind="directions" buttons={MOVE_KEYS} steady={1.6} t={t} />
-        <TouchPad kind="actions" buttons={ACTION_KEYS} t={t} />
+        <TouchPad kind="directions" buttons={MOVE_KEYS} flat {...rest} />
+        <TouchPad kind="actions" buttons={ACTION_KEYS} {...rest} />
     </div>
 );
 
@@ -105,6 +115,7 @@ const Konami = ({ testLevel = null, children }) => {
     const canvasRef = useRef(null);
     const [playing, setPlaying] = useState(false);
     const [info, setInfo] = useState(false);
+    const [ability, setAbility] = useState({ kind: 'bomb', uses: 0 });
     const hideInfo = useCallback(() => {
         closeInfo();
         setInfo(false);
@@ -124,7 +135,8 @@ const Konami = ({ testLevel = null, children }) => {
             displayText: t('platformer.loading'),
             testLevel,
             onInfo: () => setInfo(true),
-            onPlaying: setPlaying
+            onPlaying: setPlaying,
+            onAbility: setAbility
         });
 
         return () => {
@@ -143,9 +155,9 @@ const Konami = ({ testLevel = null, children }) => {
                 id="konami-canvas"
                 ref={canvasRef}
             />
-            <TouchKeys t={t} shown={playing} />
+            <TouchKeys t={t} language={language} ability={ability} shown={playing} />
             {children}
-            {info && <KonamiInfo t={t} language={language} touchIcons={TOUCH_ICONS} onClose={hideInfo} />}
+            {info && <KonamiInfo t={t} language={language} touchIcons={{ ...TOUCH_ICONS, ability: [<InHand kind={ability.kind} dot={1.5}/>] }} onClose={hideInfo} />}
         </div>
     );
 };

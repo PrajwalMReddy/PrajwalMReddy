@@ -24,6 +24,11 @@ export const CHANGELOG_AREAS = [
 ];
 
 export const CHANGELOG = [
+    // 2027-01-02
+    { date: '2027-01-02', area: 'konami', en: 'The Konami level editor is easier to work in: the pieces are in a panel beside the level, so both are in view. One bar chooses, plays and saves levels and says when something is not saved. The settings, story and delete button open only when you want them.', kn: 'ಕೊನಮಿ ಹಂತ ಸಂಪಾದಕದಲ್ಲಿ ಕೆಲಸ ಮಾಡುವುದು ಈಗ ಸುಲಬ: ತುಣುಕುಗಳು ಹಂತದ ಪಕ್ಕದಲ್ಲೇ ಕಾಣುತ್ತವೆ. ಹಂತವನ್ನು ಆರಿಸಲು, ಆಡಲು ಮತ್ತು ಉಳಿಸಲು ಒಂದೇ ಸಾಲು ಇದೆ, ಉಳಿಸದಿದ್ದರೆ ಅದು ತಿಳಿಸುತ್ತದೆ. ಅಳವಡಿಕೆಗಳು ಮತ್ತು ಕತೆ ಬೇಕೆಂದಾಗ ಮಾತ್ರ ತೆರೆಯುತ್ತವೆ.' },
+    { date: '2027-01-02', area: 'konami', en: 'The swipes that open the Konami game on a phone no longer have to be exact: short swipes, slow taps and one swipe up too many are fine.', kn: 'ಪೋನಿನಲ್ಲಿ ಕೊನಮಿ ಆಟವನ್ನು ತೆರೆಯಲು ಬೆರಳನ್ನು ಅಶ್ಟು ಸರಿಯಾಗಿ ಸರಿಸಬೇಕಿಲ್ಲ: ಸ್ವಲ್ಪವೇ ಸರಿಸಿದರೂ, ನಿದಾನವಾಗಿ ತಟ್ಟಿದರೂ, ಮೇಲಕ್ಕೆ ಒಂದು ಸಲ ಹೆಚ್ಚು ಸರಿಸಿದರೂ ಆಟ ತೆರೆಯುತ್ತದೆ.' },
+    { date: '2027-01-02', area: 'konami', en: 'On phones, the Konami game has larger left and right buttons and no up and down: jump climbs ladders and pound goes down them. The throw button shows what you hold, a fire pot, a spear or a chisel, and how many are left.', kn: 'ಪೋನಿನಲ್ಲಿ ಕೊನಮಿ ಆಟದ ಎಡ ಬಲ ಗುಂಡಿಗಳು ಈಗ ದೊಡ್ಡವು, ಮೇಲೆ ಕೆಳಗೆ ಗುಂಡಿಗಳಿಲ್ಲ: ಜಿಗಿಯುವ ಗುಂಡಿಯಿಂದ ಏಣಿ ಹತ್ತಿ, ಕುಟ್ಟುವ ಗುಂಡಿಯಿಂದ ಇಳಿಯಿರಿ. ಎಸೆಯುವ ಗುಂಡಿಯ ಮೇಲೆ ಕಯ್ಯಲ್ಲಿರುವ ಬೆಂಕಿಯ ಕುಡಿಕೆ, ಈಟಿ ಇಲ್ಲವೇ ಉಳಿ ಮತ್ತು ಅವು ಎಶ್ಟು ಉಳಿದಿವೆ ಎಂಬುದು ಕಾಣುತ್ತದೆ.' },
+    { date: '2027-01-02', area: 'konami', en: 'Hints, inscriptions and messages in the Konami game stay up longer, and long ones longest.', kn: 'ಕೊನಮಿ ಆಟದ ಸುಳಿವುಗಳು, ಶಾಸನದ ಮಾತುಗಳು ಮತ್ತು ಸಂದೇಶಗಳು ಈಗ ಹೆಚ್ಚು ಹೊತ್ತು ಕಾಣುತ್ತವೆ.' },
     // 2027-01-01
     { date: '2027-01-01', area: 'konami', en: 'The ground that falls away behind the hero of the Konami game goes evenly, and takes what stands on it along.', kn: 'ಕೊನಮಿ ಆಟದಲ್ಲಿ ನಾಯಕನ ಹಿಂದೆ ಕುಸಿಯುವ ನೆಲ ಈಗ ಒಂದೇ ಸಮನೆ ಕುಸಿಯುತ್ತದೆ, ಅದರ ಮೇಲಿರುವುದೂ ಜೊತೆಗೇ ಬೀಳುತ್ತದೆ.' },
     { date: '2027-01-01', area: 'konami', en: 'The Konami level editor shows all of its page again: the drawing area no longer covers the levels and tools.', kn: 'ಕೊನಮಿ ಹಂತಗಳನ್ನು ಮಾಡುವ ಪುಟ ಮತ್ತೆ ಪೂರ್ತಿ ಕಾಣುತ್ತದೆ: ಬಿಡಿಸುವ ಜಾಗ ಈಗ ಹಂತಗಳನ್ನೂ ಸಲಕರಣೆಗಳನ್ನೂ ಮರೆಮಾಡುವುದಿಲ್ಲ.' },

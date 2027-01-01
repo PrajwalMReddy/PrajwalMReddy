@@ -111,31 +111,35 @@
         border-radius: 50%;
     }
 
-    /* One cross: the arms are open towards the middle */
-    .konami-touch-pad.directions::before {
-        content: '';
-        grid-area: 2 / 2;
-        background: var(--glass);
-    }
-
-    .directions .up {
-        border-bottom: 0;
-        border-radius: 10px 10px 0 0;
+    /* Left and right, side by side and wide enough not to look for */
+    .konami-touch-pad.directions {
+        grid-template: calc(var(--key) * 1.3) / repeat(2, calc(var(--key) * 1.5));
     }
 
     .directions .left {
-        border-right: 0;
+        grid-area: 1 / 1;
         border-radius: 10px 0 0 10px;
     }
 
     .directions .right {
+        grid-area: 1 / 2;
         border-left: 0;
         border-radius: 0 10px 10px 0;
     }
 
-    .directions .down {
-        border-top: 0;
-        border-radius: 0 0 10px 10px;
+    /* What is thrown, and how many are left */
+    .konami-throw {
+        display: grid;
+        justify-items: center;
+        gap: 1px;
+        font-family: var(--g-font);
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1;
+    }
+
+    .konami-throw.none {
+        opacity: 0.45;
     }
 
     .konami-touch-pad button.down-now {
@@ -158,6 +162,12 @@
             padding: 24px 28px;
         }
     }
+}
+
+.konami-in-hand {
+    display: block;
+    image-rendering: pixelated;
+    pointer-events: none;
 }
 
 /* What everything in the game is, opened with the i in the status bar */

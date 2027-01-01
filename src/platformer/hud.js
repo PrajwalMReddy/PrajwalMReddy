@@ -108,12 +108,14 @@ function rich(ctx, text, x, y, style, really = true) {
             continue;
         }
         const key = part.slice(1, -1);
+        const inHand = touch() && key === 'ability' && sign(gameState.ability.kind);
         const picture = touch() && TOUCH_PATHS[key];
         const small = { size: style.size - 2, weight: 600, color: colors.ink };
-        const w = picture ? 24 : Math.max(22, widthOf(ctx, key, small) + 12);
+        const w = inHand ? inHand.width * 1.5 + 12 : picture ? 24 : Math.max(22, widthOf(ctx, key, small) + 12);
         if (really) {
             panel(ctx, at, y - 11, w, 22, { fill: colors.surface, r: 5 });
-            if (picture) touchIcon(ctx, picture, at + 5, y - 7, 14);
+            if (inHand) icon(ctx, gameState.ability.kind, at + 6, y, 1.5);
+            else if (picture) touchIcon(ctx, picture, at + 5, y - 7, 14);
             else write(ctx, key, at + w / 2, y, { ...small, align: 'center' });
         }
         at += w;
@@ -303,7 +305,7 @@ function message(ctx, W, top, text, { sub = '', edge = null, opacity = 1 } = {})
 export const KEY_NAMES = {
     arrows: { move: '[← →]', climb: '[↑]', jump: '[Space]', dash: '[X]', pound: '[↓]', ability: '[C]' },
     letters: { move: '[A D]', climb: '[W]', jump: '[Space]', dash: '[J]', pound: '[S]', ability: '[K]' },
-    touch: { move: '[left][right]', climb: '[up]', jump: '[jump]', dash: '[dash]', pound: '[pound]', ability: '[ability]' } // pictures, see touchIcons.js
+    touch: { move: '[left][right]', climb: '[jump]', jump: '[jump]', dash: '[dash]', pound: '[pound]', ability: '[ability]' } // pictures: touchIcons.js, and for the ability what is in hand
 };
 
 // ----- Cards -----

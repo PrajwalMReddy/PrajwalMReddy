@@ -58,10 +58,6 @@
         width: 32px;
     }
 
-    body .admin-page .konami-tab-delete {
-        min-width: 32px;
-    }
-
     /* The colour and link buttons in the corner of a widget sit 5px apart, so they grow away from each other */
     body .admin-page .admin-note-block-color-wrap > button {
         position: relative;

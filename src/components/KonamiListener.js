@@ -5,10 +5,10 @@ import {useKonami} from '../utils/KonamiContext';
 const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 const TAPS_FROM = CODE.indexOf('b');
 
-const SWIPE = 30; // pixels
-const TAP = 10;
-const TAP_TIME = 400;
-const PAUSE = 3000; // longer between two touches starts the code again
+const SWIPE = 20; // pixels
+const CUT_SHORT = 8; // enough when the browser took the finger over, to scroll
+const TAP_TIME = 1000;
+const PAUSE = 5000; // longer between two touches starts the code again
 
 /** Which arrow a finger drew, or null. */
 const arrowOf = (dx, dy, least) => {
@@ -41,8 +41,10 @@ const KonamiListener = () => {
                     navigate(`/konami-${code}`);
                     position.current = 0;
                 }
-            } else {
-                position.current = (key === CODE[0]) ? 1 : 0;
+            } else if (key !== CODE[0]) {
+                position.current = 0;
+            } else if (position.current !== 2) {
+                position.current = 1; // one up too many still leaves two
             }
         }
 
@@ -57,30 +59,33 @@ const KonamiListener = () => {
         function onTouchStart(e) {
             if (Date.now() - last > PAUSE) position.current = 0;
             const [touch] = e.touches;
-            start = e.touches.length === 1 ? {x: touch.clientX, y: touch.clientY, at: Date.now()} : null;
+            start = e.touches.length === 1 ? {x: touch.clientX, y: touch.clientY, dx: 0, dy: 0, at: Date.now()} : null;
         }
 
         // Halfway through the code, a swipe must not reload the page or go back. Any other still scrolls.
         function onTouchMove(e) {
-            if (!start || position.current < 2 || !e.cancelable) return;
-            const arrow = arrowOf(e.touches[0].clientX - start.x, e.touches[0].clientY - start.y, 1);
-            if (arrow !== CODE[position.current]) return;
-            if (arrow !== 'ArrowDown' || window.scrollY <= 0) e.preventDefault();
+            if (!start) return;
+            start.dx = e.touches[0].clientX - start.x;
+            start.dy = e.touches[0].clientY - start.y;
+            if (position.current < 2 || !e.cancelable) return;
+            const next = CODE[position.current];
+            const across = Math.abs(start.dx) * 2 >= Math.abs(start.dy); // a finger hardly ever starts out straight
+            if (position.current >= TAPS_FROM || (next === 'ArrowDown' ? start.dy > 0 && window.scrollY <= 0 : across)) e.preventDefault();
         }
 
         function onTouchEnd(e) {
             if (!start || e.touches.length) return;
-            const [touch] = e.changedTouches;
-            const [dx, dy] = [touch.clientX - start.x, touch.clientY - start.y];
-            const tapped = Math.hypot(dx, dy) < TAP && Date.now() - start.at < TAP_TIME;
+            const {dx, dy, at} = start;
+            const arrow = arrowOf(dx, dy, e.type === 'touchcancel' ? CUT_SHORT : SWIPE);
             start = null;
             last = Date.now();
-            if (tapped && position.current >= TAPS_FROM) {
+            if (arrow) {
+                enter(arrow);
+            } else if (position.current >= TAPS_FROM && e.type === 'touchend' && last - at < TAP_TIME) {
                 if (e.cancelable) e.preventDefault(); // not a press on the link under it
                 enter(CODE[position.current]);
-            } else {
-                enter(arrowOf(dx, dy, SWIPE));
             }
+            // Any other touch is too little to tell, and doesn't count
         }
 
         const listeners = [[document, 'keydown', onKeyDown, true]];
@@ -89,7 +94,8 @@ const KonamiListener = () => {
             listeners.push(
                 [document, 'touchstart', onTouchStart, {passive: true}],
                 [document, 'touchmove', onTouchMove, {passive: false}],
-                [document, 'touchend', onTouchEnd, {passive: false}]
+                [document, 'touchend', onTouchEnd, {passive: false}],
+                [document, 'touchcancel', onTouchEnd]
             );
         }
         listeners.forEach(([target, ...rest]) => target.addEventListener(...rest));

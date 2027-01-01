@@ -5,8 +5,8 @@ import { sound } from './audio.js';
 import { ALERT_ACTIONS, triggerAlert } from './alerts.js';
 import {
     addPower, addTextParticle, burst, cameraTarget, extendInfiniteWorld, finishRun, formatNumber, gameState,
-    getPlatformerText, levelNameOf, loadLevel, READ_STEPS, placeEntity, player, resetPlayerToSpawn, saveTotalCoins, settlePlayer,
-    showHint, SLICES, TILE_SIZE, VIEW_ROWS
+    getPlatformerText, levelNameOf, loadLevel, placeEntity, player, resetPlayerToSpawn, saveTotalCoins, settlePlayer,
+    showHint, SLICES, stoneSteps, TILE_SIZE, VIEW_ROWS
 } from './model.js';
 import { dust, flingBug, updateParticles } from './effects.js';
 import { ABILITY_USES, hitBlock, throwAbility, updateBlasts } from './blasts.js';
@@ -78,7 +78,7 @@ function towards(kind, amount) {
     gameState.ability.uses = Math.min(9, gameState.ability.uses + 2);
     if (gameState.lives < MAX_LIVES) gameState.lives++;
     score(400 * gameState.infiniteStage);
-    gameState.milestoneBanner = { text: getPlatformerText('goalDone'), subText: getPlatformerText('goalReward'), type: 'success', timer: 150 };
+    gameState.milestoneBanner = { text: getPlatformerText('goalDone'), subText: getPlatformerText('goalReward'), type: 'success', timer: 300 };
 }
 
 function addCombo(amount) {
@@ -675,7 +675,7 @@ function touchPieces() {
         if (item.kind === 'stone') {
             if (!item.reached) sound.playMilestone();
             item.reached = true;
-            gameState.reading = READ_STEPS;
+            gameState.reading = stoneSteps();
             continue;
         }
         if (item.kind === 'checkpoint') {

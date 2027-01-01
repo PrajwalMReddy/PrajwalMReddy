@@ -21,6 +21,8 @@ let ctxRef = null;
 let displayTextRef = '';
 let onInfoRef = null;
 let onPlayingRef = null;
+let onAbilityRef = null;
+let shownAbility = '';
 let wasPlaying = null;
 let fullScreenNext = false;
 let listeners = [];
@@ -66,9 +68,7 @@ const KEYS = {
     ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'up', KeyW: 'up', KeyZ: 'up', Space: 'up',
-    ArrowDown: 'down', KeyS: 'down',
-    // The direction pad on a touch screen only climbs: jumping and pounding have buttons of their own
-    PadUp: 'climb', PadDown: 'down'
+    ArrowDown: 'down', KeyS: 'down'
 };
 const LAYOUTS = { ArrowLeft: 'arrows', ArrowRight: 'arrows', KeyA: 'letters', KeyD: 'letters' };
 
@@ -80,8 +80,8 @@ function readHeld() {
     const way = moves.filter((move) => move === 'left' || move === 'right').pop();
     Object.assign(keys, {
         left: way === 'left', right: way === 'right', up: moves.includes('up'), down: moves.includes('down'),
-        // Space only jumps
-        climb: held.some((code) => code === 'ArrowUp' || code === 'KeyW' || code === 'PadUp')
+        // Space only jumps, but a touch screen has one button for both
+        climb: held.some((code) => code === 'ArrowUp' || code === 'KeyW' || (code === 'Space' && gameState.controls === 'touch'))
     });
 }
 
@@ -138,7 +138,7 @@ function handleKeyDown(e) {
             held.push(e.code);
             readHeld();
             if (key === 'up' && !e.repeat) player.jumpBuffer = BUFFER_STEPS;
-            if (key === 'down' && e.code !== 'PadDown' && !e.repeat) startPound();
+            if (key === 'down' && !e.repeat) startPound();
         }
         e.preventDefault();
     } else if ((e.code === 'KeyX' || e.code === 'KeyJ') && !e.repeat) {
@@ -229,6 +229,11 @@ function gameLoop(now) {
         wasPlaying = playing;
         onPlayingRef?.(playing);
     }
+    const { kind, uses } = gameState.ability;
+    if (`${kind}${uses}` !== shownAbility) {
+        shownAbility = `${kind}${uses}`;
+        onAbilityRef?.({ kind, uses });
+    }
     animFrameId = requestAnimationFrame(gameLoop);
 }
 
@@ -275,10 +280,10 @@ async function fetchLevels() {
 }
 
 /**
- * options: { language, t, displayText, testLevel, onInfo, onPlaying }. onInfo: the i was pressed. onPlaying(yes): a card
- * opened or closed. With testLevel (the level editor), only that level is played and no coins or scores are saved.
+ * options: { language, t, displayText, testLevel, onInfo, onPlaying, onAbility }. onInfo: the i was pressed. onPlaying(yes): a card
+ * opened or closed. onAbility({ kind, uses }): what there is to throw has changed. With testLevel (the level editor), only that level is played and no coins or scores are saved.
  */
-export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null, onPlaying = null } = {}) {
+export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null, onPlaying = null, onAbility = null } = {}) {
     stopPlatformer();
     gameState.isTest = Boolean(testLevel);
     if (!testLevel) syncCoinsWithCode();
@@ -288,6 +293,8 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
     displayTextRef = displayText;
     onInfoRef = onInfo;
     onPlayingRef = onPlaying;
+    onAbilityRef = onAbility;
+    shownAbility = '';
     wasPlaying = null;
 
     if (window.matchMedia?.('(pointer: coarse)').matches) gameState.controls = 'touch';
@@ -339,6 +346,7 @@ export function stopPlatformer() {
     ctxRef = null;
     onInfoRef = null;
     onPlayingRef = null;
+    onAbilityRef = null;
     fullScreenNext = false;
     if (document.fullscreenElement === document.documentElement) document.exitFullscreen().catch(() => {});
 }

@@ -422,10 +422,13 @@ function resetWorld() {
 }
 
 export const INTRO_STEPS = 130;
-export const READ_STEPS = 150; // how long an inscription stays in view after one walks on
+/** How many steps a text stays up, by its length: long enough to read it while playing. */
+const readingSteps = (text, least, each) => Math.round(least + [...(text || '')].length * each);
+/** An inscription stays in view this long after one walks on. */
+export const stoneSteps = () => readingSteps(inLanguage(gameState.currentLevel?.stone), 180, 5);
 
 export function showHint(key) {
-    gameState.hint = { key, timer: 480 };
+    gameState.hint = { key, timer: readingSteps(getPlatformerText(key), 420, 8) };
 }
 
 /** What a level most needs explained. */
@@ -518,7 +521,7 @@ export function initInfiniteMode(isVictoryReward = false) {
     showHint('stageHint1');
     gameState.intro = INTRO_STEPS;
     if (isVictoryReward) {
-        gameState.milestoneBanner = { text: getPlatformerText('victoryRewardBanner'), type: 'success', timer: 180 };
+        gameState.milestoneBanner = { text: getPlatformerText('victoryRewardBanner'), type: 'success', timer: 300 };
     }
     gameState.state = 'PLAYING';
     return true;

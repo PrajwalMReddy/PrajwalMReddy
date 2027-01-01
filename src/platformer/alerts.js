@@ -31,7 +31,7 @@ const lostLife = (key) => ({
             lives, heartUnit: getPlatformerText(lives === 1 ? 'heartSingle' : 'heartsPlural')
         }),
         type: 'danger',
-        timer: 130
+        timer: 210
     })
 });
 
@@ -58,7 +58,7 @@ export const GAME_ALERTS = {
                 ? getPlatformerText('heartRestoredSub')
                 : getPlatformerText('fullHealthSub'),
             type: 'success',
-            timer: 160
+            timer: 270
         })
     },
 
@@ -69,7 +69,7 @@ export const GAME_ALERTS = {
                 ? getPlatformerText('upNextSub', { name: ctx.nextLevelName })
                 : getPlatformerText('headingToNextSub'),
             type: 'success',
-            timer: 160
+            timer: 270
         })
     },
 
