@@ -1,6 +1,7 @@
 // How buildings look. Which columns belong to one, which of the styles it has, and what hangs on its walls.
 // They are of their time and place: laterite and schist in the Kadamba country, mud and thatch in the
 // villages, halls cut into basalt at Ellora, limestone, teak and red sandstone at Manyakheta.
+import { carveShri } from './letters.js';
 import { mix } from './light.js';
 import { ART, ball, hash, sprite } from './pixels.js';
 import { isSolid } from './tiles.js';
@@ -19,7 +20,7 @@ const STYLES = [
     { kind: 'laterite', brick: ['#a89070', '#7b674e', '#3d3024'], lit: '#d0b890', wall: ['#17110c', '#261d15', '#3b2f22'], paint: '#8fa08a' }
 ];
 const STYLES_OF = { kadamba: [0, 5, 9], village: [3, 6, 1], ellora: [2, 8], manyakheta: [4, 7, 1] };
-const DECOR_KINDS = 7;
+const DECOR_KINDS = 8;
 
 const px = (g, color, x, y, w = 1, h = 1) => {
     g.fillStyle = color;
@@ -73,9 +74,15 @@ export function findHouses(ground, caves, built, from, to, place, offset = 0, la
             // On the back wall, a block over head height, some way apart
             const every = 4 + Math.floor(hash(c + offset, 13, 4) * 3);
             for (let r = 1; r < rows - 2; r++) {
+                let beside = -1;
                 for (let k = c + 3; k < end - 1; k += every) {
                     const open = [-1, 0, 1].every((x) => [-1, 0, 1].every((y) => caves[r + y]?.[k + x - from] && !isSolid(ground[r + y][k + x])));
-                    if (open && isSolid(ground[r + 2]?.[k])) decor.set(`${k + offset},${r}`, Math.floor(hash(k + offset, r, 6) * DECOR_KINDS));
+                    if (open && isSolid(ground[r + 2]?.[k])) {
+                        // Never the same twice running
+                        const kind = Math.floor(hash(k + offset, r, 6) * DECOR_KINDS);
+                        beside = kind === beside ? (kind + 3) % DECOR_KINDS : kind;
+                        decor.set(`${k + offset},${r}`, beside);
+                    }
                 }
             }
         }
@@ -471,8 +478,8 @@ export function houseWall(style) {
             for (let i = 0; i < 30; i++) px(g, dark, hash(i, 1, style) * 62, hash(i, 2, style) * 62, 2, 1);
         }
         const cut = { light, dim: middle, dark };
-        // Panels
-        for (const [x, y, name] of [[2, 20, 'lotus'], [48, 20, style % 2 ? 'dancer' : 'face'], [2, 50, style % 2 ? 'bull' : 'vine'], [48, 50, kind === 'rock' ? 'lion' : 'makara']]) {
+        // Two panels, with plain wall between them
+        for (const [x, y, name] of [[48, 20, style % 2 ? 'dancer' : 'lotus'], [2, 50, style % 2 ? 'bull' : kind === 'rock' ? 'lion' : 'makara']]) {
             px(g, dark, x - 1, y - 1, 15, 14);
             px(g, middle, x, y, 13, 12);
             relief(g, kind === 'timber' ? 'diamond' : name, cut, x, y);
@@ -501,7 +508,7 @@ export function houseWall(style) {
     });
 }
 
-/** What hangs on a back wall, a block wide and dim: a lamp niche, a stone lattice, a relief, a hanging lamp, a cloth or pots. */
+/** What hangs on a back wall, a block wide and dim: a lamp niche, a stone lattice, a relief, a hanging lamp, a cloth, pots, books or a word. */
 export const houseDecor = (style, kind) => sprite(`decor|${style}|${kind}`, ART, ART, (g) => {
     const { kind: made, wall: [dark, middle, light], brick: [, dim, edge] } = STYLES[style];
     if (kind === 0) {
@@ -549,7 +556,21 @@ export const houseDecor = (style, kind) => sprite(`decor|${style}|${kind}`, ART,
         px(g, '#8a5f1e', 9, 6, 2, 5);
         px(g, '#d9a441', 4, 11, 8, 1);
         px(g, '#5c3f1c', 7, 12, 2, 2);
-    } else if (made === 'mud' || made === 'laterite') {
+    } else if (kind === 7 && made !== 'mud') {
+        // ಶ್ರೀ, which opens an inscription, cut in a slab
+        px(g, edge, 0, 0, 16, 16);
+        px(g, middle, 1, 1, 14, 14);
+        carveShri(g, dim, 2, 1);
+    } else if (kind === 7 || made === 'laterite') {
+        // Books of palm leaf on a shelf, tied between boards
+        px(g, edge, 1, 13, 14, 2);
+        px(g, dim, 1, 13, 14, 1);
+        for (const [x, y, wide] of [[2, 10, 12], [3, 6, 11], [2, 2, 9]]) {
+            px(g, '#5c3a1e', x, y, wide, 3);
+            px(g, '#b59a62', x, y + 1, wide, 1);
+            px(g, '#8c3a26', x + Math.floor(wide / 2), y, 1, 3);
+        }
+    } else if (made === 'mud') {
         // A shelf with pots
         px(g, edge, 1, 12, 14, 2);
         px(g, dim, 1, 12, 14, 1);

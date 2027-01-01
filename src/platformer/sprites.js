@@ -4,6 +4,7 @@ import { gameState, player, TILE_SIZE } from './model.js';
 import { LAMP_STEPS, missing } from './objectives.js';
 import { arrowSprite } from './actors.js';
 import { relief } from './houses.js';
+import { carve } from './letters.js';
 import { ART, ball, flat, glow, hash, outline, shape, sprite, spriteOf } from './pixels.js';
 
 const INK = '#0d0c12';
@@ -632,39 +633,38 @@ const gateway = (state, frame) => sprite(`gateway|${state}|${frame}`, 42, 46, (g
     }
 });
 
-/** A grant stone: sun and moon at the top, a shrine under them, then lines of round letters, which light up once read. */
-const inscription = (read) => sprite(`inscription|${read}`, 20, 30, (g, canvas) => {
-    const [lit, face, dim, deep] = ['#c2baa8', '#918a7c', '#68614f', '#3c372f'];
-    px(g, face, 3, 5, 14, 21);
-    px(g, face, 4, 3, 12, 2);
-    px(g, face, 6, 2, 8, 1);
-    px(g, lit, 3, 5, 1, 21);
-    px(g, lit, 6, 2, 7, 1);
-    px(g, dim, 16, 5, 1, 21);
-    px(g, dim, 1, 26, 18, 3);
-    px(g, lit, 1, 26, 18, 1);
+/**
+ * An inscription, in lines of Kannada that light up once read. Grant stones have the sun and the moon at the top,
+ * for as long as which the grant shall last, with a shrine between them; the one at Halmidi has a wheel.
+ */
+const inscription = (read, wheel) => sprite(`inscription|${read}|${wheel}`, 27, 40, (g, canvas) => {
+    const [lit, face, dim, deep] = wheel ? ['#c9a888', '#9a7a60', '#70543f', '#3c2a20'] : ['#c2baa8', '#918a7c', '#68614f', '#3c372f'];
+    px(g, face, 3, 6, 21, 30);
+    px(g, face, wheel ? 7 : 4, 4, wheel ? 13 : 19, 2);
+    px(g, face, wheel ? 9 : 7, 2, wheel ? 9 : 13, 2);
+    px(g, lit, 3, 6, 1, 30);
+    px(g, lit, wheel ? 9 : 7, 2, wheel ? 8 : 12, 1);
+    px(g, dim, 23, 6, 1, 30);
+    px(g, dim, 1, 36, 25, 3);
+    px(g, lit, 1, 36, 25, 1);
     const ink = read ? '#ffd23c' : deep;
-    px(g, ink, 5, 5, 3, 3);
-    px(g, face, 6, 4, 1, 1);
-    px(g, ink, 13, 4, 1, 4);
-    px(g, ink, 12, 4);
-    px(g, ink, 12, 7);
-    px(g, ink, 9, 5, 2, 3);
-    px(g, ink, 8, 8, 4, 1);
-    px(g, dim, 4, 10, 12, 1);
-    // Letters with a round belly, as in old Kannada
-    for (let row = 0; row < 4; row++) {
-        for (let i = 0; i < 4; i++) {
-            const x = 4 + i * 3;
-            const y = 12 + row * 4 - (row > 2 ? 1 : 0);
-            if (row === 3 && i === 3) continue;
-            const kind = (row * 3 + i * 2) % 4;
-            px(g, ink, x, y, 2, 1);
-            if (kind !== 1) px(g, ink, x, y + 1, 1, 1);
-            if (kind !== 2) px(g, ink, x + 1, y + 1, 1, 1);
-            px(g, ink, x + (kind > 1 ? 0 : 1), y + 2, kind === 3 ? 2 : 1, 1);
-        }
+    if (wheel) {
+        ball(g, ink, 13.5, 7, 4);
+        ball(g, face, 13.5, 7, 2.6);
+        px(g, ink, 13, 3, 1, 8);
+        px(g, ink, 10, 7, 8, 1);
+    } else {
+        px(g, ink, 6, 5, 3, 3);
+        px(g, ink, 19, 5, 1, 4);
+        px(g, ink, 18, 5);
+        px(g, ink, 18, 8);
+        px(g, ink, 12, 6, 3, 3);
+        px(g, ink, 13, 4, 1, 2);
+        px(g, ink, 11, 9, 5, 1);
     }
+    px(g, dim, 5, 12, 17, 1);
+    // Of the grove, a poem, a town; cattle
+    (wheel ? ['ನಗರ', 'ಕವನ', 'ದನ'] : ['ಬನದ', 'ಕವನ', 'ನಗರ']).forEach((word, i) => carve(g, ink, word, 5, 14 + i * 7));
     outline(g, canvas, INK);
 });
 
@@ -672,7 +672,7 @@ function drawItem(g, item, at) {
     const x = at(item.x + item.width / 2);
     const y = at(item.y + item.height / 2);
     if (item.kind === 'stone') {
-        g.drawImage(inscription(Boolean(item.reached)), x - 10, at(item.y + item.height) - 29);
+        g.drawImage(inscription(Boolean(item.reached), gameState.place === 'village'), x - 13, at(item.y + item.height) - 39);
         return;
     }
     if (item.kind === 'checkpoint') {

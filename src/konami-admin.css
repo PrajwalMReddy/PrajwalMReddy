@@ -1,4 +1,4 @@
-/* The level editor: a bar for the level, its settings when asked for, then the pieces beside the level */
+/* The level editor: a bar for the level, its settings when asked for, then the pieces above the level */
 .konami-admin-shell {
     display: flex;
     flex-direction: column;
@@ -73,9 +73,9 @@ body .admin-page .konami-bar {
 
 .konami-settings {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 24px;
-    padding: 16px 18px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 32px;
+    padding: 24px;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     background: var(--ui-surface);
@@ -84,7 +84,7 @@ body .admin-page .konami-bar {
 
 .konami-field {
     display: grid;
-    gap: 4px;
+    gap: 6px;
     min-width: 0;
     color: var(--ui-text-muted);
     font-size: 13px;
@@ -101,23 +101,23 @@ body .admin-page .konami-bar {
     background: var(--ui-page-bg);
     color: var(--ui-text);
     font: inherit;
-    font-size: 14px;
+    font-size: 15px;
 }
 
 /* As high as its text, and as its neighbour in the other language: nothing to scroll */
 .konami-field textarea {
     field-sizing: content;
     height: 100%;
-    min-height: 58px;
-    padding: 7px 10px;
-    line-height: 1.5;
+    min-height: 74px;
+    padding: 11px 14px;
+    line-height: 1.65;
     resize: none;
 }
 
 /* The words of a level, a language to a column */
 .konami-words {
     display: grid;
-    gap: 10px;
+    gap: 20px;
     align-content: start;
 }
 
@@ -125,11 +125,11 @@ body .admin-page .konami-bar {
 .konami-words-row {
     display: grid;
     grid-template-columns: 120px repeat(2, minmax(0, 1fr));
-    gap: 4px 12px;
+    gap: 4px 16px;
 }
 
 .konami-words-head {
-    margin-bottom: -6px;
+    margin-bottom: -14px;
     color: var(--ui-text-muted);
     font-size: 13px;
 }
@@ -139,7 +139,7 @@ body .admin-page .konami-bar {
 }
 
 .konami-words-label {
-    padding-top: 8px;
+    padding-top: 11px;
     color: var(--ui-text);
     font-size: 14px;
     font-weight: 600;
@@ -167,9 +167,9 @@ body .admin-page .konami-bar {
 .konami-rules {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 12px;
+    gap: 18px 16px;
     align-content: start;
-    padding-left: 24px;
+    padding-left: 32px;
     border-left: 1px solid var(--ui-border);
 }
 
@@ -179,7 +179,7 @@ body .admin-page .konami-bar {
     flex-wrap: wrap;
     gap: 8px;
     margin-top: 6px;
-    padding-top: 14px;
+    padding-top: 20px;
     border-top: 1px solid var(--ui-border);
 }
 
@@ -199,7 +199,7 @@ body .admin-page .konami-bar {
 
 @media (max-width: 700px) {
     .konami-words {
-        gap: 16px;
+        gap: 24px;
     }
 
     .konami-words-head {
@@ -231,9 +231,8 @@ body .admin-page .konami-bar {
 
 .konami-workspace {
     display: grid;
-    grid-template-columns: 320px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    align-items: start;
 }
 
 .konami-pieces {
@@ -246,27 +245,36 @@ body .admin-page .konami-bar {
     box-shadow: var(--ui-shadow);
 }
 
-/* As high for every piece, so that the pieces under it stay where they are */
+/* One line, and as high for every piece, so that what is under it stays where it is */
 .konami-piece-note {
-    display: grid;
-    align-content: start;
-    gap: 2px;
-    height: 74px;
+    height: 22px;
     margin: 0;
     padding: 0 8px;
-    border-bottom: 1px solid var(--ui-border);
+    overflow: hidden;
     color: var(--ui-text-muted);
-    font-size: 13px;
-    line-height: 1.35;
+    font-size: 14px;
+    line-height: 22px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .konami-piece-note strong {
+    margin-right: 10px;
     color: var(--ui-text);
-    font-size: 14px;
 }
 
 .konami-piece-group {
-    padding-top: 10px;
+    min-width: 0;
+}
+
+/* Each kind a short row, side by side */
+.konami-piece-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    margin-top: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--ui-border);
 }
 
 .konami-piece-kind {
@@ -279,9 +287,9 @@ body .admin-page .konami-bar {
 }
 
 .konami-piece-row {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
 }
 
 .konami-piece {
@@ -536,16 +544,13 @@ html.konami-playing {
 /* ---------- Narrow screens: the pieces in one row over the level ---------- */
 
 @media (max-width: 900px) {
-    .konami-workspace {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .konami-piece-note {
-        height: 76px;
+        height: 66px;
+        white-space: normal;
     }
 
     .konami-piece-groups {
-        display: flex;
+        flex-wrap: nowrap;
         gap: 14px;
         overflow-x: auto;
         overscroll-behavior-x: contain;
@@ -557,7 +562,7 @@ html.konami-playing {
     }
 
     .konami-piece-row {
-        display: flex;
+        flex-wrap: nowrap;
         gap: 4px;
     }
 

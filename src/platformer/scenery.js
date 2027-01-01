@@ -411,6 +411,37 @@ function banana(g, x, y, tall, [shade, body, light]) {
     }
 }
 
+/** The kadamba, which the dynasty is named after: a straight trunk, leaves in layers, and flowers like golden balls. */
+function kadambaTree(g, x, y, size, [shade, body, light]) {
+    const gold = mix(light, '#e8a838', 0.4);
+    px(g, body, x - 2, y - size * 0.6, 4, size * 0.6);
+    px(g, shade, x + 1, y - size * 0.6, 1, size * 0.6);
+    for (const way of [-1, 1]) for (let i = 0; i < 8; i++) px(g, body, x + way * i, y - size * 0.42 - i * 0.7, 2, 2);
+    for (const [up, wide, r] of [[0.52, 0.34, 0.13], [0.72, 0.24, 0.13], [0.9, 0.08, 0.12]]) {
+        for (const [color, dy, less] of [[shade, 2, 0], [light, -1, 0], [body, 1, 0]]) {
+            for (let t = -1; t <= 1; t += 0.5) ball(g, color, x + t * size * wide, y - size * (up - Math.abs(t) * 0.04) + dy, size * r - less);
+        }
+    }
+    for (let k = 0; k < 13; k++) {
+        const up = hash(k, 3, 12);
+        const at = [Math.round(x + (hash(k, 4, 12) * 2 - 1) * size * (0.4 - up * 0.26)), Math.round(y - size * (0.48 + up * 0.48))];
+        px(g, gold, at[0], at[1], 2, 2);
+    }
+}
+
+/** Garuda, the eagle on the seals of the Rashtrakutas, kneeling on a pillar with his wings spread. */
+function garudaPillar(g, x, y, tall, tone) {
+    const [shade, body, light] = tone;
+    px(g, body, x - 5, y - 6, 11, 6);
+    px(g, body, x - 2, y - tall, 5, tall);
+    px(g, light, x - 2, y - tall, 1, tall);
+    for (let i = 1; i < 5; i++) px(g, shade, x - 3, y - (tall * i) / 5, 7, 1);
+    px(g, body, x - 6, y - tall - 3, 13, 3);
+    px(g, light, x - 6, y - tall - 3, 13, 1);
+    const rows = ['......ll.......', '.....llll......', '.....lblbb.....', 'l....bbb......l', 'll..lbbbbl...ll', 'blllbbbbbblllbb', '.blbbbbbbbbblb.', '..bb.bbbb.bb...', '.....bbbb......', '....bbbbbb.....', '...bbb..bbb....'];
+    rows.forEach((row, r) => [...row].forEach((dot, c) => { if (dot !== '.') px(g, dot === 'l' ? light : body, x - 7 + c, y - tall - 14 + r); }));
+}
+
 /** A tall free pillar with a small shrine on it, as before the temples of the Jains. */
 function pillar(g, x, y, tall, tone) {
     const [shade, body, light] = tone;
@@ -550,7 +581,8 @@ const OUTLINES = {
         },
         near(g, tone) {
             for (let i = 0; i < 20; i++) bush(g, 10 + i * 21, TALL, 9 + hash(i, 4) * 8, tone);
-            for (const [x, tall, bend] of [[90, 54, 1], [352, 50, 1]]) palm(g, x, TALL, tall, tone, bend);
+            palm(g, 90, TALL, 54, tone, 1);
+            kadambaTree(g, 356, TALL, 62, tone);
             bull(g, 196, TALL - 8, 40, tone);
             for (const [x, tall] of [[20, 26], [36, 32], [54, 24]]) heroStone(g, x, TALL, tall, tone);
             for (const x of [130, 288, 304]) banana(g, x, TALL - 4, 28, tone);
@@ -608,8 +640,8 @@ const OUTLINES = {
             for (const [x, y, tall] of [[43, 56, 20], [209, 88, 20], [381, 56, 20]]) staff(g, x, TALL - y, tall, tone, cloth);
         },
         near(g, tone) {
-            // Pillars before the temples, and the wall of the city
-            pillar(g, 90, TALL, 76, tone);
+            // The eagle of the kings, a pillar before a temple, and the wall of the city
+            garudaPillar(g, 90, TALL, 72, tone);
             pillar(g, 262, TALL, 66, tone);
             px(g, tone[1], 0, TALL - 18, WIDE, 18);
             px(g, tone[2], 0, TALL - 18, WIDE, 1);
