@@ -238,18 +238,76 @@ body .admin-page .konami-bar {
 .konami-pieces {
     box-sizing: border-box;
     min-width: 0;
-    padding: 12px;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     background: var(--ui-surface);
     box-shadow: var(--ui-shadow);
 }
 
+/* The kinds: a quiet row, the open one underlined */
+.konami-piece-kinds {
+    display: flex;
+    gap: 24px;
+    padding: 0 20px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    border-bottom: 1px solid var(--ui-border);
+    scrollbar-width: none;
+}
+
+.konami-piece-kind {
+    flex: none;
+    min-height: 42px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--ui-text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.konami-piece-kind:hover {
+    color: var(--ui-text);
+}
+
+.konami-piece-kind.open {
+    border-bottom-color: var(--ui-accent-text);
+    color: var(--ui-text);
+    font-weight: 600;
+}
+
+.konami-piece-kind:focus-visible {
+    outline-offset: -3px;
+}
+
+/* The pieces of the open kind. The others keep their place, unseen */
+.konami-piece-rows {
+    display: grid;
+    padding: 14px 20px 0;
+}
+
+.konami-piece-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    gap: 6px;
+    grid-area: 1 / 1;
+    min-width: 0;
+    visibility: hidden;
+}
+
+.konami-piece-row.open {
+    visibility: visible;
+}
+
 /* One line, and as high for every piece, so that what is under it stays where it is */
 .konami-piece-note {
     height: 22px;
     margin: 0;
-    padding: 0 8px;
+    padding: 12px 20px 14px;
     overflow: hidden;
     color: var(--ui-text-muted);
     font-size: 14px;
@@ -261,48 +319,20 @@ body .admin-page .konami-bar {
 .konami-piece-note strong {
     margin-right: 10px;
     color: var(--ui-text);
-}
-
-.konami-piece-group {
-    min-width: 0;
-}
-
-/* Each kind a short row, side by side */
-.konami-piece-groups {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 28px;
-    margin-top: 10px;
-    padding-top: 12px;
-    border-top: 1px solid var(--ui-border);
-}
-
-.konami-piece-kind {
-    display: block;
-    padding: 0 8px 2px;
-    color: var(--ui-text-muted);
-    font-size: 12px;
     font-weight: 600;
-    line-height: 1.3;
-}
-
-.konami-piece-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 2px;
 }
 
 .konami-piece {
-    min-height: 27px;
-    padding: 2px 7px;
+    min-height: 34px;
+    padding: 4px 12px;
     border: 1px solid transparent;
     border-radius: var(--ui-radius-sm);
-    background: transparent;
+    background: var(--ui-chrome);
     color: var(--ui-text);
     font-size: 14px;
     font-weight: 500;
     line-height: 1.3;
-    text-align: left;
+    white-space: nowrap;
     cursor: pointer;
 }
 
@@ -545,33 +575,30 @@ html.konami-playing {
 
 @media (max-width: 900px) {
     .konami-piece-note {
-        height: 66px;
+        height: 44px;
+        padding: 10px 14px 12px;
         white-space: normal;
     }
 
-    .konami-piece-groups {
-        flex-wrap: nowrap;
-        gap: 14px;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        padding-bottom: 6px;
+    .konami-piece-kinds {
+        padding: 0 14px;
     }
 
-    .konami-piece-kind {
-        white-space: nowrap;
+    .konami-piece-rows {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 12px 14px 0;
     }
 
     .konami-piece-row {
         flex-wrap: nowrap;
-        gap: 4px;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
     }
 
     .konami-piece {
         flex: none;
         min-height: 40px;
-        background: var(--ui-chrome);
-        padding: 2px 12px;
-        white-space: nowrap;
     }
 }
 
