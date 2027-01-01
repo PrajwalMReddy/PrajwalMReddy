@@ -173,6 +173,107 @@ function hut(g, x, y, size, [shade, body, light], lamp) {
     for (let i = -half; i < half; i += 4) px(g, shade, x + i, y - wall, 1, 3);
 }
 
+/** The bull at rest on a stand, as before every temple of Shiva. size: how long it is. */
+function bull(g, x, y, size, [shade, body, light]) {
+    const u = size / 24;
+    const part = (color, a, b, w, h) => px(g, color, x + a * u, y - b * u, Math.max(1, w * u), Math.max(1, h * u));
+    part(shade, -2, 4, 28, 4);
+    part(light, -2, 4, 28, 1);
+    part(body, 0, 12, 20, 8);
+    part(body, 2, 14, 15, 3);
+    part(body, 11, 17, 5, 4); // the hump
+    part(light, 11, 17, 4, 1);
+    part(light, 2, 14, 9, 1);
+    part(body, 17, 18, 6, 9);
+    part(body, 21, 15, 4, 4);
+    part(light, 17, 20, 1, 3);
+    part(light, 22, 20, 1, 3);
+    part(shade, 4, 9, 14, 1); // a garland of bells
+    part(body, 12, 6, 10, 2);
+}
+
+/** Stones for those who fell in battle: a round head, and pictures in rows. */
+function heroStone(g, x, y, tall, [shade, body, light]) {
+    const w = Math.round(tall * 0.45);
+    px(g, body, x, y - tall + 2, w, tall);
+    px(g, body, x + 2, y - tall, w - 4, 2);
+    px(g, light, x, y - tall + 2, 1, tall);
+    px(g, light, x + 2, y - tall, w - 5, 1);
+    for (let i = 1; i < 4; i++) {
+        px(g, shade, x + 2, y - tall + 2 + (i * tall) / 4, w - 3, 1);
+        px(g, light, x + 3 + i, y - tall - 2 + (i * tall) / 4, 2, 3);
+    }
+}
+
+/** Granite in heaps, as all over the Deccan. */
+function boulders(g, x, y, size, [shade, body, light]) {
+    for (const [dx, dy, r] of [[-0.7, 0.3, 0.45], [0.7, 0.28, 0.5], [0, 0.36, 0.5], [-0.3, 0.95, 0.38], [0.35, 1, 0.34], [0.05, 1.5, 0.28]]) {
+        const [cx, cy, big] = [x + dx * size, y - dy * size, r * size];
+        ball(g, shade, cx + 1, cy + 1, big);
+        ball(g, light, cx, cy - 1, big - 0.5);
+        ball(g, body, cx + 1, cy, big - 1);
+    }
+}
+
+/** A banyan: one wide, low crown, a thick trunk, and roots that come down from it. */
+function banyan(g, x, y, size, [shade, body, light]) {
+    for (const i of [-3.6, -2.5, -1.6, 1.5, 2.3, 3.5]) px(g, shade, x + i * size * 0.16, y - size * 0.5, Math.abs(i) < 2 ? 3 : 2, size * 0.5);
+    shape(g, body, [[x - size * 0.17, y], [x - size * 0.08, y - size * 0.3], [x - size * 0.2, y - size * 0.6], [x + size * 0.2, y - size * 0.6], [x + size * 0.08, y - size * 0.3], [x + size * 0.17, y]]);
+    for (const i of [-0.07, 0, 0.06]) px(g, shade, x + i * size, y - size * 0.45, 1, size * 0.45);
+    // The crown in one piece: light only along its top, shade under it
+    const blobs = Array.from({ length: 13 }, (_, i) => {
+        const t = (i - 6) / 6;
+        return [x + t * size * 0.78, y - size * (0.6 + 0.24 * Math.sqrt(1 - t * t * 0.9)) + hash(i, 4, 7) * size * 0.06, size * (0.13 + 0.07 * (1 - Math.abs(t)))];
+    });
+    for (const [cx, cy, r] of blobs) ball(g, shade, cx, cy + 3, r);
+    for (const [cx, cy, r] of blobs) ball(g, light, cx, cy - 1, r);
+    for (const [cx, cy, r] of blobs) ball(g, body, cx, cy + 1, r);
+    px(g, body, x - size * 0.66, y - size * 0.68, size * 1.32, size * 0.14);
+    for (let k = 0; k < 46; k++) {
+        const t = hash(k, 1, 8) * 2 - 1;
+        px(g, k % 3 ? shade : light, x + t * size * 0.7, y - size * (0.58 + hash(k, 2, 9) * 0.3 * Math.sqrt(1 - t * t)), 3, 1);
+    }
+}
+
+function banana(g, x, y, tall, [shade, body, light]) {
+    px(g, shade, x, y - tall * 0.5, 2, tall * 0.5);
+    for (const [dx, up] of [[-10, 0.7], [-6, 1], [1, 1.1], [7, 0.95], [10, 0.65]]) {
+        for (let i = 0; i <= 8; i++) {
+            const t = i / 8;
+            px(g, i % 3 ? body : light, x + dx * t, y - tall * (0.5 + (up - 0.5) * Math.sin(t * 2)), 3, 3 + Math.sin(t * 3) * 2);
+        }
+    }
+}
+
+/** A tall free pillar with a small shrine on it, as before the temples of the Jains. */
+function pillar(g, x, y, tall, tone) {
+    const [shade, body, light] = tone;
+    px(g, body, x - 5, y - 6, 11, 6);
+    px(g, light, x - 5, y - 6, 11, 1);
+    px(g, body, x - 2, y - tall, 5, tall);
+    px(g, light, x - 2, y - tall, 1, tall);
+    for (let i = 1; i < 5; i++) px(g, shade, x - 3, y - (tall * i) / 5, 7, 1);
+    px(g, body, x - 5, y - tall - 3, 11, 3);
+    px(g, light, x - 5, y - tall - 3, 11, 1);
+    px(g, body, x - 3, y - tall - 9, 7, 6);
+    px(g, shade, x - 1, y - tall - 8, 3, 5);
+    finial(g, x, y - tall - 9, tone);
+}
+
+/** An elephant of stone, as in the court at Ellora. */
+function stoneElephant(g, x, y, size, [shade, body, light]) {
+    const u = size / 20;
+    const part = (color, a, b, w, h) => px(g, color, x + a * u, y - b * u, Math.max(1, w * u), Math.max(1, h * u));
+    part(shade, -2, 3, 26, 3);
+    part(light, -2, 3, 26, 1);
+    part(body, 0, 16, 15, 9);
+    part(light, 2, 17, 11, 1);
+    for (const a of [0, 4, 9, 12]) part(body, a, 8, 3, 5);
+    part(body, 13, 18, 7, 8);
+    part(shade, 13, 16, 3, 5);
+    part(body, 18, 12, 2, 9);
+}
+
 /** A cliff with halls cut into it. */
 function cliff(g, x, y, width, tall, [shade, body, light], lamp) {
     for (let i = 0; i < width; i += 2) {
@@ -205,11 +306,25 @@ function palace(g, x, y, width, tall, tone, lamp) {
         for (let p = 4; p < width - 5; p += 7) px(g, body, x + p, top, 3, 9);
         px(g, light, x, top + 11, width, 1);
     }
-    // A roof of tiles that leans in, with pots along its ridge
-    shape(g, body, [[x - 5, y - tall - 1], [x + 9, y - tall - 13], [x + width - 9, y - tall - 13], [x + width + 5, y - tall - 1]]);
-    px(g, light, x + 8, y - tall - 14, width - 16, 1);
-    for (let p = 2; p < width; p += 5) px(g, shade, x + p, y - tall - 9 + (p % 2), 1, 7);
-    for (let p = 14; p < width - 12; p += 14) px(g, light, x + p, y - tall - 17, 1, 3);
+    // A long round vault, an arch in its middle and at its ends, pots along its ridge
+    const high = 15;
+    for (let i = 0; i < high; i++) {
+        const t = i / high;
+        const side = 3 + Math.round(11 * (1 - Math.sqrt(1 - t * t)));
+        px(g, body, x + side, y - tall - 3 - i, width - side * 2, 1);
+        px(g, light, x + side, y - tall - 3 - i, 1, 1);
+    }
+    px(g, light, x + 12, y - tall - 3 - high, width - 24, 1);
+    for (let p = 10; p < width - 8; p += 6) px(g, shade, x + p, y - tall - 15, 1, 12);
+    for (const [cx, r] of [[x + 11, 4], [x + width - 12, 4], [x + Math.round(width / 2), 6]]) {
+        ball(g, light, cx, y - tall - 2 - r, r + 1);
+        ball(g, shade, cx, y - tall - 2 - r, r - 0.5);
+    }
+    px(g, body, x - 3, y - tall - 3, width + 6, 3);
+    for (let p = 14; p < width - 12; p += 12) {
+        px(g, light, x + p, y - tall - 6 - high, 1, 3);
+        px(g, body, x + p - 1, y - tall - 4 - high, 3, 1);
+    }
 }
 
 function staff(g, x, y, tall, [, body, light], cloth) {
@@ -229,25 +344,34 @@ const OUTLINES = {
             kadambaTower(g, 118, TALL, 30, tone);
             kadambaTower(g, 262, TALL, 72, tone, lamp);
             kadambaTower(g, 322, TALL, 34, tone, lamp);
-            for (const [x, tall] of [[16, 48], [24, 60], [160, 62], [170, 50], [180, 68], [206, 54], [360, 58], [370, 72], [382, 52], [404, 64]]) areca(g, x, TALL, tall, tone);
+            banyan(g, 222, TALL, 62, tone);
+            for (const [x, tall] of [[16, 48], [24, 60], [160, 62], [170, 50], [180, 68], [360, 58], [370, 72], [382, 52], [404, 64]]) areca(g, x, TALL, tall, tone);
         },
         near(g, tone) {
             for (let i = 0; i < 20; i++) bush(g, 10 + i * 21, TALL, 9 + hash(i, 4) * 8, tone);
-            for (const [x, tall, bend] of [[90, 54, 1], [226, 66, -1], [352, 50, 1]]) palm(g, x, TALL, tall, tone, bend);
+            for (const [x, tall, bend] of [[90, 54, 1], [352, 50, 1]]) palm(g, x, TALL, tall, tone, bend);
+            bull(g, 196, TALL - 8, 40, tone);
+            for (const [x, tall] of [[20, 26], [36, 32], [54, 24]]) heroStone(g, x, TALL, tall, tone);
+            for (const x of [130, 288, 304]) banana(g, x, TALL - 4, 28, tone);
         }
     },
     village: {
         far(g, tone, lamp) {
             hut(g, 40, TALL, 34, tone, lamp);
             hut(g, 88, TALL, 26, tone);
+            boulders(g, 300, TALL, 30, tone);
+            banyan(g, 128, TALL, 76, tone);
             kadambaTower(g, 170, TALL, 42, tone, lamp);
             hut(g, 232, TALL, 30, tone, lamp);
             hut(g, 276, TALL, 38, tone);
             hut(g, 372, TALL, 28, tone, lamp);
-            for (const [x, tall, bend] of [[120, 58, 1], [318, 66, -1], [404, 50, -1]]) palm(g, x, TALL, tall, tone, bend);
+            for (const [x, tall, bend] of [[336, 66, -1], [404, 50, -1]]) palm(g, x, TALL, tall, tone, bend);
         },
         near(g, tone) {
             for (let i = 0; i < 14; i++) bush(g, 12 + i * 30, TALL, 6 + hash(i, 5) * 8, tone);
+            for (const [x, tall] of [[60, 30], [78, 38], [98, 28], [306, 34]]) heroStone(g, x, TALL, tall, tone);
+            for (const x of [180, 196, 380]) banana(g, x, TALL - 4, 30, tone);
+            boulders(g, 246, TALL, 16, tone);
             for (let x = 0; x < WIDE; x += 3) px(g, tone[x % 2 ? 1 : 2], x, TALL - 5 - hash(x, 6) * 7, 1, 12);
         }
     },
@@ -270,7 +394,11 @@ const OUTLINES = {
                 px(g, tone[1], x, TALL - tall, 2, tall);
                 px(g, tone[2], x, TALL - tall, 2, 1);
             }
-            for (const x of [70, 190, 330]) bush(g, x, TALL - 10, 7, tone);
+            for (const x of [70, 330]) bush(g, x, TALL - 10, 7, tone);
+            stoneElephant(g, 168, TALL - 8, 30, tone);
+            stoneElephant(g, 220, TALL - 8, 30, tone);
+            boulders(g, 20, TALL - 4, 14, tone);
+            boulders(g, 376, TALL - 4, 18, tone);
         }
     },
     manyakheta: {
@@ -292,6 +420,9 @@ const OUTLINES = {
                 px(g, tone[1], x, TALL - 23, 6, 5);
                 px(g, tone[2], x, TALL - 23, 6, 1);
             }
+            pillar(g, 98, TALL, 74, tone);
+            pillar(g, 276, TALL, 62, tone);
+            bull(g, 214, TALL - 23, 30, tone);
             for (const x of [30, 170, 310]) {
                 px(g, tone[1], x, TALL - 32, 26, 32);
                 px(g, tone[2], x, TALL - 32, 26, 2);

@@ -5,8 +5,10 @@ import { drawInterface, drawNotice } from './hud.js';
 import { getPlatformerText, gameState, player, TILE_SIZE } from './model.js';
 import { ART, canvasOf } from './pixels.js';
 import { drawBackground, drawFalling } from './scenery.js';
+import { lookOf } from './houses.js';
 import { drawBoxes, drawCoin, drawEnemy, drawFlag, drawMechanisms, drawPieces, drawPlayer, drawThrown } from './sprites.js';
 import { isSolid } from './tiles.js';
+import { drawTower } from './towers.js';
 
 let small = null; // the world at 16 dots to a block
 
@@ -45,6 +47,11 @@ export function drawWorld(ctx, width, height) {
         const r0 = Math.max(0, Math.floor(camY / ART) - 1);
         const r1 = Math.ceil((camY + h) / ART) + 1;
         const columns = Math.max(gameState.levelWidth || 0, 1);
+
+        // Towers go when the ground under them does
+        for (const tower of level.houses?.towers || []) {
+            if (tower.c > c0 - 6 && tower.c < c1 + 6 && tower.c - 1 > edge) drawTower(g, tower, lookOf(tower.style), hour);
+        }
 
         const bottom = (rows - 1) * ART;
         for (let c = Math.max(0, c0); c < Math.min(columns, c1); c++) {

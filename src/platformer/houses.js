@@ -17,7 +17,7 @@ const STYLES = [
     { kind: 'rock', brick: ['#a07a62', '#765643', '#372620'], lit: '#cba184', wall: ['#1a1014', '#2e1a1c', '#4a2a26'], paint: '#d8c49a' }
 ];
 const STYLES_OF = { kadamba: [0, 5, 1], village: [3, 6, 0], ellora: [2, 8], manyakheta: [4, 7, 1] };
-const DECOR_KINDS = 5;
+const DECOR_KINDS = 7;
 
 const px = (g, color, x, y, w = 1, h = 1) => {
     g.fillStyle = color;
@@ -32,6 +32,7 @@ const px = (g, color, x, y, w = 1, h = 1) => {
 export function findHouses(ground, caves, built, from, to, place, offset = 0, last = []) {
     const styles = new Array(to - from).fill(null);
     const decor = new Map();
+    const towers = [];
     const pool = STYLES_OF[place];
     const rows = ground.length;
     const part = (c) => {
@@ -59,6 +60,14 @@ export function findHouses(ground, caves, built, from, to, place, offset = 0, la
             before = [...before, style].slice(-2);
             // With the walls at its ends, though they have no room under them
             for (let k = bricks(c - 1) ? c - 1 : c; k <= (bricks(end + 1) ? end + 1 : end); k++) styles[k - from] ??= style;
+            // Its tower stands on the longest level stretch of roof
+            const topOf = (k) => ground.findIndex((row, r) => built[r][k - from] || row[k] === 'M');
+            let best = null;
+            for (let k = c, start = c; k <= end; k++) {
+                if (topOf(k) !== topOf(start)) start = k;
+                if (!best || k - start + 1 > best.wide) best = { start, wide: k - start + 1, r: topOf(k) };
+            }
+            if (best.wide >= 5 && best.r > 1) towers.push({ c: best.start + best.wide / 2 + offset, r: best.r, wide: best.wide, style });
             // On the back wall, a block over head height, some way apart
             const every = 4 + Math.floor(hash(c + offset, 13, 4) * 3);
             for (let r = 1; r < rows - 2; r++) {
@@ -70,7 +79,7 @@ export function findHouses(ground, caves, built, from, to, place, offset = 0, la
         }
         c = end;
     }
-    return { styles, lands: new Array(to - from).fill(place), decor, last: before };
+    return { styles, lands: new Array(to - from).fill(place), decor, towers, last: before };
 }
 
 // ----- Carving -----
@@ -89,6 +98,10 @@ const RELIEFS = {
     goose: ['............', '..lll.......', '.lklll......', 'kl..ll...l..', '....ll..lll.', '....lllllddl', '...lllllddl.', '...lldddll..', '....lllll...', '.....l.l....', '....ll.ll...', '............'],
     elephant: ['............', '....llllll..', '..llllllllll', '.llklllllldl', '.lllldlllldl', '.ldlldllldd.', '.lllldllldd.', 'kl.lllllldd.', 'l..ll.lldd..', 'l..ll..ldd..', 'kl.ll..ll...', '............'],
     vine: ['............', '.lll....lll.', 'l...l..l...l', 'l.ldl..ldl.l', 'l.lll..lll.l', '.l....l....l', '..llll.llll.', '.l....l....l', 'l.lll..lll.l', 'l.ldl..ldl.l', 'l...l..l...l', '.lll....lll.'],
+    // The bull at rest, with its hump
+    bull: ['.......l..l.', '.......llll.', '...ll..lkll.', '..llll.lllll', '.lllllllllkk', 'lllldllllll.', 'lkkkkkkkll..', 'llllldllll..', 'ldllldddlll.', '.llllllllll.', 'llllllllllll', 'dddddddddddd'],
+    // A dancer, one leg up
+    dancer: ['.....ll.....', '....llll....', 'l...lkkl...l', 'll...ll...ll', '.ll.llll.ll.', '..llldd.ll..', '....llll....', '...llddll...', '..lllkllll..', '..ll...dlll.', '.lll....ll..', '.ll....lll..'],
     diamond: ['.....ll.....', '....lddl....', '...ldkkdl...', '..ldkllkdl..', '.ldkllllkdl.', 'ldkllddllkdl', 'ldkllddllkdl', '.ldkllllkdl.', '..ldkllkdl..', '...ldkkdl...', '....lddl....', '.....ll.....']
 };
 
@@ -184,7 +197,7 @@ const FACES = {
         px(g, lit, 0, 0, ART, 1);
         px(g, dark, 0, 15, ART, 1);
         px(g, dark, 15, 0, 1, ART);
-        relief(g, ['lotus', 'face', 'vine', 'arch', 'goose', 'diamond', 'elephant', 'vine'][seed % 8], { light: lit, dim: face, dark }, 2, 2);
+        relief(g, ['lotus', 'face', 'dancer', 'arch', 'goose', 'bull', 'elephant', 'vine'][seed % 8], { light: lit, dim: face, dark }, 2, 2);
     },
     rock(g, { brick: [face, dim, dark], lit }, open, seed) {
         // One with the mountain: no joints anywhere, only what the chisel took away
@@ -318,8 +331,15 @@ export function drawHouseBlock(g, style, open, seed) {
 }
 
 /** The edge of a roof, in place of grass, above the top of the block: small steps, arches, petals or thatch. */
-export function drawRoofEdge(g, style) {
+export function drawRoofEdge(g, style, open) {
     const { kind, brick: [face, dim, dark], lit, paint } = STYLES[style];
+    // The eave reaches past the walls, and droops
+    if (kind !== 'mud') for (const [side, x] of [[W, -4], [E, ART]]) {
+        if (!(open & side)) continue;
+        px(g, INK, x, 0, 4, 6);
+        px(g, lit, x + (side === W ? 1 : 0), 1, 3, 1);
+        px(g, face, x + (side === W ? 1 : 0), 2, 3, 3);
+    }
     if (kind === 'mud') {
         // Thatch, hanging over
         px(g, INK, 0, -4, ART, 9);
@@ -370,6 +390,8 @@ export function drawRoofEdge(g, style) {
     }
 }
 
+/** How a style is built: { kind, brick, lit, paint }. */
+export const lookOf = (style) => STYLES[style];
 export const chipsOf = (style) => STYLES[style].brick;
 export const wallOf = (style) => STYLES[style].wall;
 
@@ -409,7 +431,7 @@ export function houseWall(style) {
         }
         const cut = { light, dim: middle, dark };
         // Panels
-        for (const [x, y, name] of [[2, 20, 'lotus'], [48, 20, 'face'], [2, 50, 'vine'], [48, 50, 'goose']]) {
+        for (const [x, y, name] of [[2, 20, 'lotus'], [48, 20, style % 2 ? 'dancer' : 'face'], [2, 50, style % 2 ? 'bull' : 'vine'], [48, 50, 'goose']]) {
             px(g, dark, x - 1, y - 1, 15, 14);
             px(g, middle, x, y, 13, 12);
             relief(g, kind === 'timber' ? 'diamond' : name, cut, x, y);
@@ -468,6 +490,19 @@ export const houseDecor = (style, kind) => sprite(`decor|${style}|${kind}`, ART,
             px(g, '#ffd23c', x, 6, 2, 3);
             px(g, '#fff0b0', x, 7, 1, 1);
         }
+    } else if (kind === 5) {
+        // The bull, on a stand
+        px(g, edge, 0, 13, 16, 3);
+        px(g, dim, 0, 13, 16, 1);
+        relief(g, 'bull', { light: dim, dim: light, dark: edge }, 2, 2);
+    } else if (kind === 6) {
+        // A bell on a rope
+        px(g, '#8a6230', 7, 0, 2, 5);
+        px(g, '#a87a34', 6, 5, 4, 2);
+        px(g, '#a87a34', 5, 7, 6, 4);
+        px(g, '#8a5f1e', 9, 6, 2, 5);
+        px(g, '#d9a441', 4, 11, 8, 1);
+        px(g, '#5c3f1c', 7, 12, 2, 2);
     } else if (made === 'mud' || made === 'laterite') {
         // A shelf with pots
         px(g, edge, 1, 12, 14, 2);

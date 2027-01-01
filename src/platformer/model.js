@@ -461,7 +461,7 @@ export function initInfiniteMode(isVictoryReward = false) {
         ground: Array.from({ length: INFINITE_ROWS }, () => []),
         caves: Array.from({ length: INFINITE_ROWS }, () => []),
         built: Array.from({ length: INFINITE_ROWS }, () => []),
-        houses: { styles: [], lands: [], decor: new Map(), last: [] }
+        houses: { styles: [], lands: [], towers: [], decor: new Map(), last: [] }
     };
     gameState.levelWidth = 0;
     gameState.rows = INFINITE_ROWS;
@@ -498,6 +498,7 @@ export function extendInfiniteWorld() {
     const more = findHouses(ground, caves, built, 0, chunk.length, PLACES[(stage - 1) % PLACES.length], startCol, houses.last);
     houses.styles.push(...more.styles);
     houses.lands.push(...more.lands);
+    houses.towers.push(...more.towers);
     more.decor.forEach((kind, at) => houses.decor.set(at, kind));
     houses.last = more.last;
     ground.forEach((row, r) => {

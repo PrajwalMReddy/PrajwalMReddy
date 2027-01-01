@@ -2,6 +2,7 @@
 // `at` turns a place in the world into them (view.js).
 import { gameState, player, TILE_SIZE } from './model.js';
 import { LAMP_STEPS, missing } from './objectives.js';
+import { relief } from './houses.js';
 import { ART, ball, flat, glow, hash, outline, shape, sprite, spriteOf } from './pixels.js';
 
 const INK = '#0d0c12';
@@ -81,7 +82,10 @@ function heroSprite(pose, tail, held, blink) {
             if (pose === 'fall' || pose === 'jump') px(g, SKIN_DIM, -5 + lean, -11, 2, 3);
             else px(g, SKIN_DIM, -5 + lean, -9 + bob, 2, 3);
         }
-        for (const [x, y, w, h, color] of LEGS[pose]) px(g, color, x, y, w, h);
+        for (const [x, y, w, h, color] of LEGS[pose]) {
+            px(g, color, x, y, w, h);
+            if (color !== SKIN_DIM && h > 2) px(g, SASH, x, y + h - 1, w, 1); // the border of the dhoti
+        }
 
         g.translate(lean, bob);
         px(g, SKIN, -3, -10, 6, 5);
@@ -94,6 +98,14 @@ function heroSprite(pose, tail, held, blink) {
         px(g, GOLD, -3, -6, 6, 1);
         px(g, CLOTH, -3, -5, 6, 2);
         px(g, CLOTH_DIM, -3, -5, 2, 2);
+        px(g, CLOTH_DIM, 1, -5, 1, 2);
+        if (!climbing) {
+            // A necklace, an armlet, and the palm leaves a scribe carries
+            px(g, GOLD, 1, -10, 2, 1);
+            px(g, '#5c3f1c', -6, -11, 3, 6);
+            px(g, '#ecd291', -6, -11, 2, 6);
+            px(g, '#a8402c', -6, -9, 3, 1);
+        }
         // Its ends fly behind
         const drift = [[0, 1], [-1, 0], [0, 0], [1, 1]][tail];
         px(g, SASH, -6, -7 + drift[0], 3, 1);
@@ -105,7 +117,8 @@ function heroSprite(pose, tail, held, blink) {
         px(g, SKIN_DIM, -2, -12, 2, 2);
         px(g, HAIR, -3, -16, 6, 2);
         px(g, HAIR, -3, -14, 2, 2);
-        px(g, HAIR, -6, -15, 3, 3);
+        px(g, HAIR, -6, -16, 3, 4);
+        px(g, GOLD, -4, -14, 1, 2);
         px(g, HAIR_LIT, -1, -16, 3, 1);
         px(g, HAIR_LIT, -5, -15, 1, 1);
         if (climbing) {
@@ -115,7 +128,7 @@ function heroSprite(pose, tail, held, blink) {
             px(g, SKIN, -5, -13 + up, 2, 4);
             px(g, SKIN, 3, -11 - up, 2, 4);
         } else {
-            px(g, BRASS, -1, -12);
+            px(g, BRASS, -1, -12, 1, 2);
             if (blink) px(g, SKIN_DIM, 2, -13, 2, 1);
             else px(g, INK, 2, -13, 1, 2);
             px(g, SKIN, 4, -12);
@@ -160,7 +173,12 @@ export const portrait = () => sprite('portrait', 22, 22, (g, canvas) => {
     px(g, HAIR_LIT, 8, 2, 5, 1);
     px(g, HAIR_LIT, 2, 4, 2, 1);
     px(g, SKIN, 6, 10, 2, 2);
-    px(g, BRASS, 6, 12, 1, 2);
+    // A ring in the ear, a band round the knot, a mark on the brow, beads
+    px(g, BRASS, 5, 12, 2, 3);
+    px(g, SKIN_DIM, 6, 13);
+    px(g, BRASS, 4, 4, 1, 4);
+    px(g, '#c43a24', 13, 6, 1, 2);
+    for (let x = 7; x < 15; x += 2) px(g, BRASS, x, 17);
     px(g, HAIR, 10, 7, 2, 1);
     px(g, HAIR, 14, 7, 2, 1);
     px(g, INK, 11, 9, 1, 2);
@@ -230,104 +248,67 @@ export const drawGhost = (g, ghost, at) => {
 // ----- Stone beasts -----
 // The animals of the temple walls, each cut from its own stone.
 
+// l, f, d, k: from the lightest to the darkest of its stone. e: the eye, w: ivory, r: cloth, y: gold.
 const BEASTS = {
-    walker: { face: '#d9a050', dim: '#a06a30', lit: '#f6cf8a', deep: '#5c3818' }, // a lion, of sandstone
-    flyer: { face: '#b9d0c4', dim: '#7c9a90', lit: '#eaf6ea', deep: '#3c5450' }, // a goose, of pale schist
-    charger: { face: '#8a8fa8', dim: '#5f637c', lit: '#bcc2d8', deep: '#33364a' }, // an elephant, of basalt
-    spiky: { face: '#c8553c', dim: '#8a3224', lit: '#f0906c', deep: '#471610' } // a makara, of laterite
+    // The lion of the Kadambas: round eyes, curls in rows, and a tail like a flame
+    walker: {
+        colors: { l: '#f8d490', f: '#dca552', d: '#a8702f', k: '#5a3516' }, legs: [[4, 'f'], [8, 'd'], [13, 'f'], [17, 'd']], tall: 4,
+        rows: [
+            '..l...........l...l....', '.lyl.........lfkkkfl...', '.yyyl.......dldfffdld..', '.lyy.......dlflfffflfd.', '..ff.......ldkwfffkwfl.', '..ff......dlfkkfffkkffl',
+            '..ff.llllldfdffflffffll', '..fflfffffdldfkkkkkkkk.', '...fffffffdfdfkwkkkwk..', '...ffffffflddlkrrrrrk..', '...dffffffyyddffffffl..', '...ddffffddkyyyyddd....'
+        ]
+    },
+    // The goose of the friezes: a tail of leaves, and a string of pearls in its beak
+    flyer: {
+        colors: { l: '#f2fbef', f: '#bcd6ca', d: '#7fa095', k: '#3b5450' }, legs: [], tall: 2,
+        rows: [
+            '................lll.....', '...............lfffl....', '.l..l..........fkeffyy..', 'lfl.lfl........lfffyyyy.', '.lflffl.ll.....dff..y...', 'll.lfllff......lff..w...',
+            'lffllffll.....lffd..y...', '.lfflfffllllllfffd..w...', '..lllffdffdffdfffd......', '.lffffldffdfffffd.......', '..ll..ddfffffffd........', '........dddddd..........', '.........y..y...........'
+        ]
+    },
+    // A royal elephant: a cloth with gold, a net of pearls on its brow
+    charger: {
+        colors: { l: '#c4cade', f: '#8f95ae', d: '#646983', k: '#353950' }, legs: [[3, 'f'], [7, 'd'], [13, 'f'], [17, 'd']], tall: 4,
+        rows: [
+            '......lllllllll..........', '....llfyyyyyyyfll.lll....', '...lfffyrrrrryfffllyyl...', '..lffffyryyyryffdlywywl..', '..fffffyrrrrryfddddywyfl.', '.dfffffyryyyryfddkddfkeff', '.dfffffyrrrrryfddkddfkkff',
+            'd.fffffyyyyyyyfdddkdfffffl', 'd.ffffffyfyfyffddddffwwwwww', 'k.ffffffffffffffddff..ffl', '..dfffffffffffffffd...dff.', '...dddddddddddddd....lff..'
+        ]
+    },
+    // The makara of the gateways: a rolled snout, jaws of a crocodile, a tail of scrolls, spines on its back
+    spiky: {
+        colors: { l: '#f4a07a', f: '#cc5c40', d: '#8f3626', k: '#48160f' }, legs: [[6, 'f'], [10, 'd'], [15, 'f']], tall: 3,
+        rows: [
+            '.......w...w...w...w.......', '..ll...w..ww..ww..ww....ll.', '.lffl.ww.www.www.www...lffl', 'lf..fl.wwkwwkwwkwwkw...fd.f', 'lf.lfl.llllllllllllll..ffl.', '.lffd.lfkffkffkffffffl..ffl',
+            '..lffllffkffkffkfkkefffffff', '...lfffkffkffkfffkkffffffl.', '...dffffkffkffkffffwkwkwkw.', '....dddfffffffffffkkkkkkkk.', '......dddddddddddfffwfwfl..'
+        ]
+    }
 };
-export const BUG_CHIPS = Object.fromEntries(Object.entries(BEASTS).map(([kind, c]) => [kind, [c.face, c.dim, c.lit]]));
+export const BUG_CHIPS = Object.fromEntries(Object.entries(BEASTS).map(([kind, c]) => [kind, [c.colors.f, c.colors.d, c.colors.l]]));
 
-/** Facing right, standing at (12, 20) of a 24 by 24 picture. */
+/** Facing right, standing at (16, 26) of a 32 by 30 picture. */
 export function bugSprite(kind, frame, angry = false) {
-    return sprite(`bug|${kind}|${frame}|${angry}`, 24, 24, (g, canvas) => {
-        const { face, dim, lit, deep } = BEASTS[kind];
-        g.translate(12, 20);
-        // Its eyes are alight
-        const eye = (x, y) => {
-            px(g, deep, x - 1, y - 1, 3, 3);
-            px(g, angry ? '#ff5a2c' : '#ffe26a', x, y, 2, 1);
-            px(g, '#ffffff', x + 1, y);
-        };
-        const legs = (places, tall) => places.forEach((x, i) => {
+    return sprite(`bug|${kind}|${frame}|${angry}`, 32, 30, (g, canvas) => {
+        const { colors, rows, legs, tall } = BEASTS[kind];
+        const paint = { ...colors, e: angry ? '#ff5a2c' : '#ffe26a', w: '#fff8e4', r: '#b03a26', y: '#e8bd50' };
+        const left = 16 - Math.round(Math.max(...rows.map((row) => row.length)) / 2);
+        const top = 26 - tall - rows.length;
+        legs.forEach(([x, color], i) => {
             const up = (i + frame) % 2;
-            px(g, i % 2 ? dim : face, x, -tall, 3, tall - up);
-            px(g, lit, x, -1 - up, 3, 1);
+            px(g, colors[color], left + x, 26 - tall - 1, 3, tall + 1 - up);
+            px(g, colors.l, left + x, 25 - up, 3, 1);
         });
+        rows.forEach((row, y) => [...row].forEach((char, x) => {
+            if (paint[char]) px(g, paint[char], left + x, top + y);
+        }));
         if (kind === 'flyer') {
-            const up = frame ? -4 : 1;
-            shape(g, dim, [[-1, -8], [-5, -13 + up], [2, -12 + up], [3, -7]]);
-            shape(g, face, [[-9, -9], [-3, -9], [4, -7], [3, -3], [-4, -2]]);
-            px(g, lit, -6, -9, 6, 1);
-            // Curls of the tail, and feathers
-            px(g, lit, -10, -10, 2, 2);
-            px(g, dim, -11, -8, 3, 2);
-            for (const x of [-4, -1]) px(g, deep, x, -6, 2, 1);
-            shape(g, lit, [[-4, -8], [-9, -12 + up], [-6, -7 + up], [0, -6]]);
-            // The neck, and the head with its beak
-            px(g, face, 3, -11, 2, 6);
-            px(g, lit, 3, -11, 1, 5);
-            ball(g, face, 5, -11, 2.4);
-            px(g, '#f28c1c', 8, -11, 3, 2);
-            eye(5, -12);
-        } else if (kind === 'charger') {
-            legs([-8, -5, 0, 3], 4);
-            shape(g, face, [[-10, -4], [-9, -10], [-5, -13], [2, -13], [5, -9], [5, -3], [-9, -3]]);
-            px(g, lit, -6, -13, 8, 1);
-            px(g, dim, -9, -5, 12, 2);
-            // A cloth on its back
-            px(g, '#b03a26', -6, -12, 6, 6);
-            px(g, '#e8c14a', -6, -7, 6, 1);
-            px(g, '#e8c14a', -4, -10, 2, 1);
-            // Head, ear, trunk and tusk
-            ball(g, face, 5, -9, 4);
-            px(g, lit, 4, -13, 3, 1);
-            ball(g, dim, 1, -9, 2.6);
-            px(g, deep, 0, -9, 1, 3);
-            px(g, face, 8, -8, 2, 5);
-            px(g, lit, 9, angry ? -9 : -3, 2, 1);
-            px(g, '#fff6dc', 7, -6, 4, 1);
-            px(g, '#fff6dc', 10, -7);
-            eye(5, -10);
-        } else if (kind === 'spiky') {
-            legs([-6, -2, 2], 3);
-            // Spines that no one jumps on
-            for (let i = 0; i < 4; i++) shape(g, i % 2 ? '#ffffff' : '#ecd9c0', [[-9 + i * 4, -7], [-7 + i * 4, -15 - (i % 2)], [-5 + i * 4, -7]]);
-            shape(g, face, [[-9, -3], [-9, -7], [-5, -9], [4, -9], [6, -7], [6, -2], [-8, -2]]);
-            px(g, lit, -6, -9, 9, 1);
-            for (let x = -7; x < 4; x += 3) for (const y of [-7, -5]) px(g, deep, x + (y === -5 ? 1 : 0), y, 2, 1);
-            // The curled tail, and jaws with a rolled snout
-            px(g, dim, -11, -9, 2, 5);
-            px(g, lit, -11, -10, 3, 1);
-            px(g, face, 5, -8, 5, 3);
-            px(g, lit, 8, -10, 2, 2);
-            px(g, dim, 5, -4, 5, 2);
-            px(g, '#ffffff', 6, -5);
-            px(g, '#ffffff', 8, -5);
-            eye(4, -8);
-        } else {
-            legs([-7, -4, 0, 3], 4);
-            shape(g, face, [[-8, -3], [-8, -8], [-4, -10], [3, -10], [4, -3]]);
-            px(g, lit, -6, -10, 7, 1);
-            px(g, dim, -8, -5, 11, 2);
-            // The tail stands up, with a tuft
-            px(g, face, -10, -11, 1, 6);
-            px(g, dim, -11, -13, 3, 3);
-            // A mane in rows of curls
-            ball(g, dim, 3, -9, 5);
-            for (const [x, y] of [[-1, -12], [2, -14], [-2, -9], [-1, -6], [2, -5]]) {
-                px(g, lit, x, y, 2, 1);
-                px(g, deep, x, y + 1, 2, 1);
+            // The wing, up or down, in three rows of feathers
+            const way = frame ? -1 : 1;
+            for (let i = 0; i < 8; i++) {
+                const long = 8 - Math.abs(i - 2);
+                const y = top + 7 + way * i;
+                px(g, [colors.l, colors.f, colors.d][i % 3], left + 13 - i - long + 4, y, long, 1);
             }
-            px(g, face, 3, -11, 5, 6);
-            px(g, lit, 3, -12, 4, 1);
-            px(g, deep, 5, -6, 4, 1);
-            px(g, '#ffffff', 6, -6);
-            px(g, '#ffffff', 8, -6);
-            px(g, lit, 8, -9, 1, 2);
-            eye(5, -10);
         }
-        g.setTransform(1, 0, 0, 1, 0, 0);
         outline(g, canvas, INK);
     });
 }
@@ -341,7 +322,7 @@ export function drawEnemy(g, enemy, at) {
     g.save();
     g.translate(x, feet);
     if (dir < 0) g.scale(-1, 1);
-    g.drawImage(bugSprite(kind, tick(kind === 'flyer' || angry ? 3 : 8, 2), angry), -12, -20);
+    g.drawImage(bugSprite(kind, tick(kind === 'flyer' || angry ? 3 : 8, 2), angry), -16, -26);
     g.restore();
     if (warning) {
         g.drawImage(bubble('!', 9, 11, (b) => {
@@ -354,24 +335,28 @@ export function drawEnemy(g, enemy, at) {
 // ----- Pieces -----
 
 const PLATFORMS = {
+    // An eave of stone, with a horseshoe window and lotus buds under it
     fixed: (g, w) => {
         px(g, INK, 0, 0, w, 6);
-        for (let x = 0; x < w; x += 8) {
-            px(g, '#a8743f', x, 1, 7, 2);
-            px(g, '#d3a063', x, 0, 7, 1);
-            px(g, '#6d4422', x, 3, 7, 1);
-            px(g, '#e8d2a0', x + 1, 2);
+        px(g, '#f0d29a', 0, 0, w, 1);
+        px(g, '#c99a5e', 0, 1, w, 2);
+        px(g, '#8f6536', 0, 3, w, 2);
+        for (const x of [2, 11]) {
+            px(g, '#c99a5e', x, 5, 3, 2);
+            px(g, '#8f6536', x + 1, 7);
         }
-        px(g, '#4a2d16', 1, 5, 2, 3);
-        px(g, '#4a2d16', w - 3, 5, 2, 3);
+        px(g, '#f0d29a', 6, 1, 4, 4);
+        px(g, '#4f3317', 7, 2, 2, 3);
     },
+    // Old bricks, coming apart
     crumble: (g, w) => {
         px(g, INK, 0, 0, w, 6);
-        px(g, '#8a8178', 0, 1, w, 4);
-        px(g, '#b8aea2', 0, 0, w, 1);
-        px(g, '#5a534c', 0, 4, w, 1);
-        for (const [x, y] of [[4, 0], [5, 1], [5, 2], [4, 3], [10, 1], [11, 2], [10, 3], [11, 4]]) px(g, INK, x, y);
-        for (const x of [2, 8, 13]) px(g, '#5a534c', x, 6, 1, 1 + (x % 3));
+        for (const [x, y, wide] of [[0, 0, 6], [7, 0, 6], [14, 0, 2], [0, 3, 3], [4, 3, 6], [11, 3, 5]]) {
+            px(g, '#a8543a', x, y, wide, 2);
+            px(g, '#d98a68', x, y, wide - 1, 1);
+        }
+        for (const [x, y] of [[3, 1], [10, 2], [9, 1], [6, 4], [13, 3]]) px(g, INK, x, y);
+        for (const x of [2, 8, 13]) px(g, '#7a3826', x, 6, 2, 1 + (x % 3));
     },
     // A carved beam, with arrows for the way it goes
     sideways: (g, w) => {
@@ -379,20 +364,32 @@ const PLATFORMS = {
         px(g, '#e0a866', 1, 1, w - 2, 1);
         px(g, '#8a5430', 1, 2, w - 2, 4);
         px(g, '#5c3319', 1, 5, w - 2, 1);
-        for (let x = 5; x < w - 6; x += 7) for (let i = 0; i < 2; i++) {
+        // A makara's head at each end
+        for (const [x, way] of [[0, 1], [w - 1, -1]]) {
+            const at = (dx, y, color, wide = 1, tall = 1) => px(g, color, way > 0 ? x + dx : x - dx - wide + 1, y, wide, tall);
+            at(0, 0, '#e0b455', 7, 7);
+            at(0, 4, INK, 4, 1);
+            at(0, 0, '#fff0b0', 3, 1);
+            at(4, 2, INK, 2, 1);
+            at(6, 0, '#8a5f1e', 1, 7);
+        }
+        for (let x = 12; x < w - 12; x += 7) for (let i = 0; i < 2; i++) {
             const left = x < w / 2;
             px(g, '#ffd98a', x + (left ? i : 2 - i), 3 - i, 1, 1 + i * 2);
         }
     },
-    // A red one, with brass
+    // A lotus seat
     lift: (g, w) => {
-        px(g, INK, 0, 0, w, 7);
-        px(g, '#f0c060', 1, 1, w - 2, 1);
-        px(g, '#9a3322', 1, 2, w - 2, 4);
-        for (let x = 6; x < w - 6; x += 12) {
-            for (let i = 0; i < 3; i++) px(g, '#fff0c8', x + 2 - i, 2 + i, 1 + i * 2, 1);
+        px(g, INK, 0, 0, w, 3);
+        px(g, '#ffe6b8', 1, 0, w - 2, 1);
+        px(g, '#e0a24a', 1, 1, w - 2, 1);
+        for (let x = 0; x < w; x += 6) {
+            shape(g, INK, [[x, 2], [x + 6, 2], [x + 5, 6], [x + 3, 9], [x + 1, 6]]);
+            shape(g, '#c4483a', [[x + 1, 2], [x + 5, 2], [x + 4, 6], [x + 3, 8], [x + 2, 6]]);
+            px(g, '#f2a08a', x + 2, 2, 1, 4);
         }
-        for (const x of [2, w - 5]) px(g, '#f0c060', x, 2, 3, 4);
+        px(g, '#ffe6b8', w / 2 - 1, 3, 2, 1);
+        px(g, '#ffe6b8', w / 2 - 2, 4, 4, 1);
     }
 };
 
@@ -447,17 +444,12 @@ export const ironBox = () => sprite('ironBox', ART, ART, (g) => {
     px(g, '#d0cabc', 1, 1, 1, 14);
     px(g, '#5f5a54', 14, 2, 1, 13);
     px(g, '#5f5a54', 2, 14, 13, 1);
-    px(g, '#77726a', 3, 3, 10, 10);
-    for (let i = 1; i < 15; i++) {
-        px(g, i % 2 ? '#d9b070' : '#8a6230', i, 7, 1, 2);
-        px(g, i % 2 ? '#d9b070' : '#8a6230', 7, i, 2, 1);
-    }
-    px(g, '#5c3f1c', 6, 6, 4, 4);
-    px(g, '#e8c88a', 7, 7, 2, 1);
+    px(g, '#77726a', 2, 2, 12, 12);
+    relief(g, 'lotus', { light: '#e4dcc8', dim: '#a8a296', dark: '#4a453f' }, 2, 2);
     // Which way it goes
     for (let i = 0; i < 2; i++) {
-        px(g, '#fff0c8', 4 - i, 5 - i, 1, 1 + i * 2);
-        px(g, '#fff0c8', 11 + i, 5 - i, 1, 1 + i * 2);
+        px(g, '#ffd23c', 2 - i, 8 - 1 + i - 1, 1, 3 - i * 2);
+        px(g, '#ffd23c', 13 + i, 8 - 1 + i - 1, 1, 3 - i * 2);
     }
 });
 
@@ -485,15 +477,21 @@ export const plateSprite = (color, down) => sprite(`plate|${color}|${down}`, ART
 });
 
 const rungs = () => sprite('ladder', ART, ART, (g) => {
+    // Bamboo, tied with rope
     for (const x of [2, 12]) {
         px(g, INK, x - 1, 0, 4, ART);
-        px(g, '#a8743f', x, 0, 2, ART);
-        px(g, '#d3a063', x, 0, 1, ART);
+        px(g, '#a8a04a', x, 0, 2, ART);
+        px(g, '#dcd680', x, 0, 1, ART);
+        px(g, '#6a6428', x, 9, 2, 1);
     }
     for (const y of [2, 7, 12]) {
         px(g, INK, 4, y - 1, 7, 4);
-        px(g, '#d3a063', 3, y, 10, 1);
-        px(g, '#a8743f', 3, y + 1, 10, 1);
+        px(g, '#dcd680', 3, y, 10, 1);
+        px(g, '#a8a04a', 3, y + 1, 10, 1);
+        for (const x of [2, 12]) {
+            px(g, '#c98a50', x, y, 2, 2);
+            px(g, '#7a4a24', x + 1, y + 1);
+        }
     }
 });
 
@@ -513,14 +511,17 @@ export function drawBoxes(g, onScreen, at) {
 }
 
 const spikes = () => sprite('spikes', ART, 12, (g, canvas) => {
+    // Spear heads, shaped like leaves, set in a beam
     for (let i = 0; i < 3; i++) {
         const x = 1 + i * 5;
-        shape(g, '#aab4bf', [[x, 11], [x + 2, 2 - (i % 2)], [x + 4, 11]]);
-        px(g, '#f2f6fa', x + 1, 6, 1, 5);
-        px(g, '#f2f6fa', x + 2, 2, 1, 3);
-        px(g, '#6a747f', x + 3, 8, 1, 3);
+        const y = 1 + (i % 2);
+        shape(g, '#a9b4c0', [[x + 2, y], [x + 4, y + 4], [x + 3, y + 7], [x + 1, y + 7], [x, y + 4]]);
+        px(g, '#f2f6fa', x + 1, y + 2, 1, 4);
+        px(g, '#5f6a76', x + 2, y + 1, 1, 7);
+        px(g, '#e0b455', x + 1, 8, 3, 1);
     }
-    px(g, '#4a525c', 0, 10, ART, 2);
+    px(g, '#6d4422', 0, 9, ART, 3);
+    px(g, '#a8743f', 0, 9, ART, 1);
     outline(g, canvas, INK);
 });
 
@@ -539,47 +540,119 @@ const spring = (up) => sprite(`spring|${up}`, 14, 16, (g) => {
     px(g, '#e0b455', 1, 14, 12, 1);
 });
 
-/** A banner on a staff, 26 dots high, that narrows to a point. mark: the sun on it, for the finish. */
-const pennant = (colors, frame, mark) => sprite(`flag|${colors[0]}|${frame}|${mark}`, 26, 32, (g, canvas) => {
-    px(g, '#7a4a24', 3, 3, 2, 28);
-    px(g, '#b98148', 3, 3, 1, 28);
-    for (const y of [12, 20]) px(g, '#e0b455', 3, y, 2, 1);
-    ball(g, '#ffd23c', 4, 2, 1.6);
-    for (let x = 0; x < 19; x++) {
-        const y = 4 + Math.round(Math.sin((x + frame * 4) / 2.6) * (x / 12));
-        const tall = x < 8 ? 11 : 11 - Math.round((x - 8) * 0.8);
-        px(g, colors[0], 5 + x, y, 1, tall);
-        px(g, colors[1], 5 + x, y + tall - 2, 1, 2);
-        px(g, colors[1], 5 + x, y, 1, 1);
-        if (mark && x > 1 && x < 8) {
-            const r = [1, 2, 3, 3, 2, 1][x - 2];
-            px(g, '#fff0b0', 5 + x, y + 5 - r, 1, r * 2);
+/** The row-of-flags banner of the Rashtrakutas: small flags on three cross-beams. */
+const banner = (colors, frame) => sprite(`banner|${colors[0]}|${frame}`, 26, 34, (g, canvas) => {
+    px(g, '#7a4a24', 12, 4, 2, 28);
+    px(g, '#b98148', 12, 4, 1, 28);
+    px(g, '#77726a', 9, 31, 8, 2);
+    px(g, '#ffd23c', 12, 1, 2, 3);
+    px(g, '#ffd23c', 11, 2, 4, 1);
+    [[6, 9], [13, 7], [20, 5]].forEach(([y, half], row) => {
+        px(g, '#e0b455', 13 - half, y, half * 2, 1);
+        for (let x = -half; x < half - 1; x += 4) {
+            const sway = (x + row + frame) % 3 === 0 ? 1 : 0;
+            px(g, colors[0], 13 + x, y + 1, 3, 2);
+            px(g, colors[0], 13 + x + sway, y + 3, 2, 1);
+            px(g, colors[1], 13 + x + sway, y + 4, 1, 1);
         }
-    }
+    });
     outline(g, canvas, INK);
 });
 
-/** A slab with writing on it. Its letters light up once it has been read. */
-const inscription = (read) => sprite(`inscription|${read}`, 16, 24, (g, canvas) => {
-    px(g, '#8b8478', 3, 3, 10, 18);
-    px(g, '#8b8478', 5, 1, 6, 2);
-    px(g, '#b9b1a1', 3, 3, 1, 18);
-    px(g, '#b9b1a1', 5, 1, 6, 1);
-    px(g, '#5f594f', 12, 3, 1, 18);
-    px(g, '#6f685c', 1, 20, 14, 3);
-    px(g, '#a39b8b', 1, 20, 14, 1);
-    const ink = read ? '#ffd23c' : '#3c372f';
-    // A round mark at the top, and lines of letters
-    px(g, ink, 7, 3, 2, 1);
-    px(g, ink, 6, 4, 1, 2);
-    px(g, ink, 9, 4, 1, 2);
-    px(g, ink, 7, 6, 2, 1);
-    [[5, 2, 8, 3], [5, 3, 9, 2], [5, 1, 7, 4], [5, 3, 9, 1]].forEach(([a, wide, b, wider], i) => {
-        px(g, ink, a, 9 + i * 3, wide, 1);
-        px(g, ink, b, 9 + i * 3, wider, 1);
-        px(g, ink, a, 10 + i * 3, 1, 1);
-        px(g, ink, b + wider - 1, 10 + i * 3, 1, 1);
-    });
+/** The way out: two pillars, and an arch that pours from the mouths of two makaras. state: shut, open or passed. */
+const gateway = (state, frame) => sprite(`gateway|${state}|${frame}`, 42, 46, (g, canvas) => {
+    const [lit, face, dim, deep] = state === 'shut' ? ['#b4b2b8', '#85838c', '#5d5b66', '#35343e'] : ['#ffe0a0', '#dca552', '#a06a30', '#5a3516'];
+    for (const x of [6, 30]) {
+        // A pillar with rings, a cushion and a foot
+        px(g, face, x + 1, 18, 4, 26);
+        px(g, lit, x + 1, 18, 1, 26);
+        px(g, dim, x + 4, 18, 1, 26);
+        for (const y of [22, 27, 37]) {
+            px(g, lit, x, y, 6, 1);
+            px(g, deep, x, y + 1, 6, 1);
+        }
+        px(g, face, x - 1, 15, 8, 3);
+        px(g, lit, x - 1, 15, 8, 1);
+        px(g, face, x - 1, 41, 8, 4);
+        px(g, lit, x - 1, 41, 8, 1);
+    }
+    // The arch, in scallops
+    for (let i = 0; i <= 44; i++) {
+        const a = Math.PI * (i / 44);
+        const x = 20.5 - Math.cos(a) * 12.5;
+        const y = 15 - Math.sin(a) * 9;
+        px(g, i % 6 < 2 ? lit : face, Math.round(x), Math.round(y) - 2, 2, 3);
+        px(g, dim, Math.round(x), Math.round(y) + 1, 2, 1);
+    }
+    // Makaras looking out
+    for (const way of [-1, 1]) {
+        const at = (dx, y, color, wide = 1, tall = 1) => px(g, color, way > 0 ? 29 + dx : 12 - dx - wide, y, wide, tall);
+        at(0, 9, face, 8, 5);
+        at(0, 9, lit, 6, 1);
+        at(7, 6, face, 2, 4);
+        at(9, 5, lit, 2, 2);
+        at(3, 10, state === 'shut' ? deep : '#ffe26a', 1, 1);
+        at(4, 12, deep, 5, 1);
+        at(5, 13, '#fff8e4', 1, 1);
+        at(7, 13, '#fff8e4', 1, 1);
+    }
+    // The face of glory at the top
+    px(g, face, 17, 1, 8, 6);
+    px(g, lit, 17, 0, 2, 2);
+    px(g, lit, 23, 0, 2, 2);
+    px(g, lit, 18, 1, 6, 1);
+    px(g, deep, 18, 3, 2, 1);
+    px(g, deep, 22, 3, 2, 1);
+    px(g, deep, 18, 5, 6, 1);
+    px(g, '#fff8e4', 19, 5);
+    px(g, '#fff8e4', 22, 5);
+    outline(g, canvas, INK);
+    if (state === 'shut') {
+        // Ropes across
+        for (const y of [24, 31, 38]) for (let x = 12; x < 30; x++) px(g, x % 2 ? '#a88a58' : '#6a5230', x, y + Math.round(Math.sin((x - 12) / 5.7) * 2), 1, 2);
+        return;
+    }
+    // A garland of marigolds and mango leaves
+    for (let x = 12; x < 30; x++) {
+        const y = 17 + Math.round(Math.sin(((x - 12) / 18) * Math.PI) * 3);
+        px(g, x % 2 ? '#ffb01c' : '#f0701c', x, y, 1, 2);
+        if (x % 3 === 0) px(g, '#4f9a3e', x, y + 2, 1, 3 + ((x + frame) % 2));
+    }
+});
+
+/** A grant stone: sun and moon at the top, a shrine under them, then lines of round letters, which light up once read. */
+const inscription = (read) => sprite(`inscription|${read}`, 20, 30, (g, canvas) => {
+    const [lit, face, dim, deep] = ['#c2baa8', '#918a7c', '#68614f', '#3c372f'];
+    px(g, face, 3, 5, 14, 21);
+    px(g, face, 4, 3, 12, 2);
+    px(g, face, 6, 2, 8, 1);
+    px(g, lit, 3, 5, 1, 21);
+    px(g, lit, 6, 2, 7, 1);
+    px(g, dim, 16, 5, 1, 21);
+    px(g, dim, 1, 26, 18, 3);
+    px(g, lit, 1, 26, 18, 1);
+    const ink = read ? '#ffd23c' : deep;
+    px(g, ink, 5, 5, 3, 3);
+    px(g, face, 6, 4, 1, 1);
+    px(g, ink, 13, 4, 1, 4);
+    px(g, ink, 12, 4);
+    px(g, ink, 12, 7);
+    px(g, ink, 9, 5, 2, 3);
+    px(g, ink, 8, 8, 4, 1);
+    px(g, dim, 4, 10, 12, 1);
+    // Letters with a round belly, as in old Kannada
+    for (let row = 0; row < 4; row++) {
+        for (let i = 0; i < 4; i++) {
+            const x = 4 + i * 3;
+            const y = 12 + row * 4 - (row > 2 ? 1 : 0);
+            if (row === 3 && i === 3) continue;
+            const kind = (row * 3 + i * 2) % 4;
+            px(g, ink, x, y, 2, 1);
+            if (kind !== 1) px(g, ink, x, y + 1, 1, 1);
+            if (kind !== 2) px(g, ink, x + 1, y + 1, 1, 1);
+            px(g, ink, x + (kind > 1 ? 0 : 1), y + 2, kind === 3 ? 2 : 1, 1);
+        }
+    }
     outline(g, canvas, INK);
 });
 
@@ -587,12 +660,12 @@ function drawItem(g, item, at) {
     const x = at(item.x + item.width / 2);
     const y = at(item.y + item.height / 2);
     if (item.kind === 'stone') {
-        g.drawImage(inscription(Boolean(item.reached)), x - 8, at(item.y + item.height) - 23);
+        g.drawImage(inscription(Boolean(item.reached)), x - 10, at(item.y + item.height) - 29);
         return;
     }
     if (item.kind === 'checkpoint') {
-        const colors = item.reached ? ['#5fc43c', '#357f20'] : ['#aab4bf', '#77828e'];
-        g.drawImage(pennant(colors, item.reached ? tick(8, 4) : 0, false), x - 8, at(item.y + item.height) - 31);
+        const colors = item.reached ? ['#e0602c', '#ffd23c'] : ['#a8785c', '#7a5240'];
+        g.drawImage(banner(colors, item.reached ? tick(10, 3) : 0), x - 13, at(item.y + item.height) - 33);
         return;
     }
     const bob = Math.round(Math.sin(gameState.levelFrames / 14 + item.c) * 1.4);
@@ -614,10 +687,11 @@ export function drawCoin(g, coin, at) {
         if (w > 2) px(g2, '#f2a51c', from + 1, 2, w - 2, 7);
         if (w > 4) px(g2, '#f2a51c', from + 2, 1, w - 4, 9);
         px(g2, '#ffe26a', from + (w > 2 ? 1 : 0), 3, Math.ceil(w / 2) - (w > 2 ? 1 : 0), 5);
-        // A lotus struck into it
+        // The lotus struck into the gold of the Kadambas
         if (w > 5) {
-            px(g2, '#b86a0c', 5, 3, 1, 5);
-            px(g2, '#b86a0c', 3, 5, 5, 1);
+            for (const [x, y, wide, tall] of [[4, 2, 2, 7], [2, 4, 6, 3], [3, 3, 1, 1], [6, 3, 1, 1], [3, 7, 1, 1], [6, 7, 1, 1]]) px(g2, '#c47a10', x, y, wide, tall);
+            px(g2, '#ffe26a', 4, 4, 2, 3);
+            px(g2, '#8f4f08', 4, 5, 2, 1);
         }
         px(g2, '#fffbe0', from + (w > 2 ? 2 : 0), 3, 1, 3);
         outline(g2, canvas, INK);
@@ -628,23 +702,48 @@ export function drawCoin(g, coin, at) {
 /** Grey and limp until the level has what it asks for. */
 export function drawFlag(g, flag, at) {
     const shut = !gameState.isInfinite && !flag.triggered && Boolean(missing());
-    const colors = shut ? ['#8b95a0', '#5d6670'] : flag.triggered ? ['#ffd23c', '#e08a1c'] : ['#e0602c', '#ffd23c'];
-    g.drawImage(pennant(colors, shut ? 0 : tick(8, 4), !flag.triggered), at(flag.x) + 1, at(flag.y + flag.height) - 31);
+    const x = at(flag.x + (flag.width || TILE_SIZE) / 2);
+    const foot = at(flag.y + flag.height);
+    // Light in the way through, once it is open
+    if (!shut) glow(g, '255, 214, 120', x, foot - 16, 26 + tick(12, 2), flag.triggered ? 0.9 : 0.6);
+    g.drawImage(gateway(shut ? 'shut' : 'open', shut ? 0 : tick(16, 2)), x - 21, foot - 45);
 }
 
 /** An oil lamp on a stand. flame: 0 out, 1 to 3 burning. */
-const oilLamp = (flame) => sprite(`oilLamp|${flame}`, 14, 22, (g, canvas) => {
-    px(g, '#c8963c', 6, 12, 2, 7);
-    px(g, '#8a5f1e', 7, 12, 1, 7);
-    px(g, '#c8963c', 3, 19, 8, 2);
-    px(g, '#8a5f1e', 3, 20, 8, 1);
-    px(g, '#e8bd62', 2, 9, 10, 1);
-    px(g, '#c8963c', 3, 10, 8, 2);
+const oilLamp = (flame) => sprite(`oilLamp|${flame}`, 20, 30, (g, canvas) => {
+    const [lit, face, dim] = ['#ffe08a', '#d09a3c', '#8a5f1e'];
+    // A foot in steps, a stem with rings, a bowl with wicks all round, and a goose on top
+    px(g, face, 4, 27, 12, 2);
+    px(g, lit, 4, 27, 11, 1);
+    px(g, face, 6, 25, 8, 2);
+    px(g, face, 9, 14, 2, 11);
+    px(g, lit, 9, 14, 1, 11);
+    for (const y of [17, 21]) {
+        px(g, face, 7, y, 6, 2);
+        px(g, lit, 7, y, 5, 1);
+    }
+    px(g, face, 3, 11, 14, 2);
+    px(g, lit, 2, 10, 16, 1);
+    px(g, dim, 5, 13, 10, 1);
+    px(g, face, 9, 6, 2, 4);
+    px(g, face, 7, 4, 5, 2);
+    px(g, lit, 7, 4, 3, 1);
+    px(g, face, 11, 2, 2, 3);
+    px(g, lit, 13, 3);
+    for (const x of [3, 15]) {
+        if (!flame) {
+            px(g, '#3a3038', x, 8, 1, 2);
+            continue;
+        }
+        const up = (flame + x) % 2;
+        px(g, '#f28c1c', x - 1, 5 - up, 3, 5 + up);
+        px(g, '#ffd23c', x, 4 - up, 1, 6 + up);
+        px(g, '#fffbe0', x, 7, 1, 2);
+    }
     if (flame) {
-        px(g, '#f28c1c', 5, 4 - (flame % 2), 4, 5 + (flame % 2));
-        px(g, '#ffd23c', 6, 3 + (flame % 3 ? 0 : 1), 2, 5);
-        px(g, '#fffbe0', 6, 6, 2, 2);
-    } else px(g, '#3a3038', 7, 7, 1, 2);
+        px(g, '#f28c1c', 6, 7, 2, 3);
+        px(g, '#ffd23c', 12, 7 - (flame % 2), 2, 3);
+    }
     outline(g, canvas, INK);
 });
 
@@ -659,7 +758,7 @@ function drawObjectives(g, onScreen, at) {
         if (lit) {
             glow(g, '255, 200, 90', x, feet - 15, 44 + tick(7, 2), 0.6);
         }
-        g.drawImage(oilLamp(lit ? 1 + tick(6, 3) : 0), x - 7, feet - 21);
+        g.drawImage(oilLamp(lit ? 1 + tick(6, 3) : 0), x - 10, feet - 29);
     }
     for (const leaf of gameState.leaves) if (!leaf.taken && onScreen(leaf)) drawItem(g, { ...leaf, kind: 'leaves' }, at);
     const { load } = gameState;

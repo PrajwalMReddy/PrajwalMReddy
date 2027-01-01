@@ -47,7 +47,7 @@ const DRAW = {
         g.save();
         g.translate(x, y);
         g.rotate(Math.floor(p.age / 5) * p.turn * (Math.PI / 2));
-        g.drawImage(bugSprite(p.kind, Math.floor(p.age / 3) % 2, false), -12, -14);
+        g.drawImage(bugSprite(p.kind, Math.floor(p.age / 3) % 2, false), -16, -18);
         g.restore();
     },
     dust(g, p, x, y) {

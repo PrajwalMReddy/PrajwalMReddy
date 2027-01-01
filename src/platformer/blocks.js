@@ -121,12 +121,12 @@ function drawPot(g, burning) {
 /** Black stone, polished and clamped: nothing breaks it. */
 function drawBlackStone(g) {
     px(g, INK, 0, 0, 16, 16);
-    px(g, '#3a4250', 1, 1, 14, 14);
-    px(g, '#8d9ab0', 0, 0, 16, 1);
-    px(g, '#5f6b80', 1, 1, 14, 1);
-    px(g, '#1d212b', 1, 14, 14, 1);
-    px(g, '#262c38', 2, 2, 12, 12);
-    relief(g, 'diamond', { light: '#8492aa', dim: '#55617a', dark: '#1a1e28' }, 2, 2);
+    px(g, '#3b4038', 1, 1, 14, 14);
+    px(g, '#9aa18e', 0, 0, 16, 1);
+    px(g, '#666d5c', 1, 1, 14, 1);
+    px(g, '#1c1f1a', 1, 14, 14, 1);
+    px(g, '#292d27', 2, 2, 12, 12);
+    relief(g, 'lotus', { light: '#8f967f', dim: '#5c6352', dark: '#191c17' }, 2, 2);
     // Bronze at the corners
     for (const x of [1, 13]) for (const y of [1, 13]) {
         px(g, '#9a6c2a', x, y, 2, 2);
@@ -148,7 +148,7 @@ function blockSprite(char, { hour, place, style }, open, seed, built, turf) {
         else drawHouseBlock(g, own, open, seed);
         if (turf) {
             if (own === null) drawGrass(g, land.grass, open, seed, char === '%');
-            else drawRoofEdge(g, own);
+            else drawRoofEdge(g, own, open);
         }
         // What can be used keeps more of its own colour
         dip(g, canvas, hour, char === 'X' || char === 'M' ? 0.55 : char === 'O' ? 0.3 : 1);
