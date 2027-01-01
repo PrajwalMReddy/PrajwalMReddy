@@ -522,7 +522,6 @@ const CmsProjects = ({ data, onSave }) => {
 
                                 <div className="cms-form-group">
                                     <CmsImageUploader
-                                        folder="projects"
                                         label={t('admin.labels.imageUpload')}
                                         value={editingProject.image || ''}
                                         onChange={(imgVal) =>

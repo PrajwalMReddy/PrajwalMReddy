@@ -57,6 +57,7 @@ const CmsAdmin = () => {
     const [loading, setLoading] = useState(true);
     const [loadFailed, setLoadFailed] = useState(false);
     const tabsRef = useRef(null);
+    const shownTab = useRef(activeTab);
 
     // On a phone the tabs scroll sideways: bring the open one into view.
     useEffect(() => {
@@ -64,7 +65,9 @@ const CmsAdmin = () => {
         const open = bar?.querySelector('.active');
         if (!open) return;
         const from = open.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft;
-        bar.scrollLeft = from - (bar.clientWidth - open.offsetWidth) / 2;
+        const slide = shownTab.current !== activeTab && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        shownTab.current = activeTab;
+        bar.scrollTo({ left: from - (bar.clientWidth - open.offsetWidth) / 2, behavior: slide ? 'smooth' : 'auto' });
     }, [activeTab, loading]);
 
     const loadAllContent = useCallback(async () => {
@@ -203,10 +206,11 @@ const CmsAdmin = () => {
                             onClick={() => handleTabClick(tab.id)}
                         >
                             <span>{t(tab.labelKey)}</span>
-                            {badge !== null && (
-                                <span className="admin-tab-badge">
-                                    {formatNumber(badge)}
-                                </span>
+                            {badge !== null ? (
+                                <span className="admin-tab-badge">{formatNumber(badge)}</span>
+                            ) : loading && (
+                                // Keeps its place, so that the tabs don't move once it is known
+                                <span className="admin-tab-badge" style={{ visibility: 'hidden' }} aria-hidden="true">{formatNumber(0)}</span>
                             )}
                         </button>
                     );

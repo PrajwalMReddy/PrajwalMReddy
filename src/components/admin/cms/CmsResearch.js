@@ -934,7 +934,6 @@ const CmsResearch = ({ data = [], onSave }) => {
 
                                 <div className="cms-form-group">
                                     <CmsImageUploader
-                                        folder="img"
                                         label={t('admin.researchAdmin.thumbnailImage')}
                                         value={editingItem.image || ''}
                                         onChange={(imgVal) =>

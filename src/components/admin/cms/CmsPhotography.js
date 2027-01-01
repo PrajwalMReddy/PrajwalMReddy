@@ -372,7 +372,6 @@ const CmsPhotography = ({ data, onSave }) => {
                             <div className="cms-modal-body">
                                 <div className="cms-form-group">
                                     <CmsImageUploader
-                                        folder="photography"
                                         label={t('admin.labels.photoFile')}
                                         value={editingPhoto.filename}
                                         onChange={(newFilename) =>

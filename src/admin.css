@@ -6058,8 +6058,9 @@ body.dark-mode .admin-todo-card.tone-done .admin-todo-card-link {
     margin-bottom: 1.5rem;
     border-bottom: none;
     padding-bottom: 0;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    /* Only sideways: the lines of the tabs reach a pixel below it, which would let it slide up and down */
+    overflow: auto hidden;
+    overscroll-behavior-x: none;
     scrollbar-width: none;
     white-space: nowrap;
     max-width: 100%;
@@ -8581,10 +8582,6 @@ body.dark-mode .admin-comparison-bar span {
 
     .admin-todo-column-body {
         max-height: none;
-    }
-
-    .admin-tabs {
-        overflow-x: auto;
     }
 
     /* Planner */
@@ -18749,7 +18746,6 @@ body.dark-mode .admin-recurring-error { color: var(--ui-danger); }
 
 /* Phones give every button a height of 40px, which would stretch the round ones */
 .admin-reminders-check,
-.cms-uploader-delete,
 .cms-tag-interactive,
 .admin-todo-card-edit,
 .admin-todo-card-delete,

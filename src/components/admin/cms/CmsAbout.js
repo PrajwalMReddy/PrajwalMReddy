@@ -270,7 +270,6 @@ const CmsAbout = ({ data, onSave }) => {
                 </div>
 
                 <CmsImageUploader
-                    folder="img"
                     label={t('admin.about.photoLabel')}
                     value={formState.photo}
                     onChange={(photo) => setFormState((prev) => ({ ...prev, photo }))}

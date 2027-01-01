@@ -65,5 +65,3 @@ export async function uploadImage(file) {
         body: JSON.stringify({ name: file.name, data }),
     });
 }
-
-export const deleteImage = (id) => request(`${API}?id=${id}`, { method: 'DELETE' });
