@@ -21,8 +21,8 @@
     touch-action: none;
 }
 
-/* Buttons over the game, on touch screens only. They look like the site's own buttons, as do the
-   cards drawn on the canvas (platformer/hud.js). */
+/* A controller, on touch screens only: under the game, or on both sides of it when a phone is held
+   sideways. The game leaves the room free and draws what the buttons lie on (platformer/hud.js). */
 .konami-touch-keys {
     display: none;
 }
@@ -36,7 +36,7 @@
         z-index: 1;
         display: flex;
         justify-content: space-between;
-        align-items: flex-end;
+        align-items: center;
         pointer-events: none;
     }
 
@@ -45,13 +45,12 @@
         visibility: hidden;
     }
 
-    /* Two in a row; the room around the buttons belongs to the pad as well */
+    /* Four around a middle; the corners and the room around them belong to the pad as well */
     .konami-touch-pad {
-        --key: min(66px, 18vw);
+        --key: min(58px, 14.5vw);
         display: grid;
-        grid-template-columns: repeat(2, var(--key));
-        gap: 8px;
-        padding: 8px 14px 14px;
+        grid-template: repeat(3, var(--key)) / repeat(3, var(--key));
+        padding: 12px 10px;
         pointer-events: auto;
         touch-action: none;
         user-select: none;
@@ -60,39 +59,98 @@
     }
 
     .konami-touch-pad button {
-        height: var(--key);
         display: grid;
         place-items: center;
+        box-sizing: border-box;
         padding: 0;
         border: 1px solid var(--g-line);
-        border-radius: 10px;
-        background: color-mix(in srgb, var(--g-raised) 82%, transparent);
+        background: var(--g-raised);
         color: var(--g-ink);
         touch-action: none;
     }
 
-    .konami-touch-pad button.down {
+    .konami-touch-pad .up {
+        grid-area: 1 / 2;
+    }
+
+    .konami-touch-pad .left {
+        grid-area: 2 / 1;
+    }
+
+    .konami-touch-pad .right {
+        grid-area: 2 / 3;
+    }
+
+    .konami-touch-pad .down {
+        grid-area: 3 / 2;
+    }
+
+    .konami-touch-pad.actions button {
+        border-radius: 50%;
+    }
+
+    /* One cross: the arms are open towards the middle */
+    .konami-touch-pad.directions::before {
+        content: '';
+        grid-area: 2 / 2;
+        background: var(--g-raised);
+    }
+
+    .directions .up {
+        border-bottom: 0;
+        border-radius: 10px 10px 0 0;
+    }
+
+    .directions .left {
+        border-right: 0;
+        border-radius: 10px 0 0 10px;
+    }
+
+    .directions .right {
+        border-left: 0;
+        border-radius: 0 10px 10px 0;
+    }
+
+    .directions .down {
+        border-top: 0;
+        border-radius: 0 0 10px 10px;
+    }
+
+    .konami-touch-pad button.down-now {
         border-color: var(--g-accent);
         background: var(--g-accent);
         color: #FFFFFF;
-    }
-
-    /* On its side, a phone has little height: all in one row, so that the game is above it */
-    @media (max-height: 480px) and (orientation: landscape) {
-        .konami-touch-pad {
-            --key: min(58px, 9vw);
-            padding: 6px 14px 10px;
-        }
-
-        .konami-touch-pad:last-child {
-            grid-template-columns: repeat(4, var(--key));
-        }
     }
 
     /* Room for the buttons: below the score instead */
     .konami-play-overlay .konami-play-close {
         bottom: auto;
         top: 150px;
+    }
+
+    @media (min-width: 700px) and (min-height: 700px) {
+        .konami-touch-pad {
+            --key: 68px;
+            padding: 16px 28px;
+        }
+    }
+
+    /* A phone on its side */
+    @media (max-height: 480px) and (orientation: landscape) {
+        .konami-touch-keys {
+            top: 0;
+            bottom: 0;
+        }
+
+        .konami-touch-pad {
+            --key: min(50px, 6.6vw);
+            padding: 8px;
+        }
+
+        .konami-play-overlay .konami-play-close {
+            top: 8px;
+            right: calc(8px + env(safe-area-inset-right));
+        }
     }
 }
 

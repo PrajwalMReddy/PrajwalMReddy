@@ -4,6 +4,7 @@ import { objectives } from './objectives.js';
 import { COMBO_STEPS, multiplier, POWER_STEPS } from './physics.js';
 import { shorten, widthOf, wrap, write } from './lettering.js';
 import { portrait, sign } from './sprites.js';
+import { TOUCH_PATHS } from './touchIcons.js';
 
 const n = (value) => formatNumber(value, gameState.lang);
 const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -84,6 +85,19 @@ function bar(ctx, x, y, w, part, color) {
 
 const touch = () => gameState.controls === 'touch';
 
+/** One of the touch buttons' pictures. */
+function touchIcon(ctx, path, x, y, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(size / 24, size / 24);
+    ctx.strokeStyle = colors.ink;
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D(path));
+    ctx.restore();
+}
+
 /** Text with [keys] in it, as key caps. Returns its width; draws only if asked. */
 function rich(ctx, text, x, y, style, really = true) {
     let at = x;
@@ -94,11 +108,13 @@ function rich(ctx, text, x, y, style, really = true) {
             continue;
         }
         const key = part.slice(1, -1);
+        const picture = touch() && TOUCH_PATHS[key];
         const small = { size: style.size - 2, weight: 600, color: colors.ink };
-        const w = Math.max(22, widthOf(ctx, key, small) + 12);
+        const w = picture ? 24 : Math.max(22, widthOf(ctx, key, small) + 12);
         if (really) {
             panel(ctx, at, y - 11, w, 22, { fill: colors.surface, r: 5 });
-            write(ctx, key, at + w / 2, y, { ...small, align: 'center' });
+            if (picture) touchIcon(ctx, picture, at + 5, y - 7, 14);
+            else write(ctx, key, at + w / 2, y, { ...small, align: 'center' });
         }
         at += w;
     }
@@ -142,8 +158,10 @@ function drawInfoButton(ctx, x, y, high, unit) {
 /** Lives, coins and ability on the left; score and pause on the right. Returns where it ends. */
 function drawStatus(ctx, W, unit) {
     const { ability, power, safe } = gameState;
-    const L = 10 + safe.left / unit;
-    const R = W - 10 - safe.right / unit;
+    const side = gameState.pads.side / unit;
+    const L = 10 + Math.max(side, safe.left / unit);
+    const R = W - 10 - Math.max(side, safe.right / unit);
+    W -= 2 * side;
     const T = 10 + safe.top / unit;
     const roomy = W >= 640;
     const high = 56;
@@ -210,7 +228,7 @@ function drawStatus(ctx, W, unit) {
         const text = shorten(ctx, label, room - 24, { size: 14 });
         const tw = widthOf(ctx, text, { size: 14 }) + 24;
         if (room > 120) {
-            const middle = Math.max(after + tw / 2, Math.min(R - rw - 10 - tw / 2, W / 2));
+            const middle = Math.max(after + tw / 2, Math.min(R - rw - 10 - tw / 2, side + W / 2));
             panel(ctx, middle - tw / 2, T, tw, 32);
             write(ctx, text, middle, T + 16, { size: 14, align: 'center', color: colors.ink });
         }
@@ -287,7 +305,7 @@ function message(ctx, W, top, text, { sub = '', edge = null, opacity = 1 } = {})
 export const KEY_NAMES = {
     arrows: { move: '[← →]', climb: '[↑]', jump: '[Space]', dash: '[X]', pound: '[↓]', ability: '[C]' },
     letters: { move: '[A D]', climb: '[W]', jump: '[Space]', dash: '[J]', pound: '[S]', ability: '[K]' },
-    touch: { move: '[← →]', climb: '[↑]', jump: '[↑]', dash: '[»]', pound: '[↓]', ability: '[●]' }
+    touch: { move: '[left][right]', climb: '[up]', jump: '[jump]', dash: '[dash]', pound: '[pound]', ability: '[ability]' } // pictures, see touchIcons.js
 };
 
 // ----- Cards -----
@@ -318,14 +336,26 @@ function card(ctx, W, H, unit, { heading, lines = [], buttons, wide = false, sto
 const REASONS = { PIT: 'gameOverPitReason', ENEMY: 'gameOverEnemyReason', SPIKES: 'gameOverSpikesReason', BLAST: 'gameOverBlastReason', ARROW: 'gameOverArrowReason', WALL: 'gameOverWallReason' };
 const resultLine = () => getPlatformerText(gameState.newBest ? 'newBestScore' : 'scoreAndBest', { score: gameState.score, best: Math.max(bestScore(), gameState.score) });
 
+/** What the touch buttons lie on, like the body of a hand-held console. */
+function drawCasing(ctx, W, H, side, bottom) {
+    ctx.fillStyle = colors.surface;
+    if (bottom) ctx.fillRect(0, H - bottom, W, bottom);
+    if (side) [0, W - side].forEach((x) => ctx.fillRect(x, 0, side, H));
+    ctx.fillStyle = colors.line;
+    if (bottom) ctx.fillRect(0, H - bottom, W, 1);
+    if (side) [side - 1, W - side].forEach((x) => ctx.fillRect(x, 0, 1, H));
+}
+
 export function drawInterface(ctx, width, height) {
     gameState.uiButtons = {};
     inPixels(ctx, width, height, (W, H, unit) => {
+        const side = gameState.pads.side / unit;
+        drawCasing(ctx, W, H, side, gameState.pads.bottom / unit);
         // Words that float up from where things happened
         for (const p of gameState.particles) {
             if (p.type !== 'text') continue;
             const half = widthOf(ctx, p.text, { weight: 600 }) / 2 + 6;
-            const x = Math.max(half, Math.min(W - half, (p.x - gameState.cameraX) / unit));
+            const x = Math.max(side + half, Math.min(W - side - half, side + (p.x - gameState.cameraX) / unit));
             ctx.globalAlpha = Math.min(1, p.alpha * 2);
             write(ctx, p.text, x, (p.y - gameState.cameraY) / unit, { weight: 600, align: 'center', color: p.color, halo: true });
             ctx.globalAlpha = 1;
@@ -356,6 +386,9 @@ export function drawInterface(ctx, width, height) {
             card(ctx, W, H, unit, { heading: getPlatformerText('pausedTitle'), buttons: [['resume', 'resumeBtn'], ['again', 'startAgainBtn'], ...(gameState.canFullScreen ? [['fullScreen', 'fullScreenBtn']] : [])] });
         } else {
             let y = drawStatus(ctx, W, unit) + 10;
+            // The rest in the middle of the view
+            ctx.translate(side, 0);
+            W -= 2 * side;
             const { milestoneBanner: banner, hint } = gameState;
             if (gameState.intro > 0) drawIntro(ctx, W, H);
             else {

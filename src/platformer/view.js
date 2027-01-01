@@ -3,7 +3,7 @@ import { drawCaptives, drawElephants, drawGuardian, drawMouths, drawRopes } from
 import { drawBlock, drawGround, drawPit } from './blocks.js';
 import { drawParticles } from './effectsArt.js';
 import { drawInterface, drawNotice } from './hud.js';
-import { getPlatformerText, gameState, player, TILE_SIZE } from './model.js';
+import { getPlatformerText, gameState, player, SLICES, TILE_SIZE } from './model.js';
 import { ART, canvasOf } from './pixels.js';
 import { drawBackground, drawFalling } from './scenery.js';
 import { lookOf } from './houses.js';
@@ -18,7 +18,14 @@ export function draw(ctx, width, height, displayText) {
         drawNotice(ctx, width, height, displayText || getPlatformerText(gameState.state === 'LOADING' ? 'loading' : 'comingSoon'));
         return;
     }
-    drawWorld(ctx, width, height);
+    const { viewWidth, viewHeight, pads } = gameState;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pads.side, 0, viewWidth, viewHeight);
+    ctx.clip();
+    ctx.translate(pads.side, 0);
+    drawWorld(ctx, viewWidth, viewHeight);
+    ctx.restore();
     drawInterface(ctx, width, height);
 }
 
@@ -50,27 +57,45 @@ export function drawWorld(ctx, width, height) {
         const columns = Math.max(gameState.levelWidth || 0, 1);
 
         // Towers go when the ground under them does
-        for (const tower of level.houses?.towers || []) {
-            if (tower.c > c0 - 6 && tower.c < c1 + 6 && tower.c - 1 > edge) drawTower(g, tower, lookOf(tower.style), hour);
-        }
+        const drawTowers = (from, to) => {
+            for (const tower of level.houses?.towers || []) {
+                if (tower.c > from - 6 && tower.c < to + 6) drawTower(g, tower, lookOf(tower.style), hour);
+            }
+        };
+        const gone = Math.max(c0, Math.floor(edge * SLICES) / SLICES); // where the ground that still stands begins
+        g.save();
+        g.beginPath();
+        g.rect(gone * ART, camY - ART, (c1 - gone) * ART, h + ART * 2);
+        g.clip();
+        drawTowers(gone, c1);
+        g.restore();
 
         const bottom = (rows - 1) * ART;
         for (let c = Math.max(0, c0); c < Math.min(columns, c1); c++) {
-            if (!isSolid(level.ground[rows - 1]?.[c]) || c + 1 <= edge) drawPit(g, c * ART, bottom, Math.max(ART, camY + h - bottom));
+            if (!isSolid(level.ground[rows - 1]?.[c]) || c < edge) drawPit(g, c * ART, bottom, Math.max(ART, camY + h - bottom));
         }
         const drawCells = (from, to, top, end) => drawGround(g, {
             ground: level.ground, caves: level.caves, built: level.built, houses: level.houses, damage: gameState.damage, hour, place, rows, columns,
             isLit: (c, r) => gameState.fuses.some((f) => f.c === c && f.r === r) && Math.floor(gameState.levelFrames / 4) % 2 === 1,
             c0: from, c1: to, r0: top, r1: end
         });
-        drawFalling(g, { c0, c1, r0, r1, draw: (c, top, end) => drawCells(c, c + 1, top, end) });
-        // Columns about to go tremble first
+        drawFalling(g, {
+            c0: Math.max(0, c0), c1, r0, r1,
+            draw: (c) => {
+                drawTowers(c, c + 1);
+                drawCells(c, c + 1, r0, r1);
+            }
+        });
+        // What is about to go trembles first
         const loose = Math.max(c0, Math.floor(edge));
         const firm = Math.max(c0, Math.min(c1, Math.ceil(edge + 1.5)));
         for (let c = loose; c < firm; c++) {
             if (c + 1 <= edge) continue;
             g.save();
-            g.translate(Math.floor(gameState.levelFrames / 3 + c) % 2, 0);
+            g.beginPath();
+            g.rect(Math.max(c, gone) * ART, camY - ART, ART * (c + 1 - Math.max(c, gone)), h + ART * 2);
+            g.clip();
+            g.translate(0, Math.floor(gameState.levelFrames / 3) % 2);
             drawCells(c, c + 1, r0, r1);
             g.restore();
         }

@@ -66,7 +66,9 @@ const KEYS = {
     ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'up', KeyW: 'up', KeyZ: 'up', Space: 'up',
-    ArrowDown: 'down', KeyS: 'down'
+    ArrowDown: 'down', KeyS: 'down',
+    // The direction pad on a touch screen only climbs: jumping and pounding have buttons of their own
+    PadUp: 'climb', PadDown: 'down'
 };
 const LAYOUTS = { ArrowLeft: 'arrows', ArrowRight: 'arrows', KeyA: 'letters', KeyD: 'letters' };
 
@@ -78,8 +80,8 @@ function readHeld() {
     const way = moves.filter((move) => move === 'left' || move === 'right').pop();
     Object.assign(keys, {
         left: way === 'left', right: way === 'right', up: moves.includes('up'), down: moves.includes('down'),
-        // Space only jumps, but a touch screen has one button for both
-        climb: held.some((code) => code === 'ArrowUp' || code === 'KeyW' || (code === 'Space' && gameState.controls === 'touch'))
+        // Space only jumps
+        climb: held.some((code) => code === 'ArrowUp' || code === 'KeyW' || code === 'PadUp')
     });
 }
 
@@ -136,7 +138,7 @@ function handleKeyDown(e) {
             held.push(e.code);
             readHeld();
             if (key === 'up' && !e.repeat) player.jumpBuffer = BUFFER_STEPS;
-            if (key === 'down' && !e.repeat) startPound();
+            if (key === 'down' && e.code !== 'PadDown' && !e.repeat) startPound();
         }
         e.preventDefault();
     } else if ((e.code === 'KeyX' || e.code === 'KeyJ') && !e.repeat) {
@@ -239,7 +241,8 @@ function fitCanvas() {
     // Its own size: the browser's bars on a phone make the window another height than 100vh
     canvasRef.width = Math.round((canvasRef.clientWidth || window.innerWidth) * ratio);
     canvasRef.height = Math.round((canvasRef.clientHeight || window.innerHeight) * ratio);
-    gameState.padHeight = Math.round((padsRef?.() || 0) * ratio);
+    const { side = 0, bottom = 0 } = padsRef?.() || {};
+    gameState.pads = { side: Math.round(side * ratio), bottom: Math.round(bottom * ratio) };
     gameState.canFullScreen = gameState.controls === 'touch' && Boolean(document.fullscreenEnabled) && !document.fullscreenElement;
 
     // How far a notch reaches in
@@ -271,11 +274,11 @@ async function fetchLevels() {
 }
 
 /**
- * options: { language, t, displayText, testLevel, onInfo, onPlaying, padHeight }. onInfo: the i was pressed. onPlaying(yes): a card
- * opened or closed. padHeight(): how much of the bottom the touch buttons take. With testLevel (the level editor), only that
+ * options: { language, t, displayText, testLevel, onInfo, onPlaying, padRoom }. onInfo: the i was pressed. onPlaying(yes): a card
+ * opened or closed. padRoom(): { side, bottom }, what the touch buttons take of the canvas. With testLevel (the level editor), only that
  * level is played and no coins or scores are saved.
  */
-export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null, onPlaying = null, padHeight = null } = {}) {
+export async function startPlatformer(canvas, { language, t = null, displayText = '', testLevel = null, onInfo = null, onPlaying = null, padRoom = null } = {}) {
     stopPlatformer();
     gameState.isTest = Boolean(testLevel);
     if (!testLevel) syncCoinsWithCode();
@@ -285,7 +288,7 @@ export async function startPlatformer(canvas, { language, t = null, displayText 
     displayTextRef = displayText;
     onInfoRef = onInfo;
     onPlayingRef = onPlaying;
-    padsRef = padHeight;
+    padsRef = padRoom;
     wasPlaying = null;
 
     if (window.matchMedia?.('(pointer: coarse)').matches) gameState.controls = 'touch';
@@ -338,7 +341,7 @@ export function stopPlatformer() {
     onInfoRef = null;
     onPlayingRef = null;
     padsRef = null;
-    gameState.padHeight = 0;
+    gameState.pads = { side: 0, bottom: 0 };
     fullScreenNext = false;
     if (document.fullscreenElement === document.documentElement) document.exitFullscreen().catch(() => {});
 }

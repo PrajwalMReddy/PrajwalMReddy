@@ -65,7 +65,7 @@ export const gameState = {
     cameraY: 0,
     viewWidth: 960,
     viewHeight: 640,
-    padHeight: 0, // how much of it, at the bottom, is under the touch buttons
+    pads: { side: 0, bottom: 0 }, // what the touch buttons take of the canvas, next to the view or under it
     safe: { top: 0, left: 0, right: 0 }, // screen edges under a notch
     lives: 3,
     totalCoins: 0,
@@ -94,7 +94,7 @@ export const gameState = {
     newBest: false,
     isTest: false, // played from the level editor: nothing is saved
     levelFrames: 0,
-    wall: null, // { x, delay, max } in tiles: the collapse that chases the player
+    wall: null, // { x, delay, max, fell } in tiles: the collapse that chases the player. fell: when each slice of ground went
     hint: null,
     intro: 0, // steps left of the name of the level
     paused: false,
@@ -360,6 +360,9 @@ function addEntities(grid, startCol, endCol, stage) {
     gameState.ropes.push(...tieRopes(ends));
 }
 
+/** The ground gives way in slices this thin, so that it goes evenly: so many to a block. */
+export const SLICES = 8;
+
 /** The size of a block for a window: 16 dots, each a whole number of pixels, about so many rows high and at least 14 wide. */
 export const fitTiles = (width, height, rows = 19) => 16 * Math.max(1, Math.min(Math.round(height / (16 * rows)), Math.floor(width / (16 * 14))));
 
@@ -369,12 +372,13 @@ export function sizePlayer() {
     player.height = Math.round(TILE_SIZE * (player.mount ? 1.9 : 0.94));
 }
 
-/** Tells the game how much can be seen. tile: a size of its own, for the level editor. */
+/** Tells the game how much can be seen of a canvas. tile: a size of its own, for the level editor. */
 export function setView(width, height, tile = 0) {
     // A phone on its side would show 19 rows too small to see
-    const free = height - gameState.padHeight;
-    const short = free / ((typeof window !== 'undefined' && window.devicePixelRatio) || 1) < 400;
-    tile = tile || fitTiles(width, free, short ? 14 : 19);
+    width -= 2 * gameState.pads.side;
+    height -= gameState.pads.bottom;
+    const short = height / ((typeof window !== 'undefined' && window.devicePixelRatio) || 1) < 400;
+    tile = tile || fitTiles(width, height, short ? 17 : 19);
     gameState.viewWidth = width;
     gameState.viewHeight = height;
     const oldSize = TILE_SIZE;
@@ -568,7 +572,7 @@ export function extendInfiniteWorld() {
 
 /** Where the camera wants to be, up and down: it moves only when the player nears an edge. */
 export function cameraTarget() {
-    const view = gameState.viewHeight - gameState.padHeight;
+    const view = gameState.viewHeight;
     const lowest = gameState.rows * TILE_SIZE - view;
     const near = Math.max(player.y - view * 0.66, Math.min(player.y - view * 0.35, gameState.cameraY));
     // A world shorter than the window sits low in it, with more ground drawn under it

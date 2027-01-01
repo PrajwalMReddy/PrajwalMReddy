@@ -812,7 +812,8 @@ const onGuardian = {
 function updateWall() {
     const { wall } = gameState;
     if (!wall) return;
-    for (let c = Math.floor(wall.x) - 1; c >= Math.floor(wall.x) - 40 && !wall.fell.has(c); c--) wall.fell.set(c, gameState.levelFrames);
+    const last = Math.floor(wall.x * SLICES) - 1;
+    for (let s = last; s >= last - 40 * SLICES && !wall.fell.has(s); s--) wall.fell.set(s, gameState.levelFrames);
     if (wall.delay > 0) {
         // There is no ground behind it; but it never pushes the player into a wall
         const x = Math.max(player.x, wall.x * TILE_SIZE);
@@ -913,7 +914,7 @@ function checkFall() {
     player.invulnerableTimer = 90;
     if (gameState.wall) {
         gameState.wall.x = Math.min(gameState.wall.x, player.x / TILE_SIZE - 12);
-        for (const c of [...gameState.wall.fell.keys()]) if (c + 1 > gameState.wall.x) gameState.wall.fell.delete(c);
+        for (const s of [...gameState.wall.fell.keys()]) if ((s + 1) / SLICES > gameState.wall.x) gameState.wall.fell.delete(s);
         gameState.wall.delay = 60;
     }
 }

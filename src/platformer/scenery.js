@@ -524,27 +524,21 @@ export function settleBackground() {
 }
 
 const FALL_TIME = 70; // steps until a piece of ground is gone
-const CHUNK = 3; // rows that fall together
-
-/** The ground the collapse has reached: it comes loose in pieces, drops and disappears. draw(c, r0, r1) draws a piece. */
+/** The ground the collapse has reached: slice after slice of it slides down and fades. draw(c) draws a whole column. */
 export function drawFalling(g, { c0, c1, r0, r1, draw }) {
     const { wall } = gameState;
     if (!wall) return;
-    for (let c = c0; c < Math.min(c1, wall.x); c++) {
-        const since = wall.fell.get(c);
-        if (since === undefined) continue;
-        const age = gameState.levelFrames - since;
-        if (age > FALL_TIME) continue;
-        for (let r = Math.floor(r0 / CHUNK) * CHUNK; r < r1; r += CHUNK) {
-            // The lowest pieces go first
-            const t = age - (hash(c, r, 9) * 8 + Math.max(0, (r1 - r) / CHUNK) * 1.5);
-            const left = 1 - Math.max(0, t) / 42;
-            if (left <= 0) continue;
-            g.save();
-            g.globalAlpha = Math.min(1, left * 1.6);
-            g.translate(0, Math.round(0.11 * Math.max(0, t) ** 2));
-            draw(c, r, r + CHUNK);
-            g.restore();
-        }
+    const wide = ART / SLICES;
+    for (let s = c0 * SLICES; s < Math.min(c1, wall.x) * SLICES; s++) {
+        const age = gameState.levelFrames - wall.fell.get(s);
+        if (!(age < FALL_TIME)) continue;
+        g.save();
+        g.globalAlpha = Math.min(1, (1 - age / FALL_TIME) * 1.6);
+        g.translate(0, Math.round(0.11 * age ** 2));
+        g.beginPath();
+        g.rect(s * wide, (r0 - 20) * ART, wide, (r1 - r0 + 40) * ART);
+        g.clip();
+        draw(Math.floor(s / SLICES));
+        g.restore();
     }
 }
