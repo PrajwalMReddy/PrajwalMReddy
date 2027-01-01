@@ -56,6 +56,30 @@ async function request(address, options) {
     return res.json();
 }
 
+const replaced = new Set(); // ids of uploads that another picture took the place of
+
+/** address: where the earlier picture is. One that came with the site, not from an upload, is left alone. */
+export const pictureReplaced = (address) => {
+    const [, id] = /^\/api\/cms\/images\/([a-f0-9]{24})/i.exec(address) || [];
+    if (id) replaced.add(id);
+};
+
+/**
+ * Deletes the replaced pictures from storage. Called once content is saved, as the site shows the earlier
+ * picture until then. The server keeps any that are still used; those are tried again after the next save.
+ */
+export async function deleteReplaced() {
+    await Promise.all([...replaced].map(async (id) => {
+        replaced.delete(id);
+        try {
+            const res = await fetch(`${API}?id=${id}&unused=1`, { method: 'DELETE', credentials: 'include' });
+            if (!res.ok && res.status !== 404) replaced.add(id);
+        } catch (error) {
+            replaced.add(id);
+        }
+    }));
+}
+
 /** Uploads a picture and resolves to its entry. A failure has a code: notImage, tooLarge, noRoom or failed. */
 export async function uploadImage(file) {
     const data = await toBase64(await prepare(file));

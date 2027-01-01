@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useContent } from '../../../utils/ContentContext';
 import { notify } from '../../../utils/adminDialog';
-import { ACCEPTED_IMAGES, uploadImage } from '../../../utils/cmsImages';
+import { ACCEPTED_IMAGES, pictureReplaced, uploadImage } from '../../../utils/cmsImages';
 
 /** Where a picture is. Older content leaves out the first slash. */
 const addressOf = (value) => (!value || /^(https?:|data:|\/)/.test(value) ? value : `/${value}`);
@@ -22,7 +22,9 @@ const CmsImageUploader = ({ value, onChange, label, helpText }) => {
         if (!file || uploading) return;
         setUploading(true);
         try {
-            onChange((await uploadImage(file)).url);
+            const { url } = await uploadImage(file);
+            pictureReplaced(address);
+            onChange(url);
         } catch (error) {
             console.error('Image not uploaded:', error);
             notify(t(`admin.ui.cmsImageUploader.errors.${error.code || 'failed'}`), { type: 'error' });

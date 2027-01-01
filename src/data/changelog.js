@@ -25,6 +25,7 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2027-01-01
+    { date: '2027-01-01', area: 'cms', en: 'Replacing an uploaded picture also deletes the earlier one from storage, once the change is saved.', kn: 'ಒಂದು ಚಿತ್ರದ ಬದಲಿಗೆ ಬೇರೆಯದನ್ನು ಹಾಕಿ ಉಳಿಸಿದ ಮೇಲೆ, ಹಳೆಯ ಚಿತ್ರ ಸಂಗ್ರಹದಿಂದಲೂ ಅಳಿಯುತ್ತದೆ.' },
     { date: '2027-01-01', area: 'site', en: 'The menu on phones opens as one sheet under the top strip, in the colour of the phone\'s own bars. Its button turns into a cross.', kn: 'ಪೋನಿನಲ್ಲಿ ಪಟ್ಟಿ ಈಗ ಮೇಲಿನ ಸಾಲಿನ ಕೆಳಗೆ ಪರದೆಯ ಅಗಲಕ್ಕೂ ತೆರೆಯುತ್ತದೆ. ಅದರ ಗುಂಡಿ ಮುಚ್ಚುವ ಗುರುತಾಗಿ ಬದಲಾಗುತ್ತದೆ.' },
     { date: '2027-01-01', area: 'library', en: 'Listening in the Library: prepare two more hours of a PDF whenever you like, as often as you like, even when there is plenty ready.', kn: 'ಪುಸ್ತಕಾಲಯದಲ್ಲಿ ಕೇಳಲು ಸಾಕಶ್ಟು ಸಿದ್ದವಿದ್ದರೂ, ಇನ್ನೂ ಎರಡು ಗಂಟೆಯಶ್ಟನ್ನು ಬೇಕಾದಾಗಲೆಲ್ಲ ಸಿದ್ದಪಡಿಸಬಹುದು.' },
     { date: '2027-01-01', area: 'library', en: 'The Library says so when something is marked as read or unread.', kn: 'ಪುಸ್ತಕಾಲಯದಲ್ಲಿ ಒಂದನ್ನು ಓದಿದ್ದು ಅತವಾ ಓದಬೇಕು ಎಂದು ಗುರುತಿಸಿದಾಗ ಅದನ್ನು ತಿಳಿಸುತ್ತದೆ.' },

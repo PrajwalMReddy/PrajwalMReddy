@@ -1,3 +1,5 @@
+import { deleteReplaced } from '../../../utils/cmsImages';
+
 /**
  * Saves the CMS's sections one at a time, in order. A newer version of a section replaces one still
  * waiting, and what could not be saved is tried again until it is, also after leaving the CMS page.
@@ -38,6 +40,7 @@ async function run(type, { onSaved, onFailed }) {
             await post(type, job.data);
             failed.delete(type);
             onSaved(type, job.messages);
+            deleteReplaced();
         } catch (error) {
             const newer = waiting.get(type);
             waiting.set(type, newer ? { ...newer, messages: [...job.messages, ...newer.messages] } : job);

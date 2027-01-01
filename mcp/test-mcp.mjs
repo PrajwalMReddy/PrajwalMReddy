@@ -886,6 +886,16 @@ try {
         assert.strictEqual(page.docs.length, 1);
         assert.ok(JSON.stringify(page).length < 4 * 1024 * 1024, 'a backup page fits in one response');
 
+        // A replaced picture goes only once nothing shows it
+        const unused = `/api/cms/upload?id=${made.id}&unused=1`;
+        await tool('update_cms_content', { type: 'photography', data: [{ filename: made.url }] });
+        assert.strictEqual((await send('DELETE', unused)).status, 409);
+        await tool('update_cms_content', { type: 'photography', data: [] });
+        assert.strictEqual((await send('DELETE', unused)).status, 200);
+        const { data: second } = await upload(png, 'b.png');
+        made.id = second.id;
+        made.url = second.url;
+
         assert.strictEqual((await call('DELETE', `/api/cms/upload?id=${made.id}`)).status, 401);
         assert.strictEqual((await send('DELETE', `/api/cms/upload?id=${made.id}`)).status, 200);
         assert.strictEqual((await call('GET', made.url)).status, 404);
