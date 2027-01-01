@@ -25,6 +25,8 @@ export const CHANGELOG_AREAS = [
 
 export const CHANGELOG = [
     // 2027-01-01
+    { date: '2027-01-01', area: 'library', en: 'Listening in the Library: prepare two more hours of a PDF whenever you like, as often as you like, even when there is plenty ready.', kn: 'ಪುಸ್ತಕಾಲಯದಲ್ಲಿ ಕೇಳಲು ಸಾಕಶ್ಟು ಸಿದ್ದವಿದ್ದರೂ, ಇನ್ನೂ ಎರಡು ಗಂಟೆಯಶ್ಟನ್ನು ಬೇಕಾದಾಗಲೆಲ್ಲ ಸಿದ್ದಪಡಿಸಬಹುದು.' },
+    { date: '2027-01-01', area: 'library', en: 'The Library says so when something is marked as read or unread.', kn: 'ಪುಸ್ತಕಾಲಯದಲ್ಲಿ ಒಂದನ್ನು ಓದಿದ್ದು ಅತವಾ ಓದಬೇಕು ಎಂದು ಗುರುತಿಸಿದಾಗ ಅದನ್ನು ತಿಳಿಸುತ್ತದೆ.' },
     { date: '2027-01-01', area: 'admin', en: 'The row of tabs at the top of admin pages stays steady on phones: it only moves sideways, no longer jumps when the numbers load, and slides to the tab you tap in the CMS.', kn: 'ಪೋನಿನಲ್ಲಿ ಆಡಳಿತ ಪುಟಗಳ ಮೇಲಿನ ಸಾಲು ಈಗ ಅಲುಗಾಡುವುದಿಲ್ಲ: ಅಡ್ಡಲಾಗಿ ಮಾತ್ರ ಸರಿಯುತ್ತದೆ, ಎಣಿಕೆಗಳು ಬಂದಾಗ ಜಿಗಿಯುವುದಿಲ್ಲ.' },
     { date: '2027-01-01', area: 'cms', en: 'Pictures in the CMS are simply uploaded: choose one or drop it on the field, then replace or remove it there. The image library and the link box are gone.', kn: 'CMS ನಲ್ಲಿ ಚಿತ್ರಗಳನ್ನು ಈಗ ನೇರವಾಗಿ ಏರಿಸಿದರೆ ಸಾಕು: ಚಿತ್ರ ಆರಿಸಿ ಅಥವಾ ಎಳೆದು ಬಿಡಿ, ಬೇಡವಾದರೆ ಅಲ್ಲೇ ಬದಲಿಸಿ ಅಥವಾ ತೆಗೆಯಿರಿ. ಚಿತ್ರ ಸಂಗ್ರಹ ಮತ್ತು ಕೊಂಡಿಯ ಜಾಗ ಇನ್ನಿಲ್ಲ.' },
     { date: '2027-01-01', area: 'konami', en: 'The ground that falls away behind the hero of the Konami game goes evenly, and takes what stands on it along.', kn: 'ಕೊನಮಿ ಆಟದಲ್ಲಿ ನಾಯಕನ ಹಿಂದೆ ಕುಸಿಯುವ ನೆಲ ಈಗ ಒಂದೇ ಸಮನೆ ಕುಸಿಯುತ್ತದೆ, ಅದರ ಮೇಲಿರುವುದೂ ಜೊತೆಗೇ ಬೀಳುತ್ತದೆ.' },

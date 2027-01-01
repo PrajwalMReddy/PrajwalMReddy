@@ -108,12 +108,12 @@ export function useListening({ id, name }) {
         saving,
         refresh,
         load,
-        /** page: where to begin, if not at the place kept. */
-        async prepare(page) {
+        /** page: where to begin, if not at the place kept. more: also when there is enough for now. */
+        async prepare(page, { more = false } = {}) {
             const place = page && { page, time: 0, at: Date.now() + 1 }; // newer than the place saved on leaving the last page
             setStarting(isComputer());
             try {
-                await updateListening(id, { wanted: true, ...(place && { place }) });
+                await updateListening(id, { wanted: true, ...(place && { place }), ...(more && { more }) });
                 if (place) await savePlaceHere(id, place).catch(() => {});
                 await refresh();
                 if (isComputer()) await prepareHere(id);

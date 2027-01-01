@@ -401,6 +401,7 @@ const LibraryAdmin = () => {
         replaceItem({ ...item, read });
         try {
             await updateItem(item.id, { read });
+            notify(t(read ? 'admin.library.markedRead' : 'admin.library.markedUnread', { name: item.name }));
         } catch (error) {
             replaceItem(item);
             notify(t('admin.library.changeFailed'), { type: 'error' });

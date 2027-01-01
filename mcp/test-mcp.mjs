@@ -618,6 +618,8 @@ try {
         assert.strictEqual(await isListed(), false);
         await send('PUT', listening, { place: { page: 1, time: 0, at: 5000 } });
         assert.strictEqual((await send('GET', listening)).data.next, 1, 'back to a part that was skipped');
+        await send('PUT', listening, { place: { page: 5, time: 0, at: 6000 }, more: true });
+        assert.strictEqual(await isListed(), true, 'more was asked for');
         await send('PUT', listening, { voice: 'af_heart' });
         assert.strictEqual((await send('GET', listening)).data.voice, 'am_michael', 'there is one voice');
 

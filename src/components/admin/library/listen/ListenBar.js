@@ -179,7 +179,7 @@ const ListenBar = ({ item, visiblePage, pageCount, onMark, onShow, onClose, onAu
     // Not the page just heard, while the next one is being prepared
     const canPlayHere = elsewhere && seconds.get(visiblePage) > 0 && !(state?.waiting === 'notMade' && visiblePage === page - 1);
     const canPrepareHere = elsewhere && !seconds.has(visiblePage) && !listening.offline;
-    const canPrepareMore = !isDone && !info.wanted && !listening.offline;
+    const canPrepareMore = made > 0 && !isDone && !listening.offline && making?.phase !== 'failed';
     const canSave = !saved && saving === null && spoken > 0;
     const isFirst = Boolean(making || info.making) && !ready.time && (info.next || page) === page; // the note names the page
     const showProgress = saving === null && info.wanted && (canStart || canStop || (!isDone && !isSaved));
@@ -209,7 +209,10 @@ const ListenBar = ({ item, visiblePage, pageCount, onMark, onShow, onClose, onAu
                     {showProgress && <span role="status">{progress()}</span>}
                     {showProgress && canStart && link(text(making ? 'tryAgain' : 'prepareHere'), () => attempt(() => listening.prepare()))}
                     {showProgress && !canStart && canStop && link(text('stop'), () => attempt(listening.stop))}
-                    {canPrepareMore && link(text('prepareRest'), () => attempt(() => listening.prepare()))}
+                    {canPrepareMore && link(text('prepareRest'), () => attempt(async () => {
+                        await listening.prepare(null, { more: true });
+                        notify(text('moreAsked'));
+                    }))}
                     {canSave && link(text('saveHere'), () => attempt(listening.saveHere, 'saveFailed'))}
                     {canPlayHere && link(text('fromPage', { n: formatNumber(visiblePage) }), () => player.current.playFrom(visiblePage))}
                     {canPrepareHere && link(text('prepareFrom', { n: formatNumber(visiblePage) }), () => prepareFrom(visiblePage))}
