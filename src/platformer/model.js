@@ -1,7 +1,7 @@
 import { generateStage, INFINITE_ROWS, pickGoal } from './procedural.js';
 import { konami } from '../locales/konami.js';
 import { getActiveLanguage } from '../locales';
-import { ABILITY_KINDS, CHASES, ENEMY_KINDS, LEVERS, MAX_BOMBS, PLATES, POWER_KINDS, SCENERIES, START_BOMBS } from './tiles.js';
+import { ABILITY_KINDS, CHASES, ENEMY_KINDS, LEVERS, MAX_BOMBS, PLACES, PLATES, POWER_KINDS, SCENERIES, START_BOMBS, hourOf, placeOf } from './tiles.js';
 import { findHouses } from './houses.js';
 import { findBuilt, findCaves, findGates, readLevel, splitLayers } from './world.js';
 
@@ -108,7 +108,8 @@ export const gameState = {
     infiniteStage: 1,
     maxDistance: 0,
     maxStage: 1,
-    scenery: SCENERIES[0],
+    scenery: SCENERIES[0], // the hour
+    place: PLACES[0],
     milestoneBanner: null,
     winTimer: 0,
     gameOverReason: null,
@@ -419,8 +420,9 @@ export function loadLevel(levelIndex) {
     gameState.rows = world.height;
     const caves = findCaves(world.ground, 0, world.width);
     const built = findBuilt(world.ground, 0, world.width);
-    gameState.currentLevel = { ...world, caves, built, houses: findHouses(world.ground, caves, built, 0, world.width) };
-    gameState.scenery = SCENERIES.includes(level.scenery) ? level.scenery : SCENERIES[levelIndex % SCENERIES.length];
+    gameState.scenery = hourOf(level, levelIndex);
+    gameState.place = placeOf(level, levelIndex);
+    gameState.currentLevel = { ...world, caves, built, houses: findHouses(world.ground, caves, built, 0, world.width, gameState.place) };
 
     addEntities(world.things, 0, gameState.levelWidth, 1);
     gameState.gates = findGates(world.ground);
@@ -451,6 +453,7 @@ export function initInfiniteMode(isVictoryReward = false) {
     resetWorld();
     gameState.isInfinite = true;
     gameState.scenery = SCENERIES[0];
+    gameState.place = PLACES[0];
     gameState.currentLevel = {
         id: 'infinite-mode',
         name: getPlatformerText('infiniteRunName'),
@@ -458,7 +461,7 @@ export function initInfiniteMode(isVictoryReward = false) {
         ground: Array.from({ length: INFINITE_ROWS }, () => []),
         caves: Array.from({ length: INFINITE_ROWS }, () => []),
         built: Array.from({ length: INFINITE_ROWS }, () => []),
-        houses: { styles: [], decor: new Map(), last: [] }
+        houses: { styles: [], lands: [], decor: new Map(), last: [] }
     };
     gameState.levelWidth = 0;
     gameState.rows = INFINITE_ROWS;
@@ -492,8 +495,9 @@ export function extendInfiniteWorld() {
     const caves = findCaves(ground, 0, chunk.length);
     const built = findBuilt(ground, 0, chunk.length);
     const { houses } = gameState.currentLevel;
-    const more = findHouses(ground, caves, built, 0, chunk.length, startCol, houses.last);
+    const more = findHouses(ground, caves, built, 0, chunk.length, PLACES[(stage - 1) % PLACES.length], startCol, houses.last);
     houses.styles.push(...more.styles);
+    houses.lands.push(...more.lands);
     more.decor.forEach((kind, at) => houses.decor.set(at, kind));
     houses.last = more.last;
     ground.forEach((row, r) => {

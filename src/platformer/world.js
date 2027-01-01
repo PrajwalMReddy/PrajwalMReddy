@@ -3,8 +3,8 @@
 //   things: what is in it (everything else in tiles.js), '.' for nothing
 // Rewards may share a cell with ground: they are buried, and have to be dug out.
 // Saved, a layer is an array of strings, one a row, top to bottom:
-//   { id, name, nameKn?, width, height, scenery?, chase?, bombs?, story?, stone?, ending?, ground: [...], things: [...] }
-// story (a card before the level), stone (what its inscriptions say) and ending (shown when the last
+//   { id, name, nameKn?, width, height, scenery?, place?, chase?, bombs?, story?, stone?, ending?, ground: [...], things: [...] }
+// scenery is the hour, place the land it is in. story (a card before the level), stone (what its inscriptions say) and ending (shown when the last
 // level is done) are texts in both languages: { en, kn }.
 // In memory a layer is an array of arrays of characters.
 import { BURIABLE, GATES, isSolid } from './tiles.js';

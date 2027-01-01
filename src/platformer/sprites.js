@@ -1,8 +1,8 @@
-// The hero, the bugs and the pieces of a level, as pixel art. Coordinates are dots, 16 to a block;
+// The hero, the stone beasts and the pieces of a level, as pixel art. Coordinates are dots, 16 to a block;
 // `at` turns a place in the world into them (view.js).
 import { gameState, player, TILE_SIZE } from './model.js';
 import { LAMP_STEPS, missing } from './objectives.js';
-import { ART, ball, flat, hash, outline, shape, sprite, spriteOf } from './pixels.js';
+import { ART, ball, flat, glow, hash, outline, shape, sprite, spriteOf } from './pixels.js';
 
 const INK = '#0d0c12';
 const px = (g, color, x, y, w = 1, h = 1) => {
@@ -16,14 +16,14 @@ const tick = (every, frames) => Math.floor(gameState.levelFrames / every) % fram
 const C = {
     k: INK, w: '#ffffff', s: '#c9d2dc', d: '#77828e', r: '#e0281e', R: '#8f1512', y: '#ffd23c', o: '#f28c1c',
     g: '#4f5a3a', G: '#7f9152', b: '#7a4a24', B: '#b98148', c: '#4fd0ee', C: '#1f7fa8', p: '#b45cf0', P: '#6a2a9c', l: '#ecc9ff',
-    E: '#ecd291', u: '#d98a52', U: '#8a4520'
+    E: '#ecd291', u: '#d98a52', U: '#8a4520', t: '#c4502c', T: '#862d18', n: '#f08a5c', a: '#e0b455', A: '#8a5f1e', m: '#4a4652', M: '#7c7686'
 };
 const SIGNS = {
-    bomb: ['....kyy.', '...kskyk', '..kddk..', '.kGGggk.', 'kGwGgggk', 'kGGggggk', 'kGgggggk', '.kggggk.', '..kkkk..'],
+    bomb: ['...ky....', '..kyok...', '..kyyk...', '.kkaakk..', '.kttttk..', 'knttttTk.', 'kntttTTk.', '.kttTTk..', '..kkkk...'],
     spear: ['..........kk..', 'kkkkkkkkkkksk.', 'BBBBBBBBBkswsk', 'kkkkkkkkkkksk.', '..........kk..'],
-    drill: ['kkkk.......', 'krrkkkk....', 'krrksdskk..', 'kRRkdsdsdkk', 'krrksdskk..', 'kRRkkkk....', 'kkkk.......'],
-    shield: ['kkkkkkkkk', 'kcccwCCCk', 'kccwcCCCk', 'kccccCCCk', 'kccccCCCk', '.kcccCCk.', '..kccCk..', '...kkk...'],
-    magnet: ['kkkk.kkkk', 'kwwk.kwwk', 'krrk.krrk', 'krrk.krrk', 'krrkkkrRk', 'krrrrrrRk', '.krrrrRk.', '..kkkkk..'],
+    drill: ['.kk........', 'kbBkkkkk...', 'kbBksssskk.', 'kbBkwwwwssk', 'kbBkddddkk.', 'kbBkkkkk...', '.kk........'],
+    shield: ['...kkkk...', '.kkaaaakk.', '.kaRRRRak.', 'kaRRaaRRak', 'kaRaaaaRak', 'kaRaaaaRAk', 'kaRRaaRRAk', '.kaRRRRAk.', '.kkAAAAkk.', '...kkkk...'],
+    magnet: ['..kkkkk...', '.kMMmmmk..', 'kMwMmmmmk.', 'kMMmmmkmk.', 'kmmkmmmmk.', 'kmmmmmkkyk', '.kmkkmmkyk', '..kyykk.k.', '...kk.....'],
     rush: ['....kkkk', '...kyyk.', '..kyyk..', '.kyyyykk', '.kkkyyyk', '...kyyk.', '..kyyk..', '..kyk...', '..kk....'],
     leaves: ['kkkkkkkkkkkk', 'kEEEEEEEEEEk', 'kEbbEbEbbbEk', 'kEbEbbbEbbEk', 'kEEEEEEEEEEk', 'kkkkkkkkkkkk'],
     lamps: ['....k.....', '...kyk....', '...kyok...', '....kk.kk.', 'kkkkkkkBbk', 'kBBBBBBBbk', '.kbbbbbbk.', '..kkkkkk..'],
@@ -48,23 +48,25 @@ function bubble(key, width, height, draw) {
 }
 
 // ----- The hero -----
+// A young scribe of the ninth century: barefoot, in a white dhoti, a red cloth over one shoulder,
+// hair in a knot, rings in the ears.
 
-const SKIN = '#c98a5a', SKIN_DIM = '#96592f', HAIR = '#2a1a16', HAIR_LIT = '#54352a', TUNIC = '#efe4c8', TUNIC_DIM = '#c2b28c';
-const SASH = '#a8402c', SASH_DIM = '#74261a', PANTS = '#5c7488', PANTS_DIM = '#3f5263', SANDAL = '#7a4a24', BRASS = '#e8c14a';
+const SKIN = '#c98a5a', SKIN_DIM = '#96592f', HAIR = '#2a1a16', HAIR_LIT = '#54352a', CLOTH = '#f4ecd6', CLOTH_DIM = '#c6b892';
+const SASH = '#a8402c', SASH_DIM = '#74261a', GOLD = '#d9a441', BRASS = '#e8c14a';
 
 const LEGS = {
     // [x, y, w, h, colour]: the feet stand on y = 0
-    idle: [[-3, -5, 2, 4, PANTS_DIM], [1, -5, 2, 4, PANTS], [-3, -1, 3, 1, SANDAL], [1, -1, 3, 1, SANDAL]],
-    run0: [[-4, -5, 3, 2, PANTS_DIM], [1, -5, 3, 2, PANTS], [-6, -4, 2, 2, SANDAL], [4, -3, 2, 2, SANDAL]],
-    run1: [[-2, -5, 2, 3, PANTS_DIM], [0, -5, 2, 4, PANTS], [-4, -3, 2, 2, SANDAL], [0, -1, 3, 1, SANDAL]],
-    run2: [[-1, -5, 3, 2, PANTS_DIM], [-2, -5, 2, 4, PANTS], [2, -4, 2, 2, SANDAL], [-3, -1, 3, 1, SANDAL]],
-    run3: [[-1, -5, 2, 4, PANTS_DIM], [-2, -5, 3, 2, PANTS], [0, -1, 3, 1, SANDAL], [-4, -4, 2, 2, SANDAL]],
-    jump: [[-3, -5, 2, 4, PANTS_DIM], [1, -6, 4, 2, PANTS], [-5, -2, 3, 1, SANDAL], [4, -4, 2, 2, SANDAL]],
-    fall: [[-3, -5, 2, 3, PANTS_DIM], [1, -5, 2, 3, PANTS], [-5, -3, 2, 1, SANDAL], [2, -3, 3, 1, SANDAL]],
-    dash: [[-6, -6, 4, 2, PANTS_DIM], [-4, -4, 5, 2, PANTS], [-8, -6, 2, 2, SANDAL], [-6, -3, 2, 1, SANDAL]],
-    pound: [[-2, -5, 2, 4, PANTS_DIM], [0, -5, 2, 4, PANTS], [-2, -1, 2, 1, SANDAL], [0, -1, 3, 1, SANDAL]],
-    climb0: [[-3, -5, 2, 3, PANTS_DIM], [1, -5, 2, 4, PANTS], [-3, -2, 2, 1, SANDAL], [1, -1, 2, 1, SANDAL]],
-    climb1: [[-3, -5, 2, 4, PANTS_DIM], [1, -5, 2, 3, PANTS], [-3, -1, 2, 1, SANDAL], [1, -2, 2, 1, SANDAL]]
+    idle: [[-3, -5, 2, 4, CLOTH_DIM], [1, -5, 2, 4, CLOTH], [-3, -1, 3, 1, SKIN_DIM], [1, -1, 3, 1, SKIN_DIM]],
+    run0: [[-4, -5, 3, 2, CLOTH_DIM], [1, -5, 3, 2, CLOTH], [-6, -4, 2, 2, SKIN_DIM], [4, -3, 2, 2, SKIN_DIM]],
+    run1: [[-2, -5, 2, 3, CLOTH_DIM], [0, -5, 2, 4, CLOTH], [-4, -3, 2, 2, SKIN_DIM], [0, -1, 3, 1, SKIN_DIM]],
+    run2: [[-1, -5, 3, 2, CLOTH_DIM], [-2, -5, 2, 4, CLOTH], [2, -4, 2, 2, SKIN_DIM], [-3, -1, 3, 1, SKIN_DIM]],
+    run3: [[-1, -5, 2, 4, CLOTH_DIM], [-2, -5, 3, 2, CLOTH], [0, -1, 3, 1, SKIN_DIM], [-4, -4, 2, 2, SKIN_DIM]],
+    jump: [[-3, -5, 2, 4, CLOTH_DIM], [1, -6, 4, 2, CLOTH], [-5, -2, 3, 1, SKIN_DIM], [4, -4, 2, 2, SKIN_DIM]],
+    fall: [[-3, -5, 2, 3, CLOTH_DIM], [1, -5, 2, 3, CLOTH], [-5, -3, 2, 1, SKIN_DIM], [2, -3, 3, 1, SKIN_DIM]],
+    dash: [[-6, -6, 4, 2, CLOTH_DIM], [-4, -4, 5, 2, CLOTH], [-8, -6, 2, 2, SKIN_DIM], [-6, -3, 2, 1, SKIN_DIM]],
+    pound: [[-2, -5, 2, 4, CLOTH_DIM], [0, -5, 2, 4, CLOTH], [-2, -1, 2, 1, SKIN_DIM], [0, -1, 3, 1, SKIN_DIM]],
+    climb0: [[-3, -5, 2, 3, CLOTH_DIM], [1, -5, 2, 4, CLOTH], [-3, -2, 2, 1, SKIN_DIM], [1, -1, 2, 1, SKIN_DIM]],
+    climb1: [[-3, -5, 2, 4, CLOTH_DIM], [1, -5, 2, 3, CLOTH], [-3, -1, 2, 1, SKIN_DIM], [1, -2, 2, 1, SKIN_DIM]]
 };
 
 /** The hero facing right, standing at (16, 27) of a 38 by 32 picture. No taller than a block. */
@@ -82,14 +84,21 @@ function heroSprite(pose, tail, held, blink) {
         for (const [x, y, w, h, color] of LEGS[pose]) px(g, color, x, y, w, h);
 
         g.translate(lean, bob);
-        px(g, TUNIC, -3, -10, 6, 5);
-        px(g, TUNIC_DIM, -3, -10, 2, 5);
-        px(g, SASH, -3, -7, 6, 1);
-        px(g, SASH_DIM, -3, -6, 3, 1);
-        // The ends of the sash fly behind
+        px(g, SKIN, -3, -10, 6, 5);
+        px(g, SKIN_DIM, -3, -10, 2, 4);
+        // The cloth goes from one shoulder to the other hip
+        px(g, SASH, -3, -10, 2, 1);
+        px(g, SASH, -2, -9, 2, 1);
+        px(g, SASH, 0, -8, 2, 1);
+        px(g, SASH, 1, -7, 2, 1);
+        px(g, GOLD, -3, -6, 6, 1);
+        px(g, CLOTH, -3, -5, 6, 2);
+        px(g, CLOTH_DIM, -3, -5, 2, 2);
+        // Its ends fly behind
         const drift = [[0, 1], [-1, 0], [0, 0], [1, 1]][tail];
         px(g, SASH, -6, -7 + drift[0], 3, 1);
         px(g, SASH, -8, -6 + drift[1], 3, 1);
+        px(g, GOLD, -8, -6 + drift[1]);
 
         // Head, with the hair in a knot behind it
         px(g, SKIN, -2, -15, 6, 5);
@@ -135,9 +144,10 @@ function heroSprite(pose, tail, held, blink) {
 
 /** The hero up close, for the status bar. */
 export const portrait = () => sprite('portrait', 22, 22, (g, canvas) => {
-    px(g, TUNIC, 3, 17, 15, 5);
-    px(g, TUNIC_DIM, 3, 17, 4, 5);
-    px(g, SASH, 13, 17, 3, 5);
+    px(g, SKIN, 3, 17, 15, 5);
+    px(g, SKIN_DIM, 3, 17, 4, 5);
+    for (let i = 0; i < 5; i++) px(g, SASH, 5 + i * 2, 17 + i, 5, 1);
+    px(g, GOLD, 10, 18, 4, 1);
     px(g, SKIN_DIM, 8, 14, 5, 4);
     px(g, SKIN, 6, 5, 11, 10);
     px(g, SKIN, 7, 15, 8, 1);
@@ -150,7 +160,7 @@ export const portrait = () => sprite('portrait', 22, 22, (g, canvas) => {
     px(g, HAIR_LIT, 8, 2, 5, 1);
     px(g, HAIR_LIT, 2, 4, 2, 1);
     px(g, SKIN, 6, 10, 2, 2);
-    px(g, BRASS, 6, 12);
+    px(g, BRASS, 6, 12, 1, 2);
     px(g, HAIR, 10, 7, 2, 1);
     px(g, HAIR, 14, 7, 2, 1);
     px(g, INK, 11, 9, 1, 2);
@@ -217,70 +227,110 @@ export const drawGhost = (g, ghost, at) => {
     drawHeroSprite(g, flat('ghost', picture, ghost.color), at(ghost.x + ghost.w / 2), at(ghost.y + ghost.h), ghost.facing);
 };
 
-// ----- Bugs -----
+// ----- Stone beasts -----
+// The animals of the temple walls, each cut from its own stone.
+
+const BEASTS = {
+    walker: { face: '#d9a050', dim: '#a06a30', lit: '#f6cf8a', deep: '#5c3818' }, // a lion, of sandstone
+    flyer: { face: '#b9d0c4', dim: '#7c9a90', lit: '#eaf6ea', deep: '#3c5450' }, // a goose, of pale schist
+    charger: { face: '#8a8fa8', dim: '#5f637c', lit: '#bcc2d8', deep: '#33364a' }, // an elephant, of basalt
+    spiky: { face: '#c8553c', dim: '#8a3224', lit: '#f0906c', deep: '#471610' } // a makara, of laterite
+};
+export const BUG_CHIPS = Object.fromEntries(Object.entries(BEASTS).map(([kind, c]) => [kind, [c.face, c.dim, c.lit]]));
 
 /** Facing right, standing at (12, 20) of a 24 by 24 picture. */
 export function bugSprite(kind, frame, angry = false) {
     return sprite(`bug|${kind}|${frame}|${angry}`, 24, 24, (g, canvas) => {
+        const { face, dim, lit, deep } = BEASTS[kind];
         g.translate(12, 20);
-        const legs = (color) => {
-            for (let i = 0; i < 3; i++) {
-                const x = -5 + i * 4 + ((i + frame) % 2 ? 1 : -1);
-                px(g, color, x, -3, 1, 2);
-                px(g, color, x + ((i + frame) % 2 ? 1 : 0), -1, 2, 1);
-            }
-        };
+        // Its eyes are alight
         const eye = (x, y) => {
-            px(g, '#ffffff', x, y, 2, 2);
-            px(g, INK, x + 1, y + (angry ? 0 : 1), 1, 1);
-            if (angry) px(g, INK, x - 1, y - 1, 3, 1);
+            px(g, deep, x - 1, y - 1, 3, 3);
+            px(g, angry ? '#ff5a2c' : '#ffe26a', x, y, 2, 1);
+            px(g, '#ffffff', x + 1, y);
         };
+        const legs = (places, tall) => places.forEach((x, i) => {
+            const up = (i + frame) % 2;
+            px(g, i % 2 ? dim : face, x, -tall, 3, tall - up);
+            px(g, lit, x, -1 - up, 3, 1);
+        });
         if (kind === 'flyer') {
             const up = frame ? -4 : 1;
-            shape(g, '#dff3ff', [[-3, -9], [-9, -11 + up], [-7, -7 + up], [-1, -7]]);
-            shape(g, '#a9cfe6', [[-1, -9], [-4, -14 + up], [1, -12 + up], [2, -8]]);
-            ball(g, '#7a2fb4', -3, -5, 4);
-            px(g, '#ffd23c', -5, -8, 1, 6);
-            px(g, '#ffd23c', -2, -9, 1, 8);
-            px(g, INK, -9, -5, 2, 1);
-            ball(g, '#a24fe0', 3, -6, 3.4);
-            px(g, '#d79bff', 2, -9, 3, 1);
-            eye(4, -8);
-            px(g, INK, 5, -11, 1, 2);
-            px(g, INK, 6, -12);
+            shape(g, dim, [[-1, -8], [-5, -13 + up], [2, -12 + up], [3, -7]]);
+            shape(g, face, [[-9, -9], [-3, -9], [4, -7], [3, -3], [-4, -2]]);
+            px(g, lit, -6, -9, 6, 1);
+            // Curls of the tail, and feathers
+            px(g, lit, -10, -10, 2, 2);
+            px(g, dim, -11, -8, 3, 2);
+            for (const x of [-4, -1]) px(g, deep, x, -6, 2, 1);
+            shape(g, lit, [[-4, -8], [-9, -12 + up], [-6, -7 + up], [0, -6]]);
+            // The neck, and the head with its beak
+            px(g, face, 3, -11, 2, 6);
+            px(g, lit, 3, -11, 1, 5);
+            ball(g, face, 5, -11, 2.4);
+            px(g, '#f28c1c', 8, -11, 3, 2);
+            eye(5, -12);
         } else if (kind === 'charger') {
-            legs('#3a1c08');
-            shape(g, '#d9730f', [[-8, -3], [-8, -8], [-5, -11], [2, -11], [5, -7], [5, -3]]);
-            px(g, '#8f4508', -8, -4, 13, 2);
-            px(g, '#ffb04a', -4, -11, 6, 1);
-            px(g, '#8f4508', -2, -10, 1, 6);
-            px(g, '#6e3306', 3, -9, 5, 6);
-            shape(g, '#f4e3c0', [[7, -6], [11, -12], [10, -6], [8, -4]]);
-            eye(5, -8);
+            legs([-8, -5, 0, 3], 4);
+            shape(g, face, [[-10, -4], [-9, -10], [-5, -13], [2, -13], [5, -9], [5, -3], [-9, -3]]);
+            px(g, lit, -6, -13, 8, 1);
+            px(g, dim, -9, -5, 12, 2);
+            // A cloth on its back
+            px(g, '#b03a26', -6, -12, 6, 6);
+            px(g, '#e8c14a', -6, -7, 6, 1);
+            px(g, '#e8c14a', -4, -10, 2, 1);
+            // Head, ear, trunk and tusk
+            ball(g, face, 5, -9, 4);
+            px(g, lit, 4, -13, 3, 1);
+            ball(g, dim, 1, -9, 2.6);
+            px(g, deep, 0, -9, 1, 3);
+            px(g, face, 8, -8, 2, 5);
+            px(g, lit, 9, angry ? -9 : -3, 2, 1);
+            px(g, '#fff6dc', 7, -6, 4, 1);
+            px(g, '#fff6dc', 10, -7);
+            eye(5, -10);
         } else if (kind === 'spiky') {
-            legs('#22262c');
-            for (let i = 0; i < 4; i++) shape(g, i % 2 ? '#ffffff' : '#d8dee6', [[-8 + i * 4, -6], [-6 + i * 4, -14 - (i % 2) * 2], [-4 + i * 4, -6]]);
-            shape(g, '#59636f', [[-8, -3], [-8, -7], [-5, -9], [4, -9], [6, -6], [6, -3]]);
-            px(g, '#3a424c', -8, -4, 14, 2);
-            px(g, '#8b97a4', -5, -9, 8, 1);
-            px(g, '#2f353d', 4, -8, 4, 5);
-            eye(5, -7);
+            legs([-6, -2, 2], 3);
+            // Spines that no one jumps on
+            for (let i = 0; i < 4; i++) shape(g, i % 2 ? '#ffffff' : '#ecd9c0', [[-9 + i * 4, -7], [-7 + i * 4, -15 - (i % 2)], [-5 + i * 4, -7]]);
+            shape(g, face, [[-9, -3], [-9, -7], [-5, -9], [4, -9], [6, -7], [6, -2], [-8, -2]]);
+            px(g, lit, -6, -9, 9, 1);
+            for (let x = -7; x < 4; x += 3) for (const y of [-7, -5]) px(g, deep, x + (y === -5 ? 1 : 0), y, 2, 1);
+            // The curled tail, and jaws with a rolled snout
+            px(g, dim, -11, -9, 2, 5);
+            px(g, lit, -11, -10, 3, 1);
+            px(g, face, 5, -8, 5, 3);
+            px(g, lit, 8, -10, 2, 2);
+            px(g, dim, 5, -4, 5, 2);
+            px(g, '#ffffff', 6, -5);
+            px(g, '#ffffff', 8, -5);
+            eye(4, -8);
         } else {
-            legs('#2a0f0c');
-            shape(g, '#c22a20', [[-8, -3], [-7, -8], [-3, -11], [2, -10], [4, -7], [4, -3]]);
-            px(g, '#7d1511', -8, -4, 12, 2);
-            px(g, '#ff7a5e', -4, -11, 5, 1);
-            for (const [x, y] of [[-6, -7], [-2, -9], [-3, -6], [1, -7]]) px(g, '#3d0b0a', x, y, 2, 2);
-            px(g, '#3a1a18', 3, -9, 5, 6);
-            eye(5, -8);
-            px(g, INK, 6, -12, 1, 3);
-            px(g, INK, 7, -13);
+            legs([-7, -4, 0, 3], 4);
+            shape(g, face, [[-8, -3], [-8, -8], [-4, -10], [3, -10], [4, -3]]);
+            px(g, lit, -6, -10, 7, 1);
+            px(g, dim, -8, -5, 11, 2);
+            // The tail stands up, with a tuft
+            px(g, face, -10, -11, 1, 6);
+            px(g, dim, -11, -13, 3, 3);
+            // A mane in rows of curls
+            ball(g, dim, 3, -9, 5);
+            for (const [x, y] of [[-1, -12], [2, -14], [-2, -9], [-1, -6], [2, -5]]) {
+                px(g, lit, x, y, 2, 1);
+                px(g, deep, x, y + 1, 2, 1);
+            }
+            px(g, face, 3, -11, 5, 6);
+            px(g, lit, 3, -12, 4, 1);
+            px(g, deep, 5, -6, 4, 1);
+            px(g, '#ffffff', 6, -6);
+            px(g, '#ffffff', 8, -6);
+            px(g, lit, 8, -9, 1, 2);
+            eye(5, -10);
         }
         g.setTransform(1, 0, 0, 1, 0, 0);
         outline(g, canvas, INK);
     });
 }
-export const BUG_CHIPS = { walker: ['#c22a20', '#7d1511', '#9ad03c'], flyer: ['#a24fe0', '#ffd23c', '#9ad03c'], charger: ['#d9730f', '#8f4508', '#9ad03c'], spiky: ['#59636f', '#d8dee6', '#9ad03c'] };
 
 export function drawEnemy(g, enemy, at) {
     const { kind, dir } = enemy;
@@ -323,20 +373,26 @@ const PLATFORMS = {
         for (const [x, y] of [[4, 0], [5, 1], [5, 2], [4, 3], [10, 1], [11, 2], [10, 3], [11, 4]]) px(g, INK, x, y);
         for (const x of [2, 8, 13]) px(g, '#5a534c', x, 6, 1, 1 + (x % 3));
     },
+    // A carved beam, with arrows for the way it goes
     sideways: (g, w) => {
         px(g, INK, 0, 0, w, 7);
-        px(g, '#8d99a5', 1, 1, w - 2, 1);
-        px(g, '#56616d', 1, 2, w - 2, 4);
-        for (let x = 2; x < w - 4; x += 8) shape(g, '#ffd23c', [[x + 3, 2], [x + 6, 2], [x + 3, 6], [x, 6]]);
+        px(g, '#e0a866', 1, 1, w - 2, 1);
+        px(g, '#8a5430', 1, 2, w - 2, 4);
+        px(g, '#5c3319', 1, 5, w - 2, 1);
+        for (let x = 5; x < w - 6; x += 7) for (let i = 0; i < 2; i++) {
+            const left = x < w / 2;
+            px(g, '#ffd98a', x + (left ? i : 2 - i), 3 - i, 1, 1 + i * 2);
+        }
     },
+    // A red one, with brass
     lift: (g, w) => {
         px(g, INK, 0, 0, w, 7);
-        px(g, '#c9d2dc', 1, 1, w - 2, 1);
-        px(g, '#8f1512', 1, 2, w - 2, 4);
+        px(g, '#f0c060', 1, 1, w - 2, 1);
+        px(g, '#9a3322', 1, 2, w - 2, 4);
         for (let x = 6; x < w - 6; x += 12) {
-            for (let i = 0; i < 3; i++) px(g, '#ffffff', x + 2 - i, 2 + i, 1 + i * 2, 1);
+            for (let i = 0; i < 3; i++) px(g, '#fff0c8', x + 2 - i, 2 + i, 1 + i * 2, 1);
         }
-        for (const x of [3, w - 6]) px(g, '#ffd23c', x, 3, 3, 2);
+        for (const x of [2, w - 5]) px(g, '#f0c060', x, 2, 3, 4);
     }
 };
 
@@ -369,43 +425,50 @@ export const gateSprite = (color, open) => sprite(`gate|${color}|${open}`, ART, 
         for (const [x, y, w, h] of [[0, 0, 4, 1], [12, 0, 4, 1], [0, 15, 4, 1], [12, 15, 4, 1], [0, 0, 1, 4], [15, 0, 1, 4], [0, 12, 1, 4], [15, 12, 1, 4]]) px(g, lit, x, y, w, h);
         return;
     }
+    // Planks, with bands and studs of brass
     px(g, INK, 0, 0, ART, ART);
     for (const x of [1, 6, 11]) {
         px(g, dim, x, 0, 4, ART);
         px(g, lit, x, 0, 2, ART);
     }
-    for (const y of [2, 12]) {
-        px(g, INK, 0, y - 1, ART, 4);
-        px(g, lit, 0, y, ART, 1);
-        px(g, dim, 0, y + 1, ART, 1);
+    for (const y of [2, 11]) {
+        px(g, INK, 0, y - 1, ART, 5);
+        px(g, '#e0b455', 0, y, ART, 1);
+        px(g, '#8a5f1e', 0, y + 1, ART, 2);
+        for (const x of [2, 7, 12]) px(g, '#fff0b0', x, y + 1, 2, 1);
     }
 });
 
+/** A block of stone with rope round it, heavy enough to hold a plate down. */
 export const ironBox = () => sprite('ironBox', ART, ART, (g) => {
     px(g, INK, 0, 0, 16, 16);
-    px(g, '#5f6873', 1, 1, 14, 14);
-    px(g, '#9aa5b1', 1, 1, 14, 1);
-    px(g, '#9aa5b1', 1, 1, 1, 14);
-    px(g, '#3a424c', 14, 2, 1, 13);
-    px(g, '#3a424c', 2, 14, 13, 1);
-    px(g, '#4a525c', 4, 4, 8, 8);
-    px(g, INK, 4, 4, 8, 1);
-    for (const x of [2, 13]) for (const y of [2, 13]) px(g, '#cfd8e0', x, y);
+    px(g, '#9a958c', 1, 1, 14, 14);
+    px(g, '#d0cabc', 1, 1, 14, 1);
+    px(g, '#d0cabc', 1, 1, 1, 14);
+    px(g, '#5f5a54', 14, 2, 1, 13);
+    px(g, '#5f5a54', 2, 14, 13, 1);
+    px(g, '#77726a', 3, 3, 10, 10);
+    for (let i = 1; i < 15; i++) {
+        px(g, i % 2 ? '#d9b070' : '#8a6230', i, 7, 1, 2);
+        px(g, i % 2 ? '#d9b070' : '#8a6230', 7, i, 2, 1);
+    }
+    px(g, '#5c3f1c', 6, 6, 4, 4);
+    px(g, '#e8c88a', 7, 7, 2, 1);
     // Which way it goes
     for (let i = 0; i < 2; i++) {
-        px(g, '#e8c14a', 6 - i, 8 - i, 1, 1 + i * 2);
-        px(g, '#e8c14a', 9 + i, 8 - i, 1, 1 + i * 2);
+        px(g, '#fff0c8', 4 - i, 5 - i, 1, 1 + i * 2);
+        px(g, '#fff0c8', 11 + i, 5 - i, 1, 1 + i * 2);
     }
 });
 
 /** tilt: from -1, leaning left, to 1. */
 export const leverSprite = (color, tilt) => sprite(`lever|${color}|${Math.round(tilt * 6)}`, ART, ART, (g, canvas) => {
     const [lit, dim] = TINTS[color];
-    px(g, '#5f6873', 4, 12, 8, 3);
-    px(g, '#9aa5b1', 4, 12, 8, 1);
+    px(g, '#77726a', 4, 12, 8, 3);
+    px(g, '#d0cabc', 4, 12, 8, 1);
     const angle = (Math.round(tilt * 6) / 6) * 0.62;
     const at = (far) => [8 + Math.sin(angle) * far, 12 - Math.cos(angle) * far];
-    for (let i = 0; i < 8; i++) px(g, '#cfd8e0', Math.round(at(i)[0] - 1), Math.round(at(i)[1]) - 1, 2, 1);
+    for (let i = 0; i < 8; i++) px(g, '#e0b455', Math.round(at(i)[0] - 1), Math.round(at(i)[1]) - 1, 2, 1);
     const [x, y] = at(8.6);
     ball(g, lit, x, y, 2.6);
     px(g, dim, Math.round(x) - 1, Math.round(y) + 1, 2, 1);
@@ -461,29 +524,36 @@ const spikes = () => sprite('spikes', ART, 12, (g, canvas) => {
     outline(g, canvas, INK);
 });
 
+/** A drum: its skin throws up whoever lands on it. */
 const spring = (up) => sprite(`spring|${up}`, 14, 16, (g) => {
-    const top = up ? 1 : 7;
-    px(g, INK, 1, 13, 12, 3);
-    px(g, '#56616d', 2, 14, 10, 1);
-    for (let y = top + 3, i = 0; y < 13; y += 2, i++) {
-        px(g, INK, 3, y, 8, 2);
-        px(g, '#c9d2dc', i % 2 ? 4 : 6, y, 4, 1);
-    }
-    px(g, INK, 0, top, 14, 4);
-    px(g, '#e0281e', 1, top + 1, 12, 2);
-    px(g, '#ff8a70', 1, top + 1, 12, 1);
+    const top = up ? 2 : 6;
+    px(g, INK, 0, top, 14, 16 - top);
+    px(g, '#a8482c', 1, top + 3, 12, 12 - top);
+    px(g, '#d9704a', 1, top + 3, 3, 12 - top);
+    px(g, '#74261a', 10, top + 3, 3, 12 - top);
+    // Laces
+    for (let y = top + 3, i = 0; y < 14; y++, i++) for (const x of [2, 6, 10]) px(g, '#f0d9a0', x + (i % 4 < 2 ? i % 2 : 1 - (i % 2)), y);
+    px(g, '#f4e8cc', 1, top + 1, 12, 2);
+    px(g, '#ffffff', 2, top + 1, 7, 1);
+    px(g, '#3a2a24', 5, top + 1, 4, 1);
+    px(g, '#e0b455', 1, 14, 12, 1);
 });
 
-/** A flag on a pole, 26 dots high. */
-const pennant = (colors, frame, check) => sprite(`flag|${colors[0]}|${frame}|${check}`, 24, 32, (g, canvas) => {
-    px(g, '#7b8591', 3, 3, 2, 28);
-    px(g, '#c9d2dc', 3, 3, 1, 28);
+/** A banner on a staff, 26 dots high, that narrows to a point. mark: the sun on it, for the finish. */
+const pennant = (colors, frame, mark) => sprite(`flag|${colors[0]}|${frame}|${mark}`, 26, 32, (g, canvas) => {
+    px(g, '#7a4a24', 3, 3, 2, 28);
+    px(g, '#b98148', 3, 3, 1, 28);
+    for (const y of [12, 20]) px(g, '#e0b455', 3, y, 2, 1);
     ball(g, '#ffd23c', 4, 2, 1.6);
-    for (let x = 0; x < 16; x++) {
-        const y = 4 + Math.round(Math.sin((x + frame * 4) / 2.6) * (x / 10));
-        for (let i = 0; i < 10; i++) {
-            const color = check ? ((x >> 2) + (i >> 2)) % 2 ? colors[0] : colors[1] : i < 5 ? colors[0] : colors[1];
-            px(g, color, 5 + x, y + i);
+    for (let x = 0; x < 19; x++) {
+        const y = 4 + Math.round(Math.sin((x + frame * 4) / 2.6) * (x / 12));
+        const tall = x < 8 ? 11 : 11 - Math.round((x - 8) * 0.8);
+        px(g, colors[0], 5 + x, y, 1, tall);
+        px(g, colors[1], 5 + x, y + tall - 2, 1, 2);
+        px(g, colors[1], 5 + x, y, 1, 1);
+        if (mark && x > 1 && x < 8) {
+            const r = [1, 2, 3, 3, 2, 1][x - 2];
+            px(g, '#fff0b0', 5 + x, y + 5 - r, 1, r * 2);
         }
     }
     outline(g, canvas, INK);
@@ -528,10 +598,9 @@ function drawItem(g, item, at) {
     const bob = Math.round(Math.sin(gameState.levelFrames / 14 + item.c) * 1.4);
     const picture = sign(item.kind);
     // A glow behind it, and its shadow below, so that it is seen against any wall
-    const glow = tick(10, 4) % 2;
-    ball(g, 'rgba(255, 236, 170, 0.06)', x, y + bob, 10 + glow);
-    ball(g, 'rgba(255, 236, 170, 0.12)', x, y + bob, 8);
-    px(g, 'rgba(0, 0, 0, 0.3)', x - 4 + glow, y + 8, 8 - glow * 2, 1);
+    const wide = tick(10, 4) % 2;
+    glow(g, '255, 236, 170', x, y + bob, 14 + wide, 0.45);
+    px(g, 'rgba(0, 0, 0, 0.3)', x - 4 + wide, y + 8, 8 - wide * 2, 1);
     g.drawImage(picture, x - Math.round(picture.width / 2), y - Math.round(picture.height / 2) + bob);
 }
 
@@ -545,7 +614,11 @@ export function drawCoin(g, coin, at) {
         if (w > 2) px(g2, '#f2a51c', from + 1, 2, w - 2, 7);
         if (w > 4) px(g2, '#f2a51c', from + 2, 1, w - 4, 9);
         px(g2, '#ffe26a', from + (w > 2 ? 1 : 0), 3, Math.ceil(w / 2) - (w > 2 ? 1 : 0), 5);
-        if (w > 5) px(g2, '#b86a0c', 5, 3, 1, 5);
+        // A lotus struck into it
+        if (w > 5) {
+            px(g2, '#b86a0c', 5, 3, 1, 5);
+            px(g2, '#b86a0c', 3, 5, 5, 1);
+        }
         px(g2, '#fffbe0', from + (w > 2 ? 2 : 0), 3, 1, 3);
         outline(g2, canvas, INK);
     });
@@ -555,7 +628,7 @@ export function drawCoin(g, coin, at) {
 /** Grey and limp until the level has what it asks for. */
 export function drawFlag(g, flag, at) {
     const shut = !gameState.isInfinite && !flag.triggered && Boolean(missing());
-    const colors = shut ? ['#8b95a0', '#5d6670'] : flag.triggered ? ['#ffd23c', '#e08a1c'] : ['#f4f1e8', '#1c1a20'];
+    const colors = shut ? ['#8b95a0', '#5d6670'] : flag.triggered ? ['#ffd23c', '#e08a1c'] : ['#e0602c', '#ffd23c'];
     g.drawImage(pennant(colors, shut ? 0 : tick(8, 4), !flag.triggered), at(flag.x) + 1, at(flag.y + flag.height) - 31);
 }
 
@@ -584,8 +657,7 @@ function drawObjectives(g, onScreen, at) {
         const low = !gameState.lampsDone && lamp.lit < LAMP_STEPS * 0.3;
         const lit = (gameState.lampsDone || lamp.lit > 0) && !(low && tick(5, 3) === 0);
         if (lit) {
-            ball(g, 'rgba(255, 200, 90, 0.08)', x, feet - 15, 26 + tick(7, 2));
-            ball(g, 'rgba(255, 200, 90, 0.12)', x, feet - 15, 14);
+            glow(g, '255, 200, 90', x, feet - 15, 44 + tick(7, 2), 0.6);
         }
         g.drawImage(oilLamp(lit ? 1 + tick(6, 3) : 0), x - 7, feet - 21);
     }

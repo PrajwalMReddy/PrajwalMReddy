@@ -17,9 +17,9 @@ export const TILE_GROUPS = [
 export const MATERIALS = {
     '#': { strength: 2 },             // stone: cracks first
     '%': { strength: 1, loose: true }, // earth
-    X: { strength: 1, loose: true },   // crate
-    O: { strength: 1, loose: true },   // barrel: explodes
-    M: { strength: Infinity },         // steel: never breaks, and holds things up
+    X: { strength: 1, loose: true },   // chest
+    O: { strength: 1, loose: true },   // oil pot: explodes
+    M: { strength: Infinity },         // black stone: never breaks, and holds things up
     // Gates (GATES), solid while they are shut
     D: { strength: Infinity },
     d: { strength: Infinity },
@@ -42,7 +42,16 @@ export const isSolid = (char) => char !== undefined && char in MATERIALS;
 export const BURIABLE = 'C123456';
 
 // Per-level settings
-export const SCENERIES = ['meadow', 'dusk', 'night', 'cavern', 'snow', 'ember'];
+export const SCENERIES = ['dawn', 'morning', 'noon', 'afternoon', 'sunset', 'dusk', 'night', 'midnight']; // the hour
+export const PLACES = ['kadamba', 'village', 'ellora', 'manyakheta'];
+/** What levels saved before there were hours called them. */
+const OLD_SCENERIES = { meadow: 'morning', cavern: 'midnight', snow: 'dawn', ember: 'sunset' };
+/** The hour and place of a level, or those that come next in turn if it names none. */
+export const hourOf = (level, index) => {
+    const name = OLD_SCENERIES[level.scenery] || level.scenery;
+    return SCENERIES.includes(name) ? name : SCENERIES[index % SCENERIES.length];
+};
+export const placeOf = (level, index) => (PLACES.includes(level.place) ? level.place : PLACES[index % PLACES.length]);
 export const CHASES = ['off', 'slow', 'fast'];
 export const START_BOMBS = 3; // unless the level says otherwise
 export const MAX_BOMBS = 9;

@@ -1,21 +1,13 @@
-// What the world is made of, drawn: dark ground with rough edges and hanging grass, brickwork,
-// loose earth, crates, barrels, girders, and the wall behind that shows where ground was dug away.
-import { ART, hash, shape, sprite } from './pixels.js';
-import { drawHouseBlock, drawRoofEdge, houseDecor, houseWall, styleColors } from './houses.js';
+// What the world is made of, drawn: dark ground with rough edges and hanging grass, carved stone,
+// loose earth, chests, oil pots, blocks of black stone, and the wall behind that shows where ground was dug away.
+import { chipsOf, drawHouseBlock, drawRoofEdge, houseDecor, houseWall, isLamp, relief, wallOf } from './houses.js';
+import { dip, isDark, LANDS, lit } from './light.js';
+import { ART, ball, glow, hash, sprite } from './pixels.js';
 import { GATES, isSolid } from './tiles.js';
 
 const MARGIN = 6; // grass and rough edges reach out of the block
 const INK = '#0d0c12';
 
-/** core: deep inside. mid, light: the rough rim. grass: dark, middle, bright. wall: what stands behind. */
-export const EARTH = {
-    meadow: { core: '#1d2824', mid: '#34423a', light: '#5d6b58', grass: ['#3d6b2c', '#5fa03c', '#96d05a'], brick: ['#6a6f74', '#4c5157', '#2b2f35'], wall: ['#0d1417', '#151f22', '#1c292b'] },
-    dusk: { core: '#2b1f2b', mid: '#4a3541', light: '#7a5a58', grass: ['#8a4a22', '#c9752f', '#f2ad55'], brick: ['#806a6c', '#5d4a50', '#372a33'], wall: ['#160e18', '#211523', '#2d1d2d'] },
-    night: { core: '#1a2036', mid: '#2e3857', light: '#55648a', grass: ['#2b4a8a', '#4672c4', '#84aef0'], brick: ['#626d8c', '#464f6d', '#272d45'], wall: ['#0a0d1b', '#111629', '#192039'] },
-    cavern: { core: '#231c33', mid: '#3c3152', light: '#68588a', grass: ['#5c3a8a', '#8a58c4', '#c093ee'], brick: ['#6f6688', '#4f4867', '#2d2840'], wall: ['#0e0a17', '#171124', '#211932'] },
-    snow: { core: '#26323f', mid: '#445566', light: '#7a90a3', grass: ['#9db8cc', '#d3e4ef', '#ffffff'], brick: ['#77838f', '#566270', '#303a47'], wall: ['#101820', '#19242f', '#243240'] },
-    ember: { core: '#2a1c19', mid: '#4b322b', light: '#7d5644', grass: ['#8a2a10', '#d65218', '#ffa03c'], brick: ['#75635c', '#544641', '#302725'], wall: ['#130a09', '#1f110e', '#2c1915'] }
-};
 const SOIL = { core: '#5a3b22', mid: '#744f2e', light: '#a07645' };
 
 const px = (g, color, x, y, w = 1, h = 1) => {
@@ -71,28 +63,6 @@ function drawMass(g, colors, open, seed) {
     }
 }
 
-function drawBricks(g, colors, open, seed) {
-    const [face, dim, dark] = colors.brick;
-    px(g, dim, 0, 0, ART, ART);
-    for (let row = 0; row < 2; row++) {
-        const y = row * 8;
-        const cut = ((seed + row) % 2) * 6 + 5;
-        for (const [x, w] of [[0, cut], [cut, ART - cut]]) {
-            const worn = hash(x, row, seed) < 0.3;
-            px(g, worn ? dim : face, x, y, w, 8);
-            px(g, 'rgba(255, 255, 255, 0.16)', x + 1, y, w - 2, 1);
-            px(g, dark, x + w - 1, y, 1, 8);
-            px(g, dark, x, y + 7, w, 1);
-            if (hash(x, row, seed + 5) < 0.55) px(g, dark, x + 2 + Math.floor(hash(x, row, seed + 1) * (w - 5)), y + 3, 2, 1);
-            if (hash(x, row, seed + 9) < 0.4) px(g, dim, x + 2, y + 5, Math.max(1, w - 5), 1);
-        }
-    }
-    if (open & N) px(g, 'rgba(255, 255, 255, 0.28)', 0, 0, ART, 1);
-    if (open & S) px(g, INK, 0, ART - 1, ART, 1);
-    if (open & W) px(g, INK, 0, 0, 1, ART);
-    if (open & E) px(g, INK, ART - 1, 0, 1, ART);
-}
-
 function drawGrass(g, [dark, middle, bright], open, seed, thin) {
     for (let x = 0; x < ART; x++) {
         const tuft = hash(x >> 1, 1, seed);
@@ -108,74 +78,90 @@ function drawGrass(g, [dark, middle, bright], open, seed, thin) {
     }
 }
 
-const CRATE = { light: '#b88a5a', face: '#8c6138', dim: '#694526', dark: '#33200f' };
+const CHEST = { light: '#c8955c', face: '#96633a', dim: '#6c4426', dark: '#33200f' };
 
-function drawCrate(g) {
-    px(g, CRATE.dark, 0, 0, 16, 16);
-    px(g, CRATE.face, 1, 1, 14, 14);
-    px(g, CRATE.light, 1, 1, 14, 1);
-    px(g, CRATE.dark, 3, 4, 10, 8);
-    for (let y = 5; y < 11; y += 3) px(g, CRATE.dim, 4, y, 8, 2);
-    px(g, CRATE.dim, 1, 14, 14, 1);
-    px(g, CRATE.dim, 3, 1, 1, 14);
-    px(g, CRATE.dim, 12, 1, 1, 14);
-    for (const x of [1, 14]) for (const y of [2, 13]) px(g, '#e0c08a', x, y);
-}
-
-function drawBarrel(g, lit) {
-    const [face, dim, shine] = lit ? ['#ffe9a0', '#ffb22e', '#ffffff'] : ['#c4241c', '#8a1512', '#f0604a'];
-    px(g, INK, 2, 0, 12, 16);
-    px(g, face, 3, 1, 10, 14);
-    px(g, dim, 10, 1, 3, 14);
-    px(g, shine, 4, 1, 1, 14);
-    for (const y of [4, 11]) {
-        px(g, INK, 2, y, 12, 1);
-        px(g, shine, 3, y - 1, 9, 1);
+/** A wooden chest with brass bands. */
+function drawChest(g) {
+    px(g, CHEST.dark, 0, 0, 16, 16);
+    px(g, CHEST.face, 1, 1, 14, 14);
+    px(g, CHEST.light, 1, 1, 14, 1);
+    px(g, CHEST.dark, 1, 5, 14, 1);
+    px(g, CHEST.dim, 1, 9, 14, 1);
+    px(g, CHEST.dim, 1, 13, 14, 2);
+    for (const x of [2, 12]) {
+        px(g, '#8a5f1e', x, 1, 2, 14);
+        px(g, '#e0b455', x, 1, 1, 14);
+        for (const y of [3, 8, 12]) px(g, '#fff0b0', x, y);
     }
-    shape(g, '#ffd23c', [[8, 5], [10.5, 8], [10, 10], [6, 10], [5.5, 8]]);
-    px(g, INK, 7, 8, 2, 2);
+    px(g, CHEST.dark, 6, 4, 4, 5);
+    px(g, '#e0b455', 7, 4, 2, 4);
+    px(g, CHEST.dark, 7, 6, 1, 1);
 }
 
-function drawGirder(g) {
+/** A clay pot full of lamp oil, with a mark of fire on it. */
+function drawPot(g, burning) {
+    const [face, dim, shine] = burning ? ['#ffe9a0', '#ffb22e', '#ffffff'] : ['#c4502c', '#862d18', '#f08a5c'];
+    px(g, INK, 4, 0, 8, 4);
+    px(g, shine, 5, 1, 6, 1);
+    px(g, dim, 5, 2, 6, 2);
+    ball(g, INK, 8, 9, 7.4);
+    ball(g, dim, 8, 9, 6.4);
+    ball(g, face, 7, 8.6, 5.4);
+    px(g, shine, 3, 6, 1, 4);
+    px(g, shine, 4, 5, 2, 1);
+    px(g, '#f4e3c0', 2, 12, 12, 1);
+    px(g, INK, 4, 15, 8, 1);
+    // The flame
+    px(g, INK, 6, 5, 4, 6);
+    px(g, '#ffd23c', 7, 6, 2, 4);
+    px(g, '#ffd23c', 6, 8, 4, 2);
+    px(g, '#ffffff', 7, 8, 1, 2);
+}
+
+/** Black stone, polished and clamped: nothing breaks it. */
+function drawBlackStone(g) {
     px(g, INK, 0, 0, 16, 16);
-    px(g, '#4a525c', 0, 1, 16, 14);
-    px(g, '#20242b', 1, 4, 14, 8);
-    for (let i = 0; i < 8; i++) {
-        px(g, '#7b8591', 1 + i * 2, 4 + i, 2, 1);
-        px(g, '#5f6873', 13 - i * 2, 4 + i, 2, 1);
-    }
-    px(g, '#9aa5b1', 0, 1, 16, 1);
-    px(g, '#7b8591', 0, 2, 16, 1);
-    px(g, '#7b8591', 0, 12, 16, 1);
-    for (const x of [2, 7, 12]) {
-        px(g, '#cfd8e0', x, 2);
-        px(g, '#cfd8e0', x, 13);
+    px(g, '#3a4250', 1, 1, 14, 14);
+    px(g, '#8d9ab0', 0, 0, 16, 1);
+    px(g, '#5f6b80', 1, 1, 14, 1);
+    px(g, '#1d212b', 1, 14, 14, 1);
+    px(g, '#262c38', 2, 2, 12, 12);
+    relief(g, 'diamond', { light: '#8492aa', dim: '#55617a', dark: '#1a1e28' }, 2, 2);
+    // Bronze at the corners
+    for (const x of [1, 13]) for (const y of [1, 13]) {
+        px(g, '#9a6c2a', x, y, 2, 2);
+        px(g, '#e0b455', x, y);
     }
 }
 
-/** One block, with room round it for what sticks out. open: its open sides. */
-function blockSprite(char, scenery, open, seed, built, turf, style) {
-    const colors = EARTH[scenery] || EARTH.meadow;
-    const own = built && char === '#' && style ? styleColors(style, colors) : null; // a house of its own style
-    return sprite(`block|${char}|${scenery}|${open}|${seed}|${built}|${turf}|${own ? style : ''}`, ART + MARGIN * 2, ART + MARGIN * 2, (g) => {
+/** One block, with room round it for what sticks out. open: its open sides. look: { hour, place, style }. */
+function blockSprite(char, { hour, place, style }, open, seed, built, turf) {
+    const land = LANDS[place];
+    const own = built && char === '#' ? style ?? land.style : null;
+    return sprite(`block|${char}|${hour}|${place}|${open}|${seed}|${built}|${turf}|${own}`, ART + MARGIN * 2, ART + MARGIN * 2, (g, canvas) => {
         g.translate(MARGIN, MARGIN);
-        if (char === 'X') drawCrate(g);
-        else if (char === 'O') drawBarrel(g, built);
-        else if (char === 'M') drawGirder(g);
+        if (char === 'X') drawChest(g);
+        else if (char === 'O') drawPot(g, built);
+        else if (char === 'M') drawBlackStone(g);
         else if (char === '%') drawMass(g, SOIL, open, seed);
-        else if (!built) drawMass(g, colors, open, seed);
-        else if (!own || !drawHouseBlock(g, style, own, open, seed)) drawBricks(g, colors, open, seed);
-        if (turf && !(own && drawRoofEdge(g, style, own))) drawGrass(g, colors.grass, open, seed, built || char === '%');
+        else if (own === null) drawMass(g, land, open, seed);
+        else drawHouseBlock(g, own, open, seed);
+        if (turf) {
+            if (own === null) drawGrass(g, land.grass, open, seed, char === '%');
+            else drawRoofEdge(g, own);
+        }
+        // What can be used keeps more of its own colour
+        dip(g, canvas, hour, char === 'X' || char === 'M' ? 0.55 : char === 'O' ? 0.3 : 1);
     });
 }
 
-export function drawBlock(g, char, x, y, { scenery, open = ALL_OPEN, seed = 0, built = false, turf = false, style = null }) {
-    g.drawImage(blockSprite(char, scenery, open, seed, built, turf, style), x - MARGIN, y - MARGIN);
+export function drawBlock(g, char, x, y, { hour, place, open = ALL_OPEN, seed = 0, built = false, turf = false, style = null }) {
+    g.drawImage(blockSprite(char, { hour, place, style }, open, seed, built, turf), x - MARGIN, y - MARGIN);
 }
 
 /** Dark cobbles, in a tile that repeats every four blocks. */
-const backWall = (scenery) => sprite(`wall|${scenery}`, ART * 4, ART * 4, (g) => {
-    const [gap, stone, light] = (EARTH[scenery] || EARTH.meadow).wall;
+const backWall = (place) => sprite(`wall|${place}`, ART * 4, ART * 4, (g) => {
+    const [gap, stone, light] = LANDS[place].wall;
     const size = ART * 4;
     const cell = 8;
     const n = size / cell;
@@ -217,11 +203,11 @@ const cracks = (level) => sprite(`cracks|${level}`, ART, ART, (g) => {
 const joined = (char) => char === '#' || char === '%';
 
 /** The part of the ground that is on screen: columns c0 to c1, rows r0 to r1. */
-export function drawGround(g, { ground, caves, built, houses, scenery, damage, isLit, c0, c1, r0, r1, rows, columns: width }) {
-    const colors = EARTH[scenery] || EARTH.meadow;
-    const cobbles = backWall(scenery);
+export function drawGround(g, { ground, caves, built, houses, hour, place, damage, isLit, c0, c1, r0, r1, rows, columns: width }) {
     const styleOf = (c) => houses?.styles[c] ?? null;
-    const wallOf = (c) => (styleOf(c) ? styleColors(styleOf(c), colors) : colors).wall;
+    const landOf = (c) => houses?.lands[Math.max(0, Math.min(width - 1, c))] ?? place;
+    const wallAt = (c) => (styleOf(c) === null ? LANDS[landOf(c)].wall : wallOf(styleOf(c)));
+    const lamps = [];
     const at = (c, r) => {
         // Past the edges of the world, the ground goes on
         if (r >= rows) return ground[rows - 1]?.[Math.max(0, Math.min(width - 1, c))];
@@ -233,12 +219,14 @@ export function drawGround(g, { ground, caves, built, houses, scenery, damage, i
         for (let c = c0; c < c1; c++) {
             if (!caves[r]?.[c] || at(c, r) === '#') continue;
             const style = styleOf(c);
-            const own = style ? styleColors(style, colors) : colors;
-            const [gap, stone] = own.wall;
-            g.drawImage(houseWall(style, scenery, own) || cobbles, (c % 4) * ART, (r % 4) * ART, ART, ART, c * ART, r * ART, ART, ART);
+            const [gap, stone] = wallAt(c);
+            g.drawImage(style === null ? backWall(landOf(c)) : houseWall(style), (c % 4) * ART, (r % 4) * ART, ART, ART, c * ART, r * ART, ART, ART);
             if (isSolid(at(c, r))) continue;
             const decor = houses?.decor.get(`${c},${r}`);
-            if (decor !== undefined) g.drawImage(houseDecor(style, decor, scenery, own), c * ART, r * ART);
+            if (decor !== undefined && style !== null) {
+                g.drawImage(houseDecor(style, decor), c * ART, r * ART);
+                if (isLamp(decor)) lamps.push([c * ART + 8, r * ART + 8]);
+            }
             // Its edge against the sky is rough too
             const sky = (x, y) => y < rows && !caves[y]?.[x] && !isSolid(at(x, y));
             for (let i = 0; i < 4; i++) {
@@ -260,7 +248,7 @@ export function drawGround(g, { ground, caves, built, houses, scenery, damage, i
             const x = c * ART;
             const y = r * ART;
             if (!joined(char)) {
-                drawBlock(g, char, x, y, { scenery, built: char === 'O' && isLit(c, r) });
+                drawBlock(g, char, x, y, { hour, place, built: char === 'O' && isLit(c, r) });
                 continue;
             }
             let open = 0;
@@ -268,23 +256,25 @@ export function drawGround(g, { ground, caves, built, houses, scenery, damage, i
             // Its rough edges show the back wall of a cave, not the sky
             for (const [dx, dy] of AROUND.slice(0, 4)) {
                 if (!caves[r + dy]?.[c + dx]) continue;
-                px(g, wallOf(c)[0], dx > 0 ? x + ART - 2 : x, dy > 0 ? y + ART - 2 : y, dx ? 2 : ART, dy ? 2 : ART);
+                px(g, wallAt(c)[0], dx > 0 ? x + ART - 2 : x, dy > 0 ? y + ART - 2 : y, dx ? 2 : ART, dy ? 2 : ART);
             }
             const above = at(c, r - 1);
             const turf = Boolean(open & N) && !isSolid(above) && !caves[r - 1]?.[c];
-            drawBlock(g, char, x, y, { scenery, open, seed, built: char === '#' && Boolean(built[r]?.[c]), turf, style: styleOf(c) });
+            // Where two lands meet, the soil of one runs into the other
+            drawBlock(g, char, x, y, { hour, place: landOf(c + Math.round((hash(c, r, 17) - 0.5) * 6)), open, seed, built: char === '#' && Boolean(built[r]?.[c]), turf, style: styleOf(c) });
             if (inside && damage.has(`${c},${r}`)) g.drawImage(cracks(1), x, y);
         }
     }
+    // Lamps on the walls light what is round them, most of all in the dark
+    for (const [x, y] of lamps) glow(g, '255, 180, 80', x, y, isDark(hour) ? 46 : 30, isDark(hour) ? 0.5 : 0.3);
 }
 
 /** The chips a block flies into. */
-export function chipColors(char, scenery) {
-    const colors = EARTH[scenery] || EARTH.meadow;
-    if (char === 'X') return [CRATE.light, CRATE.face, CRATE.dim];
-    if (char === '%') return [SOIL.light, SOIL.mid, SOIL.core];
-    if (char === 'O') return ['#c4241c', '#f0604a', '#4a525c'];
-    return [colors.light, colors.mid, colors.brick[0]];
+export function chipColors(char, { hour, place }) {
+    const land = LANDS[place];
+    if (char === 'X') return [CHEST.light, CHEST.face, CHEST.dim];
+    if (char === 'O') return ['#c4502c', '#f08a5c', '#862d18'];
+    return (char === '%' ? [SOIL.light, SOIL.mid, SOIL.core] : [land.light, land.mid, chipsOf(land.style)[0]]).map((color) => lit(color, hour));
 }
 
 /** A pit with no bottom: it only gets darker. */

@@ -13,7 +13,7 @@ import { ABILITY_USES, hitBlock, throwAbility, updateBlasts } from './blasts.js'
 import { pickGoal } from './procedural.js';
 import { dropLoad, explainMissing, isLoaded, missing, setDown, updateObjectives } from './objectives.js';
 import { boxAt, knockLever, ladderAt, moveBoxes, pushBox, resetBoxes, updateMechanisms } from './mechanisms.js';
-import { isSolid, SCENERIES } from './tiles.js';
+import { isSolid, PLACES, SCENERIES } from './tiles.js';
 
 const COYOTE_STEPS = 8;
 export const BUFFER_STEPS = 8; // a jump or dash pressed this early still counts
@@ -778,7 +778,9 @@ function touchFlags() {
             gameState.infiniteStage = flag.stage + 1;
             gameState.goal = pickGoal(gameState.infiniteStage, gameState.goal?.kind);
             gameState.maxStage = Math.max(gameState.maxStage, gameState.infiniteStage);
+            // The day goes on, and the land changes
             gameState.scenery = SCENERIES[flag.stage % SCENERIES.length];
+            gameState.place = PLACES[flag.stage % PLACES.length];
             triggerAlert(ALERT_ACTIONS.STAGE_CLEARED, { x: flag.x, y: flag.y - 20, stage: flag.stage, restoredHeart });
             showHint(flag.stage === 1 ? 'giftHint' : flag.stage < 5 ? `stageHint${flag.stage}` : 'giftHint');
             continue;

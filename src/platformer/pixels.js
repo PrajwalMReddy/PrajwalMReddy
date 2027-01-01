@@ -49,6 +49,24 @@ export function ball(g, color, cx, cy, r) {
     }
 }
 
+/** Soft light round a point, in rings that run into each other in a pattern of dots. rgb: '255, 190, 90'. */
+export function glow(g, rgb, cx, cy, r, strength) {
+    const steps = 6;
+    const picture = sprite(`glow|${rgb}|${r}|${strength}`, r * 2, r * 2, (to) => {
+        for (let y = 0; y < r * 2; y++) {
+            for (let x = 0; x < r * 2; x++) {
+                const near = 1 - Math.hypot(x + 0.5 - r, y + 0.5 - r) / r;
+                if (near <= 0) continue;
+                const step = Math.floor(near * near * steps + ((x + y) % 2 ? 0.25 : 0.75));
+                if (!step) continue;
+                to.fillStyle = `rgba(${rgb}, ${((step / steps) * strength).toFixed(3)})`;
+                to.fillRect(x, y, 1, 1);
+            }
+        }
+    });
+    g.drawImage(picture, Math.round(cx) - r, Math.round(cy) - r);
+}
+
 /** A filled shape with hard edges. */
 export function shape(g, color, points) {
     g.fillStyle = color;

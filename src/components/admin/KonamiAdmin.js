@@ -6,7 +6,7 @@ import LoadError from '../LoadError';
 import { shortcutHint, useAdminShortcuts } from '../../utils/adminShortcuts';
 import '../../konami-admin.css';
 import { confirmAction, notify } from '../../utils/adminDialog';
-import { CHASES, MAX_BOMBS, SCENERIES, TILE_GROUPS } from '../../platformer/tiles';
+import { CHASES, MAX_BOMBS, PLACES, SCENERIES, TILE_GROUPS } from '../../platformer/tiles';
 import { MAX_HEIGHT, MAX_WIDTH, MIN_HEIGHT, readLevel, saveLevel } from '../../platformer/world';
 import LevelCanvas from './konami/LevelCanvas';
 import { clearLevel, copyBox, eraseBox, fillBox, fillFloor, moveBox, newLevel, paint, pasteBox, resizeLevel } from './konami/levelEdits';
@@ -562,10 +562,20 @@ const KonamiAdmin = () => {
 
                                 <label className="konami-input-group">
                                     <span>{t('editor.sceneryLabel')}</span>
-                                    <select value={currentLevel.scenery || ''} onChange={(e) => handleSettingChange('scenery', e.target.value)}>
+                                    <select value={SCENERIES.includes(currentLevel.scenery) ? currentLevel.scenery : ''} onChange={(e) => handleSettingChange('scenery', e.target.value)}>
                                         <option value="">{t('editor.sceneryAuto')}</option>
                                         {SCENERIES.map((name) => (
                                             <option key={name} value={name}>{t(`editor.scenery_${name}`)}</option>
+                                        ))}
+                                    </select>
+                                </label>
+
+                                <label className="konami-input-group">
+                                    <span>{t('editor.placeLabel')}</span>
+                                    <select value={currentLevel.place || ''} onChange={(e) => handleSettingChange('place', e.target.value)}>
+                                        <option value="">{t('editor.sceneryAuto')}</option>
+                                        {PLACES.map((name) => (
+                                            <option key={name} value={name}>{t(`editor.place_${name}`)}</option>
                                         ))}
                                     </select>
                                 </label>

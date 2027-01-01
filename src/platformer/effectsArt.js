@@ -1,3 +1,4 @@
+// scene: { hour, place }, as in light.js.
 // How the things in effects.js look.
 import { chipColors } from './blocks.js';
 import { ball, sprite } from './pixels.js';
@@ -28,8 +29,8 @@ function drawFire(g, p, x, y) {
 export { drawFire };
 
 const DRAW = {
-    chip(g, p, x, y, scenery) {
-        const colors = p.bug ? BUG_CHIPS[p.bug] : chipColors(p.char, scenery);
+    chip(g, p, x, y, scene) {
+        const colors = p.bug ? BUG_CHIPS[p.bug] : chipColors(p.char, scene);
         if (p.life - p.age < 14 && p.age % 4 < 2) return;
         g.fillStyle = colors[p.pick % colors.length];
         g.fillRect(x, y, p.size, p.size);
@@ -61,7 +62,7 @@ const DRAW = {
 };
 
 /** Smoke and fire go under chips and sparks. Text is written later, over everything (hud.js). */
-export function drawParticles(g, particles, at, scenery) {
+export function drawParticles(g, particles, at, scene) {
     const seen = particles.filter((p) => !(p.age < 0) && p.type !== 'text');
     for (const p of seen) {
         if (p.type !== 'ghost') continue;
@@ -71,5 +72,5 @@ export function drawParticles(g, particles, at, scenery) {
     }
     const fires = seen.filter((p) => p.type === 'fire').sort((a, b) => b.age / b.life - a.age / a.life);
     for (const p of fires) drawFire(g, p, at(p.x), at(p.y));
-    for (const p of seen) if (p.type !== 'fire' && p.type !== 'ghost' && p.type !== 'arm') (DRAW[p.type] || DRAW.dot)(g, p, at(p.x), at(p.y), scenery);
+    for (const p of seen) if (p.type !== 'fire' && p.type !== 'ghost' && p.type !== 'arm') (DRAW[p.type] || DRAW.dot)(g, p, at(p.x), at(p.y), scene);
 }

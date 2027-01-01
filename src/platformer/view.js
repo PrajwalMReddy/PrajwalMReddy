@@ -36,7 +36,7 @@ export function drawWorld(ctx, width, height) {
     g.save();
     g.translate(-camX, -camY);
     const level = gameState.currentLevel;
-    const { rows, scenery } = gameState;
+    const { rows, scenery: hour, place } = gameState;
     const edge = gameState.wall ? gameState.wall.x : -Infinity; // the ground is gone up to here
     const isHere = (c) => c + 1 > edge && c * ART > camX - ART && c * ART < camX + w;
     if (level) {
@@ -51,7 +51,7 @@ export function drawWorld(ctx, width, height) {
             if (!isSolid(level.ground[rows - 1]?.[c]) || c + 1 <= edge) drawPit(g, c * ART, bottom, Math.max(ART, camY + h - bottom));
         }
         const drawCells = (from, to, top, end) => drawGround(g, {
-            ground: level.ground, caves: level.caves, built: level.built, houses: level.houses, damage: gameState.damage, scenery, rows, columns,
+            ground: level.ground, caves: level.caves, built: level.built, houses: level.houses, damage: gameState.damage, hour, place, rows, columns,
             isLit: (c, r) => gameState.fuses.some((f) => f.c === c && f.r === r) && Math.floor(gameState.levelFrames / 4) % 2 === 1,
             c0: from, c1: to, r0: top, r1: end
         });
@@ -80,13 +80,13 @@ export function drawWorld(ctx, width, height) {
     drawPieces(g, onScreen, at);
     drawBoxes(g, onScreen, at);
     for (const b of gameState.falling) {
-        drawBlock(g, b.char, at(b.x), at(b.y), { scenery, seed: b.c % 6, built: b.char === '#' && Boolean(level.built[b.from]?.[b.c]), style: level.houses?.styles[b.c] });
+        drawBlock(g, b.char, at(b.x), at(b.y), { hour, place: level.houses?.lands[b.c] ?? place, seed: b.c % 6, built: b.char === '#' && Boolean(level.built[b.from]?.[b.c]), style: level.houses?.styles[b.c] });
     }
-    for (const t of gameState.thrown) drawThrown(g, t, at, (to, x, y) => drawBlock(to, 'O', x, y, { scenery }));
+    for (const t of gameState.thrown) drawThrown(g, t, at, (to, x, y) => drawBlock(to, 'O', x, y, { hour, place }));
     for (const coin of gameState.coinsInLevel) if (!coin.collected && onScreen(coin)) drawCoin(g, coin, at);
     for (const enemy of gameState.enemies) if (onScreen(enemy)) drawEnemy(g, enemy, at);
     if (!rising && gameState.state !== 'GAME_OVER') drawPlayer(g, at);
-    drawParticles(g, gameState.particles, at, scenery);
+    drawParticles(g, gameState.particles, at, { hour, place });
     g.restore();
 
     // The part of a dot the camera has moved keeps scrolling smooth
